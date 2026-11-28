@@ -89,6 +89,8 @@ namespace CrittersOfCalamity.UI
             var queued = new List<Action>(_afterDice);
             _afterDice.Clear();
             foreach (var a in queued) a();
+            // table popups (Forage cards and the like) that arrived while the dice were rolling
+            if (_announcements.Count > 0 && _announcePopup != null && !_announcePopup.activeSelf) NextAnnouncement();
             RefreshChoicePopup();
         }
     }

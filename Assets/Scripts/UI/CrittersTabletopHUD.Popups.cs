@@ -105,6 +105,7 @@ namespace CrittersOfCalamity.UI
         private void OnEngineAnnouncement(string title, string body)
         {
             _announcements.Enqueue(new KeyValuePair<string, string>(title, body));
+            if (_diceRolling) return;   // shown once the battle dice have landed
             if (_announcePopup != null && !_announcePopup.activeSelf) NextAnnouncement();
             else UpdateAnnouncementCount();
         }
