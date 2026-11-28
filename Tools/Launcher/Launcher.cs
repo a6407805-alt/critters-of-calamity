@@ -22,8 +22,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -33,13 +33,15 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 1, 2);
+        public static readonly Version LauncherVersion = new Version(1, 2, 0);
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");
         public static string GameDir => Path.Combine(InstallRoot, "Game");
         public static string VersionFile => Path.Combine(GameDir, "version.txt");
         /// <summary>Screen settings shared with the game: "width height mode" (mode = borderless, exclusive or windowed).</summary>
         public static string DisplayFile => Path.Combine(InstallRoot, "display.txt");
+        /// <summary>"off" when the player has muted the launcher's music.</summary>
+        public static string MusicFile => Path.Combine(InstallRoot, "launcher-music.txt");
     }
 
     class ReleaseInfo
@@ -69,14 +71,17 @@ namespace CrittersOfCalamity.Launcher
         readonly Button _play = new Button();
         readonly Button _check = new Button();
         readonly Button _settings = new Button();
-        readonly TextBox _notes = new TextBox();
+        readonly PictureBox _banner = new PictureBox();
+        readonly Button _music = new Button();
+        System.Media.SoundPlayer _player;
+        bool _musicOn = true;
         ReleaseInfo _latest;
         bool _busy;
 
         public LauncherForm()
         {
             Text = "Critters of Calamity";
-            ClientSize = new Size(620, 400);
+            ClientSize = new Size(720, 480);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -85,43 +90,98 @@ namespace CrittersOfCalamity.Launcher
             Font = new Font("Segoe UI", 10f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var title = new Label
-            {
-                Text = "CRITTERS OF CALAMITY", ForeColor = Gold, Font = new Font("Segoe UI", 22f, FontStyle.Bold),
-                AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 18, 620, 50)
-            };
-            _versions.SetBounds(20, 72, 580, 22);
+            // The title picture: Curly Tail's Warband charging the Horde of the Millions (rendered from the game)
+            _banner.SetBounds(0, 0, 720, 330);
+            _banner.SizeMode = PictureBoxSizeMode.StretchImage;
+            _banner.BackColor = Bg;
+            _banner.Image = BuildBanner();
+
+            _versions.SetBounds(20, 338, 680, 22);
             _versions.ForeColor = Muted;
             _versions.TextAlign = ContentAlignment.MiddleCenter;
 
-            _notes.SetBounds(20, 102, 580, 150);
-            _notes.Multiline = true;
-            _notes.ReadOnly = true;
-            _notes.ScrollBars = ScrollBars.Vertical;
-            _notes.BackColor = Panel;
-            _notes.ForeColor = Parchment;
-            _notes.BorderStyle = BorderStyle.None;
-
-            _status.SetBounds(20, 262, 580, 24);
+            _status.SetBounds(20, 362, 680, 24);
             _status.ForeColor = Parchment;
-            _progress.SetBounds(20, 290, 580, 18);
+            _progress.SetBounds(20, 388, 680, 16);
 
-            _play.SetBounds(330, 326, 270, 52);
-            StyleButton(_play, Orange, 14f);
-            _play.Click += async (s, e) => await PlayOrUpdate();
-
-            _check.SetBounds(20, 326, 175, 52);
+            _check.SetBounds(20, 414, 165, 52);
             StyleButton(_check, Panel, 11f);
             _check.Text = "Check for updates";
             _check.Click += async (s, e) => await CheckForUpdates();
 
-            _settings.SetBounds(205, 326, 115, 52);
+            _settings.SetBounds(195, 414, 105, 52);
             StyleButton(_settings, Panel, 11f);
             _settings.Text = "Settings";
             _settings.Click += (s, e) => { using (var f = new SettingsForm()) f.ShowDialog(this); };
 
-            Controls.AddRange(new Control[] { title, _versions, _notes, _status, _progress, _play, _check, _settings });
-            Shown += async (s, e) => await CheckForUpdates();
+            _music.SetBounds(310, 414, 120, 52);
+            StyleButton(_music, Panel, 11f);
+            _music.Click += (s, e) => ToggleMusic();
+
+            _play.SetBounds(440, 414, 260, 52);
+            StyleButton(_play, Orange, 14f);
+            _play.Click += async (s, e) => await PlayOrUpdate();
+
+            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _settings, _music });
+            Shown += async (s, e) => { StartMusic(); await CheckForUpdates(); };
+            FormClosing += (s, e) => StopMusic();
+        }
+
+        /// <summary>The title picture with the game's name drawn across a dark band at the top.</summary>
+        static Image BuildBanner()
+        {
+            var bmp = new Bitmap(720, 330);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.Clear(Bg);
+                try
+                {
+                    var art = Assembly.GetExecutingAssembly().GetManifestResourceStream("banner.jpg");
+                    if (art != null) using (var img = Image.FromStream(art)) g.DrawImage(img, 0, 0, 720, 330);
+                }
+                catch { }
+                using (var band = new SolidBrush(Color.FromArgb(175, 12, 16, 22))) g.FillRectangle(band, 0, 0, 720, 62);
+                using (var font = new Font("Segoe UI", 24f, FontStyle.Bold))
+                using (var shadow = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
+                using (var gold = new SolidBrush(Gold))
+                {
+                    var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    g.DrawString("CRITTERS OF CALAMITY", font, shadow, new RectangleF(2, 2, 720, 62), fmt);
+                    g.DrawString("CRITTERS OF CALAMITY", font, gold, new RectangleF(0, 0, 720, 62), fmt);
+                }
+            }
+            return bmp;
+        }
+
+        // ---------------- music ----------------
+        void StartMusic()
+        {
+            try { _musicOn = !File.Exists(Config.MusicFile) || File.ReadAllText(Config.MusicFile).Trim() != "off"; } catch { }
+            _music.Text = _musicOn ? "Music: On" : "Music: Off";
+            if (!_musicOn) return;
+            try
+            {
+                var wav = Assembly.GetExecutingAssembly().GetManifestResourceStream("music.wav");
+                if (wav == null) return;
+                _player = new System.Media.SoundPlayer(wav);
+                _player.PlayLooping();
+            }
+            catch { /* no sound device: play silently */ }
+        }
+
+        void StopMusic()
+        {
+            try { if (_player != null) { _player.Stop(); _player.Dispose(); _player = null; } } catch { }
+        }
+
+        void ToggleMusic()
+        {
+            _musicOn = !_musicOn;
+            try { Directory.CreateDirectory(Config.InstallRoot); File.WriteAllText(Config.MusicFile, _musicOn ? "on" : "off"); } catch { }
+            StopMusic();
+            if (_musicOn) StartMusic(); else _music.Text = "Music: Off";
         }
 
         internal static void StyleButton(Button b, Color bg, float size)
@@ -159,7 +219,6 @@ namespace CrittersOfCalamity.Launcher
             try
             {
                 _latest = await Task.Run(() => FetchLatest());
-                _notes.Text = string.IsNullOrWhiteSpace(_latest.Notes) ? "(No release notes.)" : _latest.Notes.Replace("\n", Environment.NewLine);
                 _status.Text = UpdateAvailable ? $"Version {_latest.Tag} is ready to {(Installed() ? "update to" : "install")}." : "You have the latest version.";
                 if (_latest.LauncherUrl != null && _latest.LauncherVersion != null && _latest.LauncherVersion > Config.LauncherVersion)
                 {
