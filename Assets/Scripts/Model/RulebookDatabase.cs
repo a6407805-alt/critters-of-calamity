@@ -341,7 +341,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Curly Tail's Warband Faction Board", "20 Warband Unit Pieces & Card", "1 Curly Tail Special Unit Piece & Card",
+                        "20 Warband units", "1 Curly Tail special unit",
                         "5 War Party Buildings", "8 Supply Line Tokens", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
                         "5 Golden Equipment Cards (Golden Sword, Golden War Axe, Golden Gauntlet, Golden Chest Plate, Tyrant's Crown)"
                     },
@@ -391,7 +391,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Horde of the Millions Faction Board", "30 Millions Unit Pieces & Card", "1 King of the Millions Special Unit Piece & Card",
+                        "30 Millions units", "1 King of the Millions special unit",
                         "2 Catapult Tokens", "3 Gluttony Tokens", "3 Burrow Buildings", "8-Card Forage Deck (3 Plague, 5 Rummage)"
                     },
                     Units = new List<UnitDef>
@@ -412,7 +412,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Mid to late game faction that martyrs Pilgrims to fuel a Crusade that only grows stronger with time.",
                     HowToScoreAuthority = "Martyrdom (when a Pilgrim ends a Move on a tile with enemy units, remove it): 1 Authority and 1 Faith. Holy Relic Token (a Crusader ability: pay 1 Wood, 1 Stone and 1 Gold to put the token on the Citadel's tile): 1 Authority when placed. Alms (spend 5 Faith while the Platy-Pope is on the board to raise his level): 1 Authority each time. Level 5 (once per turn, spend 5 Faith): 1 Authority. Crusade (Level 4: your Crusaders remove an enemy unit during a Crusade): 1 Authority each. Removing enemy buildings, tokens and special units (1 extra Authority during a Crusade, which starts each time the Platy-Pope levels up).",
                     LoreDescription = "The Papacy holds the platypus to be the divinely inspired creation of a divine being. Turning away from the heresy of the Ananke, the Platypus Pilgrims carry their gospel into hostile lands and die for it gladly.",
-                    SetupInstructions = "Place the Citadel, 3 Pilgrims, and the Platy-Pope on a forest or stream tile with no enemy units. Set the Faith Meter and the Platy-Pope Level Meter to 0. During setup, other factions cannot set up within 2 tiles of the Citadel.",
+                    SetupInstructions = "Place the Citadel, 3 Pilgrims, and the Platy-Pope on a forest or stream tile with no enemy units. Set the Faith Meter and the Platy-Pope Level Meter to 0. During setup, no other player may set up any piece within 3 tiles of the Citadel.",
                     PrimaryColor = Palette.FromHex("#C49A6C"),
                     SecondaryColor = Palette.FromHex("#F5E6A8"),
                     PrimaryBuilding = BuildingType.TheCitadel,
@@ -436,8 +436,8 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Platypus Papacy Faction Board", "6 Pilgrim Unit Pieces & Card", "13 Crusader Unit Pieces & Card",
-                        "1 Platy-Pope Special Unit Piece & Card", "2 Holy Relic Tokens", "1 Citadel Building", "1 Faith Meter & Platy-Pope Level Meter Board"
+                        "6 Pilgrim units", "13 Crusader units",
+                        "1 Platy-Pope special unit", "2 Holy Relic Tokens", "1 Citadel Building", "1 Faith Meter & Platy-Pope Level Meter Board"
                     },
                     Units = new List<UnitDef>
                     {
@@ -478,7 +478,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Trouble Making Tanukis Faction Board", "18 Tanuki Unit Pieces & Card", "1 A Band of Troublemakers Special Unit Piece & Card",
+                        "18 Tanuki units", "1 A Band of Troublemakers special unit",
                         "3 Shrine Buildings", "20 Coin Tokens", "8 Prank Leaf Fallen Leaves Tiles", "5 Trap Leaf Fallen Leaves Tiles"
                     },
                     Units = new List<UnitDef>
@@ -498,7 +498,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Late game faction that harvests the dead from every battle, hoards resources, and spends fallen units to summon powerful undead horrors.",
                     HowToScoreAuthority = "Undead Shackles (once in your End phase, count the Dead in your Cauldron, which fills from every battle): 1 Authority for every 2 Dead, at most 2 per turn. Summoning special units (remove Dead from the Cauldron while the Necromouser is on the board): The Bloat 1, The Vanguard 3, The Brute 4. Ring of Favor (equipment: when the Bloat explodes): 2 more Authority. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The incarnate of death came to the Continent long before the other factions did. Where armies clash he seeds his creeping miasma, and the fallen of every banner rise again in his service.",
-                    SetupInstructions = "At the very end of setup (after any Tanuki Coin Tokens), place 3 Miasma Tiles facedown on any tiles, ignoring other factions' setup restrictions (not directly adjacent or on the same tile). Start with 3 Skeleton Units on the Cauldron ('Dead' units).",
+                    SetupInstructions = "At the very end of setup (after any Tanuki Coin Tokens), place 3 Miasma Tiles facedown on any tiles, ignoring other factions' setup restrictions (except the Citadel's) (not directly adjacent or on the same tile). Start with 3 Skeleton Units on the Cauldron ('Dead' units).",
                     PrimaryColor = Palette.FromHex("#7B46B8"),
                     SecondaryColor = Palette.FromHex("#D6C9E8"),
                     PrimaryBuilding = BuildingType.None,
@@ -519,8 +519,8 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Necromouser Faction Board", "1 Necromouser Special Unit Piece & Card", "3 Bloat Special Unit Pieces & Card",
-                        "3 Vanguard Special Unit Pieces & Card", "3 Brute Special Unit Pieces & Card", "18 Skeleton Unit Pieces & Card",
+                        "1 Necromouser special unit", "3 Bloat special units",
+                        "3 Vanguard special units", "3 Brute special units", "18 Skeleton units",
                         "6 Miasma Tiles", "1 Cauldron Card", "6 Sword, 3 Helmet, 3 Shield, 3 Boots, 3 Locket, 3 Ring Equipment Cards"
                     },
                     Units = new List<UnitDef>
@@ -574,7 +574,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Firestarting Squirrels Faction Board", "15 Squirrel Unit Pieces & Card", "1 Pyromaniac Special Unit Piece & Card",
+                        "15 Squirrel units", "1 Pyromaniac special unit",
                         "6 Fire Tiles", "3 Tar Pit Tokens", "3 Bunker Buildings", "6 Charcoal Resource Cards", "3 Acorn Firestarter Cards"
                     },
                     Units = new List<UnitDef>
@@ -613,9 +613,9 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Capybara Caravan Faction Board", "5 Wallows", "Traded Goods Deck (8 cards)",
-                        "1 Riverkeeper Special Unit Piece & Card", "1 Capybara Trader Special Unit Piece & Card",
-                        "20 Capybara Unit Pieces & Card", "6 Stream Tiles"
+                        "5 Wallows", "Traded Goods Deck (8 cards)",
+                        "1 Riverkeeper special unit", "1 Capybara Trader special unit",
+                        "20 Capybara units", "6 Stream Tiles"
                     },
                     Units = new List<UnitDef>
                     {
@@ -656,8 +656,8 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Briared Flower Faction Board", "1 Thorn Meter",
-                        "1 Blooming Briar Special Unit Piece & Card", "20 Thorned Seed Unit Pieces & Card",
+                        "1 Thorn Meter",
+                        "1 Blooming Briar special unit", "20 Thorned Seed units",
                         "4 Prickly Thicket Buildings", "6 Thorn Tokens (markers for the Blooming Briar's Thorned Body)"
                     },
                     Units = new List<UnitDef>
@@ -698,7 +698,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Goat Cabal Faction Board", "1 How to Use Demon Special Unit Cards Board", "1 Purgatory Card",
+                        "1 Purgatory Card",
                         "20 Goat Unit Pieces", "5 Demon Special Unit Pieces & Cards (Faust, The Midian, Serpentine Sovereign, The Lord of War, The Horned Beast)",
                         "2 Initiation Rite Tokens", "3 Effigy Tokens", "3 Summoning Circle Buildings", "14 Card Grimoire Deck"
                     },

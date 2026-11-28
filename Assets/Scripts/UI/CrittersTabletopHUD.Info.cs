@@ -337,7 +337,9 @@ namespace CrittersOfCalamity.UI
                 {
                     if (!skipping) { current.Body = body.ToString(); _rulebook.Add(current); }
                     body.Clear();
-                    skipping = line.StartsWith("Appendix"); // content kept for a later edition isn't shown in the game
+                    // Appendix content is kept for a later edition, and Part 9 (empty decks) is handled by the game itself,
+                    // so neither is shown in the game (both stay in the Word rulebook).
+                    skipping = line.StartsWith("Appendix") || line.StartsWith("Part 9:");
                     string title = line;
                     if (title.StartsWith("Faction") && title.Contains(":")) title = title.Split(':')[0] + ": " + title.Substring(title.IndexOf(':') + 1).Trim().Split(':')[0];
                     current = new RulebookSection { Title = title.Length > 60 ? title.Substring(0, 60) : title };

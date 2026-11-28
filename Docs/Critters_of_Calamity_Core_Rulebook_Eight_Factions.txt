@@ -1,10 +1,10 @@
 ﻿Critters of Calamity
 Core Rulebook: Nine Faction Edition
-This edition covers nine factions: Curly Tail's Warband, the Horde of the Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, the Briared Flower, and the Goat Cabal. Two factions not included in this edition are kept in a separate file (see Appendix A).
+This edition covers nine factions: Curly Tail's Warband, the Horde of the Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, the Briared Flower, and the Goat Cabal.
 Game Description
 Long ago, the Continent was ruled by the Ananke, a prosperous civilization which used its riches to create striking art, intricate political treatises, bejeweled relics, and terrible weapons. Then, after prolonged infighting, a calamitous war caused the Ananke to disappear into history, leaving only the scattered remnants of their Anankian cultural accomplishments. Five hundred years later, new factions have risen from the forested Continent the Ananke left behind. Now these emerging factions all compete against one another to claim Authority over the Continent.
 Objective
-Critters of Calamity is a two to four player asymmetrical board game. Each player controls a unique faction with its own buildings, abilities, and units on the same hexagonal gameboard. To win, gather resources and relics and use your faction's unique strengths to be the first player to reach 30 Authority.
+Critters of Calamity is a two to four player asymmetrical strategy game, played on your computer or online with friends. Each player controls a unique faction with its own buildings, abilities, and units on the same hexagonal board. To win, gather resources and relics and use your faction's unique strengths to be the first player to reach 30 Authority.
 Part 1: Key Terms
 These terms have exact meanings everywhere in this rulebook.
 Pieces
@@ -38,54 +38,58 @@ Craft: pay a cost to make a faction item (building, token, card, equipment, or t
 Free craft: a craft that an effect allows without using your Excavation phase Craft action.
 Debuff: any effect that hinders a unit's movement. This includes effects that stop a unit from moving, make leaving or entering a tile cost extra actions, or stop a unit from being moved. Examples: Gluttony Token, Trap Leaf.
 Part 2: Setting Up the Game
-Place the game board in the center of the table.
-
-The board has 108 tiles: 90 forest tiles (green), 14 stream tiles (light blue), and 4 ruin tiles (gray). Each player's Authority, from 0 to 30, is shown under their name at the top of the screen.
-Shuffle the relic deck and resource deck, then place the following beside the board:
-The 40 card Relic Deck and its Discard Area
-The 50 card Resource Deck
-The Excavation Area
-Relic Deck
-The relic deck contains 40 cards with a variety of effects. The full list is in Part 16: Relic Deck Card List.
-Resource Deck
-The resource deck contains 50 cards:
-20 Stone
-20 Wood
-10 Gold
-Gaining a specific resource
-When an effect says to gain a specific resource "from the resource deck," search the resource deck for that card, add it to your Resource Pile, and shuffle the deck.
-If no Gold is left in the resource deck when you would gain Gold, roll a six-sided die instead: on an odd roll gain 1 Stone, on an even roll gain 1 Wood.
-If no Stone or no Wood is left when you would gain it, gain the other basic resource instead. If neither is left, gain nothing.
+The game sets everything up for you when a match starts: it builds the board, shuffles every deck, and deals the starting cards. This part explains what you will see so you know where to look.
+The Board
+The board has 90 tiles: 72 forest tiles (green), 14 stream tiles (light blue), and 4 ruin tiles (gray). The water around the board is not a tile.
+Hover over any tile or piece to see what is there. Click a tile to see its full details in the Table & Decks drawer.
+The Decks
+•	Relic Deck: 40 cards with a variety of effects. The full list is in Part 16: Relic Deck Card List. Discarded relic cards go to the Discard Area.
+•	Resource Deck: 50 cards: 20 Stone, 20 Wood, and 10 Gold.
+•	Excavation Area: the top 5 relic cards, faceup. You can see them in the Table & Decks drawer.
+Some factions also have their own deck (see Part 4). The game draws from, discards to, and reshuffles every deck for you.
+Your Screen
+•	Top bar: each player's name, faction, Authority (0 to 30), and how many resource and relic cards they hold. The current round, turn, and phase are shown here too.
+•	Turn Guide (right side): every action you can take right now. Click an action, then click the green tiles it highlights.
+•	Bottom strip: your Resource Pile and the relic cards in your Hand.
+•	My Faction drawer: your faction tab, meters, Table relics, supply, and the battle log.
+•	Table & Decks drawer: the Excavation Area, the decks, and the tile you have selected.
+•	Rulebook & Factions: this rulebook and every faction's tab.
+Gaining a Specific Resource
+When an effect gives you a specific resource "from the resource deck," the game takes that card from the deck for you.
+If no Gold is left in the resource deck when you would gain Gold, the game rolls a six-sided die for you instead: on an odd roll you gain 1 Stone, on an even roll you gain 1 Wood.
+If no Stone or no Wood is left when you would gain it, you gain the other basic resource instead. If neither is left, you gain nothing.
 Part 3: Picking a Faction
 Each faction is designed around a particular playstyle. All nine factions in this edition are playable; the Goat Cabal is the hardest to learn.
 Horde of the Millions: mid game faction made up of an endless swarm of rabbits that wins by spreading plague and being impossible to remove. (Difficulty 2/10)
 Platypus Papacy: mid to late game faction that martyrs Pilgrims to fuel a Crusade that only grows stronger with time. (Difficulty 2/10)
 Curly Tail's Warband: snowballing early game faction led by a ferocious boar. Race to forge golden armor and secure supply lines to quickly cross the map. (Difficulty 6/10)
-Trouble Making Tanukis: mid game faction that scampers around the board collecting coins while hiding pranks and traps beneath fallen leaves. (Difficulty 4/10)
+Trouble Making Tanukis: mid game faction that scampers around the board collecting coins while hiding pranks and traps beneath fallen leaves. (Difficulty 2/10)
 The Necro-mouser: late game faction that harvests the dead from every battle, hoards resources, and spends fallen units to summon powerful undead horrors. (Difficulty 6/10)
 Firestarting Squirrels: aggressive early game faction that burns down the forest and profits from the chaos, forcing enemies off tiles with fire and disrupting their resources. (Difficulty 6/10)
 Capybara Caravan: peaceful economic faction that expands the stream network and profits from enemy movements through hospitality and trade. (Difficulty 5/10)
-Briared Flower: explosive special unit faction that scores Authority by hurling thorns across the board and scattering seeds in its wake. (Difficulty 7/10)
+Briared Flower: explosive special unit faction that scores Authority by hurling thorns across the board and scattering seeds in its wake. (Difficulty 4/10)
 The Goat Cabal: occult faction that sacrifices its own flock, its treasure and even its Authority to summon demons that reshape the Continent, so long as it keeps paying. (Difficulty 9/10)
 Each player rolls one six-sided die (1 to 6). The highest roll chooses a faction first, then the second highest, then third, then fourth. Reroll ties. (In the game, the results stay on screen for about 3 seconds so everyone can see them.)
-Part 4: Faction Materials
-Each faction has some or all of the following materials. Each faction's full material list is at the end of its section in Part 17. Every faction's pieces have the same design on the back.
-Faction Board
-Every faction has a faction board that lists its:
-Description: background and how the faction scores Authority.
-Setup: where its pieces go before the first turn.
-Buildings: how to craft and place its buildings, and any building effects.
-Species Traits: passive abilities. You do not need units on the board to use Species Traits.
-Ways Enemies Can Score Authority: how other players score Authority from this faction.
-Unit and Special Unit Cards
-These cards list each unit's:
-Summoning Condition: how a special unit is placed on the board. Basic units are placed by the Recruit action. Every unit can be summoned multiple times over a game, whenever its summoning condition is met (a special unit can only be on the board once at a time).
-Stats: Attack / Defense / HP.
-Abilities and Traits: what the unit can do.
-Equipment Cards
-Only Curly Tail's Warband has equipment cards in this edition. Equipment cards list their cost, which unit can equip them, and their effects. Place an equipped card on top of the unit's card.
+Part 4: Your Faction
+Every faction is built from the same kinds of parts: units and special units, buildings, tokens, unique faction tiles, meters, and sometimes its own deck. Each faction's full rules are in Part 17 and on its tab in the Rulebook & Factions window.
+Faction Tab
+Every faction has a faction tab (Rulebook & Factions, then Factions) that lists its:
+•	Description: background and how the faction scores Authority.
+•	Setup: where its pieces go before the first turn.
+•	Building: how to craft and place its buildings, and any building effects.
+•	Species Traits: passive abilities. You do not need units on the board to use Species Traits.
+•	Units: its units and special units, with their stats and abilities.
+•	Ways Enemies Can Score Authority: how other players score Authority from this faction.
+Your own faction tab, meters, Table relics, and supply are also in the My Faction drawer.
+Units and Special Units
+Units are the pieces that move, loot, and battle. Every unit has three stats: Attack / Defense / HP (see Part 11).
+Basic units are placed with the Recruit action at your recruitment buildings.
+Special units are placed when their Summoning Condition is met. A special unit can only be on the board once at a time, but it can be summoned again after it is removed.
+Abilities and traits are listed with each unit on its faction tab. Hover over a unit to see its current stats, or click it for its full details.
+Equipment
+Only Curly Tail's Warband has equipment in this edition. Each piece of equipment lists its cost, which unit can equip it, and its effects. Equipped items show in the unit's details.
 Tokens
-Tokens are round pieces that apply an effect to a tile.
+Tokens apply an effect to the tile they are on.
 A token does not change the tile type. A forest tile with a token on it is still a forest tile.
 You can only use the effects of your own tokens unless a token says otherwise.
 Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, Tar Pit Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
@@ -94,40 +98,39 @@ Buildings
 When you Recruit, place 1 of your basic units from your supply on the tile of each of your recruitment buildings.
 Buildings must be crafted and placed on a legal tile.
 Buildings cannot be placed on stream tiles. Exception: the Citadel.
-Buildings in this edition: Burrow (Horde of the Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower).
-Tile limit: each tile can hold at most 1 building and 2 tokens in total.
+Buildings in this edition: Burrow (Horde of the Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower), Summoning Circle (Goat Cabal).
+Tile limit: each tile can hold at most 1 building and 2 tokens in total (see Part 10).
 Unique Faction Tiles
-Unique faction tiles are hexagonal tiles that a faction places on the board.
+Some factions place their own tiles on the board.
 A unique faction tile replaces the tile it is placed on. All units and pieces on that tile stay where they are, unless an effect says otherwise. The new tile's rules replace the old tile's rules.
 When a unique faction tile is removed, the original tile returns.
 A unique faction tile cannot replace another unique faction tile.
 Unique faction tiles in this edition: Fallen Leaves Tile (Trouble Making Tanukis), Fire Tile (Firestarting Squirrels), Miasma Tile (Necro-mouser).
-Meter Boards
-Meters track an ability whose strength changes during the game.
-Faith Meter and Platy-Pope Level Meter (Platypus Papacy)
-Thirst for Glory, Hunger, and Momentum Meters (Curly Tail's Warband)
-Thorn Meter (Briared Flower)
+Meters
+Meters track an ability whose strength changes during the game. Your meters are shown in the My Faction drawer.
+•	Faith Meter and Platy-Pope Level Meter (Platypus Papacy)
+•	Thirst for Glory, Hunger, and Momentum Meters (Curly Tail's Warband)
+•	Thorn Meter (Briared Flower)
 Unit Supply
-Your unit pieces that are not on the board. When you recruit or summon a unit, take it from your supply.
-Faction Specific Decks
-Forage Deck (Horde of the Millions)
-Traded Goods Deck (Capybara Caravan)
+Your supply is every unit, building, token, and tile of yours that is not on the board. When you recruit, summon, craft, or place something, it comes from your supply, and a removed piece returns to it. The My Faction drawer shows how many of each you have left.
+Faction-Specific Decks
+•	Forage Deck (Horde of the Millions)
+•	Traded Goods Deck (Capybara Caravan)
+•	Grimoire (Goat Cabal)
 Part 5: Starting the Game and Turn Order
-Once all players have chosen factions and gathered their materials, every player:
-Draws 2 cards from the resource deck into their Resource Pile.
-Draws 1 card from the relic deck into their Hand.
-Then place the top 5 cards of the relic deck faceup in the Excavation Area.
-Turn order
-All players roll one six-sided die (1 to 6). The highest roll takes the first turn, and play continues clockwise. Reroll ties.
-Setup happens in reverse turn order
-To reduce first player advantage, setup happens in reverse turn order. The player who will go last sets up first, then setup continues counterclockwise, and the player who will go first sets up last.
-Each player follows the Setup on their faction board.
-Setup restrictions only care about enemy units. Enemy buildings, tokens, and tiles never block a setup placement.
-The stacking limit (Part 10) is ignored during setup.
-Exception: if the Trouble Making Tanukis are in the game, the Tanuki player places their Coin Tokens after all other players have finished their setup entirely. See the Tanukis' Setup in Part 17 for details.
-Exception: if the Necro-mouser is in the game, the Necro-mouser places its Miasma Tiles at the very end of setup, after everyone else (and after any Coin Tokens). Miasma Tiles may go on any tile and ignore every other faction's setup restrictions.
-Exception: other factions cannot set up within 2 tiles of the Platypus Papacy's Citadel.
-After all players finish setup (including any Coin Token and Miasma Tile placement), the first player begins their first turn.
+Starting Cards
+Once every player has picked a faction, the game deals each player 2 resource cards and 1 relic card, then turns the top 5 relic cards faceup in the Excavation Area.
+Turn Order
+Each player clicks to roll a six-sided die (1 to 6). The highest roll takes the first turn. Turns then go in the order shown in the top bar. Ties are rerolled automatically.
+Setup
+Setup happens in reverse turn order to reduce first player advantage: the player who will go last sets up first, and the player who will go first sets up last.
+On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 17.
+•	Setup restrictions only care about enemy units. Enemy buildings, tokens, and tiles never block a setup placement.
+•	Capybara Caravan: places its 6 Stream Tiles before anyone else sets up.
+•	Trouble Making Tanukis: place their Coin Tokens after every other faction has finished its setup.
+•	Necro-mouser: places its Miasma Tiles at the very end of setup, after everyone else (and after any Coin Tokens). Miasma Tiles may go on any tile and ignore the other factions' setup restrictions, except the Citadel's.
+•	Platypus Papacy's Citadel: no other player may set up any piece within 3 tiles of the Citadel.
+After setup is finished, the first player begins their first turn.
 Part 6: How to Play Your Turn
 Each turn has four phases, played in this order. You cannot skip a phase.
 1. Draw Phase
@@ -158,13 +161,13 @@ Resolve the End phase in this order:
 4.	Refill the Excavation Area from the relic deck until it has 5 faceup cards.
 There is no limit to your Hand or Resource Pile size during the rest of your turn.
 Timing: when effects happen at the same time
-When two or more effects would happen at the same time, the turn player's effects resolve first, in the order the turn player chooses. Then each other player's effects resolve, going clockwise from the turn player.
+When two or more effects would happen at the same time, the turn player's effects resolve first, in the order the turn player chooses. Then each other player's effects resolve, in turn order after the turn player.
 Part 7: How to Win
-Each faction board's Description explains how that faction scores Authority. Each faction board also lists the ways enemies can score Authority from that faction.
-Removing an enemy building or token gives you 1 Authority. This is the same 1 Authority listed on the faction boards, not an extra one.
-Removing enemy special units gives the Authority listed on that faction's board.
+Each faction tab's Description explains how that faction scores Authority. Each faction tab also lists the ways enemies can score Authority from that faction.
+Removing an enemy building or token gives you 1 Authority. This is the same 1 Authority listed on the faction tabs, not an extra one.
+Removing enemy special units gives the Authority listed on that faction's tab.
 When any player reaches 30 Authority, the game ends immediately and that player wins.
-Ties: if two or more players reach 30 Authority at the same time, the turn player wins if they are one of them. If the turn player is not one of them, the tied player closest clockwise to the turn player wins.
+Ties: if two or more players reach 30 Authority at the same time, the turn player wins if they are one of them. If the turn player is not one of them, the tied player who comes next in turn order wins.
 Authority floor: Authority cannot go below 0. If an effect would reduce your Authority below 0, it stops at 0 instead.
 Resource floor: Resource cards in your Resource Pile cannot go below 0. If an effect would force you to discard more resources than you have, discard what you can and discard nothing further.
 Part 8: If All Your Pieces Are Removed
@@ -175,81 +178,85 @@ Part 9: If a Deck Is Empty
 If the relic deck is empty when the Excavation Area needs to be refilled, when a player needs to draw, or when an effect uses the top of the deck, shuffle the Discard Area to form a new relic deck, then finish the action.
 The resource deck works the same way, although spent resources are shuffled back into it as they are used. The Forage deck works like the relic deck: used Forage cards go to a Forage discard pile, and only when the Forage deck is empty is the discard pile shuffled to form a new Forage deck.
 Part 10: Stacking Limit and Overflow
-Each tile can hold at most 6 units from the same faction. Special units count toward this limit. Buildings, tokens, and tiles do not. Units from different factions do not count against each other's limit.
+A tile can hold at most:
+•	12 units: up to 6 units from each of at most 2 different factions. Special units count toward the 6.
+•	2 tokens.
+•	1 building.
+Unique faction tiles do not count against these limits.
 Overflow rules:
-Moving: you cannot move units onto a tile if it would put more than 6 of your units there.
-Recruiting and placing: if a recruit, summon, or placement would put more than 6 of your units on a tile, that unit is not placed. Any other placements from the same effect still happen.
-Forced movement: if an effect would move a unit and there is no legal tile for it (because of the stacking limit or the effect's own restrictions), the unit stays where it is.
-Setup: the stacking limit is ignored during setup.
+•	Moving: you cannot move units onto a tile if it would put more than 6 of your units there, or if two other factions already have units there.
+•	Recruiting and placing: if a recruit, summon, or placement would break either limit, that unit is not placed. Any other placements from the same effect still happen.
+•	Forced movement: if an effect would move a unit and there is no legal tile for it (because of these limits or the effect's own restrictions), the unit stays where it is.
 Part 11: Unit Stats
-All units have three stats written on their card as Attack / Defense / HP. For example, Curly Tail is 3/1/2: 3 Attack, 1 Defense, and 2 HP.
+All units have three stats, shown as Attack / Defense / HP. For example, Curly Tail is 3/1/2: 3 Attack, 1 Defense, and 2 HP.
 All basic units have 1 HP unless an effect raises it. Special units often have more.
 Equipment, abilities, and relic cards can change a unit's Attack, Defense, or HP.
 Tracking damage: hover over any piece on the board to see its current Attack, Defense and HP, or click it for its full details. Damage stays until healed.
 Part 12: How to Battle
-During your Main phase you can use a Battle action if your units and another faction's units are on the same tile. Follow these phases in order.
-Phase 1: Attack Declaration
-Declare an attack against one faction that has units on the same tile as your units. A battle can only target one faction. Any other factions on the tile do not take part.
-The turn player is the Attacker. The player being attacked is the Defender.
-The Attacker chooses which of their units on the tile participate (at least one). Units with 0 Attack may participate.
-The Defender must include all of their units on that tile.
-Buildings and tokens do not take part in battles between units. To remove them, see Part 13.
-Phase 2: Dice Roll
-The Attacker and the Defender each roll one 3-sided die (a result of 1, 2, or 3). This is their dice roll.
-Phase 3: Attack and Defense Points
-Each side totals two numbers for its participating units:
-Attack Points: the total Attack of its participating units.
-Defense Points: the total Defense of its participating units.
-Then:
-Attacker's Total = Attacker's dice roll + Attacker's Attack Points.
-Defender's Total = Defender's dice roll + Defender's Defense Points.
-The higher Total wins the battle. The lower Total loses.
-Tie: if the Totals are equal, each side takes 1 HP of damage, assigned by its owner to one of its participating units. Skip Phase 4 and go to Phase 5 (Brass Shield can still be used).
-Phase 4: Damage Calculation
-Damage Dealt = the winner's Attack Points minus the loser's Defense Points.
-Minimum: if Damage Dealt is less than 1, the winner still deals 1 HP of damage.
-Damage cap: Damage Dealt cannot be more than the number of the winner's participating units. Ignore any excess.
-One HP per unit: each unit can take at most 1 HP of damage per battle unless an effect says otherwise. Ignore damage that cannot be assigned.
-Mandatory loser damage: the loser always deals 1 HP of damage back to the winner. Exceptions: the Horde of the Millions (Oblivious to Danger), and a losing side made up only of Pilgrims (Peaceful Travelers).
-Each player chooses which of their own participating units take the damage (in the game, a popup asks you to pick a unit for each HP when not every unit will be hit).
-All damage is applied at the same time at the end of this phase.
-Phase 5: Battle Resolution
-1.	Remove every unit at 0 HP and return it to its owner's supply.
-2.	Resolve effects that care about winning or losing the battle (for example, Momentum).
-3.	Resolve "after a battle" effects (for example, Spoils of War and Pillage).
-The battle is over. If you have Main Phase actions left, you may take another action.
-Battle Reference Card
-Attacker's Total: dice roll + Attack Points.
-Defender's Total: dice roll + Defense Points.
-Winner: higher Total. Tie: each side takes 1 HP, battle ends.
-Damage: winner's Attack Points minus loser's Defense Points (minimum 1, maximum 1 per winning unit).
-Loser damage: loser deals 1 HP to the winner (not the Horde, and not a side of only Pilgrims).
-Limit: each unit takes at most 1 HP per battle.
-Resolution: remove all 0 HP units, then resolve win/loss effects, then after-battle effects.
+A battle is a fight between your units and one other faction's units on the same tile. The game works out every step for you and shows each result; this part explains what it is doing.
+Starting the Battle
+On your Main phase, choose Battle in the Turn Guide and click a tile where you and another faction both have units. A battle uses 1 Main Phase action.
+•	You are the Attacker. The other faction is the Defender.
+•	You choose which of your units on the tile fight (at least one). Units with 0 Attack may fight.
+•	All of the Defender's units on that tile fight.
+•	Buildings and tokens never fight. To remove them, see Part 13.
+Step 1: Dice Roll
+A popup asks the Attacker, then the Defender, to click Roll. Each side rolls one 3-sided die (a result of 1, 2, or 3). Both dice tumble on screen for 3 seconds, then land.
+Step 2: Attack and Defense Points
+Each side adds up its fighting units:
+•	Attack Points: the total Attack of the side's fighting units.
+•	Defense Points: the total Defense of the side's fighting units.
+Then each side gets a Total:
+•	Attacker's Total: the Attacker's die + the Attacker's Attack Points.
+•	Defender's Total: the Defender's die + the Defender's Defense Points.
+The higher Total wins the battle and the lower Total loses.
+Tie: if the Totals are equal, each side takes 1 HP of damage on one of its fighting units (its owner chooses). Skip Step 3 and go to Step 4. Brass Shield can still be used.
+If you have a card or trait that can be used at this moment (for example Iron Halberd or War Horn), a popup asks whether you want to use it.
+Step 3: Damage Calculation
+1.	The winner deals damage equal to the winner's Attack Points minus the loser's Defense Points.
+2.	Minimum: the winner always deals at least 1 HP of damage.
+3.	Damage cap: the winner deals at most 1 HP of damage for each of its fighting units. Ignore any extra.
+4.	One HP per unit: each unit takes at most 1 HP of damage per battle unless an effect says otherwise. Ignore damage that cannot be given to a unit.
+5.	Mandatory loser damage: the loser always deals 1 HP of damage back to the winner. Exceptions: the Horde of the Millions (Oblivious to Danger), and a losing side made up only of Pilgrims (Peaceful Travelers).
+6.	Each player picks which of their own fighting units take the damage. A popup asks you when not every unit will be hit.
+All damage happens at the same time at the end of this step.
+Step 4: Battle Resolution
+1.	Every unit at 0 HP is removed and returned to its owner's supply.
+2.	Effects that care about winning or losing the battle happen (for example, Momentum).
+3.	"After a battle" effects happen (for example, Spoils of War and Pillage).
+A popup shows the full result and stays until you click Close. If you have Main Phase actions left, you may take another action.
+Battle Quick Reference
+•	Attacker's Total: die + Attack Points.
+•	Defender's Total: die + Defense Points.
+•	Winner: the higher Total. Tie: each side takes 1 HP and the battle ends.
+•	Damage: winner's Attack Points minus loser's Defense Points (at least 1, at most 1 per winning unit).
+•	Loser damage: the loser deals 1 HP to the winner (not the Horde, and not a side of only Pilgrims).
+•	Limit: each unit takes at most 1 HP per battle.
+•	Resolution: remove all 0 HP units, then win or loss effects, then after-battle effects.
 Part 13: Removing Buildings, Tokens, and Tiles
 Enemy buildings, tokens, and removable unique faction tiles can only be attacked while they are isolated (none of their owner's units are on the tile).
 As a Battle action, choose a tile where you have units. Remove a number of isolated enemy buildings, tokens, and removable tiles on that tile equal to the number of your units on that tile. This works even if your units have 0 Attack.
 No dice are rolled. Buildings, tokens, and tiles have no Attack, Defense, or HP, so they never deal damage or mandatory loser damage.
-Each building or token you remove gives you 1 Authority. Removable tiles give the Authority listed on their faction board.
+Each building or token you remove gives you 1 Authority. Removable tiles give the Authority listed on their faction tab.
 Coin Tokens can never be removed this way. Unflipped Fallen Leaves tiles cannot be removed.
 Part 14: Full Battle Example
 This example uses the rules in Part 12 and the faction rules in Part 17.
 Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each) and 1 Tanuki unit. The Curly Tail player declares an attack on the Horde of the Millions, so the Tanuki unit takes no part.
-Phase 1: Attack Declaration
+Starting the Battle
 The Curly Tail player is the Attacker and the Horde player is the Defender. The Attacker chooses Curly Tail and both Warband units. The Defender must include all 3 Millions units.
-Phase 2: Dice Roll
+Step 1: Dice Roll
 The Attacker rolls a 3, a dice roll of 3. The Defender rolls a 2, a dice roll of 2.
-Phase 3: Attack and Defense Points
+Step 2: Attack and Defense Points
 Attacker's Attack Points: 5 (Curly Tail) + 1 + 1 (Warband) = 7. Attacker's Defense Points: 1 + 0 + 0 = 1.
 Defender's Attack Points: 0. Defender's Defense Points: 0.
 Attacker's Total: 3 + 7 = 10. Defender's Total: 2 + 0 = 2.
 10 is higher than 2, so the Curly Tail player wins.
-Phase 4: Damage Calculation
+Step 3: Damage Calculation
 Damage Dealt: 7 (winner's Attack Points) minus 0 (loser's Defense Points) = 7.
 Damage cap: the winner had 3 participating units, so the damage is reduced to 3.
 The Horde player assigns 1 HP to each Millions unit.
 Mandatory loser damage: the Horde's Oblivious to Danger trait means it deals no loser damage.
-Phase 5: Battle Resolution
+Step 4: Battle Resolution
 1.	All 3 Millions units are at 0 HP and are removed to the Horde player's supply.
 2.	Curly Tail's side attacked and won, so Momentum rises from 0 to 1.
 3.	After-battle effects, in the order the Curly Tail player chooses:
@@ -344,7 +351,7 @@ When Crafted: Choose one effect: (A) discard 1 card of your choice from your Han
 Disassemble: Gain 1 Wood.
 Looted Vault (2 copies)
 Cost: 1 Wood, 1 Stone
-When Crafted: Draw 2 relic cards into your Hand.
+When Crafted: Draw 2 relic cards into your Hand, then disassemble 1 of your relic cards (from your Hand or your Table) for the resources listed on it.
 Disassemble: Gain 1 Wood or 1 Stone (your choice).
 Underground Passage (2 copies)
 Cost: 1 Stone, 1 Wood
@@ -459,18 +466,15 @@ Ways Enemies Can Score Authority
 Removing a Supply Line Token: 1 Authority.
 Removing a War Party: 1 Authority.
 Removing Curly Tail (Strategic Retreat): 2 Authority.
-Curly Tail's Warband Materials
-1 Curly Tail's Warband Faction Board
-20 Warband Unit Pieces
-1 Curly Tail Special Unit Piece
-1 Warband Unit Card
-1 Curly Tail Special Unit Card
+Curly Tail's Warband Supply
+20 Warband units
+1 Curly Tail special unit
 5 War Party Buildings
 8 Supply Line Tokens
 1 Thirst for Glory Meter
 1 Hunger Meter
 1 Momentum Meter
-1 Golden Sword, 1 Golden War Axe, 1 Golden Gauntlet, 1 Golden Chest Plate, and 1 Tyrant's Crown Equipment Card
+Equipment: Golden Sword, Golden War Axe, Golden Gauntlet, Golden Chest Plate, and Tyrant's Crown
 Faction 2: Horde of the Millions
 Description
 The Millions are a horde of hungry rabbits that do not seek to conquer the Continent so much as fill it. Burrow by burrow they multiply, and while rummaging for food they accidentally spread sickness. Flood the forests with the horde and squat on your rivals' tiles to spread disease.
@@ -500,13 +504,13 @@ After a Forage card is used, it goes to the Forage discard pile. When the Forage
 1 card: Place 1 Millions unit from the Horde player's supply on a tile with one of your pieces, then discard 1 resource from your Resource Pile.
 1 card: One of your units on a tile with a Millions unit loses 1 HP. Then the Horde player summons 1 Millions unit on any tile with an enemy unit.
 5 Rummage Cards
-2 cards: The Horde player gains 2 Stone from the resource deck.
-2 cards: The Horde player gains 2 Wood from the resource deck.
+2 cards: The Horde player gains 1 Stone from the resource deck.
+2 cards: The Horde player gains 1 Wood from the resource deck.
 1 card: The Horde player gains 1 Gold from the resource deck.
 Catapult Tokens
 There are 2 Catapult Tokens in the game. Any player may craft one while one is in the supply.
 Craft (free craft, during that player's Excavation phase): discard 1 Stone and 1 Wood to place a Catapult Token on a tile with a Millions unit and at least one of your units.
-Ownership: the player who crafted a Catapult owns it. Mark it with a cube of your color. Only its owner can use it.
+Ownership: the player who crafted a Catapult owns it, and the game marks it with that player's color. Only its owner can use it.
 Uses: each Catapult has 2 uses. It can be used the turn it is crafted and on later turns, at most once per turn. Flip it after the first use. After the second use, return it to supply (nobody scores Authority).
 Catapult Effect (free action, during the owner's Main phase): on the Catapult's tile, choose up to 3 units from the Millions units and the King of the Millions there. Move them together to any tile up to 3 tiles away (it does not have to be a straight line). Only Millions units and the King of the Millions can be catapulted. Then every player except the Horde player with a piece on the landing tile draws 1 Forage card. If the owner is not the Horde player, the owner gains 1 Authority.
 Removing a Catapult: while isolated (none of its owner's units are on the tile), a Catapult can be removed with a Battle action (Part 13) for 1 Authority.
@@ -521,12 +525,9 @@ Removing a Gluttony Token: 1 Authority.
 Removing a Catapult Token: 1 Authority.
 Using your own Catapult (non-Horde players): 1 Authority per use.
 Removing the King of the Millions: 2 Authority.
-Horde of the Millions Materials
-1 Horde of the Millions Faction Board
-30 Millions Unit Pieces
-1 King of the Millions Special Unit Piece
-1 Millions Unit Card
-1 King of the Millions Special Unit Card
+Horde of the Millions Supply
+30 Millions units
+1 King of the Millions special unit
 2 Catapult Tokens
 3 Gluttony Tokens
 3 Burrow Buildings
@@ -536,7 +537,7 @@ Description
 The platypus: no creature so impossible could be an accident. The Papacy holds the platypus to be the divinely inspired creation of a divine being. Turning away from the heresy of the Ananke, the Platypus Pilgrims carry their gospel into hostile lands and die for it gladly. Through death, faith grows, and more Platypi take up the cause as Crusaders. Enshrine your holy relics, grow the Platy-Pope's holiness, crusade, and reclaim the Continent for its rightful heirs.
 How the Papacy scores Authority: Martyrdom (1 Authority each), Holy Relic Tokens (1 Authority when crafted), Alms (1 Authority each time it raises the Platy-Pope's level), Level 5 Faith conversion, and removing enemy buildings, tokens, and special units (extra Authority during a Crusade).
 Setup
-Place the Citadel, 3 Pilgrims, and the Platy-Pope on a forest or stream tile with no enemy units. Set the Faith Meter and the Platy-Pope Level Meter to 0. During setup, other factions cannot set up within 2 tiles of the Citadel.
+Place the Citadel, 3 Pilgrims, and the Platy-Pope on a forest or stream tile with no enemy units. Set the Faith Meter and the Platy-Pope Level Meter to 0. During setup, no other player may set up any piece within 3 tiles of the Citadel.
 Building: The Citadel
 The Papacy has only 1 building, the Citadel. The Citadel can be placed on a forest or stream tile.
 Recruit: place basic units at the Citadel as shown on the Platy-Pope Level Meter.
@@ -587,17 +588,13 @@ Removing 2 or more Crusaders in one battle: 1 Authority.
 Removing a Holy Relic Token: 1 Authority.
 Removing the Citadel: 1 Authority.
 Removing the Platy-Pope: 2 Authority.
-Platypus Papacy Materials
-1 Platypus Papacy Faction Board
-6 Pilgrim Unit Pieces
-13 Crusader Unit Pieces
-1 Platy-Pope Special Unit Piece
-1 Pilgrim Unit Card
-1 Crusader Unit Card
-1 Platy-Pope Special Unit Card
+Platypus Papacy Supply
+6 Pilgrim units
+13 Crusader units
+1 Platy-Pope special unit
 2 Holy Relic Tokens
 1 Citadel Building
-1 Faith Meter and Platy-Pope Level Meter Board
+1 Faith Meter and Platy-Pope Level Meter
 Faction 4: Trouble Making Tanukis
 Description
 Five hundred years ago, at the start of the War of Calamity, the last of the Anankian holy texts was unveiled, and with the Ananke's disappearance no more revelations were made. Then the Tanukis stumbled upon those religious works. Inspired, they scamper across the Continent gathering the Ananke's scattered coins and dropping them off at shrines. And if a few travelers stumble into the traps they leave along the way, that is enjoyment for the gods.
@@ -644,12 +641,9 @@ Ways Enemies Can Score Authority
 Removing a flipped Fallen Leaves tile: 1 Wood (no Authority).
 Removing a Shrine: 1 Authority.
 Removing A Band of Troublemakers: 2 Authority.
-Trouble Making Tanukis Materials
-1 Trouble Making Tanukis Faction Board
-18 Tanuki Unit Pieces
-1 A Band of Troublemakers Special Unit Piece
-1 Tanuki Unit Card
-1 A Band of Troublemakers Special Unit Card
+Trouble Making Tanukis Supply
+18 Tanuki units
+1 A Band of Troublemakers special unit
 3 Shrine Buildings
 20 Coin Tokens
 8 Prank Leaf Fallen Leaves Tiles
@@ -729,19 +723,13 @@ Only one pair of Boots can be equipped to each Brute.
 Ways for enemies to get Authority:
 When an attacker removes a Necromouser special unit they gain Authority equal to that unit's summoning cost. Additionally, the attacker can as a free action loot to receive one of the materials used for the equipped equipment that was on that summon. If the attacker loots, the Necromouser adds 1 Skeleton Unit from their supply to the Cauldron.
 Miasma Tiles without any of your units can be attacked. If the attacker wins, remove the tile; the attacker gains 1 Authority, then the Necromouser adds 1 Skeleton Unit from their supply to the Cauldron.
-List of Necromouser's Faction Materials:
-1 Necromouser Faction Board
-1 Necromouser Special Unit Piece
-3 Bloat Special Unit Pieces
-3 Vanguard Special Unit Pieces
-3 Brute Special Unit Pieces
-18 Skeleton Unit Pieces
+Necromouser's Supply
+1 Necromouser special unit
+3 Bloat special units
+3 Vanguard special units
+3 Brute special units
+18 Skeleton units
 6 Miasma Tiles
-1 Necromouser Special Unit Card
-1 Skeleton Unit Card
-1 Bloat Special Unit Card
-1 Vanguard Special Unit Card
-1 Brute Special Unit Card
 1 Cauldron Card
 6 Sword Equipment Cards
 3 Helmet Equipment Cards
@@ -800,12 +788,9 @@ Removing a Bunker gives 1 Authority.
 Removing a Fire Tile gives 1 Authority.
 Removing a Tar Pit Token gives 1 Authority.
 Removing the Pyromaniac gives 2 Authority.
-List of Firestarting Squirrels' Faction Materials:
-1 Firestarting Squirrels Faction Board
-15 Squirrel Unit Pieces
-1 Pyromaniac Special Unit Piece
-1 Squirrel Unit Card
-1 Pyromaniac Special Unit Card
+Firestarting Squirrels' Supply
+15 Squirrel units
+1 Pyromaniac special unit
 6 Fire Tiles
 3 Tar Pit Tokens
 3 Bunker Buildings
@@ -863,15 +848,12 @@ Ways Enemies Can Score Authority From You:
 •	Buying a Traded Good Card gives 1 Authority to the Capybara player (see Traveling Caravan above).
 •	Removing the Capybara Trader gives 1 Authority.
 •	Removing the Riverkeeper gives 2 Authority.
-List of The Capybara Caravan's Faction Materials:
+The Capybara Caravan's Supply
 5 Wallows
 Traded Goods Deck (8 cards)
-1 Riverkeeper Special Unit Piece
-1 Capybara Trader Special Unit Piece
-20 Capybara Unit Pieces
-1 Riverkeeper Special Unit Card
-1 Capybara Trader Special Unit Card
-1 Capybara Unit Card
+1 Riverkeeper special unit
+1 Capybara Trader special unit
+20 Capybara units
 6 Stream Tiles
 Faction 8: The Briared Flower
 Description: There is a legend that in the farthest corner of the Continent, a flower once sought to grow so high it could touch the sun. But the higher it climbed, the more attention it drew from those who coveted its beautiful petals, and slowly, those petals metamorphosed into fiery thorns. When at last the flower was cut down, it bloomed one final time in an act of defiance. Now one of its seedlings has flowered, born with an instinctual hatred of other creatures. It hurls its spines across the Continent so that it might be left alone and its seedlings might take root, and when it is stripped bare, it thrashes out one last fury to protect what it has sown. Bloom violently, spend yourself utterly, and rise again from your own scattered seed. Claim Authority through everything you remove.
@@ -900,13 +882,10 @@ Blooming Briar Ability - Frenzied Bloom: When the Blooming Briar is at 0 Thorns,
 Ways Enemies Can Score Authority:
 Removing a Prickly Thicket gives 1 Authority.
 Removing the Blooming Briar gives 2 Authority.
-List of The Briared Flower's Faction Materials:
-1 Briared Flower Faction Board
+The Briared Flower's Supply
 1 Thorn Meter
-1 Blooming Briar Special Unit Piece
-20 Thorned Seed Unit Pieces
-1 Blooming Briar Special Unit Card
-1 Thorned Seed Unit Card
+1 Blooming Briar special unit
+20 Thorned Seed units
 4 Prickly Thicket Buildings
 6 Thorn Tokens (markers for the Blooming Briar's Thorned Body)
 Faction 9: The Goat Cabal
@@ -994,21 +973,14 @@ Grimoire Card: When milled: Gain 3 Gold, lose 1 Authority, 1 Purged
 Ways for enemies to get Authority:
 •	Removing a demon gives 2 Authority.
 •	Removing a Summoning Circle, Initiation Rite Token, or Effigy Token grants 1 Authority.
-List of Goat Cabal's Faction Materials:
-1 Goat Cabal Faction Board
-1 How to Use Demon Special Unit Cards Board
+Goat Cabal's Supply
 1 Purgatory Card
-20 Goat Unit Pieces
-1 Faust Special Unit Piece
-1 The Midian Special Unit Piece
-1 Serpentine Sovereign Special Unit Piece
-1 The Lord of War Special Unit Piece
-1 The Horned Beast Special Unit Piece
-1 Faust Special Unit Card
-1 The Midian Special Unit Card
-1 Serpentine Sovereign Special Unit Card
-1 The Lord of War Special Unit Card
-1 The Horned Beast Special Unit Card
+20 Goat units
+1 Faust special unit
+1 The Midian special unit
+1 Serpentine Sovereign special unit
+1 The Lord of War special unit
+1 The Horned Beast special unit
 2 Initiation Rite Tokens
 3 Effigy Tokens
 3 Summoning Circle Buildings
