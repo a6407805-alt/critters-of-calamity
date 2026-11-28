@@ -23,18 +23,22 @@ namespace CrittersOfCalamity.UI
             if (Time.unscaledTime < _nextRenderPoll) return;
             _nextRenderPoll = Time.unscaledTime + 2f;
             if (!File.Exists(RenderRequest)) return;
+            // optional "yaw pitch distance q r" in the request file frames the shot
+            var parts = File.ReadAllText(RenderRequest).Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
             File.Delete(RenderRequest);
-            StartCoroutine(RenderTitleArt());
+            float[] v = { 150f, 24f, 5f, -1f, -1f };
+            for (int i = 0; i < parts.Length && i < v.Length; i++) float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
+            StartCoroutine(RenderTitleArt(v[0], v[1], v[2], new HexCoord((int)v[3], (int)v[4])));
         }
 
-        private IEnumerator RenderTitleArt()
+        private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, HexCoord pivot)
         {
             var e = TutorialScript.CreateGame();
             var you = e.Players[TutorialScript.You]; var horde = e.Players[TutorialScript.Horde];
             var front = new HexCoord(-1, -1);    // the clash
             var behind = new HexCoord(-2, -1 + 1);
             var swarm1 = new HexCoord(0, -2);
-            var swarm2 = new HexCoord(1, -2);
+            var swarm2 = new HexCoord(-1, -2);
             var swarm3 = new HexCoord(0, -1);
             e.PlaceBuilding(new HexCoord(-3, 1), BuildingType.WarParty, you);
             var ct = e.SpawnUnit(front, "curly_tail", you, 1, true);
@@ -53,7 +57,7 @@ namespace CrittersOfCalamity.UI
             BindToEngine(e);
             var canvases = GetComponentsInChildren<Canvas>(true).Where(c => c.gameObject.activeSelf).ToList();
             foreach (var c in canvases) c.gameObject.SetActive(false);
-            _boardRenderer.SetCameraView(new HexCoord(0, -1), 7.5f, -28f, 30f);
+            _boardRenderer.SetCameraView(pivot, distance, yaw, pitch);
             for (int i = 0; i < 20; i++) yield return null;
 
             var cam = Camera.main;
