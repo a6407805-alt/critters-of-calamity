@@ -275,7 +275,10 @@ namespace CrittersOfCalamity.UI
 
             bool canCraft = _engine.CanCraftBuildingNow(p, out var craftWhy);
             bool comeback = _engine.QualifiesForComeback(p);
-            if (p.Faction.PrimaryBuilding != BuildingType.None)
+            // The Papacy's Citadel can only be crafted again once it has been removed (its own comeback rule)
+            bool citadelUp = p.Faction.Id == FactionId.PlatypusPapacy &&
+                             _engine.Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex == p.PlayerIndex);
+            if (p.Faction.PrimaryBuilding != BuildingType.None && !citadelUp)
             {
                 string label = comeback
                     ? $"<b>Comeback (free craft)</b>: place a {p.Faction.PrimaryBuilding} and 2 basic units"

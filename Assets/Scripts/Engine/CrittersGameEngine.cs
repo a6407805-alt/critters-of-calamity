@@ -177,7 +177,8 @@ namespace CrittersOfCalamity.Engine
         BrassShield,       // Either side, Damage Calculation
         AssignDamage,      // The owner picks which of their units take the HP damage
         QuickFeet,         // Trouble Making Tanukis trait, after 0 HP units are removed
-        CopperFigurine     // Traded Good: after the dice are rolled, re-roll 1 die
+        CopperFigurine,    // Traded Good: after the dice are rolled, re-roll 1 die
+        RollDice           // each side clicks to roll its own die
     }
 
     public class BattleDecision
@@ -193,6 +194,8 @@ namespace CrittersOfCalamity.Engine
 
     public enum PendingBattleStage
     {
+        AttackerRollWindow,
+        DefenderRollWindow,
         RollDice,
         FigurineAttackerWindow,
         FigurineDefenderWindow,
@@ -257,6 +260,7 @@ namespace CrittersOfCalamity.Engine
         public const int VictoryAuthorityThreshold = 30;
         public const int ExcavationAreaCapacity = 5;
         public const int MaxUnitsPerFactionPerTile = 6; // Part 10: Stacking Limit
+        public const int MaxFactionsPerTile = 2;        // Part 10: at most 2 factions' units share a tile
 
         public List<PlayerState> Players = new List<PlayerState>();
         public Dictionary<HexCoord, HexTileState> Board = new Dictionary<HexCoord, HexTileState>();
@@ -305,6 +309,8 @@ namespace CrittersOfCalamity.Engine
         public event Action OnStateChanged;
         public event Action<BattleReport> OnBattleResolved;
         public event Action<BattleDecision> OnBattleDecisionRequired;
+        /// <summary>Both battle dice have just been rolled (the HUD animates them).</summary>
+        public event Action<BattleReport> OnDiceRolled;
 
         public CrittersGameEngine(int seed = 0)
         {
@@ -461,7 +467,7 @@ namespace CrittersOfCalamity.Engine
         /// </summary>
         private void GenerateCanonical108TileBoard()
         {
-            const int radius = 6;
+            const int radius = 5;   // the outer forest ring of the old 108-tile board was removed: 90 tiles
             var excluded = new HashSet<HexCoord>
             {
                 // Trim the 6 sharp outer corners (3 tiles each = 18 tiles) + 1 coastal bay = 19 trimmed -> 108 tiles
@@ -1309,14 +1315,12 @@ namespace CrittersOfCalamity.Engine
                     if (millionsPlayer != null)
                     {
                         GainSpecificResourceFromDeck(millionsPlayer, ResourceType.Stone);
-                        GainSpecificResourceFromDeck(millionsPlayer, ResourceType.Stone);
                     }
                     break;
                 case "rummage_wood_1":
                 case "rummage_wood_2":
                     if (millionsPlayer != null)
                     {
-                        GainSpecificResourceFromDeck(millionsPlayer, ResourceType.Wood);
                         GainSpecificResourceFromDeck(millionsPlayer, ResourceType.Wood);
                     }
                     break;
@@ -1524,6 +1528,22 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
+        private static string DisassembleLabel(RelicCardDef r) => r.DisassembleChoiceWoodOrStone ? "1 Wood" : r.DisassembleGain.ToString();
+
+        /// <summary>Looted Vault: discard the chosen relic (Hand first, then Table) and gain its Disassemble resources. Not the Disassemble action.</summary>
+        private void VaultDisassemble(PlayerState p, int option)
+        {
+            List<RelicCardDef> pile = option < p.RelicHand.Count ? p.RelicHand : p.TableRelics;
+            int idx = option < p.RelicHand.Count ? option : option - p.RelicHand.Count;
+            if (idx < 0 || idx >= pile.Count) return;
+            var card = pile[idx];
+            pile.RemoveAt(idx);
+            RelicDiscardPile.Add(card);
+            if (card.DisassembleChoiceWoodOrStone) GainSpecificResourceFromDeck(p, ResourceType.Wood);
+            else GrantResourceCostToPile(p, card.DisassembleGain);
+            Log($"Looted Vault: {p.DisplayName} disassembled '{card.Name}' for {DisassembleLabel(card)}.");
+        }
+
         /// <summary>Part 8 Comeback Mechanic: no units and no buildings on the board (not the Papacy).</summary>
         public bool QualifiesForComeback(PlayerState p) =>
             p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.PrimaryBuilding != BuildingType.None &&
@@ -1707,6 +1727,14 @@ namespace CrittersOfCalamity.Engine
                         var drawn = DrawRelicCard();
                         if (drawn != null) p.RelicHand.Add(drawn);
                     }
+                    // Then disassemble 1 of your relics (Hand or Table) for its resources
+                    if (p.RelicHand.Count + p.TableRelics.Count > 0)
+                    {
+                        var vc = NewChoice("vault_disassemble", p.PlayerIndex, "Looted Vault", "Disassemble 1 of your relic cards (Hand or Table) for its resources.");
+                        foreach (var hr in p.RelicHand) AddOption(vc, $"Hand: {hr.Name} (gain {DisassembleLabel(hr)})", true);
+                        foreach (var tr in p.TableRelics) AddOption(vc, $"Table: {tr.Name} (gain {DisassembleLabel(tr)})", true);
+                        vc.CanSkip = false;
+                    }
                     break;
             }
 
@@ -1717,10 +1745,18 @@ namespace CrittersOfCalamity.Engine
         // 3. MAIN PHASE ACTIONS (Move, Battle, Loot, Recruit)
         // =====================================================================
 
+        /// <summary>How many more of this player's units fit on the tile (6 per faction, at most 2 factions).</summary>
+        public int RoomOnTile(HexTileState tile, int ownerPlayerIndex) =>
+            CanAddUnitToTile(tile, ownerPlayerIndex) ? MaxUnitsPerFactionPerTile - tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex) : 0;
+
         public bool CanAddUnitToTile(HexTileState tile, int ownerPlayerIndex)
         {
             // Part 10 Line 175: Each tile can hold at most 6 units from the same faction.
-            return tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex) < MaxUnitsPerFactionPerTile;
+            int mine = tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex);
+            if (mine >= MaxUnitsPerFactionPerTile) return false;
+            // At most 2 factions' units can share a tile (6 + 6 = 12 units)
+            if (mine == 0 && tile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile) return false;
+            return true;
         }
 
         /// <summary>Destinations a Move action from this tile could reach with these units (for highlighting).</summary>
@@ -1757,6 +1793,12 @@ namespace CrittersOfCalamity.Engine
             }
             if (movableUnits.Count > maxMovable)
                 movableUnits = movableUnits.Take(maxMovable).ToList();
+            // Part 10: at most 2 factions' units on a tile
+            if (existingFriendly == 0 && toTile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile)
+            {
+                if (log) Log($"Stacking Limit (Part 10): two other factions already have units on {toCoord}.");
+                return false;
+            }
 
             // Goat Cabal Suspicion: enemies need at least as many units as the Goats on a Summoning Circle tile
             if (toTile.Building != null && toTile.Building.Type == BuildingType.SummoningCircle && toTile.Building.OwnerPlayerIndex != p.PlayerIndex)
@@ -2256,7 +2298,7 @@ namespace CrittersOfCalamity.Engine
                 AttackerUnits = attackerUnits,
                 DefenderUnits = defenderUnits,
                 ConsumesMainPhaseAction = consumesMainPhaseAction,
-                Stage = PendingBattleStage.RollDice,
+                Stage = PendingBattleStage.AttackerRollWindow,
                 Report = new BattleReport
                 {
                     TileCoord = coord,
@@ -2285,6 +2327,13 @@ namespace CrittersOfCalamity.Engine
             pb.CurrentDecision = null;
             var player = Players[decision.PlayerIndex];
             bool use = answer == 1;
+
+            if (decision.Kind == BattleDecisionKind.RollDice)   // any answer rolls
+            {
+                Log($"{player.DisplayName} rolled their die.");
+                ContinuePendingBattle();
+                return;
+            }
 
             if (decision.Kind == BattleDecisionKind.AssignDamage)
             {
@@ -2443,6 +2492,19 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
+        private void AskRoll(PlayerState player, string side)
+        {
+            var d = new BattleDecision
+            {
+                Kind = BattleDecisionKind.RollDice, PlayerIndex = player.PlayerIndex, Title = "Roll your die",
+                Prompt = $"You are the {side}. Click to roll your 3-sided die."
+            };
+            d.Options.Add("Roll the die");
+            PendingBattle.CurrentDecision = d;
+            OnBattleDecisionRequired?.Invoke(d);
+            OnStateChanged?.Invoke();
+        }
+
         private void AskBattleDecision(BattleDecisionKind kind, PlayerState player, string title, string prompt)
         {
             var decision = new BattleDecision { Kind = kind, PlayerIndex = player.PlayerIndex, Title = title, Prompt = prompt };
@@ -2485,6 +2547,16 @@ namespace CrittersOfCalamity.Engine
 
                 switch (pb.Stage)
                 {
+                    // Each side clicks to roll its own die (Attacker, then Defender)
+                    case PendingBattleStage.AttackerRollWindow:
+                        pb.Stage = PendingBattleStage.DefenderRollWindow;
+                        AskRoll(attacker, "Attacker");
+                        break;
+                    case PendingBattleStage.DefenderRollWindow:
+                        pb.Stage = PendingBattleStage.RollDice;
+                        AskRoll(defender, "Defender");
+                        break;
+
                     case PendingBattleStage.RollDice:
                         // Phase 2: Dice Roll (one 3-sided die each)
                         pb.AttackerRoll = report.AttackerDice1 = RollD3();
@@ -2506,6 +2578,7 @@ namespace CrittersOfCalamity.Engine
                             else { RemoveResources(goatP, ResourceType.Gold, 1); Log($"Greed rolled {g}: {goatP.DisplayName} lost 1 Gold."); }
                         }
                         RecomputeBattlePoints(pb);
+                        OnDiceRolled?.Invoke(report);   // the HUD tumbles both dice for 3 seconds
                         pb.Stage = PendingBattleStage.FigurineAttackerWindow;
                         break;
 
@@ -3296,7 +3369,7 @@ namespace CrittersOfCalamity.Engine
             int availableSupply = Mathf.Max(0, def.SupplyCount - onBoardSupplyUsed);
 
             int sameFactionOnTile = tile.Units.Count(u => u.OwnerPlayerIndex == owner.PlayerIndex);
-            int stackingRoom = ignoreStackingLimit ? 99 : Mathf.Max(0, MaxUnitsPerFactionPerTile - sameFactionOnTile);
+            int stackingRoom = ignoreStackingLimit ? 99 : RoomOnTile(tile, owner.PlayerIndex);
 
             int toSpawn = Mathf.Min(count, Mathf.Min(availableSupply, stackingRoom));
 

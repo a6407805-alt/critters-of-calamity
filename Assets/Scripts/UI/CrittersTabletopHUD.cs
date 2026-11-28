@@ -137,13 +137,17 @@ namespace CrittersOfCalamity.UI
                 _engine.OnBattleResolved -= ShowBattleReportPopup;
                 _engine.OnBattleDecisionRequired -= ShowBattleDecisionModal;
                 _engine.OnAnnouncement -= OnEngineAnnouncement;
+                _engine.OnDiceRolled -= StartDiceTumble;
             }
             _engine = engine;
             _engine.OnStateChanged += RefreshHUD;
             _engine.OnBattleResolved += ShowBattleReportPopup;
             _engine.OnBattleDecisionRequired += ShowBattleDecisionModal;
             _engine.OnAnnouncement += OnEngineAnnouncement;
+            _engine.OnDiceRolled += StartDiceTumble;
             _announcements.Clear();
+            _afterDice.Clear();
+            _diceRolling = false;
 
             _awaitingMoveDestination = false;
             _boardRenderer.BindEngine(_engine);
@@ -316,9 +320,13 @@ namespace CrittersOfCalamity.UI
             excLayout.childForceExpandWidth = true;
             _excavationButtonsRoot = excRootGo.transform;
 
+            _excavationRt = excRt;
             _selectedHexText = CreateText(_leftPanelRt, "SelectedHexInspector", "", 13, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.01f), new Vector2(0.96f, 0.26f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+                new Vector2(0.04f, 0.01f), new Vector2(0.80f, 0.26f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _selectedHexText.resizeTextMinSize = 9;
+            // The selected-tile box can be minimized to give the Excavation cards the whole drawer
+            _hexToggle = CreateButton(_leftPanelRt, "BtnToggleHex", "Hide tile", new Vector2(0.81f, 0.215f), new Vector2(0.98f, 0.26f),
+                Palette.UIPanelMid, () => { _hexMinimized = !_hexMinimized; ApplyDrawerLayouts(); });
 
             // 2b. My Faction drawer: meters, Table relics, supply, and the full log
             _rightPanelRt = CreatePanel(canvasGo.transform, "FactionDrawer",
@@ -328,8 +336,12 @@ namespace CrittersOfCalamity.UI
             // The faction board scrolls at a readable size instead of shrinking its font to fit
             _factionBoardText = CreateScrollingText(_rightPanelRt, "FactionBoard", new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.985f), 15, Palette.ParchmentMap);
             _gameLogText = CreateText(_rightPanelRt, "GameLogText", "", 12, TextAnchor.LowerLeft,
-                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.38f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
+                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.34f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
             _gameLogText.lineSpacing = 1.1f;
+            // The Tabletop and battle log can be minimized to give the faction board the whole drawer
+            _logToggle = CreateButton(_rightPanelRt, "BtnToggleLog", "Hide log", new Vector2(0.78f, 0.345f), new Vector2(0.97f, 0.385f),
+                Palette.UIPanelMid, () => { _logMinimized = !_logMinimized; ApplyDrawerLayouts(); });
+            ApplyDrawerLayouts();
 
             _leftPanelRt.gameObject.SetActive(false);
             _rightPanelRt.gameObject.SetActive(false);
@@ -373,6 +385,7 @@ namespace CrittersOfCalamity.UI
             BuildStallModal(canvasGo.transform);
             BuildBattlePopupModal(canvasGo.transform);
             BuildBattleDecisionModal(canvasGo.transform);
+            BuildDiceOverlay(canvasGo.transform);
             BuildTurnGuide(canvasGo.transform);
             BuildInfoScreens(canvasGo.transform);
             BuildChoicePopup(canvasGo.transform);
@@ -421,7 +434,7 @@ namespace CrittersOfCalamity.UI
             _lobbyCodexModal = modalRt.gameObject;
 
             CreateText(modalRt, "ModalTitle",
-                "CRITTERS OF CALAMITY — CORE RULEBOOK: EIGHT FACTION EDITION (108-TILE BOARD)",
+                "CRITTERS OF CALAMITY: CORE RULEBOOK (90-TILE BOARD)",
                 16, TextAnchor.MiddleLeft, new Vector2(0.02f, 0.92f), new Vector2(0.55f, 0.99f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
 
             CreateButton(modalRt, "BtnCloseModal", "Close [X]",
@@ -563,6 +576,7 @@ namespace CrittersOfCalamity.UI
         private void ShowBattleDecisionModal(BattleDecision d)
         {
             if (d == null || _battleDecisionModal == null) return;
+            if (_diceRolling) { _afterDice.Add(() => { if (_engine.PendingBattle != null && _engine.PendingBattle.CurrentDecision == d) ShowBattleDecisionModal(d); }); return; }
             if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return; // only the player being asked sees the prompt
             var p = _engine.Players[d.PlayerIndex];
             bool pickOne = d.Options.Count > 0;
@@ -607,6 +621,7 @@ namespace CrittersOfCalamity.UI
         private void ShowBattleReportPopup(BattleReport r)
         {
             if (r == null || _battlePopupModal == null) return;
+            if (_diceRolling) { _afterDice.Add(() => ShowBattleReportPopup(r)); return; }
             var atk = _engine.Players[r.AttackerPlayerIndex];
             var def = _engine.Players[r.DefenderPlayerIndex];
 
@@ -761,11 +776,11 @@ namespace CrittersOfCalamity.UI
             }
             else
             {
-                _selectedHexText.text = $"<b>108-TILE CONTINENT BOARD & DECKS</b>\n" +
-                                        $"Board: 90 Forest (green) · 14 Stream (light blue) · 4 Ruin (gray)\n" +
+                _selectedHexText.text = $"<b>90-TILE CONTINENT BOARD & DECKS</b>\n" +
+                                        $"Board: 72 Forest (green) · 14 Stream (light blue) · 4 Ruin (gray)\n" +
                                         $"Relic Deck: {_engine.RelicDeck.Count}/40 (Discard: {_engine.RelicDiscardPile.Count})\n" +
                                         $"Resource Deck: {_engine.ResourceDeck.Count}/50 (Burned: {_engine.BurnedResources.Count})\n" +
-                                        $"Forage Deck: 8 (Reshuffled each draw) | Traded Goods: {_engine.TradedGoodsDeck.Count}/8\n\n" +
+                                        $"Forage Deck: {_engine.ForageDeck.Count} (discard {_engine.ForageDiscard.Count}) | Traded Goods: {_engine.TradedGoodsDeck.Count}/8\n\n" +
                                         "Camera: WASD/Arrows or Middle-Mouse Pan, Right-Click Orbit, Scroll Zoom, Space Reset.";
             }
 
@@ -956,6 +971,34 @@ namespace CrittersOfCalamity.UI
         // =====================================================================
         // uGUI FACTORY HELPERS
         // =====================================================================
+
+        private RectTransform _excavationRt;
+        private Button _hexToggle, _logToggle;
+        private bool _hexMinimized, _logMinimized;
+
+        /// <summary>Lays out the two drawers for the minimized or shown log and selected-tile boxes.</summary>
+        private void ApplyDrawerLayouts()
+        {
+            if (_selectedHexText != null && _excavationRt != null && _hexToggle != null)
+            {
+                _selectedHexText.gameObject.SetActive(!_hexMinimized);
+                _excavationRt.anchorMin = new Vector2(0.02f, _hexMinimized ? 0.06f : 0.27f);
+                var hr = (RectTransform)_hexToggle.transform;
+                hr.anchorMin = new Vector2(0.62f, _hexMinimized ? 0.008f : 0.215f);
+                hr.anchorMax = new Vector2(0.98f, _hexMinimized ? 0.052f : 0.26f);
+                _hexToggle.GetComponentInChildren<Text>().text = _hexMinimized ? "Show selected tile" : "Hide tile";
+            }
+            if (_gameLogText != null && _factionBoardText != null && _logToggle != null)
+            {
+                _gameLogText.gameObject.SetActive(!_logMinimized);
+                var view = (RectTransform)_factionBoardText.transform.parent;
+                view.anchorMin = new Vector2(0.03f, _logMinimized ? 0.06f : 0.40f);
+                var lr = (RectTransform)_logToggle.transform;
+                lr.anchorMin = new Vector2(0.55f, _logMinimized ? 0.008f : 0.345f);
+                lr.anchorMax = new Vector2(0.97f, _logMinimized ? 0.052f : 0.385f);
+                _logToggle.GetComponentInChildren<Text>().text = _logMinimized ? "Show battle log" : "Hide log";
+            }
+        }
 
         /// <summary>A text block inside its own scroll area: it keeps its font size and scrolls when there's more text.</summary>
         private Text CreateScrollingText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, int size, Color color)

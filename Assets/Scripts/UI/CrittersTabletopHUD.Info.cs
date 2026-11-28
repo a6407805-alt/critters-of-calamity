@@ -259,9 +259,13 @@ namespace CrittersOfCalamity.UI
                 }
                 sb.AppendLine();
                 sb.AppendLine("<b><color=#F2B83B>SPECIES TRAITS</color></b>");
-                foreach (var t in f.SpeciesTraits) sb.AppendLine($"   •  {t}");
+                foreach (var t in f.SpeciesTraits)
+                {
+                    int cut = t.IndexOf(':');
+                    sb.AppendLine(cut > 0 && cut < 50 ? $"   •  <b><color=#F2A33B>{t.Substring(0, cut + 1)}</color></b>{t.Substring(cut + 1)}" : $"   •  {t}");
+                }
                 sb.AppendLine();
-                sb.AppendLine($"<b><color=#F2B83B>BUILDING</color></b>\n{f.BuildingRules}");
+                sb.AppendLine($"<b><color=#F2B83B>BUILDING</color></b>\n<color=#F2A33B><b>{f.PrimaryBuilding}</b></color>: {f.BuildingRules}");
                 if (f.Equipment.Count > 0)
                 {
                     sb.AppendLine();
@@ -366,6 +370,7 @@ namespace CrittersOfCalamity.UI
             var sb = new StringBuilder();
             sb.AppendLine($"<size=24><b>{s.Title}</b></size>");
             sb.AppendLine();
+            string section = "";   // the sub-heading we're under (to colour trait and building names)
             foreach (var raw in s.Body.Split('\n'))
             {
                 string line = raw.TrimEnd();
@@ -373,7 +378,18 @@ namespace CrittersOfCalamity.UI
                 // Short lines without a full stop are sub-headings in the rulebook.
                 bool heading = line.Length < 48 && !line.EndsWith(".") && !line.StartsWith("•") && !char.IsDigit(line[0]) &&
                                !line.StartsWith("Cost:") && !line.StartsWith("Stats:");   // these belong with the line above
-                if (heading) { sb.AppendLine($"\n<b><color=#F2B83B>{line}</color></b>"); continue; }
+                if (heading) { section = line; sb.AppendLine($"\n<b><color=#F2B83B>{line}</color></b>"); continue; }
+                // Species traits and building rules: their names are highlighted in orange
+                bool traitOrBuilding = line.StartsWith("Species Trait") || section.StartsWith("Species Trait") || section.StartsWith("Building");
+                if (traitOrBuilding)
+                {
+                    var name = Regex.Match(line, @"^((?:Species Trait - )?[A-Z][^.:<>]{1,45})([.:])\s");
+                    if (name.Success)
+                    {
+                        sb.AppendLine($"<b><color=#F2A33B>{name.Groups[1].Value}{name.Groups[2].Value}</color></b>{line.Substring(name.Length - 1)}".Replace("\t", "    "));
+                        continue;
+                    }
+                }
                 // Unity's text can't draw tabs, so "•\tText" and "1.\tText" ran together: indent them with spaces instead.
                 var bullet = Regex.Match(line, @"^(•|\d+\.|[a-z]\.)\t(.*)$");
                 if (bullet.Success)

@@ -464,7 +464,7 @@ namespace CrittersOfCalamity.Engine
                     var to = Board[tile];
                     foreach (var grp in from.Units.Where(u => u.OwnerPlayerIndex != p.PlayerIndex && CanBeMovedByEnemyEffect(u)).GroupBy(u => u.OwnerPlayerIndex).ToList())
                     {
-                        int room = Mathf.Max(0, MaxUnitsPerFactionPerTile - to.Units.Count(u => u.OwnerPlayerIndex == grp.Key));
+                        int room = RoomOnTile(to, grp.Key);
                         var moving = grp.Take(room).ToList();
                         if (moving.Count > 0) RelocateUnits(from, to, moving);
                     }

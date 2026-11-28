@@ -232,6 +232,8 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Whether a tile is a legal next pick for this player's setup (Part 5 and Part 17 "Setup").</summary>
+        public const int CitadelSetupRing = 3;   // no other player's setup pieces within 3 tiles of the Citadel
+
         public bool IsLegalSetupTile(PlayerState p, HexCoord c, IList<HexCoord> picksSoFar, out string reason)
         {
             reason = null;
@@ -243,6 +245,12 @@ namespace CrittersOfCalamity.Engine
             bool enemyUnitsHere = enemyUnitTiles.Contains(c);
             var terrain = tile.EffectiveTerrain;
 
+            // No other player sets up anything within 3 tiles of the Citadel.
+            if (p.Faction.Id != FactionId.PlatypusPapacy &&
+                Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= CitadelSetupRing && t.Building != null &&
+                                      t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex != p.PlayerIndex))
+            { reason = $"Too close to the Citadel (no one sets up within {CitadelSetupRing} tiles of it)."; return false; }
+
             // Miasma Tiles go down last and ignore every other faction's setup restrictions.
             if (p.Faction.Id == FactionId.Necromouser)
             {
@@ -250,12 +258,6 @@ namespace CrittersOfCalamity.Engine
                 if (picksSoFar.Any(o => HexCoord.Distance(o, c) <= 1)) { reason = "Miasma Tiles can't be next to each other."; return false; }
                 return true;
             }
-
-            // Nobody else may set up within 2 tiles of the Citadel.
-            if (p.Faction.Id != FactionId.PlatypusPapacy &&
-                Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 && t.Building != null &&
-                                      t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex != p.PlayerIndex))
-            { reason = "Too close to the Citadel (no one sets up within 2 tiles of it)."; return false; }
 
             // Nobody else may place within 4 tiles of any Briared Flower piece during setup.
             if (p.Faction.Id != FactionId.BriaredFlower)

@@ -1525,7 +1525,7 @@ namespace CrittersOfCalamity.Engine
                         var to = Board[b];
                         bool millions = from.Units.Any(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions");
                         bool withKing = !millions || o == 1;
-                        int room = MaxUnitsPerFactionPerTile - to.Units.Count(u => u.OwnerPlayerIndex == hs);
+                        int room = RoomOnTile(to, hs);
                         var group = new List<UnitInstance>();
                         if (withKing) group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "king_of_the_millions"));
                         group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions"));

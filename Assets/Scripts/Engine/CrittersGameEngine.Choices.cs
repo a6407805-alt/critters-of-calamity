@@ -231,6 +231,10 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
 
+                case "vault_disassemble":
+                    VaultDisassemble(p, skip ? 0 : option);
+                    break;
+
                 case "plague_summon":
                     if (skip) break;
                     SpawnUnit(tile, "millions", p, 1);

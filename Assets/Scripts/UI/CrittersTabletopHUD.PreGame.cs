@@ -312,12 +312,7 @@ namespace CrittersOfCalamity.UI
             sb.AppendLine();
             sb.AppendLine($"<i>{inspected.LoreDescription}</i>");
             sb.AppendLine();
-            if (inspected.SpeciesTraits.Count > 0)
-            {
-                sb.AppendLine("<b>Species traits:</b>");
-                foreach (var t in inspected.SpeciesTraits.Take(5)) sb.AppendLine($" • {t}");
-            }
-            sb.AppendLine($"\n<b>Units:</b> {string.Join(", ", inspected.Units.Select(u => $"{u.Name} ({u.BaseAttack}/{u.BaseDefense}/{u.BaseMaxHP})"))}");
+            sb.AppendLine($"<b>Units:</b> {string.Join(", ", inspected.Units.Select(u => $"{u.Name} ({u.BaseAttack}/{u.BaseDefense}/{u.BaseMaxHP})"))}");
             _factionDetailText.text = sb.ToString();
 
             bool available = TakenBy(inspected.Id) == null;
