@@ -16,6 +16,10 @@ namespace CrittersOfCalamity.UI
     {
         private GameObject _mainMenuRoot;
         private GameObject _menuView;
+        private GameObject _titleView;
+        private bool _onTitle = true;
+        private readonly System.Collections.Generic.Dictionary<string, GameObject> _playPanels = new System.Collections.Generic.Dictionary<string, GameObject>();
+        private readonly System.Collections.Generic.Dictionary<string, Button> _playMenuButtons = new System.Collections.Generic.Dictionary<string, Button>();
         private GameObject _lobbyView;
         private InputField _playerNameInput;
         private InputField _menuJoinCodeInput;
@@ -41,38 +45,96 @@ namespace CrittersOfCalamity.UI
             _menuStatusText = CreateText(root, "Status", "", 16, TextAnchor.MiddleCenter,
                 new Vector2(0.1f, 0.03f), new Vector2(0.9f, 0.09f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
 
-            // ----- MENU VIEW -----
-            var menu = CreatePanel(root, "MenuView", new Vector2(0.30f, 0.12f), new Vector2(0.70f, 0.82f),
+            // ----- TITLE VIEW: the game's art, Play, Settings, Quit -----
+            var titleArt = Resources.Load<Texture2D>("TitleArt");
+            if (titleArt != null)
+            {
+                var artGo = new GameObject("TitleArt");
+                artGo.transform.SetParent(root, false);
+                artGo.transform.SetAsFirstSibling();
+                var artRt = artGo.AddComponent<RectTransform>();
+                artRt.anchorMin = Vector2.zero; artRt.anchorMax = Vector2.one;
+                artRt.offsetMin = artRt.offsetMax = Vector2.zero;
+                var raw = artGo.AddComponent<RawImage>();
+                raw.texture = titleArt;
+                raw.color = new Color(1f, 1f, 1f, 0.55f);
+                raw.raycastTarget = false;
+                var fit = artGo.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = (float)titleArt.width / titleArt.height;
+            }
+            var title = CreatePanel(root, "TitleView", new Vector2(0.36f, 0.14f), new Vector2(0.64f, 0.52f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.88f));
+            _titleView = title.gameObject;
+            CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.90f),
+                Palette.FromHex("#B86B28"), () => { _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu(); });
+            SetFontSize(title.Find("BtnPlay").GetComponentInChildren<Text>(), 30);
+            CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.36f), new Vector2(0.90f, 0.56f),
+                Palette.FromHex("#3A4B63"), () => OpenSettings());
+            CreateButton(title, "BtnTitleQuit", "Quit Game", new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.30f),
+                Palette.FromHex("#5A2A2A"), () => Application.Quit());
+
+            // ----- PLAY VIEW: choose how to play (left), details (right) -----
+            var menu = CreatePanel(root, "MenuView", new Vector2(0.18f, 0.10f), new Vector2(0.82f, 0.82f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 0.95f));
             _menuView = menu.gameObject;
 
             CreateText(menu, "NameLabel", "Your name", 16, TextAnchor.MiddleLeft,
-                new Vector2(0.06f, 0.88f), new Vector2(0.40f, 0.95f), Vector2.zero, Vector2.zero, Color.white);
+                new Vector2(0.03f, 0.89f), new Vector2(0.14f, 0.97f), Vector2.zero, Vector2.zero, Color.white);
             _playerNameInput = CreateInputField(menu, "NameInput", "Player", "Type your name",
-                new Vector2(0.40f, 0.88f), new Vector2(0.94f, 0.95f));
+                new Vector2(0.14f, 0.89f), new Vector2(0.34f, 0.97f));
             _playerNameInput.characterLimit = 20;
 
-            CreateText(menu, "LocalLabel", "PLAY ON THIS COMPUTER (take turns at one screen)", 15, TextAnchor.MiddleLeft,
-                new Vector2(0.06f, 0.74f), new Vector2(0.94f, 0.81f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            string[] keys = { "local", "host", "join", "notes", "tutorial" };
+            string[] labels = { "Play on this computer", "Host an online game", "Join a friend's game", "Patch notes", "Tutorial" };
+            for (int i = 0; i < keys.Length; i++)
+            {
+                string key = keys[i];
+                float top = 0.84f - i * 0.13f;
+                var b = CreateButton(menu, $"BtnPlay_{key}", labels[i], new Vector2(0.03f, top - 0.11f), new Vector2(0.34f, top),
+                    Palette.FromHex("#3A4B63"), () => ShowPlayPanel(key));
+                SetFontSize(b.GetComponentInChildren<Text>(), 18);
+                _playMenuButtons[key] = b;
+            }
+            CreateButton(menu, "BtnPlayBack", "Back", new Vector2(0.03f, 0.03f), new Vector2(0.34f, 0.12f),
+                Palette.FromHex("#5A2A2A"), () => { _onTitle = true; RefreshMainMenu(); });
+
+            // Right side: one panel per option
+            RectTransform Panel(string key)
+            {
+                var pr = CreatePanel(menu, $"Panel_{key}", new Vector2(0.37f, 0.03f), new Vector2(0.97f, 0.97f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.13f, 0.16f, 0.21f, 1f));
+                _playPanels[key] = pr.gameObject;
+                return pr;
+            }
+
+            var local = Panel("local");
+            CreateText(local, "LocalTitle", "PLAY ON THIS COMPUTER", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(local, "LocalBody", "Everyone takes turns at this screen. Pick how many players:", 16, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             for (int n = 2; n <= 4; n++)
             {
                 int count = n;
-                float x = 0.06f + (n - 2) * 0.30f;
-                CreateButton(menu, $"BtnLocal{n}", $"{n} Players", new Vector2(x, 0.64f), new Vector2(x + 0.28f, 0.73f),
-                    Palette.FromHex("#3A4B63"), () =>
+                float x = 0.05f + (n - 2) * 0.31f;
+                CreateButton(local, $"BtnLocal{n}", $"{n} Players", new Vector2(x, 0.42f), new Vector2(x + 0.28f, 0.58f),
+                    Palette.FromHex("#3A6B8C"), () =>
                     {
                         _mpManager.SetLocalName(_playerNameInput.text);
                         _mpManager.StartLocalLobby(count);
                     });
             }
 
-            CreateText(menu, "HostLabel", "HOST AN ONLINE GAME (friends join with a code)", 15, TextAnchor.MiddleLeft,
-                new Vector2(0.06f, 0.50f), new Vector2(0.94f, 0.57f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            var host = Panel("host");
+            CreateText(host, "HostTitle", "HOST AN ONLINE GAME", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(host, "HostBody", "You get a join code to send your friends. Pick how many players in total:", 16, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             for (int n = 2; n <= 4; n++)
             {
                 int count = n;
-                float x = 0.06f + (n - 2) * 0.30f;
-                CreateButton(menu, $"BtnHost{n}", $"Host for {n}", new Vector2(x, 0.40f), new Vector2(x + 0.28f, 0.49f),
+                float x = 0.05f + (n - 2) * 0.31f;
+                CreateButton(host, $"BtnHost{n}", $"Host for {n}", new Vector2(x, 0.42f), new Vector2(x + 0.28f, 0.58f),
                     Palette.FromHex("#2E7D5B"), async () =>
                     {
                         _mpManager.SetLocalName(_playerNameInput.text);
@@ -80,22 +142,40 @@ namespace CrittersOfCalamity.UI
                     });
             }
 
-            CreateText(menu, "JoinLabel", "JOIN A FRIEND'S GAME", 15, TextAnchor.MiddleLeft,
-                new Vector2(0.06f, 0.26f), new Vector2(0.94f, 0.33f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            _menuJoinCodeInput = CreateInputField(menu, "JoinCodeInput", "", "Join code",
-                new Vector2(0.06f, 0.15f), new Vector2(0.62f, 0.24f));
+            var join = Panel("join");
+            CreateText(join, "JoinTitle", "JOIN A FRIEND'S GAME", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(join, "JoinBody", "Type the join code your friend sent you:", 16, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            _menuJoinCodeInput = CreateInputField(join, "JoinCodeInput", "", "Join code",
+                new Vector2(0.05f, 0.42f), new Vector2(0.62f, 0.58f));
             _menuJoinCodeInput.characterLimit = 12;
-            CreateButton(menu, "BtnJoin", "Join", new Vector2(0.66f, 0.15f), new Vector2(0.94f, 0.24f),
+            CreateButton(join, "BtnJoin", "Join", new Vector2(0.66f, 0.42f), new Vector2(0.95f, 0.58f),
                 Palette.FromHex("#3A6B8C"), async () =>
                 {
                     _mpManager.SetLocalName(_playerNameInput.text);
                     await _mpManager.JoinOnlineAsync(_menuJoinCodeInput.text);
                 });
 
-            CreateButton(menu, "BtnMenuSettings", "Settings", new Vector2(0.20f, 0.03f), new Vector2(0.48f, 0.10f),
-                Palette.FromHex("#3A4B63"), () => OpenSettings());
-            CreateButton(menu, "BtnQuit", "Quit Game", new Vector2(0.52f, 0.03f), new Vector2(0.80f, 0.10f),
-                Palette.FromHex("#5A2A2A"), () => Application.Quit());
+            var notes = Panel("notes");
+            CreateText(notes, "NotesTitle", "PATCH NOTES", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            var notesText = CreateScrollingText(notes, "PatchNotes", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.87f), 15, Palette.ParchmentMap);
+            var notesAsset = Resources.Load<TextAsset>("PatchNotes");
+            notesText.text = notesAsset == null ? "No patch notes found." : FormatPatchNotes(notesAsset.text);
+
+            var tut = Panel("tutorial");
+            CreateText(tut, "TutTitle", "TUTORIAL", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(tut, "TutBody",
+                "New to Critters of Calamity? The tutorial plays a full turn of Curly Tail's Warband for you, step by step: " +
+                "picking factions, setup, every phase of a turn, a battle against the Horde of the Millions, and the rules around them.\n\n" +
+                "A popup explains each step. Read it, then click Next whenever you're ready. You can leave at any time.", 16, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            CreateButton(tut, "BtnStartTutorial", "Start the tutorial", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
+                Palette.FromHex("#B86B28"), () => _mpManager.StartTutorial());
+
+            ShowPlayPanel("local");
 
             // ----- LOBBY VIEW -----
             var lobby = CreatePanel(root, "LobbyView", new Vector2(0.20f, 0.12f), new Vector2(0.80f, 0.82f),
@@ -155,7 +235,8 @@ namespace CrittersOfCalamity.UI
             }
 
             bool inLobby = _mpManager.Mode != SessionMode.Menu;
-            _menuView.SetActive(!inLobby);
+            _titleView.SetActive(!inLobby && _onTitle);
+            _menuView.SetActive(!inLobby && !_onTitle);
             _lobbyView.SetActive(inLobby);
             _menuStatusText.text = _mpManager.IsBusy ? _mpManager.StatusMessage + " ..." : _mpManager.StatusMessage;
             if (!inLobby) return;
@@ -181,6 +262,28 @@ namespace CrittersOfCalamity.UI
             _lobbyStartButton.interactable = canStart;
             _lobbyStartHintText.text = (canStart ? "Everyone's here." : reason) +
                 "\nOnce the game starts, everyone rolls dice to decide who picks a faction first.";
+        }
+
+        /// <summary>Shows one option of the Play menu on the right and highlights its button.</summary>
+        private void ShowPlayPanel(string key)
+        {
+            foreach (var kv in _playPanels) kv.Value.SetActive(kv.Key == key);
+            foreach (var kv in _playMenuButtons)
+                kv.Value.GetComponent<Image>().color = kv.Key == key ? Palette.FromHex("#B86B28") : Palette.FromHex("#3A4B63");
+        }
+
+        /// <summary>"Version x" lines become gold headers and every other line a bullet.</summary>
+        private static string FormatPatchNotes(string raw)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var line in raw.Replace("\r", "").Split('\n'))
+            {
+                var t = line.Trim();
+                if (t.Length == 0) { sb.AppendLine(); continue; }
+                if (t.StartsWith("Version ")) sb.AppendLine($"<size=20><b><color=#F2B83B>{t}</color></b></size>");
+                else sb.AppendLine($"   •  {t}");
+            }
+            return sb.ToString();
         }
 
         private void BuildSeatRow(int seatIdx, LobbySeat seat)

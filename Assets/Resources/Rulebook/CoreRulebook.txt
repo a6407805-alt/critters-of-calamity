@@ -241,7 +241,7 @@ Each building or token you remove gives you 1 Authority. Removable tiles give th
 Coin Tokens can never be removed this way. Unflipped Fallen Leaves tiles cannot be removed.
 Part 14: Full Battle Example
 This example uses the rules in Part 12 and the faction rules in Part 17.
-Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each) and 1 Tanuki unit. The Curly Tail player declares an attack on the Horde of the Millions, so the Tanuki unit takes no part.
+Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each). The Curly Tail player declares an attack on the Horde of the Millions.
 Starting the Battle
 The Curly Tail player is the Attacker and the Horde player is the Defender. The Attacker chooses Curly Tail and both Warband units. The Defender must include all 3 Millions units.
 Step 1: Dice Roll
@@ -283,8 +283,8 @@ Forge (free craft): the player pays 1 Gold to craft the Golden Sword and equips 
 Forge is a free craft, so the Craft action is still available. The player decides not to Unearth, Craft, Assemble, or Disassemble this turn.
 Resource Pile: 1 Gold, 1 Wood, 1 Stone.
 Main Phase
-Start of the Main phase: the Horde's Prolific Creatures triggers because the Curly Tail player is the next player after the Horde. The tile with 3 Millions units and the Tanuki unit already has 3 Millions units, so nothing is added there.
-Action 1, Move: Curly Tail and 2 Warband units move together from their War Party tile to the adjacent forest tile with the 3 Millions units and 1 Tanuki unit. That tile now has 3 Curly Tail units, under the limit of 6.
+Start of the Main phase: the Horde's Prolific Creatures triggers because the Curly Tail player is the next player after the Horde. The tile next to the War Party already has 3 Millions units, so nothing is added there.
+Action 1, Move: Curly Tail and 2 Warband units move together from their War Party tile to the adjacent forest tile with the 3 Millions units. That tile now has 3 Curly Tail units, under the limit of 6, and only 2 factions.
 Free action, Supply Line: the player discards 1 Wood to place a Supply Line Token on the forest tile next to their first War Party where their Warband units now stand. Resource Pile: 1 Gold, 1 Stone.
 Action 2, Battle: the player attacks the Horde. This is the battle in Part 14. The Curly Tail player wins, all 3 Millions units are removed, Momentum rises to 1, Spoils of War gives 1 Stone, and the Pillage gives 1 Gold plus a War Horn. Resource Pile: 2 Gold, 2 Stone. Hand: Marble Aqueduct, Dilapidated Bridge, War Horn.
 Action 3, Recruit: the player places 1 Warband unit at each of their 2 War Parties.

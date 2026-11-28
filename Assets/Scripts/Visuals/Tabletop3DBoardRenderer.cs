@@ -68,6 +68,15 @@ namespace CrittersOfCalamity.Visuals
             _camDistance = Mathf.Clamp(targetDistance * K, 6f * K, 38f * K);
         }
 
+        /// <summary>Points the camera at a tile from a chosen angle (used for the title picture).</summary>
+        public void SetCameraView(HexCoord coord, float distance, float yaw, float pitch)
+        {
+            _camPivot = coord.ToWorldPosition(HexRadius);
+            _camDistance = distance * K;
+            _camYaw = yaw;
+            _camPitch = pitch;
+        }
+
         public void ResetCameraToOverview()
         {
             _camPivot = OverviewPivot;

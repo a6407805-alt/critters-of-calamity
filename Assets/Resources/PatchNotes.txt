@@ -1,0 +1,79 @@
+Version 0.2.9
+New title screen and Play menu: play on this computer, host or join an online game, read these patch notes, or take the Tutorial.
+Tutorial: a guided playthrough of a full Curly Tail turn, with setup, every phase, a battle and the rules around it. Click Next at your own pace.
+Music on the title screen and in the game (and in the launcher). Change the volume in Settings.
+Battles: each side clicks Roll, then both dice tumble on screen for 3 seconds.
+A tile now holds units from at most 2 factions (up to 6 each), plus 2 tokens and 1 building.
+The board is smaller: the outer ring of forest was removed (90 tiles).
+No one may set up within 3 tiles of the Platypus Papacy's Citadel.
+Looted Vault: draw 2 relic cards, then disassemble 1 of your relics. Horde Rummage cards give 1 Wood or 1 Stone.
+Briared Flower difficulty 4/10, Trouble Making Tanukis 2/10.
+Every faction's Authority scoring now explains each trait and ability in brackets; trait and building names are highlighted.
+The battle log and the selected tile box can be minimized. Craft Citadel only shows when the Citadel is off the board.
+Rulebook rewritten for the digital game (setup, turn order, Your Faction, stacking limit, battles).
+
+Version 0.2.8
+Easier to read rules: the Rulebook and Factions pages have more line spacing, a gap between paragraphs, proper bullet and step indents, and bold labels on each rule.
+The My Faction drawer scrolls at a readable size with one meter per line.
+
+Version 0.2.7
+New Settings window (main menu and the top bar) to change screen resolution and display mode.
+A change goes back after 15 seconds unless you click Keep.
+The launcher has a matching Settings button, and the game now starts at your screen's own resolution unless you pick another.
+
+Version 0.2.6
+Faction pick and turn order rolls use a six-sided die.
+The Capybara Trader's stall popup now appears for other players when it peddles onto their units.
+Damaged Anankian Chariot costs 1 Wood and 1 Stone.
+Bigger Traded Goods text.
+
+Version 0.2.5
+Unearth pays the card's cost and crafts it again.
+Plague: Sickness summons Millions.
+Pilgrims deal no loser damage.
+Arise twice per turn.
+Furious Lashing hits 1 unit within 2.
+Thistle Barrage lets you pick resources.
+Crucifixion replaces the Level 4 buff and Cleanse.
+Ignite comes after all Fire Tiles.
+Citadel setup ring.
+Miasma placed last.
+Necrosis blast indicator.
+Battle popups name the attacker and defender.
+Crusade panel can be minimized.
+Riverkeeper stands out.
+
+Version 0.2.4
+Unearth now costs 1 resource of your choice and puts the card in your Hand.
+Curly Tail and Warband rebalance.
+Tanukis carry 2 coins and run on leaves.
+Tar Pits on streams and ruins.
+Riverkeeper's Don't Wallow.
+Forage discard pile.
+New choice popups (Spoils of War, Disruption, Marble Aqueduct).
+End phase popups.
+New theme colors.
+Bigger Excavation cards.
+
+Version 0.2.3
+Battles and roll-offs use one 3-sided die.
+Brass Shield works in any battle.
+You choose which units take damage.
+Many faction balance changes.
+Crafted cards shown by your hand.
+Table popups for Grimoire, Forage and Fire.
+Crusade panel.
+Bigger text.
+Brighter legal tiles.
+
+Version 0.2.2
+New faction: the Goat Cabal, with Purgatory, the Grimoire and five demons.
+Capybara Caravan rework (10 streams, new guest rules, Rejuvenate, revised Traded Goods).
+
+Version 0.2.1
+New sculpted models for every unit in all eight factions, plus all seven buildings and all six tokens.
+Curly Tail, the Necro-mouser units and the Blooming Briar show their gear and thorns.
+
+Version 0.2.0
+First launcher release.
+New HUD with side drawers, hover to read hand cards, all eight factions' abilities, Capybara Trader model.

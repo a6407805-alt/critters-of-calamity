@@ -109,6 +109,29 @@ namespace CrittersOfCalamity.Multiplayer
             Changed();
         }
 
+        /// <summary>True while the guided tutorial is running (a scripted local game).</summary>
+        public bool IsTutorial { get; private set; }
+
+        /// <summary>Starts the guided tutorial: a scripted 3-player game on this computer.</summary>
+        public void StartTutorial()
+        {
+            Mode = SessionMode.Local;
+            Lobby = new LobbySnapshot { Code = "", MaxSeats = 3 };
+            var names = new List<string> { "You", "Tanuki player", "Horde player" };
+            for (int i = 0; i < names.Count; i++) Lobby.Seats.Add(new LobbySeat { Seat = i, Name = names[i] });
+            Lobby.Started = true;
+            LocalSeat = -1;
+            IsTutorial = true;
+            Engine = TutorialScript.CreateGame();
+            InMatch = true;
+            OutOfSync = false;
+            _commandSequence = 0;
+            SetStatus("Tutorial");
+            var info = new MatchStartInfo { Seed = 20261128 };
+            info.Names.AddRange(names);
+            OnMatchStarted?.Invoke(info);
+        }
+
         public async Task HostOnlineAsync(int playerCount)
         {
             if (IsBusy) return;
@@ -306,6 +329,7 @@ namespace CrittersOfCalamity.Multiplayer
 
         void BeginMatch(MatchStartInfo info)
         {
+            IsTutorial = false;
             Engine = new CrittersGameEngine(info.Seed);
             Engine.StartPreGame(info.Names.ToList());
             InMatch = true;
@@ -597,6 +621,7 @@ namespace CrittersOfCalamity.Multiplayer
 
             Mode = SessionMode.Menu;
             InMatch = false;
+            IsTutorial = false;
             Engine = null;
             LocalSeat = -1;
             ActiveJoinCode = "";

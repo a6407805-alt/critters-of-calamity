@@ -59,41 +59,50 @@ namespace CrittersOfCalamity.UI
             var shade = CreatePanel(canvasGo.transform, "Shade", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.75f));
 
-            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.30f, 0.25f), new Vector2(0.70f, 0.75f), new Vector2(0.5f, 0.5f),
+            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.30f, 0.17f), new Vector2(0.70f, 0.83f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
+            // Music volume (bottom strip of the window)
+            CreateText(win, "MusicLabel", "Music volume", 18, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.005f), new Vector2(0.40f, 0.075f), Vector2.zero, Vector2.zero, Color.white);
+            CreateButton(win, "BtnMusicDown", "-", new Vector2(0.45f, 0.012f), new Vector2(0.57f, 0.068f), Palette.UIButtonBlue, () => ChangeMusicVolume(-0.1f));
+            var mvBox = CreatePanel(win, "MusicBox", new Vector2(0.59f, 0.012f), new Vector2(0.81f, 0.068f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.18f, 0.22f, 0.28f, 1f));
+            _musicVolumeText = CreateText(mvBox, "MusicValue", MusicVolumeLabel(), 18, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
+            CreateButton(win, "BtnMusicUp", "+", new Vector2(0.83f, 0.012f), new Vector2(0.95f, 0.068f), Palette.UIButtonBlue, () => ChangeMusicVolume(0.1f));
 
             CreateText(win, "Title", "SETTINGS", 26, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.86f), new Vector2(0.70f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateButton(win, "BtnCloseSettings", "Close", new Vector2(0.78f, 0.87f), new Vector2(0.95f, 0.96f),
+                new Vector2(0.05f, 0.871f), new Vector2(0.70f, 0.972f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateButton(win, "BtnCloseSettings", "Close", new Vector2(0.78f, 0.880f), new Vector2(0.95f, 0.963f),
                 Palette.FromHex("#7A2828"), () => _settingsRoot.SetActive(false));
 
             // Display mode
             CreateText(win, "ModeLabel", "Display mode", 18, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.72f), new Vector2(0.95f, 0.80f), Vector2.zero, Vector2.zero, Color.white);
+                new Vector2(0.05f, 0.742f), new Vector2(0.95f, 0.816f), Vector2.zero, Vector2.zero, Color.white);
             for (int i = 0; i < 3; i++)
             {
                 int m = i;
                 float x = 0.05f + i * 0.305f;
-                _settingsModeButtons[i] = CreateButton(win, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.61f), new Vector2(x + 0.29f, 0.71f),
+                _settingsModeButtons[i] = CreateButton(win, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.641f), new Vector2(x + 0.29f, 0.733f),
                     Palette.UIPanelMid, () => { _settingsMode = m; RefreshSettingsWindow(); });
             }
 
             // Resolution: arrows cycle through the sizes this screen supports
             CreateText(win, "ResLabel", "Resolution", 18, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.49f), new Vector2(0.95f, 0.57f), Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnResPrev", "<", new Vector2(0.05f, 0.38f), new Vector2(0.17f, 0.48f), Palette.UIButtonBlue,
+                new Vector2(0.05f, 0.531f), new Vector2(0.95f, 0.604f), Vector2.zero, Vector2.zero, Color.white);
+            CreateButton(win, "BtnResPrev", "<", new Vector2(0.05f, 0.430f), new Vector2(0.17f, 0.522f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Max(0, _settingsResIndex - 1); RefreshSettingsWindow(); });
-            var resBg = CreatePanel(win, "ResBox", new Vector2(0.19f, 0.38f), new Vector2(0.81f, 0.48f), new Vector2(0.5f, 0.5f),
+            var resBg = CreatePanel(win, "ResBox", new Vector2(0.19f, 0.430f), new Vector2(0.81f, 0.522f), new Vector2(0.5f, 0.540f),
                 Vector2.zero, Vector2.zero, new Color(0.18f, 0.22f, 0.28f, 1f));
             _settingsResText = CreateText(resBg, "ResValue", "", 20, TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnResNext", ">", new Vector2(0.83f, 0.38f), new Vector2(0.95f, 0.48f), Palette.UIButtonBlue,
+            CreateButton(win, "BtnResNext", ">", new Vector2(0.83f, 0.430f), new Vector2(0.95f, 0.522f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Min(_settingsResolutions.Count - 1, _settingsResIndex + 1); RefreshSettingsWindow(); });
 
             _settingsInfoText = CreateText(win, "Info", "", 15, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.17f), new Vector2(0.95f, 0.35f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+                new Vector2(0.05f, 0.236f), new Vector2(0.95f, 0.402f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
 
-            CreateButton(win, "BtnMatchScreen", "Match my screen", new Vector2(0.05f, 0.04f), new Vector2(0.45f, 0.15f),
+            CreateButton(win, "BtnMatchScreen", "Match my screen", new Vector2(0.05f, 0.117f), new Vector2(0.45f, 0.218f),
                 Palette.UIPanelMid, () =>
                 {
                     var native = NativeResolution();
@@ -101,7 +110,7 @@ namespace CrittersOfCalamity.UI
                     _settingsMode = 0;
                     RefreshSettingsWindow();
                 });
-            CreateButton(win, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.04f), new Vector2(0.95f, 0.15f),
+            CreateButton(win, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.117f), new Vector2(0.95f, 0.218f),
                 Palette.FromHex("#2F7A3E"), ApplySettings);
 
             _settingsRoot.SetActive(false);
@@ -163,7 +172,7 @@ namespace CrittersOfCalamity.UI
         {
             bool kept = false;
             var keep = CreateButton(_settingsInfoText.transform.parent, "BtnKeepSettings", "Keep these settings",
-                new Vector2(0.55f, 0.17f), new Vector2(0.95f, 0.30f), Palette.FromHex("#B86B28"), () => kept = true);
+                new Vector2(0.55f, 0.236f), new Vector2(0.95f, 0.356f), Palette.FromHex("#B86B28"), () => kept = true);
             for (float t = 15f; t > 0f && !kept; t -= Time.unscaledDeltaTime)
             {
                 _settingsInfoText.text = $"Keep {r.x} x {r.y}, {DisplayModeNames[mode]}?\nGoing back in {Mathf.CeilToInt(t)} s.";

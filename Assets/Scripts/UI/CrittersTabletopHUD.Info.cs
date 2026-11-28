@@ -413,6 +413,10 @@ namespace CrittersOfCalamity.UI
 
         void Update()
         {
+            UpdateMusic();
+#if UNITY_EDITOR
+            PollTitleArtRequest();
+#endif
 #if UNITY_EDITOR || DEBUG
             DebugHotkeys();
 #endif

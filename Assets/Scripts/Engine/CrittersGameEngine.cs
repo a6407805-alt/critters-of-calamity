@@ -345,7 +345,14 @@ namespace CrittersOfCalamity.Engine
 
         public int RollD6() => _rng.Next(1, 7);
         /// <summary>The battle die: one 3-sided die (1 to 3). Faction pick order and turn order use RollD6.</summary>
-        public int RollD3() => _rng.Next(1, 4);
+        public int RollD3()
+        {
+            // The tutorial stacks the dice so its battle plays out like the rulebook example
+            if (ForcedD3Rolls.Count > 0) { int r = ForcedD3Rolls[0]; ForcedD3Rolls.RemoveAt(0); return r; }
+            return _rng.Next(1, 4);
+        }
+        /// <summary>Tutorial only: the next 3-sided die results, in order.</summary>
+        public List<int> ForcedD3Rolls = new List<int>();
 
         /// <summary>
         /// Starts a match with factions already chosen and Player 1 going first (used by tests and quick starts).
@@ -3265,8 +3272,19 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>Tutorial only: the next random resource draws, in order (taken from the deck when it has them).</summary>
+        public List<ResourceType> ForcedResourceDraws = new List<ResourceType>();
+
         public ResourceType DrawRandomResourceCard()
         {
+            if (ForcedResourceDraws.Count > 0)
+            {
+                var want = ForcedResourceDraws[0];
+                ForcedResourceDraws.RemoveAt(0);
+                int at = ResourceDeck.LastIndexOf(want);
+                if (at >= 0) ResourceDeck.RemoveAt(at);
+                return want;
+            }
             if (ResourceDeck.Count == 0)
             {
                 ResourceDeck = RulebookDatabase.BuildStandard50ResourceDeck();

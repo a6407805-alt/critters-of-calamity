@@ -117,6 +117,7 @@ namespace CrittersOfCalamity.UI
             _mpManager.OnLocalNotice += ShowLocalNotice;
             _mpManager.OnReturnedToMenu += HandleReturnedToMenu;
 
+            SetupMusic();
             ShowMainMenu();
         }
 
@@ -127,6 +128,8 @@ namespace CrittersOfCalamity.UI
             _guideMinimized = false;
             BindToEngine(_mpManager.Engine);
             HideMainMenu();
+            if (_tutorialPanel != null) _tutorialPanel.SetActive(false);
+            if (_mpManager.IsTutorial) StartTutorialUI();
         }
 
         private void BindToEngine(CrittersGameEngine engine)
@@ -163,6 +166,7 @@ namespace CrittersOfCalamity.UI
 
         private void HandleReturnedToMenu(string reason)
         {
+            if (_tutorialPanel != null) _tutorialPanel.SetActive(false);
             if (_battleDecisionModal != null) _battleDecisionModal.SetActive(false);
             if (_battlePopupModal != null) _battlePopupModal.SetActive(false);
             ShowMainMenu();
@@ -386,6 +390,7 @@ namespace CrittersOfCalamity.UI
             BuildBattlePopupModal(canvasGo.transform);
             BuildBattleDecisionModal(canvasGo.transform);
             BuildDiceOverlay(canvasGo.transform);
+            BuildTutorialPanel(canvasGo.transform);
             BuildTurnGuide(canvasGo.transform);
             BuildInfoScreens(canvasGo.transform);
             BuildChoicePopup(canvasGo.transform);
@@ -576,6 +581,7 @@ namespace CrittersOfCalamity.UI
         private void ShowBattleDecisionModal(BattleDecision d)
         {
             if (d == null || _battleDecisionModal == null) return;
+            if (InTutorial) return;   // the tutorial answers battle prompts itself
             if (_diceRolling) { _afterDice.Add(() => { if (_engine.PendingBattle != null && _engine.PendingBattle.CurrentDecision == d) ShowBattleDecisionModal(d); }); return; }
             if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return; // only the player being asked sees the prompt
             var p = _engine.Players[d.PlayerIndex];
