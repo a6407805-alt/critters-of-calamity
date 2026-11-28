@@ -20,6 +20,8 @@ namespace CrittersOfCalamity.UI
         {
             _titleClip = Resources.Load<AudioClip>("Music/Title");
             _gameClip = Resources.Load<AudioClip>("Music/Game");
+            if (_titleClip == null || _gameClip == null) Debug.LogWarning("[Music] Couldn't load the music clips.");
+            else Debug.Log($"[Music] Loaded title ({_titleClip.length:0}s) and game ({_gameClip.length:0}s) music.");
             _musicA = gameObject.AddComponent<AudioSource>();
             _musicB = gameObject.AddComponent<AudioSource>();
             foreach (var s in new[] { _musicA, _musicB }) { s.loop = true; s.playOnAwake = false; s.volume = 0f; s.spatialBlend = 0f; }

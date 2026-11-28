@@ -169,6 +169,13 @@ namespace CrittersOfCalamity.UI
             if (_tutorialPanel != null) _tutorialPanel.SetActive(false);
             if (_battleDecisionModal != null) _battleDecisionModal.SetActive(false);
             if (_battlePopupModal != null) _battlePopupModal.SetActive(false);
+            // nothing from the game that just ended stays on screen
+            _announcements.Clear();
+            if (_announcePopup != null) _announcePopup.SetActive(false);
+            if (_choicePopup != null) _choicePopup.SetActive(false);
+            if (_diceOverlay != null) _diceOverlay.SetActive(false);
+            _afterDice.Clear();
+            _diceRolling = false;
             ShowMainMenu();
         }
 

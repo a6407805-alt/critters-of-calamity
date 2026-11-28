@@ -47,6 +47,7 @@ namespace CrittersOfCalamity.UI
 
             // ----- TITLE VIEW: the game's art, Play, Settings, Quit -----
             var titleArt = Resources.Load<Texture2D>("TitleArt");
+            Debug.Log(titleArt != null ? $"[Menu] Title art {titleArt.width}x{titleArt.height}" : "[Menu] No title art found.");
             if (titleArt != null)
             {
                 var artGo = new GameObject("TitleArt");
