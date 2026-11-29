@@ -25,7 +25,9 @@ namespace CrittersOfCalamity.Model
         FirestartingSquirrels = 5,
         CapybaraCaravan = 6,
         BriaredFlower = 7,
-        GoatCabal = 8
+        GoatCabal = 8,
+        CarnivorousQueen = 9,
+        GlacierKingdom = 10
     }
 
     public enum FactionDifficultyTier
@@ -62,7 +64,8 @@ namespace CrittersOfCalamity.Model
         FallenLeaf_Unflipped,// Trouble Making Tanukis facedown (13 stack: 8 Prank, 5 Trap)
         FallenLeaf_Trap,     // Flipped Trap Leaf
         FallenLeaf_Prank,    // Flipped Prank Leaf
-        CapybaraStream       // Capybara Caravan Stream Tile overlay (8 tiles)
+        CapybaraStream,      // Capybara Caravan Stream Tile overlay (8 tiles)
+        Glacier              // The Glacier Kingdom (20 tiles)
     }
 
     public enum TurnPhase
@@ -90,7 +93,10 @@ namespace CrittersOfCalamity.Model
         Bunker,          // Firestarting Squirrels (3 pieces)
         Wallow,          // Capybara Caravan (5 pieces)
         PricklyThicket,  // The Briared Flower (4 pieces)
-        SummoningCircle  // The Goat Cabal (3 pieces)
+        SummoningCircle, // The Goat Cabal (3 pieces)
+        Chrysalis,       // The Carnivorous Queen (3 pieces; also a 0/2/2 unit on the same tile)
+        Igloo,           // The Glacier Kingdom (4 pieces)
+        FrozenHarbor     // The Glacier Kingdom (1 piece)
     }
 
     public enum TokenType
@@ -103,7 +109,11 @@ namespace CrittersOfCalamity.Model
         Coin,            // Trouble Making Tanukis (20 pieces, 12 placed in setup after all players)
         TarPit,          // Firestarting Squirrels (3 pieces)
         InitiationRite,  // The Goat Cabal (2 pieces)
-        Effigy           // The Goat Cabal (3 pieces)
+        Effigy,          // The Goat Cabal (3 pieces)
+        Egg,             // The Carnivorous Queen (8 pieces)
+        Snowfall1,       // The Glacier Kingdom Snowfall Token, Level 1 (3 pieces)
+        Snowfall2,       // Level 2 (3 pieces)
+        Snowfall3        // Level 3 (3 pieces)
     }
 
     [Serializable]

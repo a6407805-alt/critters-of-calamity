@@ -278,15 +278,19 @@ namespace CrittersOfCalamity.Multiplayer
                     Mix(p.PurchasedTradedGoods.Count); Mix(p.HorseHairBrushReady ? 1 : 0);
                     Mix(p.GoatPurged); Mix(p.Grimoire.Count); Mix(p.SubservienceTurnsLeft * 10 + p.SubservienceRestriction);
                     foreach (var kv in p.DemonStates.OrderBy(k => k.Key, StringComparer.Ordinal)) Mix(kv.Value);
+                    Mix(p.QueenStage); Mix(p.QueenRage); Mix(p.QueenFeeding); Mix(p.QueenHidden ? 1 : 0); Mix(p.QueenMutations.Count);
+                    Mix(p.BlizzardActive ? 1 : 0); Mix(p.ExiledUnits.Values.Sum());
                 }
                 foreach (var tile in engine.Board.Values)
                 {
                     Mix(tile.Units.Count);
-                    foreach (var u in tile.Units) { Mix(u.OwnerPlayerIndex); Mix(u.CurrentHP); Mix(u.IsGuest ? 1 : 0); }
+                    foreach (var u in tile.Units) { Mix(u.OwnerPlayerIndex); Mix(u.CurrentHP); Mix(u.IsGuest ? 1 : 0); Mix(u.Frozen ? 1 : 0); }
                     Mix(tile.Building != null ? (int)tile.Building.Type + 1 : 0);
                     Mix(tile.Tokens.Count);
                     Mix((int)tile.Overlay);
                 }
+                Mix(engine.IcebergWalls.Count);
+                foreach (var w in engine.IcebergWalls) { Mix(w.A.q * 7 + w.A.r); Mix(w.B.q * 7 + w.B.r); Mix(w.HP); }
                 return h;
             }
         }

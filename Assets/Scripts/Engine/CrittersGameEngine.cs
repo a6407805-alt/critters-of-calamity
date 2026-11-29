@@ -24,6 +24,7 @@ namespace CrittersOfCalamity.Engine
         public bool IsTrapped;             // held by a Trap Leaf (a debuff): can't move or be moved by effects
         public bool CleansedThisTurn;      // Papacy Level 2: debuffs removed (ignores Gluttony this turn)
         public int ClayEdictTurns;         // Traded Good Clay Edict: +1 tile movement while above 0
+        public bool Frozen;                // The Glacier Kingdom: can't use or get anything from its abilities until the Glacier player's next Draw phase
         public List<EquipmentDef> EquippedItems = new List<EquipmentDef>();
 
         public int EffectiveAttack => Mathf.Max(0, Definition.BaseAttack + BonusAttack + EquippedItems.Sum(e => e.BonusAttack));
@@ -138,9 +139,35 @@ namespace CrittersOfCalamity.Engine
         public bool RoyalDecreeArmed;
         public HexCoord RoyalDecreeTile;
         public bool LoseMainActionNextTurn;                           // The Horned Beast unbound
+        // Units of this player exiled by the Carnivorous Queen's Ensnare: gone for good, so they leave the supply too
+        public Dictionary<string, int> ExiledUnits = new Dictionary<string, int>();
+
+        // Faction 10: The Carnivorous Queen
+        public int QueenStage = 1;          // 1 Lurker, 2 Stalker, 3 Cryptid Nightmare, 4 Apex Predator
+        public int QueenRage;               // 0-15
+        public int QueenFeeding;            // 0-7 (the evolution meter)
+        public bool QueenHidden;
+        public int QueenTempAttack;         // Law of Nature and Serrated Claws: until your End phase
+        public bool QueenCarapaceUsed;      // Carapace: the first damage each turn is reduced by 1
+        public List<string> QueenMutations = new List<string>();   // drafted Mutation ids (kept when she returns with Darwinism)
+
+        // Faction 11: The Glacier Kingdom
+        public bool EmperorSummonedOnce;
+        public bool BlizzardActive;         // until the Glacier player's next Draw phase
+        public bool GlacierMovedEnemy;      // Cold Shoulder: a Glacier piece moved an enemy unit since your last End phase
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
         public int SubservienceRestriction;
         public int SubservienceTurnsLeft;
+    }
+
+    /// <summary>An Iceberg Wall standing on the edge between two adjacent tiles (The Glacier Kingdom).</summary>
+    [Serializable]
+    public class IcebergWall
+    {
+        public HexCoord A, B;   // the two tiles it separates (A is the Glacier Tile it was built from)
+        public int HP = 2;
+        public int OwnerPlayerIndex;
+        public bool Joins(HexCoord x, HexCoord y) => (A.Equals(x) && B.Equals(y)) || (A.Equals(y) && B.Equals(x));
     }
 
     [Serializable]
@@ -613,6 +640,11 @@ namespace CrittersOfCalamity.Engine
                     if (Board.ContainsKey(m3) && HexCoord.Distance(home, m3) >= 2 && HexCoord.Distance(m2, m3) >= 2) picks.Add(m3);
                     break;
                 }
+                case FactionId.CarnivorousQueen:
+                    foreach (var t in Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Forest && t.Units.Count == 0 && t.Overlay == FactionOverlayTileType.None &&
+                                                              HexCoord.Distance(t.Coord, home) >= 2 && HexCoord.Distance(t.Coord, home) <= 3))
+                        if (picks.Count < 4 && picks.All(x => HexCoord.Distance(x, t.Coord) >= 2)) picks.Add(t.Coord);
+                    break;
                 case FactionId.FirestartingSquirrels:
                     foreach (var n in home.GetNeighbors())
                         if (picks.Count < 3 && Board.ContainsKey(n) && Board[n].EffectiveTerrain == TileTerrainType.Forest && Board[n].Units.Count == 0)
@@ -704,6 +736,25 @@ namespace CrittersOfCalamity.Engine
                     GainSpecificResourceFromDeck(p, ResourceType.Gold);
                     p.Authority = 5;
                     SetupGrimoire(p);
+                    break;
+
+                case FactionId.CarnivorousQueen:
+                    // The Queen and 1 Chrysalis on a forest tile; 1 Larvae and 1 Egg Token on each of 3 more forest tiles
+                    p.QueenStage = 1; p.QueenRage = 0; p.QueenFeeding = 0;
+                    PlaceBuilding(homeCoord, BuildingType.Chrysalis, p);
+                    foreach (var q in SpawnUnit(homeCoord, "carnivorous_queen", p, 1, ignoreStackingLimit: true)) ApplyQueenStage(q, p, keepDamage: false);
+                    foreach (var c in picks.Skip(1).Take(3))
+                    {
+                        SpawnUnit(c, "larvae", p, 1, ignoreStackingLimit: true);
+                        PlaceToken(c, TokenType.Egg, p);
+                    }
+                    break;
+
+                case FactionId.GlacierKingdom:
+                    // 1 Glacier Tile, then 3 Penguins and an Igloo on it
+                    PlaceOverlayTile(homeCoord, FactionOverlayTileType.Glacier, p.PlayerIndex);
+                    PlaceBuilding(homeCoord, BuildingType.Igloo, p);
+                    SpawnUnit(homeCoord, "penguin", p, 3, ignoreStackingLimit: true);
                     break;
 
                 case FactionId.BriaredFlower:
@@ -809,7 +860,14 @@ namespace CrittersOfCalamity.Engine
             UsedDisassembleThisTurn = false;
             MainPhaseActionsRemaining = 3;
             ExtraBattleActions = 0;
+            FreeMoveActions = 0;
+            _harborExtraUsed = false;
             AbilityUses.Clear();
+            foreach (var qp in Players.Where(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen)) qp.QueenCarapaceUsed = false;
+            GlacierStartOfTurn(p);
+            var glacierP = GlacierPlayer;
+            if (glacierP != null && glacierP.BlizzardActive) ApplyBlizzard();   // the Blizzard keeps freezing units caught in the open
+            TidyChrysalides();
             p.CurlyTailWonBattleThisTurn = false;
             p.ThistleBarrageUsesThisTurn = 0;
             p.TraderUsedPeddlingThisTurn = false;
@@ -839,7 +897,7 @@ namespace CrittersOfCalamity.Engine
                     else
                     {
                         u.CannotMoveThisTurn = false;
-                        u.IsTrapped = false;
+                        u.IsTrapped = u.Definition.Id == "chrysalis";   // the Chrysalis never moves or is moved
                     }
                     u.HasMovedThisTurn = false;
                 }
@@ -1124,6 +1182,14 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.GoatCabal:
                     if (ResolveDemonBindings(p)) { OnStateChanged?.Invoke(); return; }   // paused for a binding choice
+                    break;
+
+                case FactionId.CarnivorousQueen:
+                    QueenEndPhase(p);
+                    break;
+
+                case FactionId.GlacierKingdom:
+                    GlacierEndPhase(p);
                     break;
 
                 case FactionId.BriaredFlower:
@@ -1510,6 +1576,13 @@ namespace CrittersOfCalamity.Engine
             return null;
         }
 
+        /// <summary>Like MainActionProblem, but a free Move action (Serrated Claws) also lets a Move happen.</summary>
+        private string MoveActionProblem()
+        {
+            if (FreeMoveActions > 0 && PendingBattle == null && PendingChoice == null && CurrentPhase == TurnPhase.MainPhase) return null;
+            return MainActionProblem();
+        }
+
         /// <summary>Why the turn player can't Loot this tile (null when they can).</summary>
         public string LootProblem(HexCoord coord)
         {
@@ -1522,6 +1595,8 @@ namespace CrittersOfCalamity.Engine
             if ((tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                 tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin))
                 return $"an enemy building or token is on {coord}. Remove it before you loot.";
+            if (IsGlacier(tile))
+                return p.Faction.Id != FactionId.GlacierKingdom ? "enemies can't loot a Glacier Tile." : "a Penguin has to be on the Glacier Tile to loot it (Ice Fishing).";
             if (tile.Overlay == FactionOverlayTileType.Fire)
             {
                 if (p.Faction.Id != FactionId.FirestartingSquirrels) return "only the Squirrels can loot a Fire Tile.";
@@ -1571,7 +1646,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
-            if (UsedUnearthThisTurn) return Nope("you already unearthed a relic this turn.");
+            if (UsedUnearthThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already unearthed a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no unearthing this turn."); return false; }
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
 
@@ -1584,7 +1659,8 @@ namespace CrittersOfCalamity.Engine
             SpendResources(p, cost);
             UseHorseHairBrushIfDiscounted(p, card);
             ExcavationArea.RemoveAt(excavationIndex);
-            UsedUnearthThisTurn = true;
+            TakeExcavationSlot(ref UsedUnearthThisTurn);
+            RageOnEnemyAction(p, "unearthed a relic");
 
             ResolveCraftedRelic(p, card, "Unearthed");
             OnStateChanged?.Invoke();
@@ -1595,7 +1671,8 @@ namespace CrittersOfCalamity.Engine
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only assemble in your Excavation phase.");
-            if (UsedAssembleThisTurn) return Nope("you already assembled a relic this turn.");
+            if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("Lack of Humanity: the Carnivorous Queen can't assemble.");
+            if (UsedAssembleThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already assembled a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no assembling this turn."); return false; }
             var p = Players[CurrentTurnPlayerIndex];
             if (handIndex < 0 || handIndex >= p.RelicHand.Count) return false;
@@ -1607,7 +1684,8 @@ namespace CrittersOfCalamity.Engine
             SpendResources(p, cost);
             UseHorseHairBrushIfDiscounted(p, card);
             p.RelicHand.RemoveAt(handIndex);
-            UsedAssembleThisTurn = true;
+            TakeExcavationSlot(ref UsedAssembleThisTurn);
+            RageOnEnemyAction(p, "assembled a relic");
 
             ResolveCraftedRelic(p, card, "Assembled");
             OnStateChanged?.Invoke();
@@ -1622,7 +1700,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only disassemble in your Excavation phase.");
-            if (UsedDisassembleThisTurn) return Nope("you already disassembled a relic this turn.");
+            if (UsedDisassembleThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already disassembled a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no disassembling this turn."); return false; }
             var p = Players[CurrentTurnPlayerIndex];
             var pile = fromTable ? p.TableRelics : p.RelicHand;
@@ -1631,7 +1709,7 @@ namespace CrittersOfCalamity.Engine
             var card = pile[handIndex];
             pile.RemoveAt(handIndex);
             RelicDiscardPile.Add(card);
-            UsedDisassembleThisTurn = true;
+            TakeExcavationSlot(ref UsedDisassembleThisTurn);
 
             if (card.DisassembleChoiceWoodOrStone)
             {
@@ -1679,11 +1757,12 @@ namespace CrittersOfCalamity.Engine
             if (type == BuildingType.None) { reason = "Your faction has no building."; return false; }
             if (t.Building != null) { reason = "That tile already has a building."; return false; }
             if (t.Overlay == FactionOverlayTileType.Fire) { reason = "Nothing but Tar Pits can go on a Fire Tile."; return false; }
+            if (IsGlacier(t) && t.OverlayOwnerPlayerIndex != me) { reason = "Enemies can't build on a Glacier Tile."; return false; }
             if (BuildingSupplyLeft(p, type) <= 0) { reason = $"All your {type} pieces are on the board."; return false; }
 
             bool forest = t.EffectiveTerrain == TileTerrainType.Forest;
             bool stream = t.EffectiveTerrain == TileTerrainType.Stream;
-            if (stream && type != BuildingType.TheCitadel && type != BuildingType.Wallow) { reason = "Buildings can't go on stream tiles."; return false; }
+            if (stream && type != BuildingType.TheCitadel && type != BuildingType.Wallow && !(type == BuildingType.Igloo && IsGlacier(t))) { reason = "Buildings can't go on stream tiles."; return false; }
 
             if (QualifiesForComeback(p))
             {
@@ -1721,6 +1800,15 @@ namespace CrittersOfCalamity.Engine
                 case BuildingType.SummoningCircle:
                     if (t.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "goat") < 5) { reason = "A Summoning Circle needs 5 or more Goats on the tile."; return false; }
                     return true;
+                case BuildingType.Chrysalis:
+                    if (!forest) { reason = "A Chrysalis goes on a forest tile."; return false; }
+                    if (HasEnemyUnits(t, me)) { reason = "A Chrysalis needs a tile with no enemy units."; return false; }
+                    if (!CanAddUnitToTile(t, me)) { reason = "No room for the Chrysalis on that tile."; return false; }
+                    return true;
+                case BuildingType.Igloo:
+                    if (!IsGlacier(t)) { reason = "An Igloo goes on one of your Glacier Tiles."; return false; }
+                    if (!Has(t, p, "penguin")) { reason = "An Igloo needs a Penguin on the tile."; return false; }
+                    return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
                     if (!Has(t, p, "thorned_seed") && !Has(t, p, "blooming_briar")) { reason = "A Prickly Thicket needs a Thorned Seed or the Briar on the tile."; return false; }
@@ -1738,7 +1826,7 @@ namespace CrittersOfCalamity.Engine
             if (CurrentPhase != TurnPhase.ExcavationPhase) { reason = "Only in your Excavation phase."; return false; }
             if (p.Faction.PrimaryBuilding == BuildingType.None) { reason = "Your faction has no building."; return false; }
             bool comeback = QualifiesForComeback(p);
-            if (!comeback && UsedFactionCraftThisTurn) { reason = "You already used your Craft action."; return false; }
+            if (!comeback && UsedFactionCraftThisTurn && !HarborExtraFree(p)) { reason = "You already used your Craft action."; return false; }
             if (p.Faction.Id == FactionId.PlatypusPapacy)
             {
                 if (Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex == p.PlayerIndex))
@@ -1761,6 +1849,8 @@ namespace CrittersOfCalamity.Engine
             bool comeback = QualifiesForComeback(p);
             var cost = p.Faction.Id == FactionId.PlatypusPapacy ? new ResourceCost(wood: 2, stone: 2) : p.Faction.PrimaryBuildingCost;
             SpendResources(p, cost);
+            // Glacier comeback: the Igloo needs ice under it
+            if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
             PlaceBuilding(targetCoord, p.Faction.PrimaryBuilding, p);
 
             if (comeback)
@@ -1771,7 +1861,7 @@ namespace CrittersOfCalamity.Engine
             }
             else
             {
-                UsedFactionCraftThisTurn = true;
+                TakeExcavationSlot(ref UsedFactionCraftThisTurn);
                 if (p.Faction.Id == FactionId.GoatCabal) PurgeGoatFrom(tile, p);   // one of the 5 Goats is purged
                 if (p.Faction.Id == FactionId.PlatypusPapacy)
                 {
@@ -1903,7 +1993,7 @@ namespace CrittersOfCalamity.Engine
         {
             movableUnits = null;
             actionCost = 1;
-            var mp = MainActionProblem();
+            var mp = MoveActionProblem();
             if (mp != null) { if (log) Nope(mp); return false; }
             if (!Board.TryGetValue(fromCoord, out var fromTile) || !Board.TryGetValue(toCoord, out var toTile)) return false;
 
@@ -1913,6 +2003,7 @@ namespace CrittersOfCalamity.Engine
                 !u.CannotMoveThisTurn &&
                 u.Definition.Id != "platy_pope" && // Platy-Pope is Unyielding (cannot move)
                 !(u.Definition.Id == "blooming_briar" && u.HasMovedThisTurn) && // Rooted in Place: 1 tile per turn
+                !IsRooted(u) &&                                                  // the Chrysalis and Ensnared never move themselves
                 (onlyUnitIds == null || onlyUnitIds.Count == 0 || onlyUnitIds.Contains(u.InstanceId)) // "any number of your units"
             ).ToList();
 
@@ -1947,8 +2038,20 @@ namespace CrittersOfCalamity.Engine
                 return false;
             }
 
+            // The Hidden Queen's movement can't be restricted
+            bool unrestricted = movableUnits.All(IsHiddenQueen);
+
+            // Thoracic Hinges: enemies need 2 Main phase actions to enter a tile with the Queen's Chrysalis
+            var queenP = QueenPlayer;
+            if (!unrestricted && queenP != null && queenP.PlayerIndex != p.PlayerIndex && HasMutation(queenP, "mut_thoracic_hinges") &&
+                toTile.Building != null && toTile.Building.Type == BuildingType.Chrysalis && toTile.Building.OwnerPlayerIndex == queenP.PlayerIndex)
+            {
+                if (MainPhaseActionsRemaining < 2) { if (log) Nope("Thoracic Hinges: entering a Chrysalis tile takes 2 Main phase actions."); return false; }
+                actionCost = 2;
+            }
+
             // Goat Cabal Suspicion: enemies need at least as many units as the Goats on a Summoning Circle tile
-            if (toTile.Building != null && toTile.Building.Type == BuildingType.SummoningCircle && toTile.Building.OwnerPlayerIndex != p.PlayerIndex)
+            if (!unrestricted && toTile.Building != null && toTile.Building.Type == BuildingType.SummoningCircle && toTile.Building.OwnerPlayerIndex != p.PlayerIndex)
             {
                 int goats = toTile.Units.Count(u => u.OwnerPlayerIndex == toTile.Building.OwnerPlayerIndex && u.Definition.Id == "goat");
                 if (movableUnits.Count < goats)
@@ -1959,7 +2062,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             // Tar Pit Token check: costs 2 Main Phase actions for enemies to leave
-            if (fromTile.Tokens.Any(t => t.Type == TokenType.TarPit) && p.Faction.Id != FactionId.FirestartingSquirrels)
+            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.TarPit) && p.Faction.Id != FactionId.FirestartingSquirrels)
             {
                 if (MainPhaseActionsRemaining < 2)
                 {
@@ -1970,7 +2073,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             // Gluttony Token check (Part 17 Faction 2 Line 491): blocks normal and Supply Line movement while a Millions unit is on tile
-            if (fromTile.Tokens.Any(t => t.Type == TokenType.Gluttony) &&
+            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Gluttony) &&
                 fromTile.Units.Any(u => u.Faction == FactionId.HordeOfTheMillions) &&
                 p.Faction.Id != FactionId.HordeOfTheMillions &&
                 !movableUnits.All(u => u.CleansedThisTurn))
@@ -2017,6 +2120,12 @@ namespace CrittersOfCalamity.Engine
             if (dist == 0 || dist > maxDist)
             {
                 if (log) Nope(dist == 0 ? "pick a different tile to move to." : $"{toCoord} is {dist} tiles away and these units can move {maxDist} tile{(maxDist == 1 ? "" : "s")}.");
+                return false;
+            }
+            // Iceberg Walls: no unit moves across one (the Supply Line network jumps between its own tiles)
+            if (!unrestricted && maxDist < 99 && !PathFreeOfWalls(fromCoord, toCoord, maxDist))
+            {
+                if (log) Nope($"an Iceberg Wall blocks the way to {toCoord}.");
                 return false;
             }
             // The Horned Beast's Subservience, restriction 1: movements cost 1 more action
@@ -2103,7 +2212,9 @@ namespace CrittersOfCalamity.Engine
                 movableUnits.Any(u => u.Definition.Id == "capybara_trader" && toTile.Units.Contains(u)))
                 OfferTraderVisit(p, toTile);
 
-            MainPhaseActionsRemaining -= actionCost;
+            if (FreeMoveActions > 0 && actionCost == 1) FreeMoveActions--;
+            else MainPhaseActionsRemaining -= actionCost;
+            UpdateQueenHidden();
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
             OnStateChanged?.Invoke();
             return true;
@@ -2167,6 +2278,9 @@ namespace CrittersOfCalamity.Engine
                                   (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                                   tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin);
             if (!hasMyUnits || hasEnemyPieces) return false;
+            // Glacier Tiles: enemies can't loot them; Penguins loot them with Ice Fishing
+            if (IsGlacier(tile))
+                return p.Faction.Id == FactionId.GlacierKingdom && Has(tile, p, "penguin");
             // Fire Tiles: only the Squirrels can loot them, and only for Charcoal.
             if (tile.Overlay == FactionOverlayTileType.Fire)
                 return p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "squirrel") &&
@@ -2186,6 +2300,27 @@ namespace CrittersOfCalamity.Engine
                 tile.LootedThisTurn = true;
                 MainPhaseActionsRemaining--;
                 Log($"{p.DisplayName} looted the Fire Tile at {coord} -> Gained 1 Charcoal.");
+                OnStateChanged?.Invoke();
+                return true;
+            }
+
+            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing rolls for Wood or Stone
+            if (IsGlacier(tile))
+            {
+                if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
+                {
+                    GainSpecificResourceFromDeck(p, ResourceType.Gold);
+                    Log($"{p.DisplayName}'s Penguins fished at the Frozen Harbor ({coord}) -> Gained 1 Gold.");
+                }
+                else
+                {
+                    int roll = RollD6();
+                    var r = roll <= 3 ? ResourceType.Wood : ResourceType.Stone;
+                    GainSpecificResourceFromDeck(p, r);
+                    Log($"{p.DisplayName} went Ice Fishing at {coord} (rolled {roll}) -> Gained 1 {r}.");
+                }
+                tile.LootedThisTurn = true;
+                MainPhaseActionsRemaining--;
                 OnStateChanged?.Invoke();
                 return true;
             }
@@ -2304,6 +2439,7 @@ namespace CrittersOfCalamity.Engine
 
             MainPhaseActionsRemaining--;
             Log($"{p.DisplayName} used Recruit -> Placed {totalSpawned} unit(s) across {myBuildingTiles.Count} recruitment building(s).");
+            RageOnEnemyAction(p, "recruited");
             OnStateChanged?.Invoke();
             return true;
         }
@@ -2332,13 +2468,14 @@ namespace CrittersOfCalamity.Engine
             if (!Board.TryGetValue(coord, out var tile)) return null;
 
             var attacker = Players[CurrentTurnPlayerIndex];
-            var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex).ToList();
-            if (attackerUnits.Count == 0) return NopeBattle($"you need your own units on {coord} to battle there.");
+            // The Chrysalis and Ensnared never attack
+            var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex && !IsRooted(u)).ToList();
+            if (attackerUnits.Count == 0) return NopeBattle($"you need your own units on {coord} to battle there (a Chrysalis or Ensnared can't attack).");
 
-            // Find defender faction on this tile
+            // Find defender faction on this tile (the Hidden Queen can't be found)
             if (targetDefenderPlayerIndex < 0)
             {
-                var enemyUnit = tile.Units.FirstOrDefault(u => u.OwnerPlayerIndex != attacker.PlayerIndex);
+                var enemyUnit = tile.Units.FirstOrDefault(u => u.OwnerPlayerIndex != attacker.PlayerIndex && !IsHiddenQueen(u));
                 if (enemyUnit != null)
                     targetDefenderPlayerIndex = enemyUnit.OwnerPlayerIndex;
                 else if (tile.Building != null && tile.Building.OwnerPlayerIndex != attacker.PlayerIndex)
@@ -2355,7 +2492,18 @@ namespace CrittersOfCalamity.Engine
                 return NopeBattle($"there is nothing of an enemy's on {coord} to battle.");
 
             var defender = Players[targetDefenderPlayerIndex];
-            var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex).ToList();
+            var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex && !IsHiddenQueen(u)).ToList();
+
+            // The Hidden Queen: attacking ends her Hidden effect, and she joins the attack
+            if (attacker.Faction.Id == FactionId.CarnivorousQueen && attacker.QueenHidden && attackerUnits.Any(IsQueen))
+            {
+                attacker.QueenHidden = false;
+                Log("The Queen leaps from hiding to attack!");
+            }
+            // Rage: +2 when an enemy attacks on a tile with the Queen's Chrysalis
+            if (defender.Faction.Id == FactionId.CarnivorousQueen && tile.Building != null && tile.Building.Type == BuildingType.Chrysalis &&
+                tile.Building.OwnerPlayerIndex == defender.PlayerIndex)
+                GainRage(defender, 2, $"{attacker.DisplayName} attacked a Chrysalis tile");
 
             // Necro-mouser Cowardice (Line 678): Cannot be part of a battle or attacked if there are any skeletons or special units on his tile
             if (defender.Faction.Id == FactionId.Necromouser && defenderUnits.Count > 1)
@@ -2674,6 +2822,9 @@ namespace CrittersOfCalamity.Engine
             pb.AttackerDefensePoints = pb.AttackerUnits.Sum(u => GetUnitBattleDefense(pb.Attacker, pb.Tile, u));
             pb.DefenderAttackPoints = pb.DefenderUnits.Sum(u => GetUnitBattleAttack(pb.Defender, pb.Tile, u));
             pb.DefenderDefensePoints = pb.DefenderUnits.Sum(u => GetUnitBattleDefense(pb.Defender, pb.Tile, u));
+            // Huddle: 3 or more Penguins defending add 1 Defense point
+            if (pb.Defender.Faction.Id == FactionId.GlacierKingdom && pb.DefenderUnits.Count(u => u.Definition.Id == "penguin" && !u.Frozen && u.CurrentHP > 0) >= 3)
+                pb.DefenderDefensePoints += 1;
             pb.Report.AttackerUnitAttackSum = pb.AttackerAttackPoints;
             pb.Report.DefenderUnitDefenseSum = pb.DefenderDefensePoints;
         }
@@ -2918,6 +3069,10 @@ namespace CrittersOfCalamity.Engine
                 ? ApplyBattleDamageToSide(tile, pb.DefenderUnits, pb.DamageToDefender, attacker.PlayerIndex, report, allow2Def, pb.DefenderDamageOrder)
                 : new List<UnitInstance>();
 
+            // The Carnivorous Queen feeds on what her side removes while she fights
+            QueenBattleRemovals(attacker, pb.AttackerUnits, defenderLosses);
+            QueenBattleRemovals(defender, pb.DefenderUnits, attackerLosses);
+
             // Platypus Papacy Crusader Authority, whichever side removed them and whatever the battle outcome
             ScoreCrusaderBattleRemovals(attacker, pb.AttackerUnits, defender, defenderLosses);
             ScoreCrusaderBattleRemovals(defender, pb.DefenderUnits, attacker, attackerLosses);
@@ -3073,6 +3228,11 @@ namespace CrittersOfCalamity.Engine
                 DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of the Millions.");
             }
 
+            // Membranous Wings: after the Queen battles, she may fly off and hide
+            if (attacker.Faction.Id == FactionId.CarnivorousQueen && pb.AttackerUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(attacker);
+            if (defender.Faction.Id == FactionId.CarnivorousQueen && pb.DefenderUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(defender);
+            TidyChrysalides();
+
             if (pb.ConsumesMainPhaseAction) SpendBattleAction();
             report.SummaryLog = $"Battle at {report.TileCoord}: {attacker.DisplayName} ({report.AttackerTotal}) vs {defender.DisplayName} ({report.DefenderTotal}) -> " +
                                 (report.IsTie ? "Tie (1HP each)" : $"{Players[report.WinnerPlayerIndex].DisplayName} wins ({report.WinnerDamageDealt}HP dealt)!");
@@ -3106,6 +3266,8 @@ namespace CrittersOfCalamity.Engine
         {
             int atk = u.EffectiveAttack;
             if (tile.HasStatueOfGoddessBuff) atk += 1;
+            if (u.Frozen) return atk;   // frozen: nothing from its faction's abilities
+            if (IsQueen(u)) atk += owner.QueenTempAttack;
             if (owner.Faction.Id == FactionId.CurlyTail)
             {
                 if (u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 1) atk += 1;
@@ -3137,6 +3299,12 @@ namespace CrittersOfCalamity.Engine
         private int GetUnitBattleDefense(PlayerState owner, HexTileState tile, UnitInstance u)
         {
             int def = u.EffectiveDefense;
+            // Thoracic Hinges: enemy units next to the Queen's Larvae or a Chrysalis lose 1 Defense
+            var qp = QueenPlayer;
+            if (qp != null && owner.PlayerIndex != qp.PlayerIndex && HasMutation(qp, "mut_thoracic_hinges") &&
+                Neighbors(tile).Any(n => n.Units.Any(x => x.OwnerPlayerIndex == qp.PlayerIndex && (x.Definition.Id == "larvae" || x.Definition.Id == "chrysalis"))))
+                def = Mathf.Max(0, def - 1);
+            if (u.Frozen) return def;
             if (owner.Faction.Id == FactionId.CurlyTail && u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 3)
                 def += 1;
             if (owner.Faction.Id == FactionId.PlatypusPapacy && u.Definition.Id == "crusader")
@@ -3204,8 +3372,9 @@ namespace CrittersOfCalamity.Engine
                 }
 
                 int hit = (allow2HpToSingleUnit && u.Definition.IsSpecialUnit && remaining >= 2 && u.CurrentHP >= 2) ? 2 : 1;
-                u.CurrentHP -= hit;
                 remaining -= hit;
+                hit = QueenCarapace(u, hit);
+                u.CurrentHP -= hit;
                 if (u.CurrentHP <= 0)
                 {
                     report.DestroyedUnitNames.Add(u.Definition.Name);
@@ -3345,6 +3514,18 @@ namespace CrittersOfCalamity.Engine
             }
 
             tile.Units.Remove(u);
+            // The Carnivorous Queen: Larvae lost feed her Rage; the Chrysalis goes with its building (1 Authority)
+            if (owner.Faction.Id == FactionId.CarnivorousQueen)
+            {
+                if (u.Definition.Id == "larvae") GainRage(owner, 1, "one of your Larvae was removed");
+                if (IsQueen(u)) owner.QueenHidden = false;
+                if (u.Definition.Id == "chrysalis")
+                {
+                    if (tile.Building != null && tile.Building.Type == BuildingType.Chrysalis) tile.Building = null;
+                    if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
+                        AwardAuthority(removerPlayerIndex, 1 + crusadeBonus, "Removed a Chrysalis");
+                }
+            }
             if (owner.Faction.Id == FactionId.GoatCabal && DemonIds.Contains(u.Definition.Id))
             {
                 owner.DemonStates[u.Definition.Id] = DemonUnsummoned;   // it can be summoned again at its full cost
@@ -3617,6 +3798,10 @@ namespace CrittersOfCalamity.Engine
                 foreach (var enemy in tile.Units.Where(u => u.OwnerPlayerIndex != owner.PlayerIndex))
                     enemy.IsGuest = true;
             }
+            // The Chrysalis is also a 0/2/2 unit standing on its own tile
+            if (type == BuildingType.Chrysalis && !tile.Units.Any(u => u.OwnerPlayerIndex == owner.PlayerIndex && u.Definition.Id == "chrysalis"))
+                foreach (var cu in SpawnUnit(coord, "chrysalis", owner, 1, ignoreStackingLimit: true)) cu.IsTrapped = true;
+            RageOnEnemyPlacement(owner.PlayerIndex, "a building");
         }
 
         public void PlaceToken(HexCoord coord, TokenType type, PlayerState owner)
@@ -3632,6 +3817,7 @@ namespace CrittersOfCalamity.Engine
                 Faction = owner.Faction.Id,
                 RemainingUses = 2
             });
+            RageOnEnemyPlacement(owner.PlayerIndex, "a token");
         }
 
         public void PlaceOverlayTile(HexCoord coord, FactionOverlayTileType overlay, int ownerPlayerIndex)
@@ -3654,6 +3840,7 @@ namespace CrittersOfCalamity.Engine
             }
             tile.Overlay = overlay;
             tile.OverlayOwnerPlayerIndex = ownerPlayerIndex;
+            RageOnEnemyPlacement(ownerPlayerIndex, "a faction tile");
         }
 
         private void Shuffle<T>(List<T> list)

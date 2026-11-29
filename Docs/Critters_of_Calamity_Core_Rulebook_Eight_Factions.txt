@@ -1,6 +1,6 @@
 ﻿Critters of Calamity
-Core Rulebook: Nine Faction Edition
-This edition covers nine factions: Curly Tail's Warband, the Horde of the Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, the Briared Flower, and the Goat Cabal.
+Core Rulebook: Eleven Faction Edition
+This edition covers eleven factions: Curly Tail's Warband, the Horde of the Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, the Briared Flower, the Goat Cabal, the Carnivorous Queen, and the Glacier Kingdom.
 Game Description
 Long ago, the Continent was ruled by the Ananke, a prosperous civilization which used its riches to create striking art, intricate political treatises, bejeweled relics, and terrible weapons. Then, after prolonged infighting, a calamitous war caused the Ananke to disappear into history, leaving only the scattered remnants of their Anankian cultural accomplishments. Five hundred years later, new factions have risen from the forested Continent the Ananke left behind. Now these emerging factions all compete against one another to claim Authority over the Continent.
 Objective
@@ -59,7 +59,7 @@ When an effect gives you a specific resource "from the resource deck," the game 
 If no Gold is left in the resource deck when you would gain Gold, the game rolls a six-sided die for you instead: on an odd roll you gain 1 Stone, on an even roll you gain 1 Wood.
 If no Stone or no Wood is left when you would gain it, you gain the other basic resource instead. If neither is left, you gain nothing.
 Part 3: Picking a Faction
-Each faction is designed around a particular playstyle. All nine factions in this edition are playable; the Goat Cabal is the hardest to learn.
+Each faction is designed around a particular playstyle. All eleven factions in this edition are playable; the Goat Cabal is the hardest to learn.
 Horde of the Millions: mid game faction made up of an endless swarm of rabbits that wins by spreading plague and being impossible to remove. (Difficulty 2/10)
 Platypus Papacy: mid to late game faction that martyrs Pilgrims to fuel a Crusade that only grows stronger with time. (Difficulty 2/10)
 Curly Tail's Warband: snowballing early game faction led by a ferocious boar. Race to forge golden armor and secure supply lines to quickly cross the map. (Difficulty 6/10)
@@ -87,30 +87,30 @@ Basic units are placed with the Recruit action at your recruitment buildings.
 Special units are placed when their Summoning Condition is met. A special unit can only be on the board once at a time, but it can be summoned again after it is removed.
 Abilities and traits are listed with each unit on its faction tab. Hover over a unit to see its current stats, or click it for its full details.
 Equipment
-Only Curly Tail's Warband has equipment in this edition. Each piece of equipment lists its cost, which unit can equip it, and its effects. Equipped items show in the unit's details.
+Curly Tail's Warband has equipment in this edition, and the Carnivorous Queen's Mutations work like equipment. Each piece of equipment lists its cost, which unit can equip it, and its effects. Equipped items show in the unit's details.
 Tokens
 Tokens apply an effect to the tile they are on.
 A token does not change the tile type. A forest tile with a token on it is still a forest tile.
 You can only use the effects of your own tokens unless a token says otherwise.
 Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, Tar Pit Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
-Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Tar Pit Token (Firestarting Squirrels).
+Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Tar Pit Token (Firestarting Squirrels), Initiation Rite and Effigy Tokens (Goat Cabal), Egg Token (Carnivorous Queen), Snowfall Tokens (Glacier Kingdom).
 Buildings
 When you Recruit, place 1 of your basic units from your supply on the tile of each of your recruitment buildings.
 Buildings must be crafted and placed on a legal tile.
 Buildings cannot be placed on stream tiles. Exception: the Citadel.
-Buildings in this edition: Burrow (Horde of the Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower), Summoning Circle (Goat Cabal).
+Buildings in this edition: Burrow (Horde of the Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower), Summoning Circle (Goat Cabal), Chrysalis (Carnivorous Queen; it is also a unit), Igloo and Frozen Harbor (Glacier Kingdom).
 Tile limit: each tile can hold at most 1 building and 2 tokens in total (see Part 10).
 Unique Faction Tiles
 Some factions place their own tiles on the board.
 A unique faction tile replaces the tile it is placed on. All units and pieces on that tile stay where they are, unless an effect says otherwise. The new tile's rules replace the old tile's rules.
 When a unique faction tile is removed, the original tile returns.
 A unique faction tile cannot replace another unique faction tile.
-Unique faction tiles in this edition: Fallen Leaves Tile (Trouble Making Tanukis), Fire Tile (Firestarting Squirrels), Miasma Tile (Necro-mouser).
+Unique faction tiles in this edition: Fallen Leaves Tile (Trouble Making Tanukis), Fire Tile (Firestarting Squirrels), Miasma Tile (Necro-mouser), Stream Tile (Capybara Caravan), Glacier Tile (Glacier Kingdom). The Glacier Kingdom's Iceberg Walls are not tiles: they stand on the edge between two tiles.
 Meters
 Meters track an ability whose strength changes during the game. Your meters are shown in the My Faction drawer.
 •	Faith Meter and Platy-Pope Level Meter (Platypus Papacy)
 •	Thirst for Glory, Hunger, and Momentum Meters (Curly Tail's Warband)
-•	Thorn Meter (Briared Flower)
+•	Thorn Meter (Briared Flower), Rage and Feeding Meters (Carnivorous Queen), Blizzard Meter (Glacier Kingdom)
 Unit Supply
 Your supply is every unit, building, token, and tile of yours that is not on the board. When you recruit, summon, craft, or place something, it comes from your supply, and a removed piece returns to it. The My Faction drawer shows how many of each you have left.
 Faction-Specific Decks
@@ -126,7 +126,7 @@ Setup
 Setup happens in reverse turn order to reduce first player advantage: the player who will go last sets up first, and the player who will go first sets up last.
 On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 17.
 •	Most setup restrictions only care about enemy units. Enemy tokens and tiles never block a setup placement. Enemy buildings block it only where a rule below says so.
-•	Capybara Caravan: places its 6 Stream Tiles before anyone else sets up.
+•	Capybara Caravan: places its 6 Stream Tiles before anyone else sets up. Glacier Kingdom: no other faction sets up on a Glacier Tile.
 •	Trouble Making Tanukis: place their Coin Tokens after every other faction has finished its setup.
 •	Necro-mouser: places its Miasma Tiles at the very end of setup, after everyone else (and after any Coin Tokens). Miasma Tiles may go on any tile and ignore the other factions' setup restrictions, except the Citadel's.
 •	Platypus Papacy's Citadel: no other player may set up any piece within 3 tiles of the Citadel. Firestarting Squirrels' Bunker: no other player may set up units within 3 tiles of a Bunker, and the Squirrels cannot set up within 3 tiles of another faction's building. Horde of the Millions' Burrow: no other player may set up within 2 tiles of a Burrow, and the Horde cannot place a Burrow within 2 tiles of another faction's building.
@@ -377,7 +377,7 @@ Forest Clearing (4 copies)
 Cost: Any 1 resource
 When Crafted: Gain 1 Stone and 1 Wood (the same as its Disassemble effect).
 Disassemble: Gain 1 Stone and 1 Wood.
-Part 17: The Nine Factions
+Part 17: The Eleven Factions
 Faction 1: Curly Tail's Warband
 Description
 Curly Tail, a boar warlord, stumbled upon the old political treatises of the Ananke and admired their indomitable warrior spirit. Seeking glory, Curly Tail means to rule through unmatched might. His loyal Warband pillages to forge golden arms from plundered wealth, stretching supply lines across the Continent like a closing fist. Every victory feeds Curly Tail's hunger, and his hunger feeds his glory. Strike first, win always, and take your Authority before anyone can stand up.
@@ -648,11 +648,6 @@ Trouble Making Tanukis Supply
 20 Coin Tokens
 8 Prank Leaf Fallen Leaves Tiles
 5 Trap Leaf Fallen Leaves Tiles
-Appendix A: Content Not In This Edition
-The following was stripped from this rulebook because it belongs to factions outside the nine selected. The original text of those factions is kept in the separate file "Critters of Calamity - Excluded Factions."
-Excluded factions: The Carnivorous Queen, The Glacier Kingdom.
-Removed component lists: Snowfall and Egg Tokens; Igloo, Frozen Harbor, and Chrysalis buildings; Glacier and Miasma tiles; Blizzard, Rage and Feeding Meters; equipment for the Carnivorous Queen.
-Removed rules: the Chrysalis battle exception in the building removal rules, and the faction pick note about Intermediate and Expert factions.
 Faction 5: The Necro-mouser
 Description: The Necromouser: The incarnate of death came to the Continent long before the other factions did, and the Necromouser has made a deal with death to make it his trade. Where armies clash he seeds his creeping miasma, and the fallen of every banner rise again in his service. Let the living wage their wars, the Necromouser hoards resources, harvests the dead, and spends the departed to raise horrors adorned in Anankian steel. Every soul in your cauldron and summon is Authority waiting to be claimed.
 Setup: The Necromouser sets up last, after every other player (and after any Tanuki Coin Tokens). Place three Miasma Tiles facedown (Necromouser side) on any tiles of the gameboard, ignoring every other faction's setup restrictions, as long as they are not directly adjacent to each other or on the same tile. Miasma Tiles determine where the Necromouser can spawn at the start of the game so place them carefully. The Necromouser starts with 3 Skeleton Units on the Cauldron, units on the Cauldron are called "dead" units." These dead units can be used to summon your special units.
@@ -985,3 +980,111 @@ Goat Cabal's Supply
 3 Effigy Tokens
 3 Summoning Circle Buildings
 14 Card Grimoire Deck
+Faction 10: The Carnivorous Queen
+Description: With the Ananke gone, the forest became untamed. In the deep woods something feasts on the unsuspecting creatures of the Continent. Patiently stalking, the Queen feasts on her prey, fueling her evolution. Stalk the Continent from the shadows, snare the stragglers, devour the bold, and evolve into whatever nightmare the hunt demands to gain Authority over the board.
+Setup: Place the Carnivorous Queen and 1 Chrysalis on a forest tile with no enemy units. Then on 3 forest tiles anywhere on the board without enemy units, place 1 Larvae unit and 1 Egg Token each. Flip the Stage 1 Carnivorous Queen card and keep the other stage cards facedown in front of you. Set the Rage and Feeding meters to 0.
+Building and Unit - Chrysalis: Unit Stats: 0/2/2. Once during your excavation phase (your Craft action), you can discard 2 Wood and 1 Stone from your resource pile to place a Chrysalis on a forest tile with no enemy units. The Chrysalis acts as both a unit and a building. When you recruit, summon 1 Larvae unit at each Chrysalis.
+Special rules for the Chrysalis:
+•	It cannot move or be moved by effects.
+•	It cannot attack.
+•	It can defend and takes part in battles between units.
+•	It can be attacked. When the Chrysalis unit is removed, its building goes with it.
+Species Trait - Darwinism: During your main phase, if the Carnivorous Queen is not on the board, you can remove 1 Egg Token and 1 Larvae unit to place the Carnivorous Queen on a tile with a Chrysalis. She returns at her current Stage with all drafted Mutations and accumulated Feeding intact, but at half her maximum HP (rounded up).
+Species Trait - Watching From The Dark: During your end phase, if the Carnivorous Queen is Hidden, gain 1 Authority.
+Species Trait - Nesting: During your main phase, you can discard 1 relic card from your hand to place 1 Egg Token on a tile with a Chrysalis.
+Species Trait - Swarm: During your draw phase, you may remove any number of Egg Tokens and place 1 Larvae unit where each removed Egg Token was.
+Species Trait - Lack of Humanity: The Carnivorous Queen player cannot use the assemble action.
+Unit - Larvae: Unit Stats: 1/0/1.
+Unit - Ensnared: Unit Stats: 0/0/1. When an enemy unit becomes ensnared, the original unit is exiled: it is removed from the game permanently and cannot go back to its owner's supply. Ensnared units belong to the Carnivorous Queen player. They cannot move, attack, or use abilities. They can be attacked, can be moved by effects, and take part in battles between units.
+Special Unit - Carnivorous Queen: The Carnivorous Queen evolves by filling the Feeding (evolution) meter, which gains points through successful hunting.
+Ability - Survival of the Fittest: Once during your draw phase, if your Feeding has reached the next threshold, you can evolve the Carnivorous Queen to the next stage. Feeding is not reset when she evolves. She takes the new stage's statline and you draft 1 Mutation. She keeps all the damage marked on her.
+Evolution Stages: Stage 1 Lurker 2/1/3. Stage 2 Stalker 3/1/3. Stage 3 Cryptid Nightmare 4/2/4. Stage 4 Apex Predator 5/2/5.
+Ability - Hidden Amongst the Trees: Once per main phase, spend 2 Rage to give the Carnivorous Queen the Hidden effect.
+Hidden Effect: While Hidden, the Carnivorous Queen cannot take part in battles and her movement cannot be restricted (Tar Pits, Gluttony, Suspicion, Iceberg Walls and Thoracic Hinges do not slow her). She can still be damaged by abilities that do not target her. The Hidden effect ends when she attacks, or when there are 5 or more enemy units on her tile.
+Ability - Ensnare: Spend 1 main phase action and 3 Rage to exile 1 basic enemy unit on the Queen's tile and place an Ensnared in its place. Gain 1 Authority and 1 Feeding.
+Ability - Verdant Voracity: Once per turn during your main phase, spend 3 Rage to move the Queen to any tile with your Chrysalis or a Larvae unit, without using a main phase action.
+Ability - Law of Nature: Once per turn during your main phase, spend 2 Rage to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 1 Authority.
+Mutations (Equipment): Each time the Carnivorous Queen evolves, choose 1 Mutation from the pool of 7 and attach it to her. Mutations are permanent. With three evolutions you can only draft 3 of them.
+•	Serrated Claws: When the Queen removes an enemy unit, she gains +2 Attack until your end phase, you gain 1 free Move action, and you gain 1 Authority.
+•	Membranous Wings: After the Queen battles or Ensnares, you may spend 2 Rage to move her up to 2 tiles. She then becomes Hidden for free.
+•	Mandibles: Once during your main phase, spend 2 Rage and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
+•	Abdomen: Ensnare no longer uses a main phase action. It still costs 3 Rage and still gives 1 Authority and 1 Feeding.
+•	Thoracic Hinges: When you use Swarm you can also discard 2 relic cards to place 2 Egg Tokens on your Chrysalis tiles. Enemy units on a tile next to one of your Larvae or a Chrysalis lose 1 Defense, and enemies must use two main phase actions to enter a tile with a Chrysalis.
+•	Scaphism: Spend 1 main phase action and 3 Rage to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
+•	Carapace: The Queen gains +1 maximum HP (heal 1 when drafted). The first time she would take damage each turn, prevent 1 HP of it.
+Feeding (Evolution Meter): Goes from 0 to 7. Gain 1 Feeding when the Carnivorous Queen removes or ensnares a basic unit, and 2 when she removes a special unit. Evolve to Stage 2 at 2 Feeding, Stage 3 at 4 Feeding, and Stage 4 at 7 Feeding.
+Rage Meter (max 15): Gain Rage when:
+•	+1: the Queen removes or ensnares an enemy unit.
+•	+1: an enemy places a building, token, or tile.
+•	+1: an enemy unearths or assembles.
+•	+1: an enemy recruits.
+•	+1: one of your Larvae is removed.
+•	+2: an enemy attacks on a tile with a Chrysalis.
+Ways for enemies to get Authority:
+•	Removing the Carnivorous Queen gives 2 Authority.
+•	Removing an Egg Token gives 1 Authority.
+•	Removing a Chrysalis gives 1 Authority.
+Carnivorous Queen's Supply
+1 Rage and Feeding Meter
+4 Carnivorous Queen Stage Cards
+Equipment Mutation Deck (7 cards)
+1 Carnivorous Queen special unit
+6 Larvae units
+8 Ensnared units
+8 Egg Tokens
+3 Chrysalis Buildings
+Faction 11: The Glacier Kingdom
+Description: Hailing from the far North come the Penguins, arriving on the Continent by iceberg, and the cold follows them around the board. The Kingdom does not chase its enemies; it seeks to establish its Authority by freezing the forests into a fortress of ice and driving avalanches through enemies that approach. Spread the glacier, raise your walls, and push your enemies against the ice.
+Setup: Place 1 Glacier Tile on a tile with no enemy units and no unique faction tile. Then place 3 Penguin units and 1 Igloo on that Glacier Tile.
+Building - Igloo: During your excavation phase (your Craft action), you can discard 1 Wood and 1 Stone to place an Igloo on a Glacier Tile with a Penguin unit. When you recruit, summon 1 Penguin unit at each Igloo.
+Building - Frozen Harbor: Once during your excavation phase, you can discard 2 Wood from your resource pile to craft and place the Frozen Harbor on a Glacier Tile on the edge of the board or a Glacier Tile next to a stream tile. While the Frozen Harbor is on the board:
+•	Effect 1: You can take 1 more action during your excavation phase (one of Unearth, Craft, Assemble, or Disassemble a second time).
+•	Effect 2: When a Penguin unit loots the tile with the Frozen Harbor, gain 1 Gold from the resource deck and end the looting action.
+•	Effect 3: When you recruit, place 1 Penguin unit at the Frozen Harbor.
+Species Trait - Ice Age: Once during your draw phase, you can place 1 Glacier Tile on a tile next to one of your Glacier Tiles.
+Species Trait - Cold Shoulder: During your end phase, gain 1 Authority if a Glacier Kingdom piece moved an enemy unit since your last end phase, or if 1 or more enemy units are frozen.
+Species Trait - Avalanche: Once during your draw phase, choose one:
+1.	Snowfall: place 1 Level 1 Snowfall Token on one of your Glacier Tiles.
+2.	Buildup: replace 1 of your Snowfall Tokens with a Snowfall Token one level higher (Level 1 to Level 2 to Level 3) on the same tile.
+3.	Cascade: remove 1 Level 3 Snowfall Token from the board. Then every unit within 2 tiles of where that token was (including your own) is pushed: for each faction's units on each tile, the Glacier Kingdom player picks a tile within 2 tiles of their current position (their own tile leaves them in place).
+When a unit is pushed by an Avalanche:
+•	If enemy units are pushed onto a Glacier Tile, remove that Glacier Tile and apply the Frozen effect to all those pushed units.
+•	If they are pushed through an Iceberg Wall, remove that Iceberg Wall and one of the pushed units takes 1 HP of damage.
+(Note: enemies do not gain Authority for Glacier Tiles or Iceberg Walls removed by an Avalanche.)
+Unique Faction Tile - Glacier Tile: Glacier Tiles are hexagonal overlay tiles that can be placed on top of a forest, ruin, or stream tile. A Glacier Tile cannot be placed on a tile that already has a unique faction tile.
+Placing a Glacier Tile: When a tile becomes a Glacier Tile, all enemy units, special units, and tokens on that tile are immediately pushed onto an adjacent non-glacier tile of the Glacier Kingdom player's choice. Enemy pieces cannot be pushed across an Iceberg Wall by this effect.
+Enemies cannot remove Glacier Tiles from the board (except with the Serpentine Sovereign's Royal Decree).
+Rules that apply on a Glacier Tile:
+•	No looting: enemies cannot use the loot action on a Glacier Tile. Penguins loot Glacier Tiles with Ice Fishing.
+•	No building: enemies cannot place buildings or faction tiles on a Glacier Tile, and cannot set up on one. They can place tokens on a Glacier Tile.
+Unit - Penguin: Unit Stats: 1/2/1.
+Penguin Ability - Slip and Slide: For 1 movement action, your Penguin units on a tile can slide across up to two Glacier Tiles in a straight line. If they end on a tile with enemy units, you can move those enemy units one tile further in the direction of the slide. If they are pushed into an Iceberg Wall, all those units are frozen and 1 of them takes 1 HP of damage.
+Penguin Ability - Huddle: When 3 or more Penguin units on the same tile are defending in battle, add 1 Defense point to your total.
+Penguin Ability - Ice Fishing: Penguin units can loot Glacier Tiles. When you loot a Glacier Tile, roll a six-sided die: on 1, 2, or 3 gain 1 Wood from the resource deck; on 4, 5, or 6 gain 1 Stone.
+Penguin Ability - Iceberg Wall: Twice per turn during your excavation phase, as free crafting actions, you can discard 2 Stone from your resource pile to place an Iceberg Wall on an edge of a Glacier Tile that has a Penguin unit.
+Iceberg Wall Effects (Iceberg Wall Stats: 0/0/2):
+•	Iceberg Walls do not take part in battles between units, but they can be attacked by units on the tiles on either side of them. Attacking a wall is a Battle action with no dice: each attacking unit deals 1 HP of damage to it.
+•	No unit (enemy units, special units, and Penguin units alike) can move across an Iceberg Wall.
+•	When an enemy removes an Iceberg Wall they gain 1 Authority; then the Glacier Kingdom player moves all the enemy units that attacked it to an adjacent tile of their choice.
+•	Iceberg Walls do not take up the tile and do not count toward the stacking limit.
+Special Unit - The Emperor Penguin: Unit Stats: 1/3/2. Summoning Condition: once per game during your main phase, you can discard 2 Gold from your resource pile to place The Emperor Penguin on a Glacier Tile with an Igloo or the Frozen Harbor.
+The Emperor Penguin Trait - Frozen World: During your draw phase, when you use Ice Age, you can place 1 additional Glacier Tile.
+The Emperor Penguin Ability - Blizzard: Once during your main phase, you can discard 1 Gold from your resource pile to gain 1 Authority and make the Blizzard Meter active for one full round, until your next draw phase. While Blizzard is active:
+•	All units that are not on a tile with their faction's building, or on a tile with 3 or more of their faction's units, become frozen.
+•	Penguin units can treat up to 2 non-Glacier Tiles as Glacier Tiles for Slip and Slide.
+Frozen Effect: A frozen unit or special unit cannot use or receive any effect from its abilities. It stays frozen until the Glacier Kingdom player's next draw phase.
+Ways for enemies to get Authority:
+•	Removing an Iceberg Wall gives 1 Authority.
+•	Removing The Emperor Penguin gives 2 Authority.
+•	Removing an Igloo or the Frozen Harbor gives 1 Authority.
+Glacier Kingdom's Supply
+1 Blizzard Meter
+18 Penguin units
+1 Emperor Penguin special unit
+20 Glacier Tiles
+4 Igloo Buildings
+1 Frozen Harbor Building
+20 Iceberg Walls
+3 Level 1 Snowfall Tokens
+3 Level 2 Snowfall Tokens
+3 Level 3 Snowfall Tokens

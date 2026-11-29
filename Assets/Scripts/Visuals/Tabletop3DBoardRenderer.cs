@@ -480,6 +480,11 @@ namespace CrittersOfCalamity.Visuals
                         Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.01f, 0f), new Vector3(0.18f, 0.008f, 0.18f), Vector3.zero, Palette.LilyPad, 0.6f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0.02f, 0.18f, 0.02f), new Vector3(0f, 0f, 8f), Palette.LilyPad);
                         break;
+                    case FactionOverlayTileType.Glacier:   // ice shards and a snow drift
+                        Prop(holder, PrimitiveType.Cube, at + new Vector3(0f, 0.08f, 0f), new Vector3(0.07f, 0.16f, 0.07f), new Vector3(8f, n * 37f, 12f), Palette.IceBlue, 0.85f);
+                        Prop(holder, PrimitiveType.Cube, at + new Vector3(0.07f, 0.05f, 0.04f), new Vector3(0.05f, 0.10f, 0.05f), new Vector3(-10f, n * 51f, -8f), Palette.IceBlue, 0.85f);
+                        Prop(holder, PrimitiveType.Sphere, at + new Vector3(-0.06f, 0.01f, -0.04f), new Vector3(0.18f, 0.03f, 0.12f), Vector3.zero, Palette.SnowWhite, 0.4f);
+                        break;
                 }
                 n++;
             }
@@ -550,6 +555,27 @@ namespace CrittersOfCalamity.Visuals
                     }
                 }
             }
+
+            // 5. Iceberg Walls stand on the edge between two tiles (The Glacier Kingdom)
+            foreach (var w in _engine.IcebergWalls) CreateIcebergWall(w);
+        }
+
+        private void CreateIcebergWall(IcebergWall w)
+        {
+            Vector3 a = w.A.ToWorldPosition(HexRadius), b = w.B.ToWorldPosition(HexRadius);
+            var dir = b - a; dir.y = 0f;
+            var root = new GameObject("IcebergWall").transform;
+            root.SetParent(_piecesRoot, false);
+            root.localPosition = (a + b) * 0.5f + new Vector3(0f, TileThickness, 0f);
+            root.localRotation = Quaternion.LookRotation(dir.normalized);   // the model runs along local X, so it lies on the shared edge
+            var model = new GameObject("Model").transform;
+            model.SetParent(root, false);
+            var owner = _engine.Players[w.OwnerPlayerIndex];
+            float len = HexRadius * 0.95f;
+            if (!CritterModels.SculptedModel(model, "Models/IcebergWall", owner.Faction.PrimaryColor, owner.Faction.SecondaryColor, len))
+                Prop(root, PrimitiveType.Cube, new Vector3(0f, 0.25f, 0f), new Vector3(len, 0.5f, 0.2f), Vector3.zero, Palette.IceBlue, 0.85f);
+            if (w.HP < 2)   // cracked: a dark seam down the middle
+                Prop(root, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0f), new Vector3(0.04f, 0.6f, 0.26f), new Vector3(0f, 0f, 12f), Palette.ShadowSlate);
         }
 
         private GameObject CreateBuildingMiniature(Vector3 pos, BuildingInstance b, PlayerState owner)
@@ -717,6 +743,7 @@ namespace CrittersOfCalamity.Visuals
                 case FactionOverlayTileType.FallenLeaf_Trap:      return GetMaterial(Palette.TrapLeafRed, 0.4f);
                 case FactionOverlayTileType.FallenLeaf_Prank:     return GetMaterial(Palette.AuthorityGold, 0.5f);
                 case FactionOverlayTileType.CapybaraStream:       return GetMaterial(Palette.RiverTile, 0.75f);
+                case FactionOverlayTileType.Glacier:              return GetMaterial(Palette.GlacierTile, 0.8f);
                 default:                                          return GetMaterial(Palette.ParchmentMap);
             }
         }

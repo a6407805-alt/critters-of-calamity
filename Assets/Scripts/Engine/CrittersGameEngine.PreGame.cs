@@ -209,6 +209,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.HordeOfTheMillions: return 2;     // 2 Burrows
                 case FactionId.Necromouser: return 3;            // 3 Miasma Tiles
                 case FactionId.FirestartingSquirrels: return 3;  // 3 adjacent forest tiles (Bunker on the first)
+                case FactionId.CarnivorousQueen: return 4;       // the Queen's tile, then 3 Larvae and Egg tiles
                 default: return 1;
             }
         }
@@ -226,6 +227,8 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels: return "Click 3 forest tiles that touch each other, with no enemy units and at least 4 tiles from every enemy building. Each gets a Squirrel; the first gets your Bunker.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
+                case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen and a Chrysalis, then 3 more forest tiles with no enemy units, each for 1 Larvae and 1 Egg Token.";
+                case FactionId.GlacierKingdom: return "Click a tile with no enemy units and no faction tile. It becomes a Glacier Tile with 3 Penguins and an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
             }
             return "Click a tile.";
@@ -257,6 +260,10 @@ namespace CrittersOfCalamity.Engine
                 Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= CitadelSetupRing && t.Building != null &&
                                       t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex != p.PlayerIndex))
             { reason = $"Too close to the Citadel (no one sets up within {CitadelSetupRing} tiles of it)."; return false; }
+
+            // Nobody else sets up on a Glacier Tile.
+            if (IsGlacier(tile) && tile.OverlayOwnerPlayerIndex != p.PlayerIndex && p.Faction.Id != FactionId.Necromouser)
+            { reason = "That's a Glacier Tile: only the Glacier Kingdom sets up there."; return false; }
 
             // Miasma Tiles go down last and ignore every other faction's setup restrictions.
             if (p.Faction.Id == FactionId.Necromouser)
@@ -347,6 +354,16 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.CapybaraCaravan:
                     if (terrain != TileTerrainType.Stream) { reason = "Must be a stream tile."; return false; }
+                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    return true;
+
+                case FactionId.CarnivorousQueen:
+                    if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
+                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    return true;
+
+                case FactionId.GlacierKingdom:
+                    if (tile.Overlay != FactionOverlayTileType.None) { reason = "A faction tile is already there."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
                     return true;
 

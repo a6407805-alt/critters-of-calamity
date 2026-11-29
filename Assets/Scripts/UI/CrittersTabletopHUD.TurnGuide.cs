@@ -258,8 +258,10 @@ namespace CrittersOfCalamity.UI
         private void BuildExcavationOptions(PlayerState p)
         {
             _guideHint.text = "Take each of these once, in any order (or skip them). Click an option to see your choices.";
+            bool extra = _engine.HarborExtraFree(p);   // the Frozen Harbor gives one more Excavation action
+            if (extra) _guideHint.text += " The Frozen Harbor lets you take one of them a second time.";
 
-            OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn)}", "#35688C", !_engine.UsedUnearthThisTurn);
+            OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
             if (_guideExpanded == "unearth")
             {
                 for (int i = 0; i < _engine.ExcavationArea.Count; i++)
@@ -282,13 +284,15 @@ namespace CrittersOfCalamity.UI
             {
                 string label = comeback
                     ? $"<b>Comeback (free craft)</b>: place a {p.Faction.PrimaryBuilding} and 2 basic units"
-                    : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "2 Stone, 2 Wood" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn)}";
+                    : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "2 Stone, 2 Wood" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn && !extra)}";
                 GuideButton(label + (canCraft ? " - then click a green tile" : $"<size=14>\n   {craftWhy}</size>"), Palette.FromHex("#4A6B48"),
                     () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, 46f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
 
-            OptionHeader("assemble", $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn)}", "#6B4E8C", !_engine.UsedAssembleThisTurn);
-            if (_guideExpanded == "assemble")
+            bool noAssemble = p.Faction.Id == FactionId.CarnivorousQueen;   // Lack of Humanity
+            OptionHeader("assemble", noAssemble ? "Assemble (the Queen can't: Lack of Humanity)" : $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn && !extra)}", "#6B4E8C",
+                         !noAssemble && (!_engine.UsedAssembleThisTurn || extra));
+            if (_guideExpanded == "assemble" && !noAssemble)
             {
                 if (p.RelicHand.Count == 0) GuideNote("   Your hand is empty.");
                 for (int i = 0; i < p.RelicHand.Count; i++)
@@ -302,7 +306,7 @@ namespace CrittersOfCalamity.UI
                 }
             }
 
-            OptionHeader("disassemble", $"Disassemble a relic for resources{Used(_engine.UsedDisassembleThisTurn)}", "#7A4E24", !_engine.UsedDisassembleThisTurn);
+            OptionHeader("disassemble", $"Disassemble a relic for resources{Used(_engine.UsedDisassembleThisTurn && !extra)}", "#7A4E24", !_engine.UsedDisassembleThisTurn || extra);
             if (_guideExpanded == "disassemble")
             {
                 if (p.RelicHand.Count == 0 && p.TableRelics.Count == 0) GuideNote("   No relic cards in your Hand or on your Table.");

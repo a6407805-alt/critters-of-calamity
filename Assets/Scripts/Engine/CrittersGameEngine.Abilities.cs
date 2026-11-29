@@ -133,6 +133,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             bool ok = s.Run(p, t1, t2, option);
+            if (ok) { TidyChrysalides(); UpdateQueenHidden(); }
             if (ok) OnStateChanged?.Invoke();
             return ok;
         }
@@ -184,7 +185,8 @@ namespace CrittersOfCalamity.Engine
         private bool OnBoard(PlayerState p, string unitId) => AllUnits.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId);
         private HexTileState TileOf(PlayerState p, string unitId) =>
             Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId));
-        private static bool Has(HexTileState t, PlayerState p, string unitId) => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId);
+        // A frozen unit can't use its abilities (The Glacier Kingdom), so it doesn't count as being there for them
+        private static bool Has(HexTileState t, PlayerState p, string unitId) => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId && !u.Frozen);
         private static bool HasEnemyUnits(HexTileState t, int seat) => t.Units.Any(u => u.OwnerPlayerIndex != seat);
         private IEnumerable<HexTileState> Neighbors(HexTileState t) =>
             t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).Select(n => Board[n]);
@@ -193,8 +195,9 @@ namespace CrittersOfCalamity.Engine
         {
             var def = p.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return 0;
+            p.ExiledUnits.TryGetValue(unitId, out int exiled);
             return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId)
-                                 - (unitId == "goat" ? p.GoatPurged : 0));
+                                 - (unitId == "goat" ? p.GoatPurged : 0) - exiled);
         }
         private static bool IsMiasma(HexTileState t) => t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed;
         private static bool IsLeaves(HexTileState t) => t.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ||
@@ -238,6 +241,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (t.Tokens.Count >= 2) return false;
             if (t.Overlay == FactionOverlayTileType.Fire && type != TokenType.TarPit) return false;
+            if (t.Overlay == FactionOverlayTileType.Glacier) return true;   // tokens may go on a Glacier Tile, even over a stream
             if (t.EffectiveTerrain == TileTerrainType.Stream)
             {
                 if (type == TokenType.Coin || type == TokenType.TarPit) return true;   // Tar Pits can go on streams
@@ -384,8 +388,11 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CapybaraCaravan: AddCapybara(L, p, me); break;
                 case FactionId.BriaredFlower: AddBriar(L, p, me); break;
                 case FactionId.GoatCabal: AddGoat(L, p, me); break;
+                case FactionId.CarnivorousQueen: AddQueen(L, p, me); break;
+                case FactionId.GlacierKingdom: AddGlacier(L, p, me); break;
             }
             AddGeneral(L, p, me);
+            AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;
         }

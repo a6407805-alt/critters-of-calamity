@@ -982,6 +982,30 @@ namespace CrittersOfCalamity.UI
                            (string.IsNullOrEmpty(p.LastGrimoireText) ? "" : $"\n<b>Last milled:</b> {p.LastGrimoireText}") +
                            $"\n<b>Demons:</b> {demons}";
                 }
+                case FactionId.CarnivorousQueen:
+                {
+                    var q = _engine.QueenUnit(p);
+                    int next = p.QueenStage < 4 ? CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1] : 0;
+                    string muts = p.QueenMutations.Count == 0 ? "none yet"
+                        : string.Join(", ", p.Faction.Equipment.Where(e => p.QueenMutations.Contains(e.Id)).Select(e => e.Name));
+                    return $"<b>Stage {p.QueenStage}:</b> {CrittersGameEngine.QueenStageNames[p.QueenStage]}" +
+                           (q == null ? " (off the board: Darwinism brings her back)" : $" ({_engine.DisplayAttack(q)}/{_engine.DisplayDefense(q)}/{q.CurrentHP} of {q.MaxHP} HP){(p.QueenHidden ? " <color=#8FD07A>HIDDEN</color>" : "")}") +
+                           $"
+<b>Rage:</b> {p.QueenRage}/{CrittersGameEngine.QueenRageMax} | <b>Feeding:</b> {p.QueenFeeding}/{CrittersGameEngine.QueenFeedingMax}" +
+                           (p.QueenStage < 4 ? $" (evolve at {next})" : " (fully evolved)") +
+                           $"
+<b>Mutations:</b> {muts}";
+                }
+                case FactionId.GlacierKingdom:
+                {
+                    int glaciers = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Glacier && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
+                    int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
+                    int frozen = _engine.Board.Values.SelectMany(t => t.Units).Count(u => u.Frozen);
+                    return $"<b>Glacier Tiles:</b> {glaciers}/20 | <b>Iceberg Walls:</b> {walls}/20 | <b>Frozen units:</b> {frozen}" +
+                           $"
+<b>Blizzard:</b> {(p.BlizzardActive ? "<color=#BFE3F2>BLOWING</color> until your next Draw phase" : "calm")}" +
+                           (p.GlacierMovedEnemy ? " | Cold Shoulder earned this round" : "");
+                }
                 default:
                     return $"<b>Difficulty:</b> {p.Faction.DifficultyRatingOutOf10}/10";
             }

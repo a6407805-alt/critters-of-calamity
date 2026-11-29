@@ -1,3 +1,11 @@
+Version 0.4.0
+Two new factions, fully playable with their own models.
+The Carnivorous Queen (difficulty 7/10): a lone predator who builds Rage from everything her enemies do and spends it to hide, stalk and ensnare. Ensnared units are exiled from the game for good. She evolves through four stages as she feeds (Lurker, Stalker, Cryptid Nightmare, Apex Predator), drafting a Mutation each time, and her model grows spines, wings and a crown of horns as she goes. Her Chrysalis is a building and a unit at once, and Darwinism brings her back from the dead.
+The Glacier Kingdom (difficulty 6/10): Penguins who freeze the forest one Glacier Tile at a time, pushing enemies off the ice. Iceberg Walls stand on the edges between tiles and nothing can move across them; any faction can attack a wall as a Battle action (1 damage per attacking unit, no dice). Snowfall builds up into Avalanches, Penguins slide across the ice and shove whoever they hit, and the Emperor Penguin's Blizzard freezes every unit caught out in the open.
+Frozen units show ice crystals around their base; the Hidden Queen hides behind a screen of leaves.
+The My Faction drawer shows the Queen's stage, Rage, Feeding and Mutations, and the Glacier Kingdom's tiles, walls, frozen units and Blizzard.
+Rulebook: Factions 10 and 11 added (now the Eleven Faction Edition), and the old appendix about excluded factions is gone.
+
 Version 0.3.0
 The top bar shows how many crafted cards each player has on their Table. The Factions tab lists it too.
 A popup at the end of your Draw phase lists the relic card and any resources you gained. Only you see it.

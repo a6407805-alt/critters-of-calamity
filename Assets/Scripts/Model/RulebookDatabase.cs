@@ -35,6 +35,9 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.Wallow: return 5;
                 case BuildingType.PricklyThicket: return 4;
                 case BuildingType.SummoningCircle: return 3;
+                case BuildingType.Chrysalis: return 3;
+                case BuildingType.Igloo: return 4;
+                case BuildingType.FrozenHarbor: return 1;
             }
             return 0;
         }
@@ -57,6 +60,12 @@ namespace CrittersOfCalamity.Model
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.InitiationRite, 2));
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Effigy, 3));
                     break;
+                case FactionId.CarnivorousQueen: list.Add(new KeyValuePair<TokenType, int>(TokenType.Egg, 8)); break;
+                case FactionId.GlacierKingdom:
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall1, 3));
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall2, 3));
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall3, 3));
+                    break;
             }
             return list;
         }
@@ -71,6 +80,7 @@ namespace CrittersOfCalamity.Model
                 case FactionId.Necromouser: list.Add(new KeyValuePair<string, int>("Miasma", 6)); break;
                 case FactionId.FirestartingSquirrels: list.Add(new KeyValuePair<string, int>("Fire", 6)); break;
                 case FactionId.CapybaraCaravan: list.Add(new KeyValuePair<string, int>("Stream", 6)); break;
+                case FactionId.GlacierKingdom: list.Add(new KeyValuePair<string, int>("Glacier", 20)); list.Add(new KeyValuePair<string, int>("Iceberg Wall", 20)); break;
             }
             return list;
         }
@@ -713,6 +723,104 @@ namespace CrittersOfCalamity.Model
                         new UnitDef { Id = "horned_beast", Name = "The Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 3, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns. Binding: each End phase discard 2 Gold, 1 random Hand card, lose 1 Authority and return 1 Purged, and have 3 Summoning Circles on the board. Unbound: lose 1 Main phase action next turn." }
                     },
                     SubDeckCards = BuildGoatGrimoire14()
+                },
+
+                // Faction 10: The Carnivorous Queen (Part 17 Faction 10)
+                new FactionDef
+                {
+                    Id = FactionId.CarnivorousQueen,
+                    Name = "The Carnivorous Queen",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 7,
+                    ShortSummary = "A lone predator that stalks from the shadows, ensnares stragglers, and evolves through four stages as she feeds.",
+                    HowToScoreAuthority = "Ensnare (exile a basic enemy unit on the Queen's tile): 1 Authority. Watching From The Dark (End phase, the Queen is Hidden): 1 Authority. Law of Nature (consume your own Chrysalis or Larvae): 1 Authority as one of its choices. Serrated Claws and Scaphism mutations. Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "With the Ananke gone, the forest became untamed. In the deep woods something feasts on the unsuspecting creatures of the Continent, and every meal makes it something worse.",
+                    SetupInstructions = "Place the Carnivorous Queen and 1 Chrysalis on a forest tile with no enemy units. Then on 3 forest tiles anywhere on the board without enemy units, place 1 Larvae unit and 1 Egg Token each. Start at Stage 1 with Rage and Feeding at 0.",
+                    PrimaryColor = Palette.FromHex("#4F6B2E"),
+                    SecondaryColor = Palette.FromHex("#C9B23A"),
+                    PrimaryBuilding = BuildingType.Chrysalis,
+                    PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 1),
+                    BuildingRules = "Chrysalis (a building and a 0/2/2 unit): Once during your Excavation phase, discard 2 Wood and 1 Stone to place a Chrysalis on a forest tile with no enemy units. It can't move, be moved or attack, but it defends in battles and can be attacked. Recruit summons 1 Larvae at each Chrysalis.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Darwinism: In your Main phase, if the Queen is off the board, remove 1 Egg Token and 1 Larvae to place her on a Chrysalis tile at her current Stage, with half her maximum HP (rounded up).",
+                        "Watching From The Dark: In your End phase, if the Queen is Hidden, gain 1 Authority.",
+                        "Nesting: In your Main phase, discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
+                        "Swarm: In your Draw phase, remove any number of Egg Tokens and place 1 Larvae where each one was.",
+                        "Lack of Humanity: You cannot use the Assemble action.",
+                        "Rage Meter (max 15): +1 when the Queen removes or ensnares an enemy unit, an enemy places a building, token or tile, an enemy unearths or assembles, an enemy recruits, or one of your Larvae is removed. +2 when an enemy attacks on a tile with a Chrysalis.",
+                        "Feeding (evolution meter, 0 to 7): +1 when the Queen removes or ensnares a basic unit, +2 when she removes a special unit. Evolve at 2 (Stage 2), 4 (Stage 3) and 7 (Stage 4)."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Removing the Carnivorous Queen: 2 Authority.",
+                        "Removing an Egg Token: 1 Authority.",
+                        "Removing a Chrysalis: 1 Authority."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Rage and Feeding Meter", "4 Carnivorous Queen Stage Cards", "Equipment Mutation Deck (7 cards)",
+                        "1 Carnivorous Queen Special Unit Piece", "6 Larvae Unit Pieces", "8 Ensnared Unit Pieces", "8 Egg Tokens", "3 Chrysalis Building Pieces"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "larvae", Name = "Larvae", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 6, SummoningCondition = "Recruit at a Chrysalis, Swarm (hatch an Egg Token)", AbilitiesText = "Food for the Queen: Law of Nature, Darwinism and Verdant Voracity use your Larvae." },
+                        new UnitDef { Id = "carnivorous_queen", Name = "The Carnivorous Queen", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Darwinism brings her back.", AbilitiesText = "Stage 1 Lurker 2/1/3, Stage 2 Stalker 3/1/3, Stage 3 Cryptid Nightmare 4/2/4, Stage 4 Apex Predator 5/2/5. Hidden Amongst the Trees, Ensnare, Verdant Voracity, Law of Nature, Survival of the Fittest." },
+                        new UnitDef { Id = "ensnared", Name = "Ensnared", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 8, SummoningCondition = "Ensnare: replaces an exiled enemy unit", AbilitiesText = "Can't move, attack or use abilities. Can be attacked, moved by effects, and defends in battles." },
+                        new UnitDef { Id = "chrysalis", Name = "Chrysalis", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Crafted with the Chrysalis building", AbilitiesText = "Acts as a building and a unit. Can't move, be moved or attack. Defends in battles and can be attacked." }
+                    },
+                    Equipment = new List<EquipmentDef>
+                    {
+                        new EquipmentDef { Id = "mut_serrated_claws", Name = "Serrated Claws", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "When the Queen removes an enemy unit: +2 Attack until your End phase, 1 free Move action, and 1 Authority." },
+                        new EquipmentDef { Id = "mut_membranous_wings", Name = "Membranous Wings", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "After the Queen battles or Ensnares, you may spend 2 Rage to move her up to 2 tiles; she then becomes Hidden for free." },
+                        new EquipmentDef { Id = "mut_mandibles", Name = "Mandibles", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Main phase, spend 2 Rage and 2 resources (or 1 Gold) to deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle." },
+                        new EquipmentDef { Id = "mut_abdomen", Name = "Abdomen", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Ensnare no longer uses a Main phase action (it still costs 3 Rage and still gives 1 Authority and 1 Feeding)." },
+                        new EquipmentDef { Id = "mut_thoracic_hinges", Name = "Thoracic Hinges", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Swarm can also discard 2 relic cards to place 2 Egg Tokens. Enemy units next to your Larvae or a Chrysalis lose 1 Defense and need 2 Main phase actions to enter a Chrysalis tile." },
+                        new EquipmentDef { Id = "mut_scaphism", Name = "Scaphism", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Spend 1 Main phase action and 3 Rage to remove every Ensnared from the board: 1 Authority and 1 HP of healing for the Queen for each." },
+                        new EquipmentDef { Id = "mut_carapace", Name = "Carapace", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), BonusHP = 1, EffectText = "+1 maximum HP (heal 1 when drafted). The first time she would take damage each turn, prevent 1 HP of it." }
+                    }
+                },
+
+                // Faction 11: The Glacier Kingdom (Part 17 Faction 11)
+                new FactionDef
+                {
+                    Id = FactionId.GlacierKingdom,
+                    Name = "The Glacier Kingdom",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 6,
+                    ShortSummary = "Penguins who freeze the forest into an icy fortress, wall it off with icebergs, and send avalanches through anyone who comes close.",
+                    HowToScoreAuthority = "Cold Shoulder (End phase): 1 Authority if a Glacier piece moved an enemy unit, or if any enemy unit is frozen. Blizzard (The Emperor Penguin, 1 Gold): 1 Authority. Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "From the far North the Penguins arrived by iceberg, and the cold follows them across the board. The Kingdom does not chase its enemies; it freezes the forest into a fortress and lets the avalanches do the rest.",
+                    SetupInstructions = "Place 1 Glacier Tile on a tile with no enemy units. Then place 3 Penguin units and 1 Igloo on that Glacier Tile.",
+                    PrimaryColor = Palette.FromHex("#24466B"),
+                    SecondaryColor = Palette.FromHex("#EAF4FA"),
+                    PrimaryBuilding = BuildingType.Igloo,
+                    PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
+                    BuildingRules = "Igloo: During your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on a Glacier Tile with a Penguin. Frozen Harbor: once during your Excavation phase, discard 2 Wood to place it on a Glacier Tile on the edge of the board or next to a stream tile. Recruit summons 1 Penguin at each Igloo and at the Frozen Harbor.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Ice Age: Once in your Draw phase, place 1 Glacier Tile next to a Glacier Tile already on the board.",
+                        "Cold Shoulder: In your End phase, gain 1 Authority if a Glacier Kingdom piece moved an enemy unit this round, or if any enemy unit is frozen.",
+                        "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level) or Cascade (remove a Level 3 token and push every unit within 2 tiles up to 2 tiles).",
+                        "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",
+                        "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn; a Penguin looting its tile gains 1 Gold."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Removing an Iceberg Wall: 1 Authority.",
+                        "Removing The Emperor Penguin: 2 Authority.",
+                        "Removing an Igloo or the Frozen Harbor: 1 Authority."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Blizzard Meter", "18 Penguin Unit Pieces", "1 Emperor Penguin Unit Piece", "20 Glacier Tiles", "4 Igloo Buildings",
+                        "1 Frozen Harbor Building", "20 Iceberg Wall Pieces", "3 Snowfall Tokens of each Level (1, 2 and 3)"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (slide up to 2 Glacier Tiles in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (3+ Penguins defending: +1 Defense). Ice Fishing (loot Glacier Tiles: 1-3 Wood, 4-6 Stone). Iceberg Wall (twice per Excavation phase, free: 2 Stone for a wall on a Glacier Tile edge)." },
+                        new UnitDef { Id = "emperor_penguin", Name = "The Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 3, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Once per game, Main phase: discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile. Blizzard: once per Main phase, 1 Gold for 1 Authority and a Blizzard until your next Draw phase." }
+                    }
                 }
             };
         }

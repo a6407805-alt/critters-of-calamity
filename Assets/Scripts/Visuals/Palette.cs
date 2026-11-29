@@ -62,6 +62,10 @@ namespace CrittersOfCalamity.Visuals
         public static readonly Color UIButtonTeal    = FromHex("#2E7D6B");
         public static readonly Color UIButtonWarm    = FromHex("#8C5328");
         public static readonly Color UITextMuted     = FromHex("#AAB8C6");
+        public static readonly Color GlacierTile     = FromHex("#CFE8F3"); // The Glacier Kingdom's Glacier Tile
+        public static readonly Color IceBlue         = FromHex("#BFE3F2"); // icebergs, ice crowns, frozen units
+        public static readonly Color SnowWhite       = FromHex("#F6FAFC");
+        public static readonly Color SilkWhite       = FromHex("#EDE6D6"); // the Carnivorous Queen's webbing
 
         public static Color WithAlpha(Color c, float a) { c.a = a; return c; }
 
