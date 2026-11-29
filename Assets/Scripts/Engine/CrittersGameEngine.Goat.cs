@@ -47,7 +47,7 @@ namespace CrittersOfCalamity.Engine
 
         private void LoseAuthority(PlayerState p, int n, string why)
         {
-            if (n <= 0) return;
+            if (n <= 0 || WinnerPlayerIndex >= 0) return;
             int before = p.Authority;
             p.Authority = Mathf.Max(0, p.Authority - n);
             Log($"{p.DisplayName} lost {before - p.Authority} Authority ({why}) -> Total: {p.Authority}/{VictoryAuthorityThreshold}.");
@@ -542,7 +542,7 @@ namespace CrittersOfCalamity.Engine
                 Prompt1 = "Click your Initiation Rite Token.",
                 Check = pl => Uses("canto_inferno") > 0 ? "Already used this Main phase." :
                               !DemonIds.Any(id => CanAffordDemon(pl, id)) ? "You can't pay any demon's summoning cost." : null,
-                Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.InitiationRite && k.OwnerPlayerIndex == me),
+                Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.InitiationRite && k.OwnerPlayerIndex == me) && CanAddUnitToTile(t, me),
                 Choices = (pl, a, b) => DemonIds.Where(id => CanAffordDemon(pl, id)).Select(id => $"{DemonName(pl, id)} ({DemonCostLabel(pl, id)})").ToList(),
                 Run = (pl, a, b, o) =>
                 {
@@ -554,7 +554,7 @@ namespace CrittersOfCalamity.Engine
                     bool rebind = DemonState(pl, demonId) == DemonUnbound;
                     ReturnPurged(pl, DemonPurgedCost(demonId));
                     if (!rebind) SpendResources(pl, DemonResourceCost(demonId));
-                    SpawnUnit(a, demonId, pl, 1, ignoreStackingLimit: true);
+                    SpawnUnit(a, demonId, pl, 1);
                     pl.DemonStates[demonId] = DemonBound;
                     MarkUsed("canto_inferno");
                     Log($"Canto Inferno: {pl.DisplayName} {(rebind ? "rebound" : "summoned")} {DemonName(pl, demonId)} at {a}!");

@@ -641,13 +641,10 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
                 case FactionId.CarnivorousQueen:
-                    foreach (var t in Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Forest && t.Units.Count == 0 && t.Overlay == FactionOverlayTileType.None &&
-                                                              HexCoord.Distance(t.Coord, home) >= 2 && HexCoord.Distance(t.Coord, home) <= 3))
-                        if (picks.Count < 4 && picks.All(x => HexCoord.Distance(x, t.Coord) >= 2)) picks.Add(t.Coord);
-                    break;
                 case FactionId.FirestartingSquirrels:
                     foreach (var n in home.GetNeighbors())
-                        if (picks.Count < 3 && Board.ContainsKey(n) && Board[n].EffectiveTerrain == TileTerrainType.Forest && Board[n].Units.Count == 0)
+                        if (picks.Count < 2 && Board.ContainsKey(n) && Board[n].EffectiveTerrain == TileTerrainType.Forest && Board[n].Units.Count == 0 &&
+                            Board[n].Overlay == FactionOverlayTileType.None)
                             picks.Add(n);
                     break;
                 case FactionId.CapybaraCaravan:
@@ -712,10 +709,10 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.FirestartingSquirrels:
-                    // 1 Squirrel each on 3 adjacent forest tiles, 1 Bunker on one of them, 2 Charcoal, 1 crafted Acorn Firestarter
+                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, 2 Charcoal, 1 crafted Acorn Firestarter
                     PlaceBuilding(homeCoord, BuildingType.Bunker, p);
-                    foreach (var c in picks.Take(3))
-                        SpawnUnit(c, "squirrel", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "squirrel", p, 2, ignoreStackingLimit: true);
+                    if (picks.Count > 1) SpawnUnit(picks[1], "squirrel", p, 1, ignoreStackingLimit: true);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     p.SquirrelsCraftedFirestarters = 1;
@@ -739,15 +736,12 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.CarnivorousQueen:
-                    // The Queen and 1 Chrysalis on a forest tile; 1 Larvae and 1 Egg Token on each of 3 more forest tiles
+                    // The Queen, 1 Chrysalis and 1 Larvae on a forest tile; 1 Egg Token on an adjacent forest tile
                     p.QueenStage = 1; p.QueenRage = 0; p.QueenFeeding = 0;
                     PlaceBuilding(homeCoord, BuildingType.Chrysalis, p);
                     foreach (var q in SpawnUnit(homeCoord, "carnivorous_queen", p, 1, ignoreStackingLimit: true)) ApplyQueenStage(q, p, keepDamage: false);
-                    foreach (var c in picks.Skip(1).Take(3))
-                    {
-                        SpawnUnit(c, "larvae", p, 1, ignoreStackingLimit: true);
-                        PlaceToken(c, TokenType.Egg, p);
-                    }
+                    SpawnUnit(homeCoord, "larvae", p, 1, ignoreStackingLimit: true);
+                    if (picks.Count > 1) PlaceToken(picks[1], TokenType.Egg, p);
                     break;
 
                 case FactionId.GlacierKingdom:
@@ -827,6 +821,7 @@ namespace CrittersOfCalamity.Engine
 
         private void EnterExcavationPhase(PlayerState p)
         {
+            if (WinnerPlayerIndex >= 0) return;   // the game ended during the Draw phase (a Grimoire card won it): stay at GameOver
             AnnounceDrawPhaseGains(p);
             CurrentPhase = TurnPhase.ExcavationPhase;
 
@@ -926,6 +921,7 @@ namespace CrittersOfCalamity.Engine
             }
             // Goat Cabal, Secrets of the Ancients: after drawing, mill the top Grimoire card (mandatory)
             if (p.Faction.Id == FactionId.GoatCabal) MillGrimoire(p, 1);
+            if (WinnerPlayerIndex >= 0) return;
             if (PendingChoice != null) return;   // a Grimoire choice: the Draw phase continues after it
             if (!HasDrawPhaseOptions(p))
                 EnterExcavationPhase(p);
@@ -1398,7 +1394,7 @@ namespace CrittersOfCalamity.Engine
             switch (card.Id)
             {
                 case "plague_authority":
-                    drawingPlayer.Authority = Mathf.Max(0, drawingPlayer.Authority - 1);
+                    if (WinnerPlayerIndex < 0) drawingPlayer.Authority = Mathf.Max(0, drawingPlayer.Authority - 1);
                     if (millionsPlayer != null) AwardAuthority(millionsPlayer.PlayerIndex, 1, "Forage Plague");
                     break;
                 case "plague_infest":
@@ -3401,7 +3397,7 @@ namespace CrittersOfCalamity.Engine
             // 1. Necro-mouser Cowardice (Line 678): When isolated and removed, lose 3 Authority, move 2 tiles away, place 3 adjacent Miasma Tiles
             if (u.Definition.Id == "necromouser")
             {
-                owner.Authority = Mathf.Max(0, owner.Authority - 3);
+                if (WinnerPlayerIndex < 0) owner.Authority = Mathf.Max(0, owner.Authority - 3);
                 u.CurrentHP = 1;
                 tile.Units.Remove(u);
                 var escapeTile = Board.Values.FirstOrDefault(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)) ?? tile;
@@ -3509,7 +3505,7 @@ namespace CrittersOfCalamity.Engine
             {
                 owner.PlatyPopeOnBoard = false;
                 // "During a Crusade ... when the Platy-Pope is removed by an enemy: you lose 1 Authority"
-                if (owner.CrusadeActive && removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
+                if (owner.CrusadeActive && removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex && WinnerPlayerIndex < 0)
                     owner.Authority = Mathf.Max(0, owner.Authority - 1);
             }
 
@@ -3586,6 +3582,7 @@ namespace CrittersOfCalamity.Engine
         public void AwardAuthority(int playerIndex, int amount, string reason)
         {
             if (playerIndex < 0 || playerIndex >= Players.Count || amount == 0) return;
+            if (WinnerPlayerIndex >= 0) return;   // the game is over: Authority no longer changes
             var p = Players[playerIndex];
             // Part 7 Line 165: Authority floor cannot go below 0
             p.Authority = Mathf.Max(0, p.Authority + amount);

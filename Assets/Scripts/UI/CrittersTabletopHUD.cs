@@ -127,6 +127,9 @@ namespace CrittersOfCalamity.UI
             ResetActivity();
             _guideMinimized = false;
             BindToEngine(_mpManager.Engine);
+            // Coming back mid-game: if a battle is waiting on this player, the "decision needed" event already fired, so ask again
+            var waiting = _mpManager.Engine.PendingBattle?.CurrentDecision;
+            if (waiting != null && _mpManager.Engine.Players.Count > 0) ShowBattleDecisionModal(waiting);
             HideMainMenu();
             if (_tutorialPanel != null) _tutorialPanel.SetActive(false);
             if (_mpManager.IsTutorial) StartTutorialUI();

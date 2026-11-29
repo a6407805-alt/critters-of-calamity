@@ -85,6 +85,8 @@ namespace CrittersOfCalamity.Multiplayer
 
         string _localName = "Player";
         int _commandSequence;
+        MatchStartInfo _matchInfo;                              // host: how this match started (seed and names)
+        readonly List<string> _commandLog = new List<string>(); // host: every accepted command as "sequence;checksum;command", so a dropped player can catch up
 
         // ------------------------------------------------------------------
         // MENU ACTIONS
@@ -242,7 +244,13 @@ namespace CrittersOfCalamity.Multiplayer
             if (!CanStartMatch(out var why)) { SetStatus(why); return; }
             var info = new MatchStartInfo { Seed = NewSeed() };
             foreach (var s in Lobby.Seats.OrderBy(x => x.Seat))
-                info.Names.Add(s.Name);
+            {
+                // Two players with the same name would be impossible to tell apart in prompts and the log
+                string name = s.Name; int n = 2;
+                while (info.Names.Contains(name)) name = $"{s.Name} ({n++})";
+                s.Name = name;
+                info.Names.Add(name);
+            }
             Lobby.Started = true;
             if (Mode == SessionMode.Host)
             {
@@ -303,12 +311,20 @@ namespace CrittersOfCalamity.Multiplayer
             if (!GameCommandExecutor.IsAllowed(Engine, cmd, out var reason))
             {
                 Debug.Log($"[Multiplayer] Rejected {cmd}: {reason}");
+                // Tell the player who sent it (two players can act at nearly the same moment, and the second one arrives too late)
+                var sender = Lobby.Seats.FirstOrDefault(s => s.Seat == cmd.Seat);
+                if (sender != null && sender.ClientId != NetworkManager.Singleton.LocalClientId)
+                    SendToClient(sender.ClientId, "NOTICE", reason ?? "That action isn't allowed right now.");
+                else if (sender != null)
+                    OnLocalNotice?.Invoke(reason ?? "That action isn't allowed right now.");
                 return;
             }
             ApplyCommand(cmd, -1);
             _commandSequence++;
             int checksum = GameCommandExecutor.Checksum(Engine);
-            BroadcastToClients("CMD", $"{_commandSequence};{checksum};{cmd.Encode()}");
+            string line = $"{_commandSequence};{checksum};{cmd.Encode()}";
+            _commandLog.Add(line);
+            BroadcastToClients("CMD", line);
         }
 
         void ApplyCommand(GameCommand cmd, int expectedChecksum)
@@ -327,15 +343,24 @@ namespace CrittersOfCalamity.Multiplayer
             OnCommandApplied?.Invoke(cmd, ok);
         }
 
-        void BeginMatch(MatchStartInfo info)
+        void BeginMatch(MatchStartInfo info, IEnumerable<string> catchUp = null)
         {
             IsTutorial = false;
+            _matchInfo = info;
+            _commandLog.Clear();
             Engine = new CrittersGameEngine(info.Seed);
             Engine.StartPreGame(info.Names.ToList());
-            InMatch = true;
             OutOfSync = false;
             _commandSequence = 0;
-            SetStatus(IsOnline ? $"Match started. You are {info.Names[Mathf.Max(0, LocalSeat)]}." : "Local match started.");
+            if (catchUp != null)
+            {
+                // Coming back after a dropped connection: replay the host's history before the screen is built
+                // (nothing is listening to the engine yet, so no popups fire for old events).
+                if (GameCommandExecutor.Replay(Engine, catchUp, out int last, out var problem)) _commandSequence = last;
+                else { OutOfSync = true; _commandSequence = last; OnLocalNotice?.Invoke("Couldn't fully catch up with the game: " + problem); }
+            }
+            InMatch = true;
+            SetStatus(IsOnline ? $"{(catchUp != null ? "You're back in the match" : "Match started")}. You are {info.Names[Mathf.Max(0, LocalSeat)]}." : "Local match started.");
             OnMatchStarted?.Invoke(info);
         }
 
@@ -424,7 +449,24 @@ namespace CrittersOfCalamity.Multiplayer
                 {
                     if (Lobby.Started)
                     {
-                        SendToClient(senderClientId, "REJECT", "That game has already started.");
+                        // A player whose connection dropped can come back to their own seat (matched by name, or the only open seat)
+                        string wanted = string.IsNullOrWhiteSpace(body) ? "" : body.Trim();
+                        if (wanted.Length > 20) wanted = wanted.Substring(0, 20);
+                        var open = Lobby.Seats.Where(s => !s.Connected).ToList();
+                        var back = open.FirstOrDefault(s => s.Name == wanted) ?? (open.Count == 1 ? open[0] : null);
+                        if (back == null || !InMatch || _matchInfo == null)
+                        {
+                            SendToClient(senderClientId, "REJECT", open.Count == 0 ? "That game has already started." :
+                                "That game has already started. To rejoin, use the same name you played with.");
+                            return;
+                        }
+                        back.ClientId = senderClientId;
+                        back.Connected = true;
+                        BroadcastLobby();
+                        SendToClient(senderClientId, "REJOIN", JsonUtility.ToJson(_matchInfo) + "\n" + string.Join("\n", _commandLog));
+                        string msg = $"{back.Name} is back in the game.";
+                        OnLocalNotice?.Invoke(msg);
+                        BroadcastToClients("NOTICE", msg);
                         return;
                     }
                     var existing = Lobby.Seats.FirstOrDefault(s => s.ClientId == senderClientId);
@@ -499,6 +541,14 @@ namespace CrittersOfCalamity.Multiplayer
                         _commandSequence = seq;
                     }
                     if (GameCommand.TryDecode(parts[2], out var cmd)) ApplyCommand(cmd, checksum);
+                    break;
+                }
+                case "REJOIN":
+                {
+                    // match info on the first line, then every command so far, one per line
+                    var rows = body.Split('\n');
+                    var info = JsonUtility.FromJson<MatchStartInfo>(rows[0]);
+                    if (info != null) BeginMatch(info, rows.Skip(1));
                     break;
                 }
                 case "REJECT":

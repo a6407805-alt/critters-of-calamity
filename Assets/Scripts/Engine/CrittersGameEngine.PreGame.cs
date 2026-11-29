@@ -208,8 +208,8 @@ namespace CrittersOfCalamity.Engine
             {
                 case FactionId.HordeOfTheMillions: return 2;     // 2 Burrows
                 case FactionId.Necromouser: return 3;            // 3 Miasma Tiles
-                case FactionId.FirestartingSquirrels: return 3;  // 3 adjacent forest tiles (Bunker on the first)
-                case FactionId.CarnivorousQueen: return 4;       // the Queen's tile, then 3 Larvae and Egg tiles
+                case FactionId.FirestartingSquirrels: return 2;  // the Bunker tile (2 Squirrels), then an adjacent forest tile (1 Squirrel)
+                case FactionId.CarnivorousQueen: return 2;       // the Queen's tile (Queen, Chrysalis, Larvae), then an adjacent forest tile (1 Egg)
                 default: return 1;
             }
         }
@@ -224,10 +224,10 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile with no enemy units for 3 Tanukis and a Shrine. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles (any tiles, ignoring other factions' setup limits) for your facedown Miasma Tiles. They can't be next to each other.";
-                case FactionId.FirestartingSquirrels: return "Click 3 forest tiles that touch each other, with no enemy units and at least 4 tiles from every enemy building. Each gets a Squirrel; the first gets your Bunker.";
+                case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
-                case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen and a Chrysalis, then 3 more forest tiles with no enemy units, each for 1 Larvae and 1 Egg Token.";
+                case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click a tile with no enemy units and no faction tile. It becomes a Glacier Tile with 3 Penguins and an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
             }
@@ -349,7 +349,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
-                    if (picksSoFar.Count > 0 && !picksSoFar.Any(o => HexCoord.Distance(o, c) == 1)) { reason = "Your 3 tiles must touch each other."; return false; }
+                    if (picksSoFar.Count > 0 && HexCoord.Distance(picksSoFar[0], c) != 1) { reason = "Your second tile must be next to your Bunker tile."; return false; }
                     return true;
 
                 case FactionId.CapybaraCaravan:
@@ -360,6 +360,11 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CarnivorousQueen:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (picksSoFar.Count > 0)
+                    {
+                        if (HexCoord.Distance(picksSoFar[0], c) != 1) { reason = "The Egg Token goes on a forest tile next to the Queen's tile."; return false; }
+                        if (tile.Tokens.Count >= 2) { reason = "That tile already has 2 tokens."; return false; }
+                    }
                     return true;
 
                 case FactionId.GlacierKingdom:
@@ -460,15 +465,25 @@ namespace CrittersOfCalamity.Engine
 
             if (SetupPicks.Contains(c))
             {
+                int removedAt = SetupPicks.IndexOf(c);
                 SetupPicks.Remove(c);
-                // Squirrels: removing a tile can leave the rest disconnected; start over in that case.
-                if (p.Faction.Id == FactionId.FirestartingSquirrels && SetupPicks.Count == 2 && HexCoord.Distance(SetupPicks[0], SetupPicks[1]) != 1)
+                // Squirrels and the Queen: the second tile has to touch the first, so taking the first back starts over.
+                if ((p.Faction.Id == FactionId.FirestartingSquirrels || p.Faction.Id == FactionId.CarnivorousQueen) && removedAt == 0)
                     SetupPicks.Clear();
                 OnStateChanged?.Invoke();
                 return true;
             }
 
             SetupPicks.Add(c);
+            if (SetupPicks.Count < SetupTilesNeeded(p.Faction.Id) &&
+                !Board.Keys.Any(k => !SetupPicks.Contains(k) && IsLegalSetupTile(p, k, SetupPicks, out _)))
+            {
+                // This tile would leave no legal tile for the rest of the pieces: don't let the player get stuck.
+                SetupPicks.Remove(c);
+                Nope("That spot leaves no room for the rest of your starting pieces. Pick somewhere with more free space around it.");
+                OnStateChanged?.Invoke();
+                return false;
+            }
             if (SetupPicks.Count >= SetupTilesNeeded(p.Faction.Id))
             {
                 ApplyFactionSetup(p, SetupPicks.ToList());

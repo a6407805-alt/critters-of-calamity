@@ -314,6 +314,7 @@ namespace CrittersOfCalamity.Engine
                     if (pl.QueenRage < 3) return "Needs 3 Rage.";
                     if (!HasMutation(pl, "mut_abdomen") && MainPhaseActionsRemaining <= 0) return "You have no Main phase actions left.";
                     if (UnitSupplyLeft(pl, "ensnared") <= 0) return "All 8 Ensnared pieces are on the board.";
+                    if (qTile().Units.Count(u => u.OwnerPlayerIndex == me) >= MaxUnitsPerFactionPerTile) return $"You already have {MaxUnitsPerFactionPerTile} units on this tile, so there's no room for an Ensnared.";
                     if (!qTile().Units.Any(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsRooted(u)))
                         return "No basic enemy unit is on the Queen's tile.";
                     return null;

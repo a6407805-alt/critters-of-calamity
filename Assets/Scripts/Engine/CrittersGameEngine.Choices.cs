@@ -358,9 +358,18 @@ namespace CrittersOfCalamity.Engine
                     else Log($"{p.DisplayName} didn't buy from the Capybara Trader.");
                     break;
 
+                case "guest_unit":
+                {
+                    // The buyer has more than one basic unit to choose from: now pick the Wallow
+                    if (skip || option < 0 || option >= c.UnitIds.Count) { Log($"{p.DisplayName} didn't place a unit at a Wallow."); break; }
+                    var capyP = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
+                    if (capyP != null) OfferGuestWallow(p, capyP, c.UnitIds[option]);
+                    break;
+                }
+
                 case "guest_wallow":
                 {
-                    var basic = p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
+                    var basic = p.Faction.Units.FirstOrDefault(u => u.Id == (c.UnitIds.Count > 0 ? c.UnitIds[0] : null)) ?? p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
                     if (basic == null) break;
                     var spawned = SpawnUnit(tile, basic.Id, p, 1);
                     foreach (var u in spawned) u.IsGuest = true;
@@ -522,15 +531,50 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Traveling Caravan: the buyer places 1 basic unit from their supply on a Wallow of their choice as a guest.</summary>
         private void OfferGuestPlacement(PlayerState buyer, PlayerState capy)
         {
-            var basic = buyer.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
-            if (basic == null || UnitSupplyLeft(buyer, basic.Id) <= 0) return;
+            // Any of the buyer's basic units with one left in their supply (a Papacy player can send a Pilgrim or a Crusader).
+            var basics = buyer.Faction.Units.Where(u => !u.IsSpecialUnit && u.Id != "ensnared" && u.Id != "chrysalis" && UnitSupplyLeft(buyer, u.Id) > 0).ToList();
+            if (basics.Count == 0)
+            {
+                GuestPlacementNotice(buyer, "You have no basic units left in your supply, so you couldn't place a guest at a Wallow.");
+                return;
+            }
+            bool anyRoom = Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.Wallow &&
+                                                 t.Building.OwnerPlayerIndex == capy.PlayerIndex && CanAddUnitToTile(t, buyer.PlayerIndex));
+            if (!anyRoom)
+            {
+                GuestPlacementNotice(buyer, "No Wallow has room for your unit, so you couldn't place a guest (a tile holds up to 6 units per faction, 4 factions and 12 units).");
+                return;
+            }
+            if (basics.Count == 1) { OfferGuestWallow(buyer, capy, basics[0].Id); return; }
+            var pick = NewChoice("guest_unit", buyer.PlayerIndex, "Visit a Wallow",
+                "Which basic unit do you want to place at a Wallow as a guest?");
+            foreach (var b in basics) { AddOption(pick, $"{b.Name} ({UnitSupplyLeft(buyer, b.Id)} in supply)"); pick.UnitIds.Add(b.Id); }
+            pick.CanSkip = true;
+            pick.SkipLabel = "Don't place a unit";
+        }
+
+        private void OfferGuestWallow(PlayerState buyer, PlayerState capy, string unitId)
+        {
+            var basic = buyer.Faction.Units.FirstOrDefault(u => u.Id == unitId);
+            if (basic == null) return;
             var wallows = Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Wallow &&
                                                   t.Building.OwnerPlayerIndex == capy.PlayerIndex && CanAddUnitToTile(t, buyer.PlayerIndex))
                                       .Select(t => t.Coord).ToList();
-            if (wallows.Count == 0) return;
+            if (wallows.Count == 0)
+            {
+                GuestPlacementNotice(buyer, $"No Wallow has room for your {basic.Name}, so you couldn't place a guest (a tile holds up to 6 units per faction, 4 factions and 12 units).");
+                return;
+            }
             var c = NewChoice("guest_wallow", buyer.PlayerIndex, "Visit a Wallow",
                 $"Place 1 {basic.Name} from your supply on a Wallow as a guest. Click a green Wallow.");
             c.Tiles = wallows;
+            c.UnitIds.Add(unitId);
+        }
+
+        private void GuestPlacementNotice(PlayerState buyer, string why)
+        {
+            Log($"{buyer.DisplayName}: {why}");
+            OnPrivateNotice?.Invoke(buyer.PlayerIndex, "Visit a Wallow", why);
         }
 
         /// <summary>A relic card's cost, with the Horse Hair Brush discount (1 less, Gold first) once the brush has been used.</summary>

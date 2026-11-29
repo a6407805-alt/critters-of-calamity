@@ -182,8 +182,42 @@ namespace CrittersOfCalamity.Multiplayer
             return true;
         }
 
-        /// <summary>Runs the command on the engine. Returns false when the engine rejected the action as illegal.</summary>
+        /// <summary>
+        /// Runs the command on the engine. Returns false when the engine rejected the action as illegal.
+        /// A rules error inside the engine is caught and counts as a rejection, so every computer (which all hit the same error
+        /// in the same place) carries on in the same state instead of one of them dropping out.
+        /// </summary>
         public static bool Apply(CrittersGameEngine engine, GameCommand cmd)
+        {
+            try { return ApplyUnchecked(engine, cmd); }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogError($"[GameCommand] {cmd} threw {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds a game from the host's command log (lines of "sequence;checksum;command"). Used when a player who dropped
+        /// out comes back. Stops at the first line that doesn't reproduce the host's checksum.
+        /// </summary>
+        public static bool Replay(CrittersGameEngine engine, IEnumerable<string> lines, out int lastSequence, out string problem)
+        {
+            lastSequence = 0; problem = null;
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrEmpty(line)) continue;
+                var parts = line.Split(new[] { ';' }, 3);
+                if (parts.Length < 3 || !int.TryParse(parts[0], out int seq) || !int.TryParse(parts[1], out int sum) || !GameCommand.TryDecode(parts[2], out var cmd))
+                { problem = "The saved game history was damaged."; return false; }
+                Apply(engine, cmd);
+                if (Checksum(engine) != sum) { problem = $"The saved game history didn't line up at action {seq}."; return false; }
+                lastSequence = seq;
+            }
+            return true;
+        }
+
+        static bool ApplyUnchecked(CrittersGameEngine engine, GameCommand cmd)
         {
             engine.BeginRemovalEvent();
             switch (cmd.Type)

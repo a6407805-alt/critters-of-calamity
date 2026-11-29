@@ -1,3 +1,10 @@
+Version 0.4.1
+Setup changes: Firestarting Squirrels now start with the Bunker and 2 Squirrels on one tile and 1 Squirrel on a forest tile next to it. The Carnivorous Queen starts with her Chrysalis and 1 Larvae on her tile, plus 1 Egg Token on a forest tile next to her.
+Capybara Trader: when a Pilgrim (or Crusader) is placed at a Wallow, you now choose which basic unit to place, and if nothing can be placed you get a message explaining why instead of it silently skipping.
+Multiplayer: if you disconnect mid-game you can rejoin with the same name and catch up to the current game. If the host rejects a play, you now see the reason. Duplicate player names get a number added. An unexpected error during a play no longer leaves players out of sync.
+Fixed: the Goat's Grimoire at the Draw phase could push a player past 30 Authority without ending the game. Authority no longer changes after the game is over.
+Fixed: Ensnare could be used with 6 units already on the Queen's tile, and Canto Inferno could summon onto a full tile.
+
 Version 0.4.0
 Two new factions, fully playable with their own models.
 The Carnivorous Queen (difficulty 7/10): a lone predator who builds Rage from everything her enemies do and spends it to hide, stalk and ensnare. Ensnared units are exiled from the game for good. She evolves through four stages as she feeds (Lurker, Stalker, Cryptid Nightmare, Apex Predator), drafting a Mutation each time, and her model grows spines, wings and a crown of horns as she goes. Her Chrysalis is a building and a unit at once, and Darwinism brings her back from the dead.
