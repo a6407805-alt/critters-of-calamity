@@ -424,7 +424,15 @@ namespace CrittersOfCalamity.Engine
                     { reason = "Coins must be at least 2 tiles apart."; return false; }
                     return true;
             }
-            return IsLegalSetupTile(p, c, SetupPicks, out reason);
+            if (!IsLegalSetupTile(p, c, SetupPicks, out reason)) return false;
+            // A first pick that leaves no legal tile for the rest of the pieces is a dead end: don't offer it (matches PlaceSetupTile's guard).
+            if (CurrentSetupKind == SetupStepKind.Faction && !SetupPicks.Contains(c) && SetupPicks.Count + 1 < SetupTilesNeeded(p.Faction.Id))
+            {
+                var after = new List<HexCoord>(SetupPicks) { c };
+                if (!Board.Keys.Any(k => !after.Contains(k) && IsLegalSetupTile(p, k, after, out _)))
+                { reason = "That spot leaves no room for the rest of your starting pieces."; return false; }
+            }
+            return true;
         }
 
         public bool CanPlaceSetupTile(int seat, HexCoord c, out string reason)
