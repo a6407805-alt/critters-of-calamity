@@ -26,6 +26,8 @@ namespace CrittersOfCalamity.Engine
         public int Number;
         public List<RelicCardDef> Cards = new List<RelicCardDef>();
         public List<string> UnitIds = new List<string>();
+        public FactionSubDeckCardDef Good;   // a Traded Good being paid for
+        public bool Flag;                    // hunger_pay: the Hunger effect is paid in full
     }
 
     public partial class CrittersGameEngine
@@ -240,6 +242,43 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(tile, "millions", p, 1);
                     Log($"Plague: Sickness: {p.DisplayName} summoned 1 Millions at {tile}.");
                     break;
+
+                case "hunger_pay":
+                {
+                    var r = skip ? p.ResourcePile[0] : ResourceForOption(option);
+                    int ri = p.ResourcePile.IndexOf(r);
+                    if (ri < 0) ri = 0;
+                    if (p.ResourcePile.Count > 0)
+                    {
+                        var eaten = p.ResourcePile[ri];
+                        ReturnResourceToDeck(p.ResourcePile, ri);
+                        Log($"Curly Tail ate 1 {eaten}.");
+                    }
+                    if (c.Number > 1 && p.ResourcePile.Count > 0)
+                    {
+                        var next = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry", "Choose the next resource card for Curly Tail to eat.");
+                        AddResourceOptions(next, p);
+                        next.Number = c.Number - 1;
+                        next.Flag = c.Flag;
+                    }
+                    else
+                    {
+                        FinishCurlyTailHunger(p, c.Flag);
+                        if (CurrentPhase == TurnPhase.MainPhase && Players[CurrentTurnPlayerIndex] == p) ExecuteEndPhase();
+                    }
+                    break;
+                }
+
+                case "tg_pay":
+                {
+                    if (c.Good == null) break;
+                    var r = skip ? p.ResourcePile.FirstOrDefault() : ResourceForOption(option);
+                    int ri = p.ResourcePile.IndexOf(r);
+                    if (ri < 0 && p.ResourcePile.Count > 0) ri = 0;
+                    if (ri >= 0) { r = p.ResourcePile[ri]; ReturnResourceToDeck(p.ResourcePile, ri); Log($"{p.DisplayName} paid 1 {r} for {c.Good.Title}."); }
+                    PayTradedGoodRest(p, c.Good, c.Number - 1);
+                    break;
+                }
 
                 case "barrage_pay":
                 {

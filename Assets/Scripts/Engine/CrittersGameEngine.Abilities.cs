@@ -157,7 +157,12 @@ namespace CrittersOfCalamity.Engine
             string why = s.Check?.Invoke(p);
             if (why != null) return why;
             if (s.Target != AbilityTarget.None && s.Legal1 != null && !Board.Values.Any(t => s.Legal1(p, t)))
-                return "No legal tile right now.";
+            {
+                string need = s.Prompt1 ?? "";
+                if (need.StartsWith("Click ")) need = need.Substring(6);
+                need = need.TrimEnd('.');
+                return need.Length > 0 ? $"No tile on the board fits right now. It needs {need}." : "No tile on the board fits right now.";
+            }
             return null;
         }
 
@@ -549,7 +554,7 @@ namespace CrittersOfCalamity.Engine
                     pl.KingOfTheMillionsSummonedOnce = true;
                     SpawnUnit(a, "king_of_the_millions", pl, 1);
                     Log($"{pl.DisplayName} summoned the King of the Millions at {a}. Spread the Fun!");
-                    foreach (var op in Players.Where(x => x.PlayerIndex != me)) DrawAndResolveForageCard(op);
+                    foreach (var op in Players.Where(x => x.PlayerIndex != me)) DrawAndResolveForageCard(op, "the King of the Millions was summoned (Spread the Fun: every other player draws 1 Forage card).");
                     return true;
                 }
             });
@@ -638,9 +643,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "crucifixion", Name = "Crucifixion (Level 4)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Platy-Pope level 4+: remove 1 of your Pilgrims from the board to gain 1 Faith (Faith above 5 is lost).",
+                Summary = "Platy-Pope level 4+, once per turn: remove 1 of your Pilgrims from the board to gain 1 Faith (Faith above 5 is lost).",
                 Prompt1 = "Click a tile with your Pilgrim.",
-                Check = pl => pl.PlatyPopeLevel < 4 ? "Needs Platy-Pope level 4." : pl.PlatypusFaith >= 5 ? "Your Faith is already 5." :
+                Check = pl => pl.PlatyPopeLevel < 4 ? "Needs Platy-Pope level 4." : Uses("crucifixion") > 0 ? "Crucifixion is once per turn and you already used it." : pl.PlatypusFaith >= 5 ? "Your Faith is already 5." :
                               !OnBoard(pl, "pilgrim") ? "No Pilgrim on the board." : null,
                 Legal1 = (pl, t) => Has(t, pl, "pilgrim"),
                 Run = (pl, a, b, o) =>
@@ -648,6 +653,7 @@ namespace CrittersOfCalamity.Engine
                     var t = Board[a];
                     var pil = t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "pilgrim");
                     t.Units.Remove(pil);   // returned to the supply, not removed by an enemy
+                    MarkUsed("crucifixion");
                     pl.PlatypusFaith = Mathf.Min(5, pl.PlatypusFaith + 1);
                     Log($"{pl.DisplayName} used Crucifixion on a Pilgrim at {a}: Faith {pl.PlatypusFaith}/5.");
                     return true;
@@ -780,6 +786,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "necrosis", Name = "Necrosis (explode a Bloat)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
                 Summary = "Draw phase: explode a Bloat. It deals 2 HP to every enemy unit on its tile (past the 1 HP cap). Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there.",
                 Prompt1 = "Click a tile with your Bloat. Red tiles show where its explosion hits.",
+                Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." : null,
                 Legal1 = (pl, t) => Has(t, pl, "the_bloat"),
                 Run = (pl, a, b, o) =>
                 {
@@ -904,15 +911,15 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "tar_pit", Name = "Tar Pit Token", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
-                Summary = "Excavation phase: discard 2 Charcoal to place a Tar Pit Token on or next to a tile with a Squirrel. Fire there deals +1 HP; enemies need 2 Main Phase actions to leave.",
+                Id = "tar_pit", Name = "Tar Pit Token", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Main phase: discard 1 Charcoal to place a Tar Pit Token on or next to a tile with a Squirrel. Fire there deals +1 HP; enemies need 2 Main Phase actions to leave.",
                 Prompt1 = "Click a tile with (or next to) your Squirrel.",
-                Check = pl => Count(pl, ResourceType.Charcoal) < 2 ? "Needs 2 Charcoal." :
+                Check = pl => Count(pl, ResourceType.Charcoal) < 1 ? "Needs 1 Charcoal." :
                               TokenSupplyLeft(pl, TokenType.TarPit) <= 0 ? "All 3 Tar Pit Tokens are on the board." : null,
                 Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.TarPit) && (Has(t, pl, "squirrel") || Neighbors(t).Any(n => Has(n, pl, "squirrel"))),
                 Run = (pl, a, b, o) =>
                 {
-                    RemoveResources(pl, ResourceType.Charcoal, 2);
+                    RemoveResources(pl, ResourceType.Charcoal, 1);
                     PlaceToken(a, TokenType.TarPit, pl);
                     Log($"{pl.DisplayName} placed a Tar Pit Token at {a}.");
                     return true;
@@ -1543,7 +1550,7 @@ namespace CrittersOfCalamity.Engine
                             bool piece = to.Units.Any(u => u.OwnerPlayerIndex == op.PlayerIndex) ||
                                          (to.Building != null && to.Building.OwnerPlayerIndex == op.PlayerIndex) ||
                                          to.Tokens.Any(k => k.OwnerPlayerIndex == op.PlayerIndex);
-                            if (piece) DrawAndResolveForageCard(op);
+                            if (piece) DrawAndResolveForageCard(op, $"a Horde Catapult launched Millions onto {to.Coord}, a tile with your pieces.");
                         }
                         if (me != hs) AwardAuthority(me, 1, "Used a Catapult");
                         return true;
@@ -1624,14 +1631,21 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "tg_broken_pickaxe", Name = "Broken Pickaxe (Traded Good)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
                     Target = AbilityTarget.None, General = true,
-                    Summary = "Add 1 relic card from the Discard Area to your Hand, then discard this card.",
-                    Check = pl => RelicDiscardPile.Count == 0 ? "The Discard Area is empty." : null,
+                    Summary = "Search the relic deck and add any 1 relic card of your choice to your Hand, then discard this card. The relic deck is shuffled after.",
+                    Check = pl => RelicDeck.Count == 0 ? "The relic deck is empty, so there is nothing to search for." : null,
+                    Choices = (pl, a, b) => RelicDeck.Select(r => r.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList(),
                     Run = (pl, a, b, o) =>
                     {
-                        pl.RelicHand.Add(RelicDiscardPile[RelicDiscardPile.Count - 1]);
-                        RelicDiscardPile.RemoveAt(RelicDiscardPile.Count - 1);
+                        var names = RelicDeck.Select(r => r.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+                        if (names.Count == 0) return false;
+                        string pick = names[Mathf.Clamp(o, 0, names.Count - 1)];
+                        int i = RelicDeck.FindIndex(r => r.Name == pick);
+                        var card = RelicDeck[i];
+                        RelicDeck.RemoveAt(i);
+                        pl.RelicHand.Add(card);
+                        Shuffle(RelicDeck);
                         spend("tg_broken_pickaxe");
-                        Log($"{pl.DisplayName} used the Broken Pickaxe to take a relic card from the Discard Area.");
+                        Log($"{pl.DisplayName} used the Broken Pickaxe to search the relic deck and took a relic card.");
                         return true;
                     }
                 });

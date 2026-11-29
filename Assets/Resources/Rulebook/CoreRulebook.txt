@@ -40,7 +40,7 @@ Debuff: any effect that hinders a unit's movement. This includes effects that st
 Part 2: Setting Up the Game
 The game sets everything up for you when a match starts: it builds the board, shuffles every deck, and deals the starting cards. This part explains what you will see so you know where to look.
 The Board
-The board has 90 tiles: 72 forest tiles (green), 14 stream tiles (light blue), and 4 ruin tiles (gray). The water around the board is not a tile.
+The board has 90 tiles: 75 forest tiles (green), 11 stream tiles (light blue), and 4 ruin tiles (gray). The water around the board is not a tile. The outer ring of the map is the ring of tiles along the water's edge.
 Hover over any tile or piece to see what is there. Click a tile to see its full details in the Table & Decks drawer.
 The Decks
 •	Relic Deck: 40 cards with a variety of effects. The full list is in Part 16: Relic Deck Card List. Discarded relic cards go to the Discard Area.
@@ -125,11 +125,11 @@ Each player clicks to roll a six-sided die (1 to 6). The highest roll takes the 
 Setup
 Setup happens in reverse turn order to reduce first player advantage: the player who will go last sets up first, and the player who will go first sets up last.
 On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 17.
-•	Setup restrictions only care about enemy units. Enemy buildings, tokens, and tiles never block a setup placement.
+•	Most setup restrictions only care about enemy units. Enemy tokens and tiles never block a setup placement. Enemy buildings block it only where a rule below says so.
 •	Capybara Caravan: places its 6 Stream Tiles before anyone else sets up.
 •	Trouble Making Tanukis: place their Coin Tokens after every other faction has finished its setup.
 •	Necro-mouser: places its Miasma Tiles at the very end of setup, after everyone else (and after any Coin Tokens). Miasma Tiles may go on any tile and ignore the other factions' setup restrictions, except the Citadel's.
-•	Platypus Papacy's Citadel: no other player may set up any piece within 3 tiles of the Citadel.
+•	Platypus Papacy's Citadel: no other player may set up any piece within 3 tiles of the Citadel. Firestarting Squirrels' Bunker: no other player may set up units within 3 tiles of a Bunker, and the Squirrels cannot set up within 3 tiles of another faction's building. Horde of the Millions' Burrow: no other player may set up within 2 tiles of a Burrow, and the Horde cannot place a Burrow within 2 tiles of another faction's building.
 After setup is finished, the first player begins their first turn.
 Part 6: How to Play Your Turn
 Each turn has four phases, played in this order. You cannot skip a phase.
@@ -179,13 +179,13 @@ If the relic deck is empty when the Excavation Area needs to be refilled, when a
 The resource deck works the same way, although spent resources are shuffled back into it as they are used. The Forage deck works like the relic deck: used Forage cards go to a Forage discard pile, and only when the Forage deck is empty is the discard pile shuffled to form a new Forage deck.
 Part 10: Stacking Limit and Overflow
 A tile can hold at most:
-•	12 units: up to 6 units from each of at most 2 different factions. Special units count toward the 6.
+•	12 units in total, from up to 4 different factions. Each faction can have at most 6 of its units on one tile. Special units count toward these limits.
 •	2 tokens.
 •	1 building.
 Unique faction tiles do not count against these limits.
 Overflow rules:
-•	Moving: you cannot move units onto a tile if it would put more than 6 of your units there, or if two other factions already have units there.
-•	Recruiting and placing: if a recruit, summon, or placement would break either limit, that unit is not placed. Any other placements from the same effect still happen.
+•	Moving: you cannot move units onto a tile if it would put more than 6 of your units there, more than 12 units in total there, or if 4 other factions already have units there. If only some of your units fit, only that many move.
+•	Recruiting and placing: if a recruit, summon, or placement would break any limit, that unit is not placed. Any other placements from the same effect still happen.
 •	Forced movement: if an effect would move a unit and there is no legal tile for it (because of these limits or the effect's own restrictions), the unit stays where it is.
 Part 11: Unit Stats
 All units have three stats, shown as Attack / Defense / HP. For example, Curly Tail is 3/1/2: 3 Attack, 1 Defense, and 2 HP.
@@ -284,7 +284,7 @@ Forge is a free craft, so the Craft action is still available. The player decide
 Resource Pile: 1 Gold, 1 Wood, 1 Stone.
 Main Phase
 Start of the Main phase: the Horde's Prolific Creatures triggers because the Curly Tail player is the next player after the Horde. The tile next to the War Party already has 3 Millions units, so nothing is added there.
-Action 1, Move: Curly Tail and 2 Warband units move together from their War Party tile to the adjacent forest tile with the 3 Millions units. That tile now has 3 Curly Tail units, under the limit of 6, and only 2 factions.
+Action 1, Move: Curly Tail and 2 Warband units move together from their War Party tile to the adjacent forest tile with the 3 Millions units. That tile now has 3 Curly Tail units, under the limit of 6, and 6 units in total, under the limit of 12.
 Free action, Supply Line: the player discards 1 Wood to place a Supply Line Token on the forest tile next to their first War Party where their Warband units now stand. Resource Pile: 1 Gold, 1 Stone.
 Action 2, Battle: the player attacks the Horde. This is the battle in Part 14. The Curly Tail player wins, all 3 Millions units are removed, Momentum rises to 1, Spoils of War gives 1 Stone, and the Pillage gives 1 Gold plus a War Horn. Resource Pile: 2 Gold, 2 Stone. Hand: Marble Aqueduct, Dilapidated Bridge, War Horn.
 Action 3, Recruit: the player places 1 Warband unit at each of their 2 War Parties.
@@ -405,7 +405,7 @@ End of your Main phase, in this order:
 1.	Raise Thirst for Glory by 1.
 2.	Pay the effect of your current Hunger level.
 3.	Raise Hunger by 1.
-If you cannot fully pay a Hunger effect, pay what you can, then lose 1 Momentum level and 1 Thirst for Glory level.
+You choose which resource cards Curly Tail eats. If you cannot fully pay a Hunger effect, pay what you can, then lose 2 Momentum levels and 2 Thirst for Glory levels.
 Meter 1: Thirst for Glory
 Thirst for Glory only affects Curly Tail (and the Warband units moving with him at Level 2).
 Level 0: no bonus. (Curly Tail can always equip Golden Arms and Armor.)
@@ -455,7 +455,7 @@ Cost: 2 Gold
 When Crafted: Gain 2 Authority.
 Effect: When Curly Tail wins a battle, you may choose one enemy special unit in that battle to take 2 HP of the damage dealt, ignoring the 1 HP per unit limit for that unit only. The rest of the damage is assigned as normal.
 Golden Chest Plate
-Cost: 2 Gold
+Cost: 1 Gold
 When Crafted: Gain 2 Authority.
 Effect: Curly Tail gains +2 Defense.
 Tyrant's Crown
@@ -480,7 +480,7 @@ Description
 The Millions are a horde of hungry rabbits that do not seek to conquer the Continent so much as fill it. Burrow by burrow they multiply, and while rummaging for food they accidentally spread sickness. Flood the forests with the horde and squat on your rivals' tiles to spread disease.
 How the Horde scores Authority: Burrows (1 Authority per 2 Burrows each turn), On the Search for Food, Plague cards in the Forage deck, and removing enemy buildings, tokens, and special units.
 Setup
-Place 2 Burrows on 2 separate forest tiles with no enemy units. Then place 2 Millions units on each of those tiles.
+Place 2 Burrows on 2 separate forest tiles with no enemy units. A Burrow cannot be placed within 2 tiles of another faction's building. Then place 2 Millions units on each of those tiles. During setup, no other player may set up within 2 tiles of a Burrow.
 Building: Burrow
 Craft (Excavation phase Craft action): discard 1 Wood to place a Burrow on a tile with a Millions unit that has no enemy buildings and fewer than 3 enemy units.
 Recruit: place 1 Millions unit at each Burrow.
@@ -579,7 +579,7 @@ When you Recruit, also place 2 more Crusaders at the Citadel.
 You may spend 2 Faith to remove 1 enemy basic unit on a tile with a Crusader, then place a Pilgrim on that tile.
 A Move action made only with Crusaders may move them up to 2 tiles.
 Level 4
-Gain the Crucifixion ability: during your Main phase, you may remove 1 of your Pilgrims from the board (it returns to your supply) to gain 1 Faith.
+Gain the Crucifixion ability: once per turn, during your Main phase, you may remove 1 of your Pilgrims from the board (it returns to your supply) to gain 1 Faith.
 During a Crusade, when one of your Crusaders removes an enemy unit, gain 1 Authority. When an enemy removes one of your Crusaders during a Crusade, that enemy player gains 1 Authority.
 Level 5
 Once per turn during your Main phase, you may remove 5 Faith from your Faith Meter to gain 1 Authority.
@@ -739,7 +739,7 @@ Necromouser's Supply
 3 Ring of Favor Equipment Cards
 Faction 6: Firestarting Squirrels
 Description: Strong early game faction, the Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, move enemy units, and lower the total amount of available resources from the game. Place Tar Pit Tokens to increase the damage of Fire Tiles and further restrict enemy movements. Build Bunkers to recruit and protect your units from fire while gaining Authority. Use the Pyromaniac to move Fire Tiles and Tar Pit Tokens to desired locations. Remove enemy special units, tokens, and buildings for Authority.
-Setup: Place 1 Squirrel Unit each on 3 adjacent forest tiles without any enemy pieces. Then place 1 Bunker on one of those forest tiles. Place 2 Charcoal resource cards in your resource pile. Then add 1 crafted Acorn Firestarter card faceup on the table in front of you (in the game it shows with your other crafted cards, next to your Hand). Place the burned area on the table in front of you.
+Setup: Place 1 Squirrel Unit each on 3 adjacent forest tiles without any enemy pieces and not within 3 tiles of another faction's building. Then place 1 Bunker on one of those forest tiles. Place 2 Charcoal resource cards in your resource pile. Then add 1 crafted Acorn Firestarter card faceup on the table in front of you (in the game it shows with your other crafted cards, next to your Hand). Place the burned area on the table in front of you. During setup, no other player may place units within 3 tiles of a Bunker.
 Building - Bunker: During your excavation phase, you can craft and place a Bunker on a tile with a Squirrel unit by discarding 2 Stone from your resource pile. When you recruit, summon 1 Squirrel unit at each Bunker.
 Bunker Effect: Squirrel units on a tile with a Bunker cannot take damage from or be moved by a Fire Tile.
 Species Trait - Unquenchable Spirit: Once during your main phase, a Squirrel unit on a Fire Tile can use a main phase action to loot the Fire Tile for 1 Charcoal resource card; add that card to your resource pile instead of gaining a card from the resource deck. Fire Tiles can only be looted by the Squirrels, and only for Charcoal; other factions cannot loot Fire Tiles.
@@ -749,7 +749,7 @@ Species Trait - Ignite: During your end phase, after all of your Fire Tiles have
 Species Trait - Disruption: Once during your main phase, you can burn 2 cards of your choice in your resource pile to burn 1 card from the excavation area and 1 card from each player's resource pile. If you burn a Gold resource card or a relic deck card that gives Gold when disassembled, gain 1 Authority.
 Unit - Squirrel:
 Unit Stats: 1/0/1
-Squirrel Ability - Tar Pit Token: During your excavation phase you can discard 2 Charcoal resource cards from your resource pile to craft and place a Tar Pit Token on a tile with a Squirrel unit or on an adjacent tile. Tar Pit Tokens can be placed on stream and ruin tiles too. A stream or ruin tile with a Tar Pit Token can be made into a Fire Tile. Tar Pit Tokens cannot be removed by Fire Tiles.
+Squirrel Ability - Tar Pit Token: During your main phase you can discard 1 Charcoal resource card from your resource pile to craft and place a Tar Pit Token on a tile with a Squirrel unit or on an adjacent tile. This does not use a Main Phase action. Tar Pit Tokens can be placed on stream and ruin tiles too. A stream or ruin tile with a Tar Pit Token can be made into a Fire Tile. Tar Pit Tokens cannot be removed by Fire Tiles.
 Tar Pit Token Effect:
 Add 1HP damage done by a Fire Tile with a Tar Pit Token; this extra damage bypasses the Fire Tile end phase damage cap.
 If an enemy wants to move their units off a tile with a Tar Pit Token during their main phase they must use two main phase actions to leave that tile.
@@ -800,7 +800,7 @@ Faction 7: The Capybara Caravan
 Description: At the bottom of the stream are remnants of the Ananke, and the capybaras dredge that memory up one relic at a time and sell those relics using their merchants. The Capybaras are a peaceful empire on the Continent that seeks to gain Authority through their caravan of unbothered merchants who carve the waterways and welcome every weary traveler to their wallows.
 Special Setup: Complete the special setup before any other player sets up any pieces on the board. Take the 6 Stream Tiles from your supply and place them one at a time onto the game board following the below rules for Stream Tile placement.
 Stream Tile Placement Rules:
-•	Stream Tiles can only be placed on forest tiles.
+•	Stream Tiles can only be placed on forest tiles, and never on the outer ring of the map.
 •	Each Stream Tile must be placed adjacent to another Stream Tile.
 •	Stream Tiles replace and overrule the forest tile underneath.
 After you complete the special setup, continue the setup phase as usual.
@@ -831,17 +831,17 @@ Riverkeeper Ability - Rejuvenate: During your main phase, you can discard 2 Gold
 Special Unit - Capybara Trader:
 Unit Stats: 0/2/2
 Summoning Condition: If the Capybara Trader is not on the board during your excavation phase, you can discard 2 relic deck cards from your hand to place the Capybara Trader at a Wallow.
-Capybara Trader Ability - Traveling Caravan: During any player's main phase, when they have a unit on the tile with the Capybara Trader, they can purchase 1 of the Trader's faceup Traded Goods cards from the stall by paying the resource cost. The purchasing player then gains 1 Authority, the Capybara player gains 1 Authority, and the purchasing player places 1 of their basic units from their supply onto a tile with a Wallow as a guest. During each end phase, refill the stall to 3 cards.
+Capybara Trader Ability - Traveling Caravan: During any player's main phase, when they have a unit on the tile with the Capybara Trader, they can purchase 1 of the Trader's faceup Traded Goods cards from the stall by paying the resource cost. The purchasing player chooses which of their resource cards pay the cost. The purchasing player then gains 1 Authority, the Capybara player gains 1 Authority, and the purchasing player places 1 of their basic units from their supply onto a tile with a Wallow as a guest. During each end phase, refill the stall to 3 cards.
 Capybara Trader Ability - Open Stall: When the Capybara Trader enters a tile with enemy units, each of those players may buy 1 Traded Good from the stall (same cost and rewards as Traveling Caravan) before the Capybara player takes another action.
 Capybara Trader Ability - Peddling: The Capybara Trader receives 1 free movement action during each of your turns. During each movement action, the Capybara Trader can move up to 2 land tiles or up to 3 stream tiles.
 Faction Deck - Traded Goods Cards:
 When you purchase these cards from the Capybara Trader, place the purchased card faceup in front of you. You can use the effect of the card during an appropriate time and then discard the card.
 •	Rusty Shovel: The next time you use the looting action, you can draw 3 cards from the resource deck and end the looting action, then discard this card. Cost: 2 resource cards.
 •	Equipment - Clay Edict: During your main phase, you can equip this card to 1 of your units; it gains +1 tile movement for this turn, then discard this card. Cost: 2 resource cards.
-•	Prayer Beads: During your excavation phase, you can draw the top 2 cards from the relic deck, then discard this card. Cost: 2 resources.
+•	Prayer Beads: During your excavation phase, you can draw the top 2 cards from the relic deck, then discard this card. Cost: 1 resource.
 •	Silver Spoon: During your excavation phase, you can add 2 relic cards from the discard pile to your hand; then both you and the Capybara player gain 1 Authority. Cost: 2 resources.
 •	Copper Figurine: After a die has been rolled, you can discard this card to re-roll your 3-sided die (can be used during the battle dice roll phase). Cost: 2 resources.
-•	Broken Pickaxe: Add 1 relic card from the discard pile to your hand, then discard this card. Cost: 1 resource.
+•	Broken Pickaxe: Search the relic deck and add any 1 relic card of your choice to your hand, then shuffle the relic deck and discard this card. Cost: 1 resource.
 •	Horse Hair Brush: During your main phase, you can discard this card. Your next unearth, assemble, or disassemble action costs 1 less resource of your choosing. Cost: 2 resources.
 •	Equipment – Salve: During your main phase, you can equip this card to a unit; it gains +1 maximum HP and heals 1HP, then discard this card. Cost: 2 resources.
 Ways Enemies Can Score Authority From You:

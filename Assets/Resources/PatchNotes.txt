@@ -1,3 +1,20 @@
+Version 0.3.0
+The top bar shows how many crafted cards each player has on their Table. The Factions tab lists it too.
+A popup at the end of your Draw phase lists the relic card and any resources you gained. Only you see it.
+When a play isn't allowed, the activity feed says why (no actions left, no unit on the tile, too far to move, a full tile, and so on).
+Forage card popups say why the card was drawn.
+Ceremonial Bow and Arrow announces which crafted card it shot down.
+A tile now holds units from up to 4 factions: at most 6 from each and 12 in all, plus 2 tokens and 1 building.
+Curly Tail: you choose which resource cards he eats for Hunger. If you can't pay it all, you lose 2 Momentum and 2 Thirst for Glory.
+Golden Chest Plate costs 1 Gold. Crucifixion is once per turn.
+Tar Pit Tokens cost 1 Charcoal and go down in the Main phase.
+Traded Goods: you choose which resource cards pay for them. Prayer Beads cost 1 resource. Broken Pickaxe lets you pick any relic card from the relic deck.
+Necrosis tells you when you don't control a Bloat.
+Setup: no one sets up units within 3 tiles of a Bunker or within 2 tiles of a Burrow. The Squirrels can't set up within 3 tiles of another faction's building, and the Horde can't place a Burrow within 2 tiles of one.
+The board lost 3 stream tiles that branched off the main stream (11 streams, 75 forest). Capybara Stream Tiles can't go on the outer ring.
+The Horde's faction color is now pink (the models keep their colors).
+Rulebook updated for all of the above.
+
 Version 0.2.9
 New title screen and Play menu: play on this computer, host or join an online game, read these patch notes, or take the Tutorial.
 Tutorial: a guided playthrough of a full Curly Tail turn, with setup, every phase, a battle and the rules around it. Click Next at your own pace.

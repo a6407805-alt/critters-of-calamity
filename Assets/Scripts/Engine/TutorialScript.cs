@@ -231,7 +231,7 @@ namespace CrittersOfCalamity.Engine
             {
                 Title = "Action 1: Move",
                 Body = "<b>Move:</b> pick a tile with your units and move any of them together to one adjacent tile.\n\n" +
-                       "Curly Tail and 2 Warband units move onto the Millions' tile. A tile can hold up to 6 units from each of <b>at most 2 factions</b>, so this is allowed.",
+                       "Curly Tail and 2 Warband units move onto the Millions' tile. A tile can hold units from up to <b>4 factions</b>, at most 6 from each and 12 in all, so this is allowed.",
                 Do = e =>
                 {
                     var from = e.Board[WarParty1];
@@ -299,7 +299,7 @@ namespace CrittersOfCalamity.Engine
             s.Add(new TutorialStep
             {
                 Title = "Buildings, tokens and removing pieces",
-                Body = "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and units from <b>2 factions</b>.\n\n" +
+                Body = "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and <b>12 units</b>, from up to <b>4 factions</b> with at most 6 each.\n\n" +
                        "When none of an enemy's units are on a tile, their buildings and tokens there are <b>isolated</b>. A Battle action removes 1 isolated piece for each of your units on the tile, with no dice, and each one gives you 1 Authority.\n\n" +
                        "Removing enemy special units gives the Authority listed on their faction tab."
             });

@@ -188,7 +188,7 @@ namespace CrittersOfCalamity.UI
                 var player = _engine.Players[seat];
                 var card = CreatePanel(_preGameDiceRow, $"DiceCard_{seat}", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                     Vector2.zero, Vector2.zero,
-                    player.Faction != null ? player.Faction.PrimaryColor * 0.45f + new Color(0.08f, 0.08f, 0.08f, 0.95f)
+                    player.Faction != null ? player.Faction.UiColor * 0.45f + new Color(0.08f, 0.08f, 0.08f, 0.95f)
                                            : new Color(0.16f, 0.19f, 0.25f, 0.95f));
 
                 string you = _mpManager.IsOnline && seat == _mpManager.LocalSeat ? " (you)" : "";
@@ -295,8 +295,8 @@ namespace CrittersOfCalamity.UI
                     ? $"<b>{f.Name}</b>\n<size=20><b>Taken by {owner.DisplayName}</b></size>"
                     : $"<b>{f.Name}</b>\n<size=14>Difficulty {f.DifficultyRatingOutOf10}/10</size>";
                 Color bg = owner != null ? new Color(0.22f, 0.22f, 0.22f, 0.8f)
-                    : f.Id == _inspectedFaction ? f.PrimaryColor * 0.85f + new Color(0.1f, 0.1f, 0.1f, 1f)
-                    : f.PrimaryColor * 0.55f + new Color(0.05f, 0.05f, 0.05f, 1f);
+                    : f.Id == _inspectedFaction ? f.UiColor * 0.85f + new Color(0.1f, 0.1f, 0.1f, 1f)
+                    : f.UiColor * 0.55f + new Color(0.05f, 0.05f, 0.05f, 1f);
                 var btn = CreateLayoutButton(_factionGridRoot, $"Fac_{f.Id}", label, bg, () =>
                 {
                     _inspectedFaction = captured;

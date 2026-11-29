@@ -257,8 +257,10 @@ namespace CrittersOfCalamity.Model
         public string HowToScoreAuthority; // plain-language summary of the faction's Authority sources (Part 17)
         public string LoreDescription;
         public string SetupInstructions;
-        public Color PrimaryColor;
+        public Color PrimaryColor;      // the models' color
         public Color SecondaryColor;
+        public Color? BannerColor;      // the faction color in the menus and HUD, when it differs from the models
+        public Color UiColor => BannerColor ?? PrimaryColor;
         public BuildingType PrimaryBuilding;
         public ResourceCost PrimaryBuildingCost;
         public string BuildingRules;

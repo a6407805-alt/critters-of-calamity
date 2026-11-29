@@ -140,6 +140,7 @@ namespace CrittersOfCalamity.UI
                 _engine.OnBattleResolved -= ShowBattleReportPopup;
                 _engine.OnBattleDecisionRequired -= ShowBattleDecisionModal;
                 _engine.OnAnnouncement -= OnEngineAnnouncement;
+                _engine.OnPrivateNotice -= OnEnginePrivateNotice;
                 _engine.OnDiceRolled -= StartDiceTumble;
             }
             _engine = engine;
@@ -147,6 +148,7 @@ namespace CrittersOfCalamity.UI
             _engine.OnBattleResolved += ShowBattleReportPopup;
             _engine.OnBattleDecisionRequired += ShowBattleDecisionModal;
             _engine.OnAnnouncement += OnEngineAnnouncement;
+            _engine.OnPrivateNotice += OnEnginePrivateNotice;
             _engine.OnDiceRolled += StartDiceTumble;
             _announcements.Clear();
             _afterDice.Clear();
@@ -465,7 +467,7 @@ namespace CrittersOfCalamity.UI
                 float yMin = yMax - step * 0.9f;
                 CreateButton(modalRt, $"BtnFac_{fac.Id}",
                     $"{fac.Name} (Difficulty {fac.DifficultyRatingOutOf10}/10)",
-                    new Vector2(0.02f, yMin), new Vector2(0.40f, yMax), fac.PrimaryColor * 0.78f, () =>
+                    new Vector2(0.02f, yMin), new Vector2(0.40f, yMax), fac.UiColor * 0.78f, () =>
                     {
                         RefreshCodexModal(fac);
                     });
@@ -736,11 +738,11 @@ namespace CrittersOfCalamity.UI
                 bool isTurn = (i == _engine.CurrentTurnPlayerIndex);
                 string turnMark = isTurn ? "> " : "";
                 // dark faction colors (Curly Tail's grey) are lifted so the name stays readable on the dark badge
-                var fc = p.Faction.PrimaryColor;
+                var fc = p.Faction.UiColor;
                 if (Mathf.Max(fc.r, Mathf.Max(fc.g, fc.b)) < 0.45f) fc = Color.Lerp(fc, Color.white, 0.45f);   // only greys, so reds stay red
                 string facColor = ColorUtility.ToHtmlStringRGB(fc);
                 _playerScoreBadges[i].text = $"{turnMark}<b>{p.DisplayName}</b> <color=#{facColor}>{p.Faction.Name}</color>\n" +
-                                             $"<size=16><b>{p.Authority}</b>/30 Authority</size>  <size=12>Res {p.ResourcePile.Count} · Hand {p.RelicHand.Count}</size>";
+                                             $"<size=16><b>{p.Authority}</b>/30 Authority</size>  <size=12>Res {p.ResourcePile.Count} · Hand {p.RelicHand.Count} · <color=#F2B83B>Crafted {CraftedCardCount(p)}</color></size>";
                 _playerScoreBadges[i].color = isTurn ? Palette.AuthorityGold : Color.white;
             }
 
@@ -778,7 +780,7 @@ namespace CrittersOfCalamity.UI
                 if (tile.Tokens.Count > 0)
                     sbHex.AppendLine($"Tokens ({tile.Tokens.Count}/2): {string.Join(", ", tile.Tokens.Select(t => t.Type.ToString()))}");
                 sbHex.AppendLine($"Looted This Turn: {(tile.LootedThisTurn ? "Yes" : "No")}");
-                sbHex.AppendLine($"<b>Units on Tile ({tile.Units.Count} total | Max 6/faction):</b>");
+                sbHex.AppendLine($"<b>Units on Tile ({tile.Units.Count}/12 | Max 6 per faction, 4 factions):</b>");
                 foreach (var u in tile.Units)
                 {
                     var uOwner = _engine.Players[u.OwnerPlayerIndex];
@@ -790,7 +792,7 @@ namespace CrittersOfCalamity.UI
             else
             {
                 _selectedHexText.text = $"<b>90-TILE CONTINENT BOARD & DECKS</b>\n" +
-                                        $"Board: 72 Forest (green) · 14 Stream (light blue) · 4 Ruin (gray)\n" +
+                                        $"Board: 75 Forest (green) · 11 Stream (light blue) · 4 Ruin (gray)\n" +
                                         $"Relic Deck: {_engine.RelicDeck.Count}/40 (Discard: {_engine.RelicDiscardPile.Count})\n" +
                                         $"Resource Deck: {_engine.ResourceDeck.Count}/50 (Burned: {_engine.BurnedResources.Count})\n" +
                                         $"Forage Deck: {_engine.ForageDeck.Count} (discard {_engine.ForageDiscard.Count}) | Traded Goods: {_engine.TradedGoodsDeck.Count}/8\n\n" +
@@ -940,6 +942,10 @@ namespace CrittersOfCalamity.UI
         {
             if (_cardPreview != null) _cardPreview.SetActive(false);
         }
+
+        /// <summary>Crafted cards a player keeps on their Table (facedown relics, plus the Squirrels' Acorn Firestarters).</summary>
+        private static int CraftedCardCount(PlayerState p) =>
+            p.TableRelics.Count + (p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels ? p.SquirrelsCraftedFirestarters : 0);
 
         private string GetFactionMeterSummary(PlayerState p)
         {

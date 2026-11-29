@@ -68,7 +68,7 @@ namespace CrittersOfCalamity.Engine
                 switch (CurrentSetupKind)
                 {
                     case SetupStepKind.CapybaraStreams:
-                        return $"Special setup, before anyone else: click {CapybaraStreamTiles} forest tiles one at a time to turn them into streams. Each new stream must touch a stream.";
+                        return $"Special setup, before anyone else: click {CapybaraStreamTiles} forest tiles one at a time to turn them into streams. Each new stream must touch a stream and can't go on the outer ring of the map.";
                     case SetupStepKind.TanukiCoins:
                         return "Everyone has set up. Click 12 different forest tiles for your Coin Tokens. Coins must be at least 2 tiles apart and at least 2 tiles from your Shrine.";
                 }
@@ -219,11 +219,11 @@ namespace CrittersOfCalamity.Engine
             switch (faction)
             {
                 case FactionId.CurlyTail: return "Click a forest or ruin tile at least 4 tiles away from every other player's pieces, for Curly Tail, 4 Warband units and a War Party.";
-                case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units. Each gets a Burrow and 2 Millions units.";
+                case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units, at least 3 tiles from every enemy building. Each gets a Burrow and 2 Millions units.";
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile with no enemy units for 3 Tanukis and a Shrine. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles (any tiles, ignoring other factions' setup limits) for your facedown Miasma Tiles. They can't be next to each other.";
-                case FactionId.FirestartingSquirrels: return "Click 3 forest tiles that touch each other, with no enemy units. Each gets a Squirrel; the first gets your Bunker.";
+                case FactionId.FirestartingSquirrels: return "Click 3 forest tiles that touch each other, with no enemy units and at least 4 tiles from every enemy building. Each gets a Squirrel; the first gets your Bunker.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
@@ -233,6 +233,13 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>Whether a tile is a legal next pick for this player's setup (Part 5 and Part 17 "Setup").</summary>
         public const int CitadelSetupRing = 3;   // no other player's setup pieces within 3 tiles of the Citadel
+        public const int BunkerSetupRing = 3;    // no other player's setup units within 3 tiles of a Bunker
+        public const int SquirrelSetupRing = 3;  // the Squirrels set up at least 4 tiles from other factions' buildings
+        public const int BurrowSetupRing = 2;    // no other player's setup pieces within 2 tiles of a Burrow; Burrows likewise from enemy buildings
+
+        bool EnemyBuildingNear(int seat, HexCoord c, int ring, BuildingType? type = null) =>
+            Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex >= 0 && t.Building.OwnerPlayerIndex != seat &&
+                                  (type == null || t.Building.Type == type.Value) && HexCoord.Distance(t.Coord, c) <= ring);
 
         public bool IsLegalSetupTile(PlayerState p, HexCoord c, IList<HexCoord> picksSoFar, out string reason)
         {
@@ -277,6 +284,22 @@ namespace CrittersOfCalamity.Engine
             // Nobody else may set up within 4 tiles of Curly Tail.
             if (p.Faction.Id != FactionId.CurlyTail && NearCurlyTail(p.PlayerIndex, c))
             { reason = "Too close to Curly Tail (no one sets up within 4 tiles of him)."; return false; }
+
+            // Nobody else may set up units within 3 tiles of a Bunker.
+            if (p.Faction.Id != FactionId.FirestartingSquirrels && EnemyBuildingNear(p.PlayerIndex, c, BunkerSetupRing, BuildingType.Bunker))
+            { reason = $"Too close to a Bunker (no one sets up within {BunkerSetupRing} tiles of a Bunker)."; return false; }
+
+            // Nobody else may set up within 2 tiles of a Burrow.
+            if (p.Faction.Id != FactionId.HordeOfTheMillions && EnemyBuildingNear(p.PlayerIndex, c, BurrowSetupRing, BuildingType.Burrow))
+            { reason = $"Too close to a Burrow (no one sets up within {BurrowSetupRing} tiles of a Burrow)."; return false; }
+
+            // The Squirrels can't set up within 3 tiles of another faction's building.
+            if (p.Faction.Id == FactionId.FirestartingSquirrels && EnemyBuildingNear(p.PlayerIndex, c, SquirrelSetupRing))
+            { reason = $"The Squirrels can't set up within {SquirrelSetupRing} tiles of another faction's building."; return false; }
+
+            // The Horde can't place a Burrow within 2 tiles of an enemy building.
+            if (p.Faction.Id == FactionId.HordeOfTheMillions && EnemyBuildingNear(p.PlayerIndex, c, BurrowSetupRing))
+            { reason = $"A Burrow can't go within {BurrowSetupRing} tiles of another faction's building."; return false; }
 
             switch (p.Faction.Id)
             {
@@ -363,6 +386,7 @@ namespace CrittersOfCalamity.Engine
             {
                 case SetupStepKind.CapybaraStreams:
                     if (tile.BaseTerrain != TileTerrainType.Forest || tile.Overlay != FactionOverlayTileType.None) { reason = "Streams can only go on forest tiles."; return false; }
+                    if (IsOuterRing(c)) { reason = "Stream Tiles can't go on the outer ring of the map."; return false; }
                     if (!c.GetNeighbors().Any(n => Board.TryGetValue(n, out var nt) && nt.EffectiveTerrain == TileTerrainType.Stream))
                     { reason = "Each new stream must touch a stream tile."; return false; }
                     return true;

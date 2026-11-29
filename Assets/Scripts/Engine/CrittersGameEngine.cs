@@ -260,7 +260,8 @@ namespace CrittersOfCalamity.Engine
         public const int VictoryAuthorityThreshold = 30;
         public const int ExcavationAreaCapacity = 5;
         public const int MaxUnitsPerFactionPerTile = 6; // Part 10: Stacking Limit
-        public const int MaxFactionsPerTile = 2;        // Part 10: at most 2 factions' units share a tile
+        public const int MaxFactionsPerTile = 4;        // Part 10: at most 4 factions' units share a tile
+        public const int MaxUnitsPerTile = 12;          // Part 10: at most 12 units on a tile in all
 
         public List<PlayerState> Players = new List<PlayerState>();
         public Dictionary<HexCoord, HexTileState> Board = new Dictionary<HexCoord, HexTileState>();
@@ -472,9 +473,13 @@ namespace CrittersOfCalamity.Engine
         /// Built from a Radius-6 hex island (127 hexes) with the 6 corner tips trimmed (3 tiles per corner = 18)
         /// and 1 coastal inlet trimmed (127 - 19 = 108 tiles).
         /// </summary>
+        public const int BoardRadius = 5;
+        /// <summary>The outer ring of the map: tiles 5 steps from the center.</summary>
+        public bool IsOuterRing(HexCoord c) => HexCoord.Distance(c, new HexCoord(0, 0)) >= BoardRadius;
+
         private void GenerateCanonical108TileBoard()
         {
-            const int radius = 5;   // the outer forest ring of the old 108-tile board was removed: 90 tiles
+            const int radius = BoardRadius;   // the outer forest ring of the old 108-tile board was removed: 90 tiles
             var excluded = new HashSet<HexCoord>
             {
                 // Trim the 6 sharp outer corners (3 tiles each = 18 tiles) + 1 coastal bay = 19 trimmed -> 108 tiles
@@ -487,13 +492,12 @@ namespace CrittersOfCalamity.Engine
                 new HexCoord(0, -5)
             };
 
-            // Exactly 14 Stream tiles winding across the Continent
+            // 11 Stream tiles winding across the Continent (the branches at (0,2), (-1,3) and (1,-2) became forest)
             var streamCoords = new HashSet<HexCoord>
             {
                 new HexCoord(-4, 2), new HexCoord(-3, 2), new HexCoord(-2, 1), new HexCoord(-1, 1),
                 new HexCoord(0, 0),  new HexCoord(1, 0),  new HexCoord(2, -1), new HexCoord(3, -1),
-                new HexCoord(4, -2), new HexCoord(0, 1),  new HexCoord(0, 2),  new HexCoord(-1, 3),
-                new HexCoord(1, -1), new HexCoord(1, -2)
+                new HexCoord(4, -2), new HexCoord(0, 1),  new HexCoord(1, -1)
             };
 
             // Exactly 4 Ruin tiles symmetrically placed in the 4 regions of the Continent
@@ -577,7 +581,7 @@ namespace CrittersOfCalamity.Engine
                     if (tile.BaseTerrain == TileTerrainType.Forest && tile.Overlay == FactionOverlayTileType.None && placedStreams < CapybaraStreamTiles)
                     {
                         bool adjStream = tile.Coord.GetNeighbors().Any(n => Board.ContainsKey(n) && Board[n].EffectiveTerrain == TileTerrainType.Stream);
-                        if (adjStream && !AutoSetupAnchors.Contains(tile.Coord))
+                        if (adjStream && !AutoSetupAnchors.Contains(tile.Coord) && !IsOuterRing(tile.Coord))
                         {
                             tile.Overlay = FactionOverlayTileType.CapybaraStream;
                             tile.OverlayOwnerPlayerIndex = p.PlayerIndex;
@@ -741,8 +745,38 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>A popup only the given seat should see (what they drew this Draw phase).</summary>
+        public event Action<int, string, string> OnPrivateNotice;
+        private int _drawSummarySeat = -1;
+        private List<string> _drawStartHand = new List<string>();
+        private List<ResourceType> _drawStartRes = new List<ResourceType>();
+
+        /// <summary>Tells the turn player which relic cards and resources they gained during their Draw phase.</summary>
+        private void AnnounceDrawPhaseGains(PlayerState p)
+        {
+            if (_drawSummarySeat != p.PlayerIndex) return;
+            _drawSummarySeat = -1;
+            var hand = new List<string>(_drawStartHand);
+            var newRelics = new List<RelicCardDef>();
+            foreach (var r in p.RelicHand) { if (!hand.Remove(r.Id)) newRelics.Add(r); }
+            var res = new List<ResourceType>(_drawStartRes);
+            var newRes = new List<ResourceType>();
+            foreach (var r in p.ResourcePile) { if (!res.Remove(r)) newRes.Add(r); }
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("<b>Relic card drawn:</b>");
+            if (newRelics.Count == 0) sb.AppendLine(" • none (the relic deck was empty)");
+            foreach (var r in newRelics) sb.AppendLine($" • <b>{r.Name}</b> (cost {r.Cost})");
+            sb.AppendLine();
+            sb.AppendLine("<b>Resources gained:</b>");
+            if (newRes.Count == 0) sb.AppendLine(" • none");
+            foreach (var g in newRes.GroupBy(x => x).OrderBy(g => (int)g.Key)) sb.AppendLine($" • {g.Count()} {g.Key}");
+            OnPrivateNotice?.Invoke(p.PlayerIndex, "Your Draw phase", sb.ToString().TrimEnd());
+        }
+
         private void EnterExcavationPhase(PlayerState p)
         {
+            AnnounceDrawPhaseGains(p);
             CurrentPhase = TurnPhase.ExcavationPhase;
 
             // Platypus Papacy: Platy-Pope Return at the start of Excavation Phase (Part 17 Faction 3 Line 561)
@@ -813,6 +847,9 @@ namespace CrittersOfCalamity.Engine
 
             // 1. Draw Phase (Part 6). Prophetic Vision happens first, before the normal draw.
             CurrentPhase = TurnPhase.DrawPhase;
+            _drawSummarySeat = p.PlayerIndex;
+            _drawStartHand = p.RelicHand.Select(r => r.Id).ToList();
+            _drawStartRes = new List<ResourceType>(p.ResourcePile);
             Log($"{p.DisplayName} began turn {TurnNumber} (1. Draw Phase).");
             GoatStartOfDrawPhase(p);
             if (!OfferPropheticVision(p))
@@ -883,9 +920,10 @@ namespace CrittersOfCalamity.Engine
             {
                 // Curly Tail's meters resolve at the END OF YOUR MAIN PHASE in exact order (Part 17 Faction 1 Line 394):
                 // 1. Raise Thirst for Glory by 1. 2. Pay current Hunger level effect. 3. Raise Hunger by 1.
-                if (p.Faction.Id == FactionId.CurlyTail)
+                if (p.Faction.Id == FactionId.CurlyTail && !ResolveCurlyTailEndOfMainPhaseMeters(p))
                 {
-                    ResolveCurlyTailEndOfMainPhaseMeters(p);
+                    OnStateChanged?.Invoke();   // the End phase starts once Curly Tail's meal is chosen (see "hunger_pay")
+                    return;
                 }
 
                 ExecuteEndPhase();
@@ -894,44 +932,57 @@ namespace CrittersOfCalamity.Engine
             OnStateChanged?.Invoke();
         }
 
-        private void ResolveCurlyTailEndOfMainPhaseMeters(PlayerState p)
+        /// <summary>
+        /// Curly Tail's meters at the end of the Main phase: 1. Thirst +1, 2. pay Hunger, 3. Hunger +1.
+        /// Returns false when the player has to choose which resources Curly Tail eats (the End phase waits for that choice).
+        /// </summary>
+        private bool ResolveCurlyTailEndOfMainPhaseMeters(PlayerState p)
         {
             // 1. Raise Thirst for Glory by 1
             p.CurlyTailThirstForGlory = Mathf.Min(4, p.CurlyTailThirstForGlory + 1);
 
             // 2. Pay the effect of your current Hunger level
-            bool paidFully = true;
             if (p.CurlyTailHunger == 0)
             {
                 p.ResourcePile.Add(DrawRandomResourceCard());
                 Log($"{p.DisplayName} resolved Hunger Level 0 -> Drew 1 Resource card.");
+                FinishCurlyTailHunger(p, true);
+                return true;
             }
-            else
+            int resNeeded = (p.CurlyTailHunger == 1) ? 1 : 2;
+            bool paidFully = p.ResourcePile.Count >= resNeeded && (p.CurlyTailHunger < 4 || p.RelicHand.Count >= 1);
+            int resPay = Mathf.Min(resNeeded, p.ResourcePile.Count);   // pay what you can
+            if (p.CurlyTailHunger == 4 && p.RelicHand.Count > 0)
             {
-                int resNeeded = (p.CurlyTailHunger == 1) ? 1 : 2;
-                if (p.ResourcePile.Count < resNeeded) paidFully = false;
-                int toDiscard = Mathf.Min(resNeeded, p.ResourcePile.Count);
-                for (int i = 0; i < toDiscard; i++)
-                    ReturnResourceToDeck(p.ResourcePile, 0);
-
-                if (p.CurlyTailHunger == 4)
-                {
-                    if (p.RelicHand.Count < 1) paidFully = false;
-                    else
-                    {
-                        RelicDiscardPile.Add(p.RelicHand[0]);
-                        p.RelicHand.RemoveAt(0);
-                    }
-                }
+                RelicDiscardPile.Add(p.RelicHand[0]);
+                Log($"{p.DisplayName} discarded '{p.RelicHand[0].Name}' for Hunger Level 4.");
+                p.RelicHand.RemoveAt(0);
             }
+            if (resPay == 0)
+            {
+                FinishCurlyTailHunger(p, paidFully);
+                return true;
+            }
+            // The player chooses which resource cards Curly Tail eats
+            var c = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry",
+                (resPay == 1 ? $"Hunger Level {p.CurlyTailHunger}: choose 1 resource card for Curly Tail to eat."
+                             : $"Hunger Level {p.CurlyTailHunger}: choose resource card 1 of {resPay} for Curly Tail to eat.") +
+                (paidFully ? "" : " You can't pay all of it, so you will also lose 2 Momentum and 2 Thirst for Glory."));
+            AddResourceOptions(c, p);
+            c.Number = resPay;
+            c.Flag = paidFully;
+            return false;
+        }
 
+        /// <summary>Hunger is paid (or not): apply the penalty if needed, then raise Hunger by 1.</summary>
+        private void FinishCurlyTailHunger(PlayerState p, bool paidFully)
+        {
             if (!paidFully)
             {
-                p.CurlyTailMomentum = Mathf.Max(0, p.CurlyTailMomentum - 1);
-                p.CurlyTailThirstForGlory = Mathf.Max(0, p.CurlyTailThirstForGlory - 1);
-                Log($"{p.DisplayName} could not fully pay Hunger Level {p.CurlyTailHunger} -> Lost 1 Momentum and 1 Thirst for Glory.");
+                p.CurlyTailMomentum = Mathf.Max(0, p.CurlyTailMomentum - 2);
+                p.CurlyTailThirstForGlory = Mathf.Max(0, p.CurlyTailThirstForGlory - 2);
+                Log($"{p.DisplayName} could not pay Hunger Level {p.CurlyTailHunger} -> Lost 2 Momentum and 2 Thirst for Glory.");
             }
-
             // 3. Raise Hunger by 1
             p.CurlyTailHunger = Mathf.Min(4, p.CurlyTailHunger + 1);
         }
@@ -1092,7 +1143,7 @@ namespace CrittersOfCalamity.Engine
                     t.Units.Any(u => u.Faction == FactionId.HordeOfTheMillions));
                 if (sharesTileWithMillions)
                 {
-                    DrawAndResolveForageCard(p);
+                    DrawAndResolveForageCard(p, $"{p.DisplayName} ended their turn with units on a tile with a Millions unit.");
                 }
             }
 
@@ -1256,7 +1307,7 @@ namespace CrittersOfCalamity.Engine
         // FACTION SUB-DECK RESOLVERS (Forage Deck & Traded Goods Deck)
         // =====================================================================
 
-        public void DrawAndResolveForageCard(PlayerState drawingPlayer)
+        public void DrawAndResolveForageCard(PlayerState drawingPlayer, string why = null)
         {
             // Part 9 Line 173 & Part 17 Faction 2 Line 493:
             // "After a Forage card is used, it goes back into the Forage deck and the deck is shuffled."
@@ -1275,7 +1326,8 @@ namespace CrittersOfCalamity.Engine
 
             var millionsPlayer = Players.FirstOrDefault(pl => pl.Faction.Id == FactionId.HordeOfTheMillions);
             Log($"{drawingPlayer.DisplayName} drew Forage Card '{card.Title}' ({ForageDeck.Count} left before a reshuffle): {card.EffectText}");
-            Announce($"{drawingPlayer.DisplayName} drew a Forage card", $"<b>{card.Title}</b>\n{card.EffectText}");
+            Announce($"{drawingPlayer.DisplayName} drew a Forage card",
+                (why != null ? $"<i>Why: {why}</i>\n\n" : "") + $"<b>{card.Title}</b>\n{card.EffectText}");
 
             switch (card.Id)
             {
@@ -1374,24 +1426,44 @@ namespace CrittersOfCalamity.Engine
         public bool TryBuyTradedGoodFromCapybaraStall(int stallIndex)
         {
             var buyer = Players[CurrentTurnPlayerIndex];
-            if (!CanBuyTradedGood(buyer, stallIndex, out var why)) { Log(why); return false; }
+            if (!CanBuyTradedGood(buyer, stallIndex, out var why)) return Nope(why);
             BuyTradedGood(buyer, stallIndex);
             OnStateChanged?.Invoke();
             return true;
         }
 
-        /// <summary>Pays for and takes stall slot stallIndex (both sides gain 1 Authority), then offers the guest placement.</summary>
+        /// <summary>Takes stall slot stallIndex; the buyer picks which resource cards pay for it, then both sides gain 1 Authority.</summary>
         private void BuyTradedGood(PlayerState buyer, int stallIndex)
         {
-            var capyPlayer = Players.First(pl => pl.Faction.Id == FactionId.CapybaraCaravan);
             var card = TradedGoodsStall[stallIndex];
-
-            // Pay the cost into the discard (cheapest cards first)
-            var order = new[] { ResourceType.Charcoal, ResourceType.Wood, ResourceType.Stone, ResourceType.Gold };
-            for (int i = 0; i < card.Cost.AnyResource && buyer.ResourcePile.Count > 0; i++)
-                buyer.ResourcePile.Remove(order.First(x => buyer.ResourcePile.Contains(x)));
-
             TradedGoodsStall.RemoveAt(stallIndex);
+            PayTradedGoodRest(buyer, card, card.Cost.AnyResource);
+        }
+
+        /// <summary>Asks for the next resource card while there's a real choice (2+ kinds in the pile); otherwise pays the rest and finishes.</summary>
+        private void PayTradedGoodRest(PlayerState buyer, FactionSubDeckCardDef card, int left)
+        {
+            if (left > 0 && buyer.ResourcePile.Count > 0 && buyer.ResourcePile.Distinct().Count() > 1)
+            {
+                var c = NewChoice("tg_pay", buyer.PlayerIndex, $"Pay for {card.Title}",
+                    $"Choose a resource card to pay for {card.Title} ({left} more to pay).");
+                AddResourceOptions(c, buyer);
+                c.Good = card;
+                c.Number = left;
+                return;
+            }
+            for (int i = 0; i < left && buyer.ResourcePile.Count > 0; i++)
+            {
+                var r = buyer.ResourcePile[0];
+                ReturnResourceToDeck(buyer.ResourcePile, 0);
+                Log($"{buyer.DisplayName} paid 1 {r} for {card.Title}.");
+            }
+            FinishTradedGoodPurchase(buyer, card);
+        }
+
+        private void FinishTradedGoodPurchase(PlayerState buyer, FactionSubDeckCardDef card)
+        {
+            var capyPlayer = Players.First(pl => pl.Faction.Id == FactionId.CapybaraCaravan);
             buyer.PurchasedTradedGoods.Add(card);
             Log($"{buyer.DisplayName} bought {card.Title} from the Capybara Trader.");
             AwardAuthority(buyer.PlayerIndex, 1, $"Bought Traded Good '{card.Title}'");
@@ -1423,6 +1495,41 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Things everyone at the table should see in a popup (Grimoire mills, Forage cards, Fire, ...).</summary>
         public event Action<string, string> OnAnnouncement;
         public void Announce(string title, string body) => OnAnnouncement?.Invoke(title, body);
+
+        /// <summary>Writes why a play isn't legal to the activity feed, then fails.</summary>
+        private bool Nope(string why) { Log("Not allowed: " + why); return false; }
+        private BattleReport NopeBattle(string why) { Log("Not allowed: " + why); return null; }
+
+        /// <summary>Why the turn player can't do a Main phase action right now (null when they can).</summary>
+        private string MainActionProblem()
+        {
+            if (PendingBattle != null) return "finish the battle first.";
+            if (PendingChoice != null) return "finish the current choice first.";
+            if (CurrentPhase != TurnPhase.MainPhase) return "that is a Main phase action.";
+            if (MainPhaseActionsRemaining <= 0) return "you have no Main phase actions left this turn.";
+            return null;
+        }
+
+        /// <summary>Why the turn player can't Loot this tile (null when they can).</summary>
+        public string LootProblem(HexCoord coord)
+        {
+            var m = MainActionProblem(); if (m != null) return m;
+            if (!Board.TryGetValue(coord, out var tile)) return "that isn't a tile.";
+            if (tile.LootedThisTurn) return $"{coord} was already looted this turn.";
+            var p = Players[CurrentTurnPlayerIndex];
+            if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) return $"you need a unit on {coord} to loot it.";
+            if (tile.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) return $"enemy units are on {coord}. You can't loot a tile with enemy pieces.";
+            if ((tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
+                tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin))
+                return $"an enemy building or token is on {coord}. Remove it before you loot.";
+            if (tile.Overlay == FactionOverlayTileType.Fire)
+            {
+                if (p.Faction.Id != FactionId.FirestartingSquirrels) return "only the Squirrels can loot a Fire Tile.";
+                if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "squirrel")) return "a Squirrel unit has to be on the Fire Tile to loot it.";
+                return "all 6 Charcoal cards are already in your pile or burned.";
+            }
+            return "that tile can't be looted right now.";
+        }
 
         public bool CanAfford(PlayerState p, ResourceCost cost)
         {
@@ -1462,14 +1569,16 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryUnearthRelic(int excavationIndex)
         {
-            if (CurrentPhase != TurnPhase.ExcavationPhase || UsedUnearthThisTurn || PendingChoice != null) return false;
+            if (PendingChoice != null) return Nope("finish the current choice first.");
+            if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
+            if (UsedUnearthThisTurn) return Nope("you already unearthed a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no unearthing this turn."); return false; }
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
 
             var p = Players[CurrentTurnPlayerIndex];
             var card = ExcavationArea[excavationIndex];
             var cost = RelicCostFor(p, card);
-            if (!CanAfford(p, cost)) return false;
+            if (!CanAfford(p, cost)) return Nope($"{card.Name} costs {cost} and you can't pay it.");
 
             // Unearth: pay the card's cost to craft it immediately.
             SpendResources(p, cost);
@@ -1484,14 +1593,16 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryAssembleRelicFromHand(int handIndex)
         {
-            if (CurrentPhase != TurnPhase.ExcavationPhase || UsedAssembleThisTurn || PendingChoice != null) return false;
+            if (PendingChoice != null) return Nope("finish the current choice first.");
+            if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only assemble in your Excavation phase.");
+            if (UsedAssembleThisTurn) return Nope("you already assembled a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no assembling this turn."); return false; }
             var p = Players[CurrentTurnPlayerIndex];
             if (handIndex < 0 || handIndex >= p.RelicHand.Count) return false;
 
             var card = p.RelicHand[handIndex];
             var cost = RelicCostFor(p, card);
-            if (!CanAfford(p, cost)) return false;
+            if (!CanAfford(p, cost)) return Nope($"{card.Name} costs {cost} and you can't pay it.");
 
             SpendResources(p, cost);
             UseHorseHairBrushIfDiscounted(p, card);
@@ -1509,7 +1620,9 @@ namespace CrittersOfCalamity.Engine
         /// </summary>
         public bool TryDisassembleRelicFromHand(int handIndex, bool fromTable = false, int woodOrStone = 0)
         {
-            if (CurrentPhase != TurnPhase.ExcavationPhase || UsedDisassembleThisTurn || PendingChoice != null) return false;
+            if (PendingChoice != null) return Nope("finish the current choice first.");
+            if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only disassemble in your Excavation phase.");
+            if (UsedDisassembleThisTurn) return Nope("you already disassembled a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no disassembling this turn."); return false; }
             var p = Players[CurrentTurnPlayerIndex];
             var pile = fromTable ? p.TableRelics : p.RelicHand;
@@ -1639,7 +1752,8 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryFactionCraftBuilding(HexCoord targetCoord)
         {
-            if (PendingBattle != null || PendingChoice != null) return false;
+            if (PendingBattle != null) return Nope("finish the battle first.");
+            if (PendingChoice != null) return Nope("finish the current choice first.");
             if (!Board.TryGetValue(targetCoord, out var tile)) return false;
             var p = Players[CurrentTurnPlayerIndex];
             if (!CanCraftBuildingNow(p, out var why) || !IsLegalBuildingTile(p, tile, out why)) { Log(why); return false; }
@@ -1752,16 +1866,30 @@ namespace CrittersOfCalamity.Engine
         // 3. MAIN PHASE ACTIONS (Move, Battle, Loot, Recruit)
         // =====================================================================
 
-        /// <summary>How many more of this player's units fit on the tile (6 per faction, at most 2 factions).</summary>
+        /// <summary>How many more of this player's units fit on the tile (6 per faction, 12 in all, at most 4 factions).</summary>
         public int RoomOnTile(HexTileState tile, int ownerPlayerIndex) =>
-            CanAddUnitToTile(tile, ownerPlayerIndex) ? MaxUnitsPerFactionPerTile - tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex) : 0;
+            CanAddUnitToTile(tile, ownerPlayerIndex)
+                ? Math.Min(MaxUnitsPerFactionPerTile - tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex), MaxUnitsPerTile - tile.Units.Count)
+                : 0;
+
+        /// <summary>Why a unit of this player can't be added to the tile (null when it can).</summary>
+        public string StackingProblem(HexTileState tile, int ownerPlayerIndex)
+        {
+            int mine = tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex);
+            if (mine >= MaxUnitsPerFactionPerTile) return $"you already have {MaxUnitsPerFactionPerTile} units on {tile.Coord}, the most one faction can have on a tile";
+            if (tile.Units.Count >= MaxUnitsPerTile) return $"{tile.Coord} already holds {MaxUnitsPerTile} units, the most any tile can hold";
+            if (mine == 0 && tile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile)
+                return $"{MaxFactionsPerTile} other factions already have units on {tile.Coord}, the most that can share a tile";
+            return null;
+        }
 
         public bool CanAddUnitToTile(HexTileState tile, int ownerPlayerIndex)
         {
             // Part 10 Line 175: Each tile can hold at most 6 units from the same faction.
             int mine = tile.Units.Count(u => u.OwnerPlayerIndex == ownerPlayerIndex);
             if (mine >= MaxUnitsPerFactionPerTile) return false;
-            // At most 2 factions' units can share a tile (6 + 6 = 12 units)
+            if (tile.Units.Count >= MaxUnitsPerTile) return false;   // 12 units in all
+            // At most 4 factions' units can share a tile
             if (mine == 0 && tile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile) return false;
             return true;
         }
@@ -1775,8 +1903,8 @@ namespace CrittersOfCalamity.Engine
         {
             movableUnits = null;
             actionCost = 1;
-            if (PendingBattle != null || PendingChoice != null) return false;
-            if (CurrentPhase != TurnPhase.MainPhase || MainPhaseActionsRemaining <= 0) return false;
+            var mp = MainActionProblem();
+            if (mp != null) { if (log) Nope(mp); return false; }
             if (!Board.TryGetValue(fromCoord, out var fromTile) || !Board.TryGetValue(toCoord, out var toTile)) return false;
 
             var p = Players[CurrentTurnPlayerIndex];
@@ -1788,7 +1916,13 @@ namespace CrittersOfCalamity.Engine
                 (onlyUnitIds == null || onlyUnitIds.Count == 0 || onlyUnitIds.Contains(u.InstanceId)) // "any number of your units"
             ).ToList();
 
-            if (movableUnits.Count == 0) return false;
+            if (movableUnits.Count == 0)
+            {
+                if (log) Nope(fromTile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)
+                    ? $"none of your units on {fromCoord} can move right now (they already moved, are rooted, or can't move)."
+                    : $"you have no units on {fromCoord}.");
+                return false;
+            }
 
             // Part 10 Line 177: Stacking Limit (cannot move units onto a tile if it would put more than 6 of your units there)
             int existingFriendly = toTile.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex);
@@ -1798,12 +1932,18 @@ namespace CrittersOfCalamity.Engine
                 if (log) Log($"Stacking Limit (Part 10): Cannot move onto {toCoord} because you already have 6 units there!");
                 return false;
             }
+            maxMovable = Math.Min(maxMovable, MaxUnitsPerTile - toTile.Units.Count);
+            if (maxMovable <= 0)
+            {
+                if (log) Log($"Stacking Limit (Part 10): {toCoord} already holds {MaxUnitsPerTile} units, the most any tile can hold.");
+                return false;
+            }
             if (movableUnits.Count > maxMovable)
                 movableUnits = movableUnits.Take(maxMovable).ToList();
-            // Part 10: at most 2 factions' units on a tile
+            // Part 10: at most 4 factions' units on a tile
             if (existingFriendly == 0 && toTile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile)
             {
-                if (log) Log($"Stacking Limit (Part 10): two other factions already have units on {toCoord}.");
+                if (log) Log($"Stacking Limit (Part 10): {MaxFactionsPerTile} other factions already have units on {toCoord}, the most that can share a tile.");
                 return false;
             }
 
@@ -1874,7 +2014,11 @@ namespace CrittersOfCalamity.Engine
                 return false;
             }
 
-            if (dist == 0 || dist > maxDist) return false;
+            if (dist == 0 || dist > maxDist)
+            {
+                if (log) Nope(dist == 0 ? "pick a different tile to move to." : $"{toCoord} is {dist} tiles away and these units can move {maxDist} tile{(maxDist == 1 ? "" : "s")}.");
+                return false;
+            }
             // The Horned Beast's Subservience, restriction 1: movements cost 1 more action
             if (HasRestriction(p, 1))
             {
@@ -2032,7 +2176,7 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryLootTile(HexCoord coord)
         {
-            if (!CanLootTile(coord)) return false;
+            if (!CanLootTile(coord)) return Nope(LootProblem(coord));
             var tile = Board[coord];
             var p = Players[CurrentTurnPlayerIndex];
 
@@ -2119,13 +2263,13 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryRecruit()
         {
-            if (PendingBattle != null || PendingChoice != null) return false;
-            if (CurrentPhase != TurnPhase.MainPhase || MainPhaseActionsRemaining <= 0) return false;
+            var mp = MainActionProblem();
+            if (mp != null) return Nope(mp);
             var p = Players[CurrentTurnPlayerIndex];
-            if (p.Faction.Id == FactionId.Necromouser) return false; // Necro-mouser has no building and cannot recruit
+            if (p.Faction.Id == FactionId.Necromouser) return Nope("the Necromouser has no buildings, so it can't Recruit. Use Necromancy instead."); // Necro-mouser has no building and cannot recruit
 
             var myBuildingTiles = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
-            if (myBuildingTiles.Count == 0) return false;
+            if (myBuildingTiles.Count == 0) return Nope("Recruit places units at your buildings, and you have none on the board.");
 
             var basicUnit = p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
             if (basicUnit == null) return false;
@@ -2181,14 +2325,15 @@ namespace CrittersOfCalamity.Engine
         /// </summary>
         public BattleReport TryBattleOnTile(HexCoord coord, int targetDefenderPlayerIndex = -1, bool consumesMainPhaseAction = true)
         {
-            if (PendingBattle != null || PendingChoice != null) return null;
-            if (CurrentPhase != TurnPhase.MainPhase) return null;
-            if (consumesMainPhaseAction && MainPhaseActionsRemaining <= 0 && ExtraBattleActions <= 0) return null;
+            if (PendingBattle != null) return NopeBattle("finish the battle first.");
+            if (PendingChoice != null) return NopeBattle("finish the current choice first.");
+            if (CurrentPhase != TurnPhase.MainPhase) return NopeBattle("Battle is a Main phase action.");
+            if (consumesMainPhaseAction && MainPhaseActionsRemaining <= 0 && ExtraBattleActions <= 0) return NopeBattle("you have no Main phase actions left this turn.");
             if (!Board.TryGetValue(coord, out var tile)) return null;
 
             var attacker = Players[CurrentTurnPlayerIndex];
             var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex).ToList();
-            if (attackerUnits.Count == 0) return null;
+            if (attackerUnits.Count == 0) return NopeBattle($"you need your own units on {coord} to battle there.");
 
             // Find defender faction on this tile
             if (targetDefenderPlayerIndex < 0)
@@ -2207,7 +2352,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             if (targetDefenderPlayerIndex < 0 || targetDefenderPlayerIndex == attacker.PlayerIndex)
-                return null;
+                return NopeBattle($"there is nothing of an enemy's on {coord} to battle.");
 
             var defender = Players[targetDefenderPlayerIndex];
             var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex).ToList();
@@ -2483,6 +2628,7 @@ namespace CrittersOfCalamity.Engine
                 victim.TableRelics.RemoveAt(targetIndex);
                 RelicDiscardPile.Add(lost);
                 Log($"{p.DisplayName} used Ceremonial Bow and Arrow: {victim.DisplayName} discarded '{lost.Name}' from their Table.");
+                Announce("Ceremonial Bow and Arrow", $"{p.DisplayName} shot down {victim.DisplayName}'s crafted card: {lost.Name}. It went to the Discard Area.");
             }
             else return false;
 
@@ -2924,7 +3070,7 @@ namespace CrittersOfCalamity.Engine
             if (defender.Faction.Id == FactionId.HordeOfTheMillions && attacker.PlayerIndex != defender.PlayerIndex)
             {
                 Log($"{attacker.DisplayName} attacked the Horde: Forage!");
-                DrawAndResolveForageCard(attacker);
+                DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of the Millions.");
             }
 
             if (pb.ConsumesMainPhaseAction) SpendBattleAction();

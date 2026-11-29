@@ -110,6 +110,14 @@ namespace CrittersOfCalamity.UI
             else UpdateAnnouncementCount();
         }
 
+        /// <summary>Only the player at this seat sees it (online), or the human seats in a local game.</summary>
+        private void OnEnginePrivateNotice(int seat, string title, string body)
+        {
+            if (InTutorial) return;   // the tutorial explains the draws itself
+            if (!ControlsSeat(seat)) return;
+            OnEngineAnnouncement(title, body);
+        }
+
         private void NextAnnouncement()
         {
             if (_announcePopup == null) return;

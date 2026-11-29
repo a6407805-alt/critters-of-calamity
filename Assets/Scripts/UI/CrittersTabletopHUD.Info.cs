@@ -206,7 +206,7 @@ namespace CrittersOfCalamity.UI
                 int idx = i;
                 var pl = _engine.Players[i];
                 string label = pl.Faction != null ? $"{pl.DisplayName}: {pl.Faction.Name}" : pl.DisplayName;
-                Color col = pl.Faction != null ? pl.Faction.PrimaryColor * 0.7f + new Color(0.05f, 0.05f, 0.05f, 1f) : new Color(0.2f, 0.2f, 0.25f, 1f);
+                Color col = pl.Faction != null ? pl.Faction.UiColor * 0.7f + new Color(0.05f, 0.05f, 0.05f, 1f) : new Color(0.2f, 0.2f, 0.25f, 1f);
                 if (i == _infoSelectedPlayer) col += new Color(0.15f, 0.15f, 0.15f, 0f);
                 var tab = CreateLayoutButton(_infoTabsRoot, $"PTab_{i}", label, col, () => { _infoSelectedPlayer = idx; RefreshInfoModal(); });
                 SetFontSize(tab.GetComponentInChildren<Text>(), 13);
@@ -238,6 +238,7 @@ namespace CrittersOfCalamity.UI
             var sb = new StringBuilder();
             sb.AppendLine($"<size=26><b>{f.Name}</b></size>   played by <b>{p.DisplayName}</b>   (difficulty {f.DifficultyRatingOutOf10}/10)");
             sb.AppendLine($"<b>Authority:</b> {p.Authority} of 30");
+            sb.AppendLine($"<b>Crafted cards on their Table:</b> {CraftedCardCount(p)}   <b>Relic cards in Hand:</b> {p.RelicHand.Count}   <b>Traded Goods:</b> {p.PurchasedTradedGoods.Count}");
             sb.AppendLine();
             sb.AppendLine("<b><color=#F2B83B>STRATEGY</color></b>");
             sb.AppendLine(f.ShortSummary);
