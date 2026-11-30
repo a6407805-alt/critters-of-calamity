@@ -922,7 +922,7 @@ Goat Cabal's Supply
 14 Card Grimoire Deck
 Faction 10: The Carnivorous Queen
 Description: With the Ananke gone, the forest became untamed. In the deep woods something feasts on the unsuspecting creatures of the Continent. Patiently stalking, the Queen feasts on her prey, fueling her evolution. Stalk the Continent from the shadows, snare the stragglers, devour the bold, and evolve into whatever nightmare the hunt demands to gain Authority over the board.
-Setup: Place the Carnivorous Queen, 1 Chrysalis and 1 Larvae unit on a forest tile with no enemy units. Then place 1 Egg Token on one forest tile adjacent to her tile with no enemy units. Flip the Stage 1 Carnivorous Queen card and keep the other stage cards facedown in front of you. Set the Voracity and Feeding meters to 0.
+Setup: Place the Carnivorous Queen, 1 Chrysalis and 1 Larvae unit on a forest tile with no enemy units. Then place 1 Egg Token on one forest tile adjacent to her tile with no enemy units. Flip the Stage 1 Carnivorous Queen card and keep the other stage cards facedown in front of you. Set the Voracity meter to 6 and the Feeding meter to 0.
 Building and Unit - Chrysalis: Unit Stats: 0/2/2. Once during your excavation phase (your Craft action), you can discard 2 Wood and 1 Stone from your resource pile to place a Chrysalis on any forest tile. Only the Chrysalis unit appears on the board; it works like a building. When you recruit, summon 1 Larvae unit at each Chrysalis.
 Special rules for the Chrysalis:
 •	It cannot move or be moved by effects.
@@ -938,19 +938,19 @@ Unit - Ensnared: Unit Stats: 0/0/1. When the Queen ensnares an enemy unit, the o
 Special Unit - Carnivorous Queen: The Carnivorous Queen evolves by filling the Feeding (evolution) meter, which gains points through successful hunting.
 Ability - Survival of the Fittest: Once during your draw phase, if your Feeding has reached the next threshold, you can evolve the Carnivorous Queen to the next stage. Feeding is not reset when she evolves. She takes the new stage's statline and you draft 1 Mutation. She keeps all the damage marked on her. Every time she evolves you gain 2 Authority and 5 Voracity.
 Evolution Stages: Stage 1 Lurker 2/1/3. Stage 2 Stalker 3/1/3. Stage 3 Cryptid Nightmare 4/2/4. Stage 4 Apex Predator 5/2/5.
-Ability - Ensnare: Spend 1 main phase action and 3 Voracity to remove 1 basic enemy unit on the Queen's tile and place an Ensnared in its place. Gain 1 Authority and 1 Feeding.
-Ability - Verdant Voracity: Once per turn during your main phase, spend 3 Voracity to move the Queen to any tile with your Chrysalis or a Larvae unit, without using a main phase action.
-Ability - Law of Nature: Once per turn during your main phase, spend 2 Voracity to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 1 Authority.
+Ability - Ensnare: Spend 1 main phase action and 1 Voracity to remove 1 basic enemy unit on the Queen's tile and place an Ensnared in its place. Gain 2 Authority and 1 Feeding.
+Ability - Verdant Voracity: Once per turn during your main phase, spend 2 Voracity to move the Queen to any tile with your Chrysalis or a Larvae unit, without using a main phase action.
+Ability - Law of Nature: Once per turn during your main phase, spend 1 Voracity to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 2 Authority.
 Mutations (Equipment): Each time the Carnivorous Queen evolves, choose 1 Mutation from the pool of 7 and attach it to her. Mutations are permanent. With three evolutions you can only draft 3 of them.
 •	Serrated Claws: When the Queen removes an enemy unit, she gains +2 Attack until your end phase, you gain 1 free Move action, and you gain 1 Authority.
-•	Membranous Wings: After the Queen battles or Ensnares, you may spend 2 Voracity to move her up to 2 tiles.
-•	Mandibles: Once during your main phase, spend 2 Voracity and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
-•	Abdomen: Ensnare no longer uses a main phase action. It still costs 3 Voracity and still gives 1 Authority and 1 Feeding.
+•	Membranous Wings: After the Queen battles or Ensnares, you may spend 1 Voracity to move her up to 2 tiles.
+•	Mandibles: Once during your main phase, spend 1 Voracity and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
+•	Abdomen: Ensnare no longer uses a main phase action. It still costs 1 Voracity and still gives 2 Authority and 1 Feeding.
 •	Thoracic Hinges: When you use Swarm you can also discard 2 relic cards to place 2 Egg Tokens on your Chrysalis tiles. Enemy units on a tile next to one of your Larvae or a Chrysalis lose 1 Defense, and enemies must use two main phase actions to enter a tile with a Chrysalis.
-•	Scaphism: Spend 1 main phase action and 3 Voracity to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
+•	Scaphism: Spend 1 main phase action and 2 Voracity to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
 •	Carapace: The Queen gains +1 maximum HP (heal 1 when drafted). The first time she would take damage each turn, prevent 1 HP of it.
 Feeding (Evolution Meter): Goes from 0 to 7. Gain 1 Feeding when the Carnivorous Queen removes or ensnares a basic unit, and 2 when she removes a special unit. Evolve to Stage 2 at 2 Feeding, Stage 3 at 4 Feeding, and Stage 4 at 7 Feeding.
-Voracity Meter (max 15): Gain 5 Voracity every time the Queen evolves. Spend it on her abilities.
+Voracity Meter (max 15): Start with 6. Gain 5 Voracity every time the Queen evolves. Spend it on her abilities.
 Ways for enemies to get Authority:
 •	Removing the Carnivorous Queen gives 2 Authority.
 •	Removing an Egg Token gives 1 Authority.

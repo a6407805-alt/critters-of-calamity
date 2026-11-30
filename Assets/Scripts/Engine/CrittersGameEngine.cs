@@ -734,7 +734,7 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.CarnivorousQueen:
                     // The Queen, 1 Chrysalis and 1 Larvae on a forest tile; 1 Egg Token on an adjacent forest tile
-                    p.QueenStage = 1; p.QueenVoracity = 0; p.QueenFeeding = 0;
+                    p.QueenStage = 1; p.QueenVoracity = QueenStartVoracity; p.QueenFeeding = 0;
                     PlaceBuilding(homeCoord, BuildingType.Chrysalis, p);
                     foreach (var q in SpawnUnit(homeCoord, "carnivorous_queen", p, 1, ignoreStackingLimit: true)) ApplyQueenStage(q, p, keepDamage: false);
                     SpawnUnit(homeCoord, "larvae", p, 1, ignoreStackingLimit: true);

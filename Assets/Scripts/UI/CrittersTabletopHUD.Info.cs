@@ -554,9 +554,9 @@ namespace CrittersOfCalamity.UI
                 {
                     int st = Mathf.Clamp(p.QueenStage, 1, 4);
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
-                    lines.Add("Ensnare: 1 Main action and 3 Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +1 Authority, +1 Feeding.");
-                    lines.Add("Verdant Voracity: once per turn, 3 Voracity. Move her to a tile with your Chrysalis or a Larvae, free.");
-                    lines.Add("Law of Nature: once per turn, 2 Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP, gain +1 Attack, or gain 1 Authority.");
+                    lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
+                    lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with your Chrysalis or a Larvae, free.");
+                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP, gain +1 Attack, or gain {CrittersGameEngine.LawAuthority} Authority.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;

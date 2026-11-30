@@ -16,6 +16,9 @@ namespace CrittersOfCalamity.Engine
         public const int QueenVoracityMax = 15;
         public const int QueenFeedingMax = 7;
         public const int QueenVoracityPerEvolution = 5;
+        // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
+        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 2, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
+                          MandiblesCost = 1, WingsCost = 1, ScaphismCost = 2;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
         static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5 };
@@ -117,15 +120,15 @@ namespace CrittersOfCalamity.Engine
             t.Units.Remove(victim);
             SpawnUnit(t.Coord, "ensnared", q, 1, ignoreStackingLimit: true);
             Log($"{q.DisplayName}'s Queen ensnared {owner.DisplayName}'s {victim.Definition.Name} at {t.Coord}.");
-            AwardAuthority(q.PlayerIndex, 1, "Ensnare");
+            AwardAuthority(q.PlayerIndex, EnsnareAuthority, "Ensnare");
             QueenFed(q, new[] { victim }, true);
             OfferMembranousWings(q);
         }
 
-        /// <summary>Membranous Wings: after the Queen battles or Ensnares, spend 2 Voracity to fly up to 2 tiles.</summary>
+        /// <summary>Membranous Wings: after the Queen battles or Ensnares, spend 1 Voracity to fly up to 2 tiles.</summary>
         void OfferMembranousWings(PlayerState q)
         {
-            if (q == null || !HasMutation(q, "mut_membranous_wings") || q.QueenVoracity < 2) return;
+            if (q == null || !HasMutation(q, "mut_membranous_wings") || q.QueenVoracity < WingsCost) return;
             var u = QueenUnit(q);
             if (u == null) return;
             var from = FindUnitTile(u);
@@ -133,7 +136,7 @@ namespace CrittersOfCalamity.Engine
                                     .Select(t => t.Coord).ToList();
             if (tiles.Count == 0) return;
             var c = NewChoice("queen_wings", q.PlayerIndex, "Membranous Wings",
-                "Spend 2 Voracity to fly the Queen up to 2 tiles? Click a green tile, or skip.");
+                $"Spend {WingsCost} Voracity to fly the Queen up to 2 tiles? Click a green tile, or skip.");
             c.Tiles = tiles;
             c.CanSkip = true;
             c.SkipLabel = "Stay put";
@@ -255,11 +258,11 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "ensnare", Name = "Ensnare", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
                 Summary = (HasMutation(p, "mut_abdomen") ? "Free action (Abdomen)" : "1 Main phase action") +
-                          " and 3 Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain 1 Authority and 1 Feeding.",
+                          $" and {EnsnareCost} Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain {EnsnareAuthority} Authority and 1 Feeding.",
                 Check = pl =>
                 {
                     var why = needQueen(); if (why != null) return why;
-                    if (pl.QueenVoracity < 3) return "Needs 3 Voracity.";
+                    if (pl.QueenVoracity < EnsnareCost) return $"Needs {EnsnareCost} Voracity.";
                     if (!HasMutation(pl, "mut_abdomen") && MainPhaseActionsRemaining <= 0) return "You have no Main phase actions left.";
                     if (UnitSupplyLeft(pl, "ensnared") <= 0) return "All 8 Ensnared pieces are on the board.";
                     if (qTile().Units.Count(u => u.OwnerPlayerIndex == me) >= MaxUnitsPerFactionPerTile) return $"You already have {MaxUnitsPerFactionPerTile} units on this tile, so there's no room for an Ensnared.";
@@ -281,7 +284,7 @@ namespace CrittersOfCalamity.Engine
                                         .GroupBy(u => $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name}").ToList();
                     if (groups.Count == 0) return false;
                     var victim = groups[Mathf.Clamp(o, 0, groups.Count - 1)].First();
-                    pl.QueenVoracity -= 3;
+                    pl.QueenVoracity -= EnsnareCost;
                     if (!HasMutation(pl, "mut_abdomen")) MainPhaseActionsRemaining--;
                     Ensnare(pl, t, victim);
                     return true;
@@ -291,14 +294,14 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "verdant_voracity", Name = "Verdant Voracity", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn, spend 3 Voracity: move the Queen to any tile with your Chrysalis or a Larvae, without using an action.",
+                Summary = $"Once per turn, spend {VerdantCost} Voracity: move the Queen to any tile with your Chrysalis or a Larvae, without using an action.",
                 Prompt1 = "Click a tile with your Chrysalis or a Larvae.",
-                Check = pl => needQueen() ?? (Uses("verdant_voracity") > 0 ? "Already used this turn." : pl.QueenVoracity < 3 ? "Needs 3 Voracity." : null),
+                Check = pl => needQueen() ?? (Uses("verdant_voracity") > 0 ? "Already used this turn." : pl.QueenVoracity < VerdantCost ? $"Needs {VerdantCost} Voracity." : null),
                 Legal1 = (pl, t) => t != qTile() && (Has(t, pl, "chrysalis") || Has(t, pl, "larvae")) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     var from = qTile();
-                    pl.QueenVoracity -= 3;
+                    pl.QueenVoracity -= VerdantCost;
                     MarkUsed("verdant_voracity");
                     RelocateUnits(from, Board[a], new List<UnitInstance> { QueenUnit(pl) });
                     Log($"{pl.DisplayName}'s Queen crept through the undergrowth to {a} (Verdant Voracity).");
@@ -309,8 +312,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "law_of_nature", Name = "Law of Nature", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn, spend 2 Voracity: remove 1 of your Chrysalis or Larvae on the Queen's tile and heal her 1 HP, give her +1 Attack until your End phase, or gain 1 Authority.",
-                Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." : pl.QueenVoracity < 2 ? "Needs 2 Voracity." :
+                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Chrysalis or Larvae on the Queen's tile and heal her 1 HP, give her +1 Attack until your End phase, or gain {LawAuthority} Authority.",
+                Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." : pl.QueenVoracity < LawCost ? $"Needs {LawCost} Voracity." :
                               !Has(qTile(), pl, "larvae") && !Has(qTile(), pl, "chrysalis") ? "No Chrysalis or Larvae on the Queen's tile." : null),
                 Choices = (pl, a, b) =>
                 {
@@ -318,7 +321,7 @@ namespace CrittersOfCalamity.Engine
                     var t = qTile(); if (t == null) return o;
                     foreach (var food in new[] { "larvae", "chrysalis" })
                         if (Has(t, pl, food))
-                            foreach (var eff in new[] { "heal the Queen 1 HP", "+1 Attack until your End phase", "gain 1 Authority" })
+                            foreach (var eff in new[] { "heal the Queen 1 HP", "+1 Attack until your End phase", $"gain {LawAuthority} Authority" })
                                 o.Add($"Consume a {(food == "larvae" ? "Larvae" : "Chrysalis")}: {eff}");
                     return o;
                 },
@@ -331,13 +334,13 @@ namespace CrittersOfCalamity.Engine
                     string food = foods[pick / 3];
                     int eff = pick % 3;
                     var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == food);
-                    pl.QueenVoracity -= 2;
+                    pl.QueenVoracity -= LawCost;
                     MarkUsed("law_of_nature");
                     t.Units.Remove(u);
                     if (food == "chrysalis" && t.Building != null && t.Building.Type == BuildingType.Chrysalis) t.Building = null;
                     if (eff == 0) HealQueen(pl, 1);
                     else if (eff == 1) pl.QueenTempAttack += 1;
-                    else AwardAuthority(me, 1, "Law of Nature");
+                    else AwardAuthority(me, LawAuthority, "Law of Nature");
                     Log($"{pl.DisplayName}'s Queen consumed her own {u.Definition.Name} (Law of Nature).");
                     return true;
                 }
@@ -391,8 +394,8 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "mandibles", Name = "Mandibles", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Once per Main phase, spend 2 Voracity and 1 Gold (or 2 other resources): deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle.",
-                    Check = pl => needQueen() ?? (Uses("mandibles") > 0 ? "Already used this Main phase." : pl.QueenVoracity < 2 ? "Needs 2 Voracity." :
+                    Summary = $"Once per Main phase, spend {MandiblesCost} Voracity and 1 Gold (or 2 other resources): deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle.",
+                    Check = pl => needQueen() ?? (Uses("mandibles") > 0 ? "Already used this Main phase." : pl.QueenVoracity < MandiblesCost ? $"Needs {MandiblesCost} Voracity." :
                                   !pl.ResourcePile.Contains(ResourceType.Gold) && pl.ResourcePile.Count < 2 ? "Needs 1 Gold or 2 resources." :
                                   !qTile().Units.Any(u => u.OwnerPlayerIndex != me) ? "No enemy unit is on the Queen's tile." : null),
                     Choices = (pl, a, b) =>
@@ -420,7 +423,7 @@ namespace CrittersOfCalamity.Engine
                         var pick = opts[Mathf.Clamp(o, 0, opts.Count - 1)];
                         if (pick.Value) RemoveResources(pl, ResourceType.Gold, 1);
                         else for (int i = 0; i < 2; i++) ReturnResourceToDeck(pl.ResourcePile, pl.ResourcePile.FindIndex(r => r != ResourceType.Gold));
-                        pl.QueenVoracity -= 2;
+                        pl.QueenVoracity -= MandiblesCost;
                         MarkUsed("mandibles");
                         var v = pick.Key;
                         v.CurrentHP -= 1;
@@ -438,15 +441,15 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "1 Main phase action and 3 Voracity: remove every Ensnared from the board. Gain 1 Authority and heal the Queen 1 HP for each.",
-                    Check = pl => pl.QueenVoracity < 3 ? "Needs 3 Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
+                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove every Ensnared from the board. Gain 1 Authority and heal the Queen 1 HP for each.",
+                    Check = pl => pl.QueenVoracity < ScaphismCost ? $"Needs {ScaphismCost} Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                                   !OnBoard(pl, "ensnared") ? "No Ensnared on the board." : null,
                     Run = (pl, a, b, o) =>
                     {
                         int n = 0;
                         foreach (var t in Board.Values)
                             n += t.Units.RemoveAll(u => u.OwnerPlayerIndex == me && u.Definition.Id == "ensnared");
-                        pl.QueenVoracity -= 3;
+                        pl.QueenVoracity -= ScaphismCost;
                         MainPhaseActionsRemaining--;
                         HealQueen(pl, n);
                         AwardAuthority(me, n, "Scaphism");
@@ -460,12 +463,12 @@ namespace CrittersOfCalamity.Engine
         bool ResolveQueenChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
         {
             if (c.Kind != "queen_wings") return false;
-            if (!skip && p.QueenVoracity >= 2)
+            if (!skip && p.QueenVoracity >= WingsCost)
             {
                 var u = QueenUnit(p);
                 if (u != null)
                 {
-                    p.QueenVoracity -= 2;
+                    p.QueenVoracity -= WingsCost;
                     RelocateUnits(FindUnitTile(u), Board[tile], new List<UnitInstance> { u });
                     Log($"{p.DisplayName}'s Queen flew to {tile} (Membranous Wings).");
                 }
