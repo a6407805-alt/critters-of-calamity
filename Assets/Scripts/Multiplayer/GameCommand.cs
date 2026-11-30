@@ -312,8 +312,8 @@ namespace CrittersOfCalamity.Multiplayer
                     Mix(p.PurchasedTradedGoods.Count); Mix(p.HorseHairBrushReady ? 1 : 0);
                     Mix(p.GoatPurged); Mix(p.Grimoire.Count); Mix(p.SubservienceTurnsLeft * 10 + p.SubservienceRestriction);
                     foreach (var kv in p.DemonStates.OrderBy(k => k.Key, StringComparer.Ordinal)) Mix(kv.Value);
-                    Mix(p.QueenStage); Mix(p.QueenRage); Mix(p.QueenFeeding); Mix(p.QueenHidden ? 1 : 0); Mix(p.QueenMutations.Count);
-                    Mix(p.BlizzardActive ? 1 : 0); Mix(p.ExiledUnits.Values.Sum());
+                    Mix(p.QueenStage); Mix(p.QueenVoracity); Mix(p.QueenFeeding); Mix(p.QueenMutations.Count);
+                    Mix(p.BlizzardActive ? 1 : 0);
                 }
                 foreach (var tile in engine.Board.Values)
                 {

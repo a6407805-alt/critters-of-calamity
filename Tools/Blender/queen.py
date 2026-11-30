@@ -81,48 +81,61 @@ for a in range(0, 360, 60):                                                     
 CH = export_groups({"ChrysalisPupa": cc.parts}, os.path.join(OUT_DIR, "ChrysalisPupa.fbx"), decimate_over=250, ratio=0.3)[0]
 CH.location.x = 14
 
-# ======================= The Carnivorous Queen: a mantis-spider stalker =======================
+# ======================= The Carnivorous Queen: an upright praying mantis =======================
+# She stands tall on her four walking legs in a narrow stance (so she never covers the Egg Tokens around her feet),
+# forelegs folded in front of her chest like a preacher's hands, a long slanted thorax, a triangular head and a slim
+# abdomen swept back behind her.
 cc.parts = []
-base = []
-sphere((0, 0.30, 0.30), (0.20, 0.30, 0.17), "Body", rot=(15, 0, 0))                      # abdomen
-for k in range(3):
-    torus((0, 0.22 + k * 0.10, 0.31 - k * 0.025), 0.17 - k * 0.03, 0.016, "Blanket", rot=(80, 0, 0))   # yellow bands
-sphere((0, -0.05, 0.40), (0.10, 0.14, 0.12), "Body", rot=(-25, 0, 0))                     # thorax
-sphere((0, -0.16, 0.56), (0.07, 0.07, 0.10), "Body", rot=(-40, 0, 0))                     # neck
-sphere((0, -0.24, 0.66), (0.11, 0.09, 0.08), "Body")                                       # head
-for s in (-1, 1):
-    sphere((s * 0.05, -0.31, 0.69), (0.032, 0.025, 0.03), "Hell", subd=0)                 # big eyes
-    sphere((s * 0.022, -0.325, 0.71), (0.012, 0.01, 0.012), "Hell", subd=0)
-    cone((s * 0.035, -0.31, 0.60), 0.018, 0.09, "Bone", rot=(160, s * 25, 0))             # mandibles
-    tube(smooth([(s * 0.03, -0.27, 0.73), (s * 0.10, -0.36, 0.86), (s * 0.18, -0.38, 0.92)]), 0.006, "Ink")   # antennae
-    # raptorial forelegs, raised to strike
-    limb((s * 0.08, -0.12, 0.46), (s * 0.15, -0.26, 0.58), 0.03, 0.024, "Body")
-    limb((s * 0.15, -0.26, 0.58), (s * 0.13, -0.38, 0.42), 0.024, 0.018, "Body")
-    for k in range(3):
-        cone((s * 0.14, -0.30 - k * 0.03, 0.53 - k * 0.04), 0.008, 0.04, "Bone", rot=(-60, 0, 0))   # spikes on the claw
-    cone((s * 0.13, -0.39, 0.40), 0.014, 0.06, "Bone", rot=(160, 0, 0))
-    # four walking legs a side, splayed like a spider
-    for k, (y, spread) in enumerate(((-0.02, 0.36), (0.10, 0.40), (0.24, 0.38), (0.36, 0.32))):
-        leg((s * 0.10, y, 0.34), (s * spread, y + (k - 1.5) * 0.06, 0.42), (s * (spread + 0.10), y + (k - 1.5) * 0.11, 0.0), 0.03)
+# abdomen: a tapering, banded tail swept back and down
+for k, (y, z, rx, ry, rz) in enumerate(((0.07, 0.43, 0.075, 0.10, 0.075), (0.15, 0.38, 0.07, 0.10, 0.07), (0.23, 0.32, 0.06, 0.10, 0.06), (0.30, 0.26, 0.045, 0.08, 0.045))):
+    sphere((0, y, z), (rx, ry, rz), "Body" if k % 2 == 0 else "Blanket", rot=(35, 0, 0))
+sphere((0, 0.00, 0.50), (0.085, 0.10, 0.11), "Body", rot=(-10, 0, 0))                      # waist / mesothorax
+# prothorax: the long slanted "neck" of a mantis, rising to the head
+for k, (y, z, rx, ry, rz) in enumerate(((-0.01, 0.58, 0.055, 0.055, 0.09), (-0.03, 0.68, 0.05, 0.05, 0.09), (-0.05, 0.78, 0.045, 0.045, 0.08))):
+    sphere((0, y, z), (rx, ry, rz), "Body", rot=(-8, 0, 0))
+torus((0, -0.03, 0.62), 0.058, 0.010, "Blanket", rot=(8, 0, 0))                            # yellow collar
+torus((0, -0.05, 0.74), 0.050, 0.010, "Blanket", rot=(8, 0, 0))
+# head: a wide triangle with big compound eyes
+sphere((0, -0.08, 0.89), (0.095, 0.06, 0.065), "Body")
+cone((0, -0.085, 0.84), 0.055, 0.07, "Body", rot=(180, 0, 0))                              # tapering chin
+for s_ in (-1, 1):
+    sphere((s_ * 0.085, -0.10, 0.91), (0.038, 0.034, 0.045), "Hell", subd=0)               # big eyes
+    sphere((s_ * 0.092, -0.125, 0.92), (0.012, 0.01, 0.015), "Ink", subd=0)
+    cone((s_ * 0.022, -0.125, 0.835), 0.012, 0.06, "Bone", rot=(165, s_ * 20, 0))          # mandibles
+    tube(smooth([(s_ * 0.03, -0.10, 0.94), (s_ * 0.07, -0.13, 1.04), (s_ * 0.13, -0.15, 1.10)]), 0.005, "Ink")   # antennae
+sphere((0, -0.14, 0.905), (0.012, 0.01, 0.012), "Hell", subd=0)
+# raptorial forelegs, folded in front of the chest in prayer
+for s_ in (-1, 1):
+    sphere((s_ * 0.07, -0.05, 0.76), (0.030, 0.030, 0.030), "Body", subd=0)               # shoulder
+    limb((s_ * 0.07, -0.05, 0.76), (s_ * 0.075, -0.17, 0.84), 0.026, 0.022, "Body")       # upper arm raised forward
+    sphere((s_ * 0.075, -0.17, 0.84), (0.026, 0.026, 0.026), "Body", subd=0)              # elbow
+    limb((s_ * 0.075, -0.17, 0.84), (s_ * 0.05, -0.20, 0.64), 0.022, 0.014, "Body")        # forearm folded back down
+    for k in range(4):
+        cone((s_ * 0.06, -0.21, 0.80 - k * 0.045), 0.007, 0.035, "Bone", rot=(-90, 0, 0))   # spikes along the forearm
+    cone((s_ * 0.05, -0.20, 0.63), 0.012, 0.06, "Bone", rot=(175, 0, 0))                   # claw tip
+# four walking legs in a narrow stance
+for s_ in (-1, 1):
+    leg((s_ * 0.06, -0.01, 0.50), (s_ * 0.17, -0.06, 0.34), (s_ * 0.13, -0.10, 0.0), 0.024)   # middle legs
+    leg((s_ * 0.06, 0.06, 0.46), (s_ * 0.17, 0.14, 0.28), (s_ * 0.12, 0.12, 0.0), 0.024)      # hind legs
 CORE = list(cc.parts)
 
-# Stage 2: a row of spines along the back
+# Stage 2: a row of spines along the back and tail
 cc.parts = []
-for k in range(6):
-    cone((0, 0.10 + k * 0.08, 0.48 - k * 0.012 - (k * k) * 0.004), 0.025, 0.10, "Bone", rot=(-20 + k * 6, 0, 0))
+for k in range(5):
+    cone((0, 0.06 + k * 0.06, 0.55 - k * 0.055), 0.020, 0.08, "Bone", rot=(-35 + k * 8, 0, 0))
 S2 = list(cc.parts)
-# Stage 3: membranous wings folded up off the thorax
+# Stage 3: membranous wings folded up along her back
 cc.parts = []
-for s in (-1, 1):
-    shell((s * 0.16, 0.12, 0.52), (0.16, 0.30, 0.05), "Silk", [((s * 0.16, 0.12, 0.52), (s * 1, 0, 0))], thick=0.01, rot=(0, s * -35, s * 10))
-    tube(smooth([(s * 0.06, -0.02, 0.48), (s * 0.22, 0.10, 0.62), (s * 0.30, 0.34, 0.60)]), 0.008, "Body")
+for s_ in (-1, 1):
+    sphere((s_ * 0.075, 0.17, 0.56), (0.014, 0.19, 0.075), "Silk", rot=(-28, 0, s_ * 6))                  # folded wing
+    tube(smooth([(s_ * 0.04, 0.02, 0.60), (s_ * 0.08, 0.14, 0.60), (s_ * 0.09, 0.30, 0.50)]), 0.006, "Body")
 S3 = list(cc.parts)
 # Stage 4: a crown of horns and a gold-ringed brow, the apex predator
 cc.parts = []
-for a in range(-60, 61, 30):
-    ra = math.radians(a)
-    cone((0.08 * math.sin(ra), -0.24 + 0.03 * math.cos(ra), 0.76), 0.02, 0.14 if a == 0 else 0.10, "Ink", rot=(-15, a * 0.5, 0))
-torus((0, -0.24, 0.71), 0.085, 0.012, "Gold", rot=(10, 0, 0))
+for a_ in range(-60, 61, 30):
+    ra = math.radians(a_)
+    cone((0.07 * math.sin(ra), -0.08 + 0.03 * math.cos(ra), 0.945), 0.016, 0.12 if a_ == 0 else 0.08, "Ink", rot=(-10, a_ * 0.5, 0))
+torus((0, -0.08, 0.92), 0.075, 0.009, "Gold", rot=(10, 0, 0))
 S4 = list(cc.parts)
 
 QU = export_groups({"CarnivorousQueen": CORE, "Count_2": S2, "Count_3": S3, "Count_4": S4}, os.path.join(OUT_DIR, "CarnivorousQueen.fbx"), decimate_over=250, ratio=0.35)

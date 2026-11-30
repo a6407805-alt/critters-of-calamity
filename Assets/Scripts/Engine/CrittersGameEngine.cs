@@ -20,7 +20,7 @@ namespace CrittersOfCalamity.Engine
         public bool IsGuest;
         public bool CannotMoveThisTurn;
         public bool HasMovedThisTurn;
-        public int TrapLeafTurnsRemaining; // Trap Leaf immobilizes for rest of turn + next turn (Part 17 Faction 4)
+        public int TrapLeafTurnsRemaining; // Trap Leaf immobilizes for rest of turn + next turn (Part 15 Faction 4)
         public bool IsTrapped;             // held by a Trap Leaf (a debuff): can't move or be moved by effects
         public bool CleansedThisTurn;      // Papacy Level 2: debuffs removed (ignores Gluttony this turn)
         public int ClayEdictTurns;         // Traded Good Clay Edict: +1 tile movement while above 0
@@ -45,7 +45,7 @@ namespace CrittersOfCalamity.Engine
         public TokenType Type;
         public int OwnerPlayerIndex;
         public FactionId Faction;
-        public int RemainingUses = 2; // Catapult Tokens have 2 uses (Part 17 Faction 2)
+        public int RemainingUses = 2; // Catapult Tokens have 2 uses (Part 15 Faction 2)
     }
 
     [Serializable]
@@ -139,14 +139,11 @@ namespace CrittersOfCalamity.Engine
         public bool RoyalDecreeArmed;
         public HexCoord RoyalDecreeTile;
         public bool LoseMainActionNextTurn;                           // The Horned Beast unbound
-        // Units of this player exiled by the Carnivorous Queen's Ensnare: gone for good, so they leave the supply too
-        public Dictionary<string, int> ExiledUnits = new Dictionary<string, int>();
 
         // Faction 10: The Carnivorous Queen
         public int QueenStage = 1;          // 1 Lurker, 2 Stalker, 3 Cryptid Nightmare, 4 Apex Predator
-        public int QueenRage;               // 0-15
+        public int QueenVoracity;           // 0-15
         public int QueenFeeding;            // 0-7 (the evolution meter)
-        public bool QueenHidden;
         public int QueenTempAttack;         // Law of Nature and Serrated Claws: until your End phase
         public bool QueenCarapaceUsed;      // Carapace: the first damage each turn is reduced by 1
         public List<string> QueenMutations = new List<string>();   // drafted Mutation ids (kept when she returns with Darwinism)
@@ -593,7 +590,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Part 17 Faction 7: the Capybara Caravan places its 6 Stream Tiles before any other player sets up.
+        /// Part 15 Faction 7: the Capybara Caravan places its 6 Stream Tiles before any other player sets up.
         /// Each Stream Tile goes on a forest tile next to another stream tile.
         /// </summary>
         public const int CapybaraStreamTiles = 6;    // Faction 7 Special Setup
@@ -663,7 +660,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Places a faction's starting pieces (Part 17 "Setup") on the chosen tiles. The stacking limit is ignored
+        /// Places a faction's starting pieces (Part 15 "Setup") on the chosen tiles. The stacking limit is ignored
         /// during setup (Part 5). picks[0] is the main tile; Horde uses 2 tiles, Necro-mouser 3, Squirrels 3.
         /// </summary>
         private void ApplyFactionSetup(PlayerState p, List<HexCoord> picks)
@@ -737,7 +734,7 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.CarnivorousQueen:
                     // The Queen, 1 Chrysalis and 1 Larvae on a forest tile; 1 Egg Token on an adjacent forest tile
-                    p.QueenStage = 1; p.QueenRage = 0; p.QueenFeeding = 0;
+                    p.QueenStage = 1; p.QueenVoracity = 0; p.QueenFeeding = 0;
                     PlaceBuilding(homeCoord, BuildingType.Chrysalis, p);
                     foreach (var q in SpawnUnit(homeCoord, "carnivorous_queen", p, 1, ignoreStackingLimit: true)) ApplyQueenStage(q, p, keepDamage: false);
                     SpawnUnit(homeCoord, "larvae", p, 1, ignoreStackingLimit: true);
@@ -764,7 +761,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Part 5 and Part 17 Faction 4: after every other player has finished setup, the Tanuki player places
+        /// Part 5 and Part 15 Faction 4: after every other player has finished setup, the Tanuki player places
         /// 12 Coin Tokens on 12 different forest tiles with no enemy units, each at least 2 tiles from every other coin.
         /// </summary>
         private void PlaceTanukiCoins()
@@ -822,10 +819,9 @@ namespace CrittersOfCalamity.Engine
         private void EnterExcavationPhase(PlayerState p)
         {
             if (WinnerPlayerIndex >= 0) return;   // the game ended during the Draw phase (a Grimoire card won it): stay at GameOver
-            AnnounceDrawPhaseGains(p);
             CurrentPhase = TurnPhase.ExcavationPhase;
 
-            // Platypus Papacy: Platy-Pope Return at the start of Excavation Phase (Part 17 Faction 3 Line 561)
+            // Platypus Papacy: Platy-Pope Return at the start of Excavation Phase (Part 15 Faction 3 Line 561)
             if (p.Faction.Id == FactionId.PlatypusPapacy)
             {
                 bool popePresent = Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "platy_pope");
@@ -867,7 +863,7 @@ namespace CrittersOfCalamity.Engine
             p.ThistleBarrageUsesThisTurn = 0;
             p.TraderUsedPeddlingThisTurn = false;
 
-            // Crusade: "for your next 2 turns" (Part 17 Faction 3)
+            // Crusade: "for your next 2 turns" (Part 15 Faction 3)
             p.CrusadeActive = p.CrusadeTurnsRemaining > 0;
             if (p.CrusadeActive)
             {
@@ -949,7 +945,7 @@ namespace CrittersOfCalamity.Engine
                     Log($"{p.DisplayName} has only 2 Main phase actions (Unbound Horned Beast).");
                 }
 
-                // Horde of the Millions: Prolific Creatures triggers at start of the NEXT player's Main Phase (Part 17 Faction 2 Line 484)
+                // Horde of the Millions: Prolific Creatures triggers at start of the NEXT player's Main Phase (Part 15 Faction 2 Line 484)
                 int prevPlayerIndex = (CurrentTurnPlayerIndex - 1 + Players.Count) % Players.Count;
                 var prevPlayer = Players[prevPlayerIndex];
                 if (prevPlayer.Faction.Id == FactionId.HordeOfTheMillions)
@@ -972,7 +968,7 @@ namespace CrittersOfCalamity.Engine
             }
             else if (CurrentPhase == TurnPhase.MainPhase)
             {
-                // Curly Tail's meters resolve at the END OF YOUR MAIN PHASE in exact order (Part 17 Faction 1 Line 394):
+                // Curly Tail's meters resolve at the END OF YOUR MAIN PHASE in exact order (Part 15 Faction 1 Line 394):
                 // 1. Raise Thirst for Glory by 1. 2. Pay current Hunger level effect. 3. Raise Hunger by 1.
                 if (p.Faction.Id == FactionId.CurlyTail && !ResolveCurlyTailEndOfMainPhaseMeters(p))
                 {
@@ -1048,6 +1044,7 @@ namespace CrittersOfCalamity.Engine
             _endPhaseLogMark = _logTotal;
             _endPhaseIgniteAsked = false;
             _endPhaseFiresResolved = false;
+            _hordeUpkeepLeft = -1;
             _bindingsHandled.Clear();
             ContinueEndPhase();
         }
@@ -1079,19 +1076,26 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.HordeOfTheMillions:
-                    // Burrow Upkeep: discard 1 Wood for every 2 Burrows; remove 2 Burrows for each unpaid Wood (Line 481)
+                    // Burrow Upkeep: discard 1 Wood or Stone (the player's choice) for every 2 Burrows; remove 2 Burrows for each unpaid one
                     var burrowTiles = Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Burrow && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
-                    int woodRequired = burrowTiles.Count / 2;
-                    for (int w = 0; w < woodRequired; w++)
+                    if (_hordeUpkeepLeft < 0) _hordeUpkeepLeft = burrowTiles.Count / 2;
+                    while (_hordeUpkeepLeft > 0)
                     {
-                        if (p.ResourcePile.Contains(ResourceType.Wood))
+                        bool hasWood = p.ResourcePile.Contains(ResourceType.Wood), hasStone = p.ResourcePile.Contains(ResourceType.Stone);
+                        if (hasWood && hasStone)
                         {
-                            RemoveResources(p, ResourceType.Wood, 1);
+                            _endPhaseIgniteAsked = true;   // on resuming, don't pay out the Burrow Effect a second time
+                            var uc = NewChoice("horde_upkeep", p.PlayerIndex, "Burrow Upkeep",
+                                $"Pay 1 of the {_hordeUpkeepLeft} Burrow Upkeep: discard 1 Wood or 1 Stone.");
+                            AddOption(uc, "Discard 1 Wood", true);
+                            AddOption(uc, "Discard 1 Stone", true);
+                            uc.CanSkip = false;
+                            OnStateChanged?.Invoke();
+                            return;
                         }
-                        else if (p.ResourcePile.Contains(ResourceType.Stone))
-                        {
-                            RemoveResources(p, ResourceType.Stone, 1);   // upkeep can be paid with Wood or Stone
-                        }
+                        _hordeUpkeepLeft--;
+                        if (hasWood) RemoveResources(p, ResourceType.Wood, 1);
+                        else if (hasStone) RemoveResources(p, ResourceType.Stone, 1);
                         else
                         {
                             for (int rem = 0; rem < 2 && burrowTiles.Count > 0; rem++)
@@ -1136,6 +1140,12 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.FirestartingSquirrels:
                 {
+                    // Ignite comes first, so the new Fire Tile resolves with the others this End phase.
+                    if (!_endPhaseIgniteAsked)
+                    {
+                        _endPhaseIgniteAsked = true;
+                        if (OfferIgnite(p)) { OnStateChanged?.Invoke(); return; }
+                    }
                     int fires = Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Fire && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
                     if (!_endPhaseFiresResolved)
                     {
@@ -1151,12 +1161,6 @@ namespace CrittersOfCalamity.Engine
                             "3. Enemy units are driven to an adjacent tile (forest costs 1 HP). 4. On a 1 or 6 the fire spreads. 5. The top resource card burns (Gold gives 1 Authority).\n\n" +
                             "What happened at each Fire Tile is listed in the End phase popup that follows.");
                     }
-                    }
-                    // Ignite comes after every Fire Tile has resolved.
-                    if (!_endPhaseIgniteAsked)
-                    {
-                        _endPhaseIgniteAsked = true;
-                        if (OfferIgnite(p)) { OnStateChanged?.Invoke(); return; }
                     }
                 }
                     // Forest Fire: +1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2)
@@ -1196,7 +1200,7 @@ namespace CrittersOfCalamity.Engine
                     break;
             }
 
-            // Horde of the Millions Forage Trait (Part 17 Faction 2 Line 489):
+            // Horde of the Millions Forage Trait (Part 15 Faction 2 Line 489):
             // During each OTHER player's End phase, if that player has 1+ units on a tile with a Millions unit, they draw at most 1 Forage card. The Horde player never draws Forage cards.
             if (p.Faction.Id != FactionId.HordeOfTheMillions)
             {
@@ -1259,7 +1263,7 @@ namespace CrittersOfCalamity.Engine
 
         private void ResolveSquirrelsFireTilesEndPhase(PlayerState squirrelPlayer)
         {
-            // Part 17 Faction 6: resolve each Fire Tile one at a time, steps 1-5 in order.
+            // Part 15 Faction 6: resolve each Fire Tile one at a time, steps 1-5 in order.
             int me = squirrelPlayer.PlayerIndex;
             int totalEnemyDamageDealt = 0;
             int totalEnemiesDrivenOut = 0;
@@ -1371,7 +1375,7 @@ namespace CrittersOfCalamity.Engine
 
         public void DrawAndResolveForageCard(PlayerState drawingPlayer, string why = null)
         {
-            // Part 9 Line 173 & Part 17 Faction 2 Line 493:
+            // Part 9 Line 173 & Part 15 Faction 2 Line 493:
             // "After a Forage card is used, it goes back into the Forage deck and the deck is shuffled."
             // The Forage deck works like the relic and resource decks: used cards go to a discard pile, and the
             // discard pile is shuffled back in only when the deck runs out.
@@ -1400,10 +1404,22 @@ namespace CrittersOfCalamity.Engine
                 case "plague_infest":
                     if (drawingPlayer.ResourcePile.Count > 0)
                         ReturnResourceToDeck(drawingPlayer.ResourcePile, 0);
-                    if (millionsPlayer != null)
+                    if (millionsPlayer != null && UnitSupplyLeft(millionsPlayer, "millions") > 0)
                     {
-                        var tile = Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == drawingPlayer.PlayerIndex));
-                        if (tile != null) SpawnUnit(tile.Coord, "millions", millionsPlayer, 1);
+                        // Any tile with one of the drawer's pieces (units, buildings or tokens) where the Horde has room.
+                        int drawer = drawingPlayer.PlayerIndex, hSeat = millionsPlayer.PlayerIndex;
+                        var swarmTiles = Board.Values.Where(t => (t.Units.Any(u => u.OwnerPlayerIndex == drawer) ||
+                                                                  (t.Building != null && t.Building.OwnerPlayerIndex == drawer) ||
+                                                                  t.Tokens.Any(k => k.OwnerPlayerIndex == drawer)) && CanAddUnitToTile(t, hSeat))
+                                                     .Select(t => t.Coord).ToList();
+                        if (swarmTiles.Count == 1) { SpawnUnit(swarmTiles[0], "millions", millionsPlayer, 1); Log($"Plague: Rummaging Swarm: 1 Millions appeared at {swarmTiles[0]}."); }
+                        else if (swarmTiles.Count > 1)
+                        {
+                            var sc = NewChoice("plague_summon", hSeat, "Plague: Rummaging Swarm",
+                                $"Place 1 Millions on a tile with one of {drawingPlayer.DisplayName}'s pieces. Click a green tile.");
+                            sc.Tiles = swarmTiles;
+                        }
+                        else Log("Plague: Rummaging Swarm: there was no tile with room for a Millions unit.");
                     }
                     break;
                 case "plague_sickness":
@@ -1642,6 +1658,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
+            if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
             if (UsedUnearthThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already unearthed a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no unearthing this turn."); return false; }
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
@@ -1656,7 +1673,6 @@ namespace CrittersOfCalamity.Engine
             UseHorseHairBrushIfDiscounted(p, card);
             ExcavationArea.RemoveAt(excavationIndex);
             TakeExcavationSlot(ref UsedUnearthThisTurn);
-            RageOnEnemyAction(p, "unearthed a relic");
 
             ResolveCraftedRelic(p, card, "Unearthed");
             OnStateChanged?.Invoke();
@@ -1681,7 +1697,6 @@ namespace CrittersOfCalamity.Engine
             UseHorseHairBrushIfDiscounted(p, card);
             p.RelicHand.RemoveAt(handIndex);
             TakeExcavationSlot(ref UsedAssembleThisTurn);
-            RageOnEnemyAction(p, "assembled a relic");
 
             ResolveCraftedRelic(p, card, "Assembled");
             OnStateChanged?.Invoke();
@@ -1713,6 +1728,11 @@ namespace CrittersOfCalamity.Engine
                 GainSpecificResourceFromDeck(p, r);
                 Log($"{p.DisplayName} disassembled '{card.Name}' for 1 {r}.");
             }
+            else if (card.Id == "forest_clearing")
+            {
+                Log($"{p.DisplayName} disassembled '{card.Name}'.");
+                OfferForestClearingChoice(p);
+            }
             else
             {
                 GrantResourceCostToPile(p, card.DisassembleGain);
@@ -1722,7 +1742,7 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        private static string DisassembleLabel(RelicCardDef r) => r.DisassembleChoiceWoodOrStone ? "1 Wood" : r.DisassembleGain.ToString();
+        private static string DisassembleLabel(RelicCardDef r) => r.DisassembleChoiceWoodOrStone ? "1 Wood" : r.Id == "forest_clearing" ? "2 resources of your choice" : r.DisassembleGain.ToString();
 
         /// <summary>Looted Vault: discard the chosen relic (Hand first, then Table) and gain its Disassemble resources. Not the Disassemble action.</summary>
         private void VaultDisassemble(PlayerState p, int option)
@@ -1734,6 +1754,7 @@ namespace CrittersOfCalamity.Engine
             pile.RemoveAt(idx);
             RelicDiscardPile.Add(card);
             if (card.DisassembleChoiceWoodOrStone) GainSpecificResourceFromDeck(p, ResourceType.Wood);
+            else if (card.Id == "forest_clearing") OfferForestClearingChoice(p);
             else GrantResourceCostToPile(p, card.DisassembleGain);
             Log($"Looted Vault: {p.DisplayName} disassembled '{card.Name}' for {DisassembleLabel(card)}.");
         }
@@ -1744,7 +1765,7 @@ namespace CrittersOfCalamity.Engine
             !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex) ||
                                    (t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex));
 
-        /// <summary>Whether the player's recruitment building can be crafted on this tile now (Part 4 and Part 17 "Building").</summary>
+        /// <summary>Whether the player's recruitment building can be crafted on this tile now (Part 4 and Part 15 "Building").</summary>
         public bool IsLegalBuildingTile(PlayerState p, HexTileState t, out string reason)
         {
             reason = null;
@@ -1798,7 +1819,6 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.Chrysalis:
                     if (!forest) { reason = "A Chrysalis goes on a forest tile."; return false; }
-                    if (HasEnemyUnits(t, me)) { reason = "A Chrysalis needs a tile with no enemy units."; return false; }
                     if (!CanAddUnitToTile(t, me)) { reason = "No room for the Chrysalis on that tile."; return false; }
                     return true;
                 case BuildingType.Igloo:
@@ -1912,16 +1932,18 @@ namespace CrittersOfCalamity.Engine
                 case "marble_aqueduct":
                 case "underground_passage":
                 case "hallow_ground":
-                    OfferCraftedRelicChoice(p, card); // the player chooses (Part 16)
+                    OfferCraftedRelicChoice(p, card); // the player chooses (Part 14)
                     break;
                 case "bejeweled_chalice":
                     GainSpecificResourceFromDeck(p, ResourceType.Gold);
                     var r = DrawRelicCard();
                     if (r != null) p.RelicHand.Add(r);
                     break;
+                case "forest_clearing":
+                    OfferForestClearingChoice(p);
+                    break;
                 case "dilapidated_bridge":
                 case "abandoned_well":
-                case "forest_clearing":
                     // These cards' When Crafted effect is their Disassemble effect
                     for (int i = 0; i < card.DisassembleGain.Wood; i++) GainSpecificResourceFromDeck(p, ResourceType.Wood);
                     for (int i = 0; i < card.DisassembleGain.Stone; i++) GainSpecificResourceFromDeck(p, ResourceType.Stone);
@@ -2034,8 +2056,7 @@ namespace CrittersOfCalamity.Engine
                 return false;
             }
 
-            // The Hidden Queen's movement can't be restricted
-            bool unrestricted = movableUnits.All(IsHiddenQueen);
+            bool unrestricted = false;
 
             // Thoracic Hinges: enemies need 2 Main phase actions to enter a tile with the Queen's Chrysalis
             var queenP = QueenPlayer;
@@ -2068,7 +2089,7 @@ namespace CrittersOfCalamity.Engine
                 actionCost = 2;
             }
 
-            // Gluttony Token check (Part 17 Faction 2 Line 491): blocks normal and Supply Line movement while a Millions unit is on tile
+            // Gluttony Token check (Part 15 Faction 2 Line 491): blocks normal and Supply Line movement while a Millions unit is on tile
             if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Gluttony) &&
                 fromTile.Units.Any(u => u.Faction == FactionId.HordeOfTheMillions) &&
                 p.Faction.Id != FactionId.HordeOfTheMillions &&
@@ -2210,7 +2231,6 @@ namespace CrittersOfCalamity.Engine
 
             if (FreeMoveActions > 0 && actionCost == 1) FreeMoveActions--;
             else MainPhaseActionsRemaining -= actionCost;
-            UpdateQueenHidden();
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
             OnStateChanged?.Invoke();
             return true;
@@ -2218,7 +2238,7 @@ namespace CrittersOfCalamity.Engine
 
         private bool AreTilesConnectedBySupplyLineNetwork(HexTileState startTile, HexTileState endTile, int curlyPlayerIndex)
         {
-            // Part 17 Faction 1 Lines 385-386: War Parties and Supply Line Tokens are linked when within 2 tiles of each other.
+            // Part 15 Faction 1 Lines 385-386: War Parties and Supply Line Tokens are linked when within 2 tiles of each other.
             bool IsNode(HexTileState t) =>
                 (t.Building != null && t.Building.Type == BuildingType.WarParty && t.Building.OwnerPlayerIndex == curlyPlayerIndex) ||
                 t.Tokens.Any(tk => tk.Type == TokenType.SupplyLine && tk.OwnerPlayerIndex == curlyPlayerIndex);
@@ -2300,7 +2320,7 @@ namespace CrittersOfCalamity.Engine
                 return true;
             }
 
-            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing rolls for Wood or Stone
+            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing rolls for Stone (1-3) or Gold (4-6)
             if (IsGlacier(tile))
             {
                 if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
@@ -2311,7 +2331,7 @@ namespace CrittersOfCalamity.Engine
                 else
                 {
                     int roll = RollD6();
-                    var r = roll <= 3 ? ResourceType.Wood : ResourceType.Stone;
+                    var r = roll <= 3 ? ResourceType.Stone : ResourceType.Gold;
                     GainSpecificResourceFromDeck(p, r);
                     Log($"{p.DisplayName} went Ice Fishing at {coord} (rolled {roll}) -> Gained 1 {r}.");
                 }
@@ -2410,7 +2430,7 @@ namespace CrittersOfCalamity.Engine
             {
                 if (p.Faction.Id == FactionId.PlatypusPapacy)
                 {
-                    // Part 17 Faction 3 Lines 563-573: Platy-Pope Level Meter stacks!
+                    // Part 15 Faction 3 Lines 563-573: Platy-Pope Level Meter stacks!
                     // Lv0: 1 Pilgrim. Lv1+: also 1 Crusader. Lv3+: also 2 more Crusaders (total 1 Pilgrim + 3 Crusaders at Lv3+).
                     totalSpawned += SpawnUnit(tile.Coord, "pilgrim", p, 1).Count;
                     if (p.PlatyPopeLevel >= 1)
@@ -2435,7 +2455,6 @@ namespace CrittersOfCalamity.Engine
 
             MainPhaseActionsRemaining--;
             Log($"{p.DisplayName} used Recruit -> Placed {totalSpawned} unit(s) across {myBuildingTiles.Count} recruitment building(s).");
-            RageOnEnemyAction(p, "recruited");
             OnStateChanged?.Invoke();
             return true;
         }
@@ -2471,7 +2490,7 @@ namespace CrittersOfCalamity.Engine
             // Find defender faction on this tile (the Hidden Queen can't be found)
             if (targetDefenderPlayerIndex < 0)
             {
-                var enemyUnit = tile.Units.FirstOrDefault(u => u.OwnerPlayerIndex != attacker.PlayerIndex && !IsHiddenQueen(u));
+                var enemyUnit = tile.Units.FirstOrDefault(u => u.OwnerPlayerIndex != attacker.PlayerIndex);
                 if (enemyUnit != null)
                     targetDefenderPlayerIndex = enemyUnit.OwnerPlayerIndex;
                 else if (tile.Building != null && tile.Building.OwnerPlayerIndex != attacker.PlayerIndex)
@@ -2488,18 +2507,7 @@ namespace CrittersOfCalamity.Engine
                 return NopeBattle($"there is nothing of an enemy's on {coord} to battle.");
 
             var defender = Players[targetDefenderPlayerIndex];
-            var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex && !IsHiddenQueen(u)).ToList();
-
-            // The Hidden Queen: attacking ends her Hidden effect, and she joins the attack
-            if (attacker.Faction.Id == FactionId.CarnivorousQueen && attacker.QueenHidden && attackerUnits.Any(IsQueen))
-            {
-                attacker.QueenHidden = false;
-                Log("The Queen leaps from hiding to attack!");
-            }
-            // Rage: +2 when an enemy attacks on a tile with the Queen's Chrysalis
-            if (defender.Faction.Id == FactionId.CarnivorousQueen && tile.Building != null && tile.Building.Type == BuildingType.Chrysalis &&
-                tile.Building.OwnerPlayerIndex == defender.PlayerIndex)
-                GainRage(defender, 2, $"{attacker.DisplayName} attacked a Chrysalis tile");
+            var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex).ToList();
 
             // Necro-mouser Cowardice (Line 678): Cannot be part of a battle or attacked if there are any skeletons or special units on his tile
             if (defender.Faction.Id == FactionId.Necromouser && defenderUnits.Count > 1)
@@ -3415,7 +3423,7 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
 
-            // 2. Curly Tail Strategic Retreat (Part 17 Faction 1 Lines 427-432):
+            // 2. Curly Tail Strategic Retreat (Part 15 Faction 1 Lines 427-432):
             // (1) Remover gains 2 Authority. (2) Discard 2 random resources. (3) Return up to 2 equipped Golden items to supply.
             // (4) Place Curly Tail at 1 HP on a War Party tile with 1 Warband unit (or set aside if no War Party).
             if (u.Definition.Id == "curly_tail")
@@ -3510,11 +3518,9 @@ namespace CrittersOfCalamity.Engine
             }
 
             tile.Units.Remove(u);
-            // The Carnivorous Queen: Larvae lost feed her Rage; the Chrysalis goes with its building (1 Authority)
+            // The Carnivorous Queen: the Chrysalis counts as a building when removed (1 Authority)
             if (owner.Faction.Id == FactionId.CarnivorousQueen)
             {
-                if (u.Definition.Id == "larvae") GainRage(owner, 1, "one of your Larvae was removed");
-                if (IsQueen(u)) owner.QueenHidden = false;
                 if (u.Definition.Id == "chrysalis")
                 {
                     if (tile.Building != null && tile.Building.Type == BuildingType.Chrysalis) tile.Building = null;
@@ -3744,7 +3750,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Watering Hole (Part 17 Faction 7): an enemy unit that enters a tile with a Wallow and a Capybara unit, or a tile
+        /// Watering Hole (Part 15 Faction 7): an enemy unit that enters a tile with a Wallow and a Capybara unit, or a tile
         /// with the Riverkeeper, becomes a Guest.
         /// </summary>
         internal bool BecomesGuestOnArrival(HexTileState tile, int unitOwner)
@@ -3798,7 +3804,6 @@ namespace CrittersOfCalamity.Engine
             // The Chrysalis is also a 0/2/2 unit standing on its own tile
             if (type == BuildingType.Chrysalis && !tile.Units.Any(u => u.OwnerPlayerIndex == owner.PlayerIndex && u.Definition.Id == "chrysalis"))
                 foreach (var cu in SpawnUnit(coord, "chrysalis", owner, 1, ignoreStackingLimit: true)) cu.IsTrapped = true;
-            RageOnEnemyPlacement(owner.PlayerIndex, "a building");
         }
 
         public void PlaceToken(HexCoord coord, TokenType type, PlayerState owner)
@@ -3814,7 +3819,6 @@ namespace CrittersOfCalamity.Engine
                 Faction = owner.Faction.Id,
                 RemainingUses = 2
             });
-            RageOnEnemyPlacement(owner.PlayerIndex, "a token");
         }
 
         public void PlaceOverlayTile(HexCoord coord, FactionOverlayTileType overlay, int ownerPlayerIndex)
@@ -3837,7 +3841,6 @@ namespace CrittersOfCalamity.Engine
             }
             tile.Overlay = overlay;
             tile.OverlayOwnerPlayerIndex = ownerPlayerIndex;
-            RageOnEnemyPlacement(ownerPlayerIndex, "a faction tile");
         }
 
         private void Shuffle<T>(List<T> list)

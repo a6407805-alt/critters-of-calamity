@@ -10,7 +10,7 @@ namespace CrittersOfCalamity.Engine
     /// 2. Players pick factions in that order (each faction once).
     /// 3. Part 5: every player rolls a six-sided die again; the highest roll takes the first turn and play continues clockwise.
     /// 4. Every deck is shuffled and starting cards are dealt. The Capybara Caravan places its streams, then each
-    ///    player, in reverse turn order, clicks the tiles for their starting pieces (Part 17 "Setup"). The Tanuki
+    ///    player, in reverse turn order, clicks the tiles for their starting pieces (Part 15 "Setup"). The Tanuki
     ///    player's Coin Tokens go down after everyone else, then the first turn begins.
     /// Ties are rerolled: only the tied players roll again, and their new roll breaks the tie.
     /// </summary>
@@ -234,7 +234,7 @@ namespace CrittersOfCalamity.Engine
             return "Click a tile.";
         }
 
-        /// <summary>Whether a tile is a legal next pick for this player's setup (Part 5 and Part 17 "Setup").</summary>
+        /// <summary>Whether a tile is a legal next pick for this player's setup (Part 5 and Part 15 "Setup").</summary>
         public const int CitadelSetupRing = 3;   // no other player's setup pieces within 3 tiles of the Citadel
         public const int BunkerSetupRing = 3;    // no other player's setup units within 3 tiles of a Bunker
         public const int SquirrelSetupRing = 3;  // the Squirrels set up at least 4 tiles from other factions' buildings
@@ -287,6 +287,15 @@ namespace CrittersOfCalamity.Engine
             // Nobody else may place within 2 tiles of a Goat unit during setup.
             if (p.Faction.Id != FactionId.GoatCabal && NearGoatUnit(p.PlayerIndex, c))
             { reason = "Too close to the Goat Cabal (no pieces within 2 tiles of a Goat during setup)."; return false; }
+
+            // Nobody else may set up within 2 tiles of the Penguins (or their Glacier Tile), and the Penguins keep 2 tiles from everyone.
+            if (p.Faction.Id != FactionId.GlacierKingdom && NearPenguins(p.PlayerIndex, c))
+            { reason = "Too close to the Glacier Kingdom (no pieces within 2 tiles of a Penguin during setup)."; return false; }
+            if (p.Faction.Id == FactionId.GlacierKingdom && Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 &&
+                    (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) || (t.Building != null && t.Building.OwnerPlayerIndex != p.PlayerIndex) ||
+                     t.Tokens.Any(k => k.OwnerPlayerIndex != p.PlayerIndex) ||
+                     (t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex && t.Overlay != FactionOverlayTileType.CapybaraStream))))
+            { reason = "The Glacier Kingdom must set up at least 3 tiles away from every other player's pieces."; return false; }
 
             // Nobody else may set up within 4 tiles of Curly Tail.
             if (p.Faction.Id != FactionId.CurlyTail && NearCurlyTail(p.PlayerIndex, c))
@@ -384,6 +393,12 @@ namespace CrittersOfCalamity.Engine
         bool NearCurlyTail(int seat, HexCoord c) =>
             Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 4 &&
                                   t.Units.Any(u => u.OwnerPlayerIndex != seat && u.Definition.Id == "curly_tail"));
+
+        /// <summary>Glacier Kingdom setup rule: other factions can't place pieces within 2 tiles of a Penguin or a Glacier Tile.</summary>
+        bool NearPenguins(int seat, HexCoord c) =>
+            Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 &&
+                                  (t.Units.Any(u => u.OwnerPlayerIndex != seat && u.Definition.Id == "penguin") ||
+                                   (IsGlacier(t) && t.OverlayOwnerPlayerIndex != seat)));
 
         /// <summary>Goat Cabal setup rule: other factions can't place pieces within 2 tiles of a Goat unit.</summary>
         bool NearGoatUnit(int seat, HexCoord c) =>

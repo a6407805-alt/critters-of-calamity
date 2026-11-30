@@ -1,3 +1,15 @@
+Version 0.4.2
+Setup: no faction can set up within 2 tiles of the Penguins, and the Penguins can't set up within 2 tiles of anyone else.
+Penguins are now 0/1/1. Igloos: 2 in supply. Glacier Tiles: 12. Iceberg Walls: 16. Looting a Glacier Tile rolls 1 to 3 for Stone, 4 to 6 for Gold, with no dice popup.
+Forest Clearing: you choose which 2 resources you get when you craft or disassemble it (at most 1 Gold).
+Horde: you choose Wood or Stone for Burrow upkeep. Multiply can target any tile. Rummage swarms now trigger. Plague swarms spawn where you have pieces.
+Squirrels: Ignite can be used before your Fire Tiles resolve.
+Carnivorous Queen: Rage is now Voracity. She gains 5 Voracity and 2 Authority every time she evolves, and every Rage cost is now a Voracity cost. Hidden is gone, Ensnared units are no longer exiled (the original unit goes back to its supply), Larvae are 0/0/1, Swarm is once per turn, a Chrysalis can go on any forest tile, and she can no longer unearth relics. Her model is now an upright mantis, and the Chrysalis shows only its unit model.
+Exile is no longer a mechanic.
+Clicking a unit lists only its current abilities and what each does. The Activity box and the selected tile panel can be minimized. The draw phase gains popup is gone.
+Green tile highlights now show for every ability that needs a tile, including special unit summons.
+The tutorial now covers every game mechanic. The Full Battle and Full Turn examples are gone from the rulebook (later Parts renumbered).
+
 Version 0.4.1
 Setup changes: Firestarting Squirrels now start with the Bunker and 2 Squirrels on one tile and 1 Squirrel on a forest tile next to it. The Carnivorous Queen starts with her Chrysalis and 1 Larvae on her tile, plus 1 Egg Token on a forest tile next to her.
 Capybara Trader: when a Pilgrim (or Crusader) is placed at a Wallow, you now choose which basic unit to place, and if nothing can be placed you get a message explaining why instead of it silently skipping.

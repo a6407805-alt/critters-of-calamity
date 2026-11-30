@@ -31,7 +31,7 @@ namespace CrittersOfCalamity.Engine
     }
 
     /// <summary>
-    /// Part 17 faction abilities, rebuilt rule by rule from the Eight Factions rulebook. Each ability knows its phase,
+    /// Part 15 faction abilities, rebuilt rule by rule from the Eight Factions rulebook. Each ability knows its phase,
     /// its once-per-turn limits, its cost, the tiles it can target and any choice the player makes. The Turn Guide
     /// lists them; FactionAction commands run them.
     /// </summary>
@@ -133,7 +133,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             bool ok = s.Run(p, t1, t2, option);
-            if (ok) { TidyChrysalides(); UpdateQueenHidden(); }
+            if (ok) { TidyChrysalides(); }
             if (ok) OnStateChanged?.Invoke();
             return ok;
         }
@@ -195,9 +195,8 @@ namespace CrittersOfCalamity.Engine
         {
             var def = p.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return 0;
-            p.ExiledUnits.TryGetValue(unitId, out int exiled);
             return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId)
-                                 - (unitId == "goat" ? p.GoatPurged : 0) - exiled);
+                                 - (unitId == "goat" ? p.GoatPurged : 0));
         }
         private static bool IsMiasma(HexTileState t) => t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed;
         private static bool IsLeaves(HexTileState t) => t.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ||
@@ -569,12 +568,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "rabbit_hill", Name = "Multiply", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase, with the King on the board: place 1 Millions unit on a forest tile with an enemy unit of your choosing.",
-                Prompt1 = "Click a forest tile with an enemy unit.",
+                Summary = "Once per Main phase, with the King on the board: place 1 Millions unit on any tile.",
+                Prompt1 = "Click any tile with room for a Millions unit.",
                 Check = pl => Uses("rabbit_hill") > 0 ? "Already used this Main phase." :
                               !OnBoard(pl, "king_of_the_millions") ? "The King isn't on the board." :
                               UnitSupplyLeft(pl, "millions") <= 0 ? "No Millions units left in your supply." : null,
-                Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && HasEnemyUnits(t, me) && CanAddUnitToTile(t, me),
+                Legal1 = (pl, t) => CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     SpawnUnit(a, "millions", pl, 1);

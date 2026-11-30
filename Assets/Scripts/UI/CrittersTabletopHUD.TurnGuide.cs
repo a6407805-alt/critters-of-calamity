@@ -187,7 +187,14 @@ namespace CrittersOfCalamity.UI
             }
         }
 
+        /// <summary>Rebuilds the guide and the green tile highlights together, so every step of a tile action shows its legal tiles at once.</summary>
         private void RefreshTurnGuide()
+        {
+            RefreshTurnGuideBody();
+            RefreshGuideHighlights();
+        }
+
+        private void RefreshTurnGuideBody()
         {
             if (_guideRoot == null) return;
             bool inGame = _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame && _engine.CurrentPhase != TurnPhase.GameOver;
@@ -327,7 +334,7 @@ namespace CrittersOfCalamity.UI
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1)));
                         }
                         else
-                            GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                            GuideButton($"   Disassemble <b>{card.Name}</b> (gain {(card.Id == "forest_clearing" ? "2 resources of your choice" : card.DisassembleGain.ToString())}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
                     }
                 }

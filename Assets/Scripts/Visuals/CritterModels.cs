@@ -124,9 +124,6 @@ namespace CrittersOfCalamity.Visuals
                 case "carnivorous_queen":
                     // she grows with her stage: spines (2), wings (3) and a crown of horns (4); 0.62 to 0.84 tall
                     if (!SculptedModel(body, "Models/CarnivorousQueen", a, b, 0.62f + 0.07f * (owner.QueenStage - 1), u, owner.QueenStage)) Mouse(body, a, b, b);
-                    if (owner.QueenHidden)   // Hidden Amongst the Trees: a screen of leaves in front of her
-                        for (int i = 0; i < 4; i++)
-                            S(root, new Vector3(-0.18f + i * 0.12f, 0.12f + (i % 2) * 0.08f, -0.22f), new Vector3(0.16f, 0.14f, 0.08f), i % 2 == 0 ? Palette.CanopyGreen : Palette.CanopyLight);
                     break;
                 case "penguin": if (!SculptedModel(body, "Models/Penguin", a, b, 0.46f, u)) Mouse(body, a, b, b); break;
                 case "emperor_penguin": if (!SculptedModel(body, "Models/EmperorPenguin", a, b, 0.70f, u)) Mouse(body, a, b, b); break;

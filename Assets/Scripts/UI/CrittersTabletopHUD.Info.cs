@@ -197,7 +197,7 @@ namespace CrittersOfCalamity.UI
             // Factions in this game: one tab per player
             if (_engine == null || _engine.Players.Count == 0)
             {
-                _infoBodyText.text = "Start a game to see the factions being played. The full faction rules are in the Rulebook tab (Part 17).";
+                _infoBodyText.text = "Start a game to see the factions being played. The full faction rules are in the Rulebook tab (Part 15).";
                 return;
             }
             _infoSelectedPlayer = Mathf.Clamp(_infoSelectedPlayer, 0, _engine.Players.Count - 1);
@@ -319,7 +319,7 @@ namespace CrittersOfCalamity.UI
             return sb.ToString();
         }
 
-        /// <summary>Splits the bundled rulebook into its Parts, with one entry per faction (Part 17).</summary>
+        /// <summary>Splits the bundled rulebook into its Parts, with one entry per faction (Part 15).</summary>
         private List<RulebookSection> LoadRulebook()
         {
             if (_rulebook != null) return _rulebook;
@@ -356,7 +356,7 @@ namespace CrittersOfCalamity.UI
             // Keep factions in faction order (the file lists Faction 5 after Faction 4's appendix note).
             var parts = _rulebook.Where(s => !s.Title.StartsWith("Faction")).ToList();
             var factions = _rulebook.Where(s => s.Title.StartsWith("Faction")).OrderBy(s => FactionNumber(s.Title)).ToList();
-            int part17 = parts.FindIndex(s => s.Title.StartsWith("Part 17"));
+            int part17 = parts.FindIndex(s => s.Title.StartsWith("Part 15"));
             if (part17 >= 0) parts.InsertRange(part17 + 1, factions); else parts.AddRange(factions);
             _rulebook = parts;
             return _rulebook;
@@ -491,7 +491,8 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine();
                         sb.AppendLine($"<b>Type:</b> {(def.IsSpecialUnit ? "Special unit" : "Basic unit")}   <b>Tile:</b> {piece.Coord}");
                         if (!string.IsNullOrEmpty(def.SummoningCondition)) sb.AppendLine($"<b>How it enters play:</b> {def.SummoningCondition}");
-                        if (!string.IsNullOrEmpty(def.AbilitiesText)) sb.AppendLine($"\n<b>Abilities and traits:</b>\n{def.AbilitiesText}");
+                        string current = CurrentAbilitiesText(u);
+                        if (!string.IsNullOrEmpty(current)) sb.AppendLine($"\n<b>Abilities right now:</b>\n{current}");
                         foreach (var e in u.EquippedItems) sb.AppendLine($"\n<b>{e.Name}:</b> {e.EffectText}");
                         var owner = _engine.Players[u.OwnerPlayerIndex];
                         if (def.IsSpecialUnit && owner.Faction != null)
@@ -539,6 +540,62 @@ namespace CrittersOfCalamity.UI
             }
             if (!full) sb.Append("<size=13><color=#8899AA>Click for full details</color></size>");
             return sb.ToString();
+        }
+
+        /// <summary>Only the abilities this unit has at its current level, stage or Thorn count, each with its effect.</summary>
+        private string CurrentAbilitiesText(UnitInstance u)
+        {
+            var def = u.Definition;
+            var p = _engine.Players[u.OwnerPlayerIndex];
+            var lines = new List<string>();
+            switch (def.Id)
+            {
+                case "carnivorous_queen":
+                {
+                    int st = Mathf.Clamp(p.QueenStage, 1, 4);
+                    lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
+                    lines.Add("Ensnare: 1 Main action and 3 Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +1 Authority, +1 Feeding.");
+                    lines.Add("Verdant Voracity: once per turn, 3 Voracity. Move her to a tile with your Chrysalis or a Larvae, free.");
+                    lines.Add("Law of Nature: once per turn, 2 Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP, gain +1 Attack, or gain 1 Authority.");
+                    if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
+                    else lines.Add("Apex Predator: she cannot evolve any further.");
+                    break;
+                }
+                case "platy_pope":
+                {
+                    int lv = p.PlatyPopeLevel;
+                    lines.Add("Unyielding: cannot move or be moved.");
+                    lines.Add("Crusade (2 turns after each level-up): Crusaders +1 Attack, +1 extra Authority on removing an enemy building, token or special unit, and +1 Faith on a battle win.");
+                    if (lv >= 4) lines.Add("Crucifixion: once per turn, remove 1 Pilgrim to gain 1 Faith.");
+                    if (lv >= 5) lines.Add("Faith Authority: spend 5 Faith to gain 1 Authority.");
+                    break;
+                }
+                case "curly_tail":
+                {
+                    lines.Add("Pillager: free Pillage after winning a battle he took part in (draw 1 resource" + (p.CurlyTailMomentum >= 1 ? " and 1 relic card" : "") + ").");
+                    if (p.CurlyTailThirstForGlory >= 3) lines.Add("Taunt: pull an enemy within 2 tiles 1 tile closer; if it lands on his tile, start a free battle.");
+                    break;
+                }
+                case "blooming_briar":
+                {
+                    if (p.BriaredFlowerThorns > 0)
+                    {
+                        lines.Add("Thistle Barrage: up to twice per Main phase, range 3 (4 from a Prickly Thicket). 1 Thorn and 1 resource per unit hit for 1 HP and spawns a Seed. +1 Authority per 2 HP dealt. Or spend 1 Thorn to remove isolated enemy buildings and tokens within 3 tiles.");
+                        lines.Add("Thorn Armor: spend 1 Thorn to block 1 HP of damage.");
+                        lines.Add("Sun Eater: 2 Seeds and 3 resources for +2 Thorns.");
+                    }
+                    else
+                    {
+                        lines.Add("Frenzied Bloom: +3 Attack and 2 HP of damage bypass.");
+                        lines.Add("Furious Lashing: 1 HP to an enemy unit within 2 tiles; +1 Authority if it is removed.");
+                        lines.Add("Propagation.");
+                    }
+                    break;
+                }
+                default:
+                    return def.AbilitiesText;
+            }
+            return string.Join("\n", lines.Select(l => " • " + l));
         }
 
         /// <summary>Short meter readout for special units that have meters (shown on hover).</summary>

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CrittersOfCalamity.Engine
 {
     /// <summary>
-    /// Part 17 Faction 9: The Goat Cabal. Purgatory, the Grimoire, Kleptomancy, Suspicion, the Goat abilities, and the
+    /// Part 15 Faction 9: The Goat Cabal. Purgatory, the Grimoire, Kleptomancy, Suspicion, the Goat abilities, and the
     /// five demons with their binding requirements and unbound penalties.
     ///
     /// Demon states: Unsummoned (card face down, never summoned), Bound (piece on the board), Unbound (it slipped its

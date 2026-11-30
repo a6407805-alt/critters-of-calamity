@@ -511,7 +511,7 @@ namespace CrittersOfCalamity.Visuals
                 ApplyOverlayLook(tile);
 
                 // 2. Building (max 1 per tile)
-                if (tile.Building != null)
+                if (tile.Building != null && tile.Building.Type != BuildingType.Chrysalis)   // the Chrysalis shows as its unit model only
                 {
                     var owner = _engine.Players[tile.Building.OwnerPlayerIndex];
                     var bGo = CreateBuildingMiniature(tileCenter + BuildingSpot, tile.Building, owner);

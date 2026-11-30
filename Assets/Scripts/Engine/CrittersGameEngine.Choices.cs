@@ -41,6 +41,7 @@ namespace CrittersOfCalamity.Engine
 
         private bool _endPhaseIgniteAsked;
         private bool _endPhaseFiresResolved;
+        private int _hordeUpkeepLeft = -1;
 
         /// <summary>Choices waiting their turn (one opened while a battle or another choice was in progress).</summary>
         public List<PendingChoiceState> QueuedChoices = new List<PendingChoiceState>();
@@ -51,6 +52,16 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null || PendingBattle != null) QueuedChoices.Add(c);
             else PendingChoice = c;
             return c;
+        }
+
+        static readonly string[] ForestClearingOptions = { "2 Wood", "1 Wood and 1 Stone", "2 Stone", "1 Wood and 1 Gold", "1 Stone and 1 Gold" };
+
+        /// <summary>Forest Clearing: the player picks which 2 resources they gain (at most 1 of them Gold).</summary>
+        private void OfferForestClearingChoice(PlayerState p)
+        {
+            var c = NewChoice("forest_clearing", p.PlayerIndex, "Forest Clearing", "Choose the 2 resources you gain from the Forest Clearing.");
+            foreach (var o in ForestClearingOptions) AddOption(c, o, true);
+            c.CanSkip = false;
         }
 
         private void OpenNextQueuedChoice()
@@ -244,6 +255,28 @@ namespace CrittersOfCalamity.Engine
                     Log($"Plague: Sickness: {p.DisplayName} summoned 1 Millions at {tile}.");
                     break;
 
+                case "horde_upkeep":
+                {
+                    var pay = option == 1 ? ResourceType.Stone : ResourceType.Wood;
+                    if (!p.ResourcePile.Contains(pay)) pay = pay == ResourceType.Wood ? ResourceType.Stone : ResourceType.Wood;
+                    RemoveResources(p, pay, 1);
+                    _hordeUpkeepLeft--;
+                    Log($"{p.DisplayName} paid Burrow Upkeep with 1 {pay}.");
+                    ContinueEndPhase();
+                    break;
+                }
+
+                case "forest_clearing":
+                {
+                    int pick = Mathf.Clamp(option, 0, ForestClearingOptions.Length - 1);
+                    var gains = new[] { new[] { ResourceType.Wood, ResourceType.Wood }, new[] { ResourceType.Wood, ResourceType.Stone },
+                                        new[] { ResourceType.Stone, ResourceType.Stone }, new[] { ResourceType.Wood, ResourceType.Gold },
+                                        new[] { ResourceType.Stone, ResourceType.Gold } }[pick];
+                    foreach (var g in gains) GainSpecificResourceFromDeck(p, g);
+                    Log($"Forest Clearing: {p.DisplayName} gained {ForestClearingOptions[pick]}.");
+                    break;
+                }
+
                 case "hunger_pay":
                 {
                     var r = skip ? p.ResourcePile[0] : ResourceForOption(option);
@@ -408,7 +441,7 @@ namespace CrittersOfCalamity.Engine
         // Choice openers
         // ------------------------------------------------------------------
 
-        /// <summary>Part 16 "When Crafted" effects that need a choice. Returns true when a choice was opened.</summary>
+        /// <summary>Part 14 "When Crafted" effects that need a choice. Returns true when a choice was opened.</summary>
         /// <summary>One option per resource kind in the burned area, enabled where there is one.</summary>
         private void AddBurnedResourceOptions(PendingChoiceState c)
         {

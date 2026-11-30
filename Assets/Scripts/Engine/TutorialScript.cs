@@ -17,8 +17,8 @@ namespace CrittersOfCalamity.Engine
     }
 
     /// <summary>
-    /// The tutorial: a guided, automated playthrough of the Full Turn Example (rulebook Part 15), plus the setup
-    /// and the rules around it. The player only clicks Next; every action really happens in the game engine.
+    /// The tutorial: a page-by-page walk through every mechanic of the game. The board shows a sample setup so the
+    /// player can see the pieces being described. The player only clicks Next.
     /// </summary>
     public static class TutorialScript
     {
@@ -69,247 +69,121 @@ namespace CrittersOfCalamity.Engine
             e.Log("Setup: the Horde, then the Tanukis, then you placed your starting pieces.");
         }
 
-        /// <summary>The starting state of the Full Turn Example (Part 15): your second turn is about to begin.</summary>
-        static void SecondTurnState(CrittersGameEngine e)
+        /// <summary>A sample clash for the battle pages: Curly Tail's war band meets a swarm of Millions.</summary>
+        static void PlaceClash(CrittersGameEngine e)
         {
-            var you = e.Players[You]; var horde = e.Players[Horde];
-            // Last turn you crafted a second War Party; the Horde marched 3 Millions next to your first War Party.
-            e.PlaceBuilding(WarParty2, BuildingType.WarParty, you);
-            foreach (var t in new[] { BurrowA, BurrowB }) e.Board[t].Units.RemoveAll(u => u.OwnerPlayerIndex == Horde);
-            e.SpawnUnit(BurrowA, "millions", horde, 1, true);
+            var horde = e.Players[Horde]; var you = e.Players[You];
+            e.SpawnUnit(BattleTile, "curly_tail", you, 1, true);
+            e.SpawnUnit(BattleTile, "warband", you, 2, true);
             e.SpawnUnit(BattleTile, "millions", horde, 3, true);
-
-            you.Authority = 0;
-            you.CurlyTailThirstForGlory = 1;
-            you.CurlyTailHunger = 1;
-            you.CurlyTailMomentum = 0;
-            you.ResourcePile.Clear();
-            you.ResourcePile.AddRange(new[] { ResourceType.Stone, ResourceType.Gold, ResourceType.Gold, ResourceType.Wood });
-            you.RelicHand.Clear();
-            you.RelicHand.Add(TakeRelic(e, "marble_aqueduct"));
-
-            // Stack the decks so the turn plays out like the rulebook example:
-            // relic deck: Dilapidated Bridge (Draw phase), then War Horn (Pillage)
-            var horn = TakeRelic(e, "war_horn");
-            var bridge = TakeRelic(e, "dilapidated_bridge");
-            e.RelicDeck.Add(horn);
-            e.RelicDeck.Add(bridge);
-            // random resource draws: Gold (Pillage), then Wood (Momentum Level 0 in the End phase)
-            e.ForcedResourceDraws.Clear();
-            e.ForcedResourceDraws.AddRange(new[] { ResourceType.Gold, ResourceType.Wood });
-            // Forage deck: attacking the Horde makes you draw one; a Rummage card that gives the Horde 1 Gold
-            var rummage = e.ForageDeck.FirstOrDefault(c => c.Id == "rummage_gold") ?? e.ForageDiscard.FirstOrDefault(c => c.Id == "rummage_gold");
-            if (rummage != null) { e.ForageDeck.Remove(rummage); e.ForageDiscard.Remove(rummage); e.ForageDeck.Insert(0, rummage); }
-            // the dice of the battle: you roll a 3, the Horde rolls a 2
-            e.ForcedD3Rolls.Clear();
-            e.ForcedD3Rolls.AddRange(new[] { 3, 2 });
-
-            e.RoundNumber = 2;
-            e.CurrentTurnPlayerIndex = You;
-            e.CurrentPhase = TurnPhase.DrawPhase;
-            e.Log("Your second turn is about to begin.");
+            e.Log("A sample battle: Curly Tail's war band faces 3 Millions.");
         }
 
-        static RelicCardDef TakeRelic(CrittersGameEngine e, string id)
-        {
-            foreach (var pile in new[] { e.RelicDeck, e.RelicDiscardPile, e.ExcavationArea })
-            {
-                var c = pile.FirstOrDefault(r => r.Id == id);
-                if (c != null) { pile.Remove(c); return c; }
-            }
-            foreach (var pl in e.Players)
-            {
-                var c = pl.RelicHand.FirstOrDefault(r => r.Id == id);
-                if (c != null) { pl.RelicHand.Remove(c); return c; }
-            }
-            return RulebookDatabase.GetAllRelicCardDefs().First(r => r.Id == id);
-        }
-
-        /// <summary>Answers every battle prompt and choice the way the rulebook example does (Spoils of War: Stone).</summary>
-        static void AutoAnswer(CrittersGameEngine e)
-        {
-            for (int guard = 0; guard < 40; guard++)
-            {
-                if (e.PendingBattle != null && e.PendingBattle.CurrentDecision != null)
-                {
-                    var d = e.PendingBattle.CurrentDecision;
-                    e.RespondToBattleDecision(d.Options.Count > 0 ? 2 : 0);
-                    continue;
-                }
-                if (e.PendingChoice != null)
-                {
-                    var c = e.PendingChoice;
-                    int pick = c.Kind == "spoils" ? 1 : Math.Max(0, c.OptionEnabled.IndexOf(true));
-                    if (c.Tiles.Count > 0) e.ResolveChoice(c.PlayerIndex, -1, c.Tiles[0]);
-                    else if (!e.ResolveChoice(c.PlayerIndex, pick, default(HexCoord))) e.ResolveChoice(c.PlayerIndex, -2, default(HexCoord));
-                    continue;
-                }
-                break;
-            }
-        }
+        static TutorialStep Page(string title, string body, Action<CrittersGameEngine> run = null, HexCoord? focus = null)
+            => new TutorialStep { Title = title, Body = body, Do = run, Focus = focus };
 
         public static List<TutorialStep> Steps()
         {
             var s = new List<TutorialStep>();
-            s.Add(new TutorialStep
-            {
-                Title = "Welcome to Critters of Calamity",
-                Body = "Factions of woodland critters compete to rule the Continent. The first player to reach <b>30 Authority</b> wins.\n\n" +
-                       "This tutorial plays one full turn for you, step by step, then explains the rest of the rules. " +
-                       "Read each page, then click <b>Next</b>. Take as long as you like. Click <b>Exit tutorial</b> at any time to go back to the menu.\n\n" +
-                       "You can drag the camera with the arrow keys or WASD, zoom with the scroll wheel, and orbit with the right mouse button."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Your screen",
-                Body = "<b>Top bar:</b> every player's name, faction and Authority, plus the round, turn and phase.\n" +
-                       "<b>Turn Guide (right):</b> everything you can do right now. Click an action, then click a green tile.\n" +
-                       "<b>Bottom strip:</b> your resource cards and the relic cards in your Hand.\n" +
-                       "<b>My Faction / Table & Decks (top left):</b> your meters and supply, the battle log, the Excavation Area and the selected tile.\n" +
-                       "<b>Rulebook & Factions:</b> the full rules and every faction's tab. <b>Settings:</b> screen and music."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Picking factions and turn order",
-                Body = "At the start of a game everyone clicks to roll a six-sided die. The highest roll picks a faction first, then the next highest, and so on.\n\n" +
-                       "Then everyone rolls again for turn order: the highest roll goes first.\n\n" +
-                       "In this tutorial you play <b>Curly Tail's Warband</b>, a boar warlord and his warband. The <b>Trouble Making Tanukis</b> and the " +
-                       "<b>Horde of the Millions</b> sit at the table with you. You go first, the Tanukis second, and the Horde third."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Setup",
-                Body = "Setup happens in <b>reverse turn order</b>: the player who goes last sets up first. On your setup step the game highlights the legal tiles in green and you click one.\n\n" +
-                       "The Horde placed 2 Burrows with 2 Millions on each. The Tanukis placed a Shrine and 3 Tanukis (their Coin Tokens come later). " +
-                       "You placed Curly Tail, 4 Warband units and a War Party. Curly Tail must start at least 4 tiles from everyone else.\n\n" +
-                       "Each faction's setup is on its faction tab and in rulebook Part 17.",
-                Do = PlaceSetup, Focus = WarParty1
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Jump ahead: your second turn",
-                Body = "Let's skip to the start of your second turn (rulebook Part 15).\n\n" +
-                       "Last turn you crafted a <b>second War Party</b>. Curly Tail's meters: <b>Thirst for Glory 1</b> (+1 Attack), <b>Hunger 1</b>, <b>Momentum 0</b>.\n" +
-                       "You have 0 Authority, 2 Gold, 1 Wood and 1 Stone, and a Marble Aqueduct in your Hand.\n\n" +
-                       "The Horde marched <b>3 Millions</b> onto the forest tile right next to your War Party. Time to deal with them.",
-                Do = SecondTurnState, Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "1. Draw phase",
-                Body = "Every turn has four phases: <b>Draw, Excavation, Main and End</b>.\n\n" +
-                       "In the Draw phase you draw 1 relic card. You drew a <b>Dilapidated Bridge</b> (see the bottom strip). " +
-                       "The game then moves on to the Excavation phase by itself.",
-                Do = e => e.BeginTurn(You), Focus = WarParty1
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "2. Excavation phase: Forge",
-                Body = "Curly Tail's Warband can <b>Forge</b> golden equipment as a free craft. You pay 1 Gold for the <b>Golden Sword</b> and equip it to Curly Tail.\n\n" +
-                       "Crafting it the first time gives <b>2 Authority</b>. Curly Tail is now <b>5/2/2</b> (Attack / Defense / HP).",
-                Do = e => e.UseFactionAbility("forge:golden_sword", default(HexCoord), default(HexCoord), 0), Focus = WarParty1
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "The other Excavation actions",
-                Body = "In the Excavation phase you may also take each of these once:\n" +
-                       "<b>Unearth:</b> pay a relic card's cost in the Excavation Area to craft it right away.\n" +
-                       "<b>Craft:</b> build one of your faction's buildings, tokens or tiles.\n" +
-                       "<b>Assemble:</b> pay to craft a relic card from your Hand.\n" +
-                       "<b>Disassemble:</b> discard a relic card for the resources printed on it.\n\n" +
-                       "This turn you don't need any of them, so the game moves on."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "3. Main phase",
-                Body = "You get <b>3 Main phase actions</b>: Move, Battle, Loot and Recruit, in any mix.\n\n" +
-                       "Because the Horde played just before you, its <b>Prolific Creatures</b> trait adds Millions to tiles where they have 1 or 2 units next to enemies. " +
-                       "The tile next to your War Party already has 3 Millions, so nothing is added.",
-                Do = e => e.AdvancePhase(), Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Action 1: Move",
-                Body = "<b>Move:</b> pick a tile with your units and move any of them together to one adjacent tile.\n\n" +
-                       "Curly Tail and 2 Warband units move onto the Millions' tile. A tile can hold units from up to <b>4 factions</b>, at most 6 from each and 12 in all, so this is allowed.",
-                Do = e =>
-                {
-                    var from = e.Board[WarParty1];
-                    var ids = from.Units.Where(u => u.OwnerPlayerIndex == You && u.Definition.Id == "curly_tail")
-                        .Concat(from.Units.Where(u => u.OwnerPlayerIndex == You && u.Definition.Id == "warband").Take(2))
-                        .Select(u => u.InstanceId).ToList();
-                    e.TryMoveUnits(WarParty1, BattleTile, ids);
-                },
-                Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Free action: Supply Line",
-                Body = "Species traits and unit abilities are <b>free actions</b>: they don't use up your 3 actions.\n\n" +
-                       "You discard 1 Wood to place a <b>Supply Line Token</b> on the tile next to your War Party where your units now stand. Supply Lines let your Warband travel faster.",
-                Do = e => e.UseFactionAbility("supply_line", BattleTile, default(HexCoord), 0), Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Action 2: Battle",
-                Body = "<b>Battle:</b> attack another faction's units on a tile where you have units.\n\n" +
-                       "In a real game a popup asks each side to click <b>Roll</b>; here the tutorial rolls for you. Watch the dice: you roll a <b>3</b>, the Horde rolls a <b>2</b>.\n\n" +
-                       "<b>Your Total:</b> 3 + 7 Attack Points = 10. <b>Horde's Total:</b> 2 + 0 Defense Points = 2. You win!\n\n" +
-                       "Close the battle result popup when you've read it, then click Next.",
-                Do = e => { e.TryBattleOnTile(BattleTile, Horde); AutoAnswer(e); }, Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "What the battle did",
-                Body = "<b>Damage:</b> your 7 Attack Points minus their 0 Defense is 7, but you deal at most 1 HP per unit that fought, so 3. All 3 Millions are removed.\n" +
-                       "<b>Loser damage:</b> normally the loser deals 1 HP back, but the Horde is <i>Oblivious to Danger</i> and never does.\n" +
-                       "<b>Momentum</b> rises to 1. <b>Spoils of War</b> gave you 1 Stone. Curly Tail's <b>Pillage</b> gave you 1 Gold and, at Momentum 1, a War Horn relic.\n" +
-                       "Attacking the Horde also makes you draw a <b>Forage</b> card. This one, a Rummage card, gave the Horde 1 Gold.",
-                Focus = BattleTile
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Action 3: Recruit",
-                Body = "<b>Recruit:</b> place 1 basic unit at each of your recruitment buildings. You have 2 War Parties, so you get 2 new Warband units.",
-                Do = e => e.TryRecruit(), Focus = WarParty1
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "4. End phase",
-                Body = "Your actions are spent, so the turn ends.\n\n" +
-                       "First Curly Tail's meters: <b>Thirst for Glory</b> rises to 2 (an extra tile of movement), you pay <b>Hunger 1</b> by discarding 1 Stone, then Hunger rises to 2.\n\n" +
-                       "Then the End phase: <b>Momentum 0</b> draws you 1 resource card (a Wood), you discard down to 5 relic cards and 6 resource cards if needed, and the Excavation Area refills to 5.\n\n" +
-                       "The End phase summary popup lists all of it. Close it, then click Next.",
-                Do = e => { e.AdvancePhase(); AutoAnswer(e); }, Focus = WarParty1
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Your turn in review",
-                Body = "You gained <b>2 Authority</b>, removed 3 Millions, recruited 2 Warband units and stretched your supply line.\n\n" +
-                       "Next turn Curly Tail is 5/2/2 with an extra tile of movement, his next Pillage still draws a relic card, and your Gold can forge more golden equipment. The Warband is starting to snowball.\n\n" +
-                       "It's now the Tanukis' turn. A few more rules before you play for real."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Looting",
-                Body = "<b>Loot</b> (a Main phase action): pick a tile with your units and no enemy pieces. Each tile can be looted once per turn.\n" +
-                       "<b>Forest:</b> draw the top resource card. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n\n" +
-                       "Resources pay for buildings, relics and abilities. At the end of your turn you keep at most 5 relic cards and 6 resource cards (some factions keep more)."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Buildings, tokens and removing pieces",
-                Body = "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and <b>12 units</b>, from up to <b>4 factions</b> with at most 6 each.\n\n" +
-                       "When none of an enemy's units are on a tile, their buildings and tokens there are <b>isolated</b>. A Battle action removes 1 isolated piece for each of your units on the tile, with no dice, and each one gives you 1 Authority.\n\n" +
-                       "Removing enemy special units gives the Authority listed on their faction tab."
-            });
-            s.Add(new TutorialStep
-            {
-                Title = "Every faction plays differently",
-                Body = "Each faction has its own way to score Authority, its own species traits and its own units. Open <b>Rulebook & Factions</b>, then the <b>Factions</b> tab, to see how any faction scores and how to score off them.\n\n" +
-                       "If you lose every unit and building, the <b>comeback</b> rule lets you rebuild for free (Part 8).\n\n" +
-                       "That's everything you need. Click <b>Finish</b> to return to the menu and start a game. Good luck!"
-            });
+            s.Add(Page("Welcome to Critters of Calamity",
+                "Factions of woodland critters compete to rule the Continent. The first player to reach <b>30 Authority</b> wins.\n\n" +
+                "This tutorial walks through every mechanic of the game, one page at a time. Read each page, then click <b>Next</b>. " +
+                "Click <b>Exit tutorial</b> at any time to go back to the menu.\n\n" +
+                "Camera: arrow keys or WASD to move, scroll wheel to zoom, right mouse button to orbit."));
+            s.Add(Page("Your screen",
+                "<b>Top bar:</b> every player's name, faction and Authority, plus the round, turn and phase.\n" +
+                "<b>Turn Guide (right):</b> everything you can do right now. Click an action, then click a green tile.\n" +
+                "<b>Bottom strip:</b> your resource cards and the relic cards in your Hand.\n" +
+                "<b>My Faction / Table & Decks (top left):</b> your meters and supply, the battle log, the Excavation Area and the selected tile.\n" +
+                "<b>Activity box:</b> a log of what just happened. Use its Hide button to minimize it.\n" +
+                "<b>Rulebook & Factions:</b> the full rules and every faction's tab. <b>Settings:</b> screen and music.\n\n" +
+                "Click any unit or building to see what it can do right now."));
+            s.Add(Page("The board",
+                "The Continent is a map of hex tiles. Each tile is a <b>Forest</b>, <b>Stream</b> or <b>Ruin</b>, and some are special tiles such as Glacier Tiles.\n\n" +
+                "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and <b>12 units</b>, from up to <b>4 factions</b> with at most <b>6 units from each</b>. " +
+                "Units that would not fit are overflow and go back to your supply.\n\n" +
+                "Green tiles are where the action you picked can legally happen."));
+            s.Add(Page("Picking factions and turn order",
+                "Everyone rolls a six-sided die. The highest roll picks a faction first, then the next highest, and so on. " +
+                "Then everyone rolls again for turn order: the highest roll goes first.\n\n" +
+                "In this tutorial you are <b>Curly Tail's Warband</b>, with the <b>Trouble Making Tanukis</b> and the <b>Horde of the Millions</b> at the table."));
+            s.Add(Page("Setup",
+                "Setup happens in <b>reverse turn order</b>: the player who goes last sets up first. On your setup step the game highlights the legal tiles in green and you click one.\n\n" +
+                "Setup rules: you can't set up next to another faction's start, and nobody may set up within <b>2 tiles of the Penguins</b> (and the Penguins may not set up within 2 tiles of anyone else). " +
+                "Each faction's setup is listed on its faction tab.\n\n" +
+                "On the board: the Horde has 2 Burrows with Millions, the Tanukis a Shrine, and you a War Party with Curly Tail and a Warband.",
+                PlaceSetup, WarParty1));
+            s.Add(Page("Your turn: four phases",
+                "Every turn has four phases in order: <b>Draw, Excavation, Main and End</b>.\n\n" +
+                "The Turn Guide always shows which phase you are in and what you may still do. Some free actions (species traits and unit abilities) can be used at any point they say they are allowed, and they never cost one of your Main phase actions."));
+            s.Add(Page("1. Draw phase",
+                "You draw 1 relic card into your Hand. Some factions draw or gain more at this point. The game then moves to the Excavation phase by itself.\n\n" +
+                "Resources and relics are separate decks. Resource cards are Wood, Stone and Gold and pay for almost everything. Relic cards are powerful items and effects."));
+            s.Add(Page("2. Excavation phase",
+                "You may take each of these once:\n" +
+                "<b>Unearth:</b> pay a relic card's cost in the Excavation Area to craft it right away.\n" +
+                "<b>Craft:</b> build one of your faction's buildings, tokens or tiles by paying its cost.\n" +
+                "<b>Assemble:</b> pay to craft a relic card from your Hand.\n" +
+                "<b>Disassemble:</b> discard a relic card from your Hand for the resources printed on it.\n\n" +
+                "Free crafts from your faction (such as Curly Tail's Forge) don't use up your Craft. Some factions cannot Unearth at all, such as the Carnivorous Queen."));
+            s.Add(Page("Relics",
+                "Relic cards are crafted, then do what they say: equipment goes on a unit, some stay in play, some are one-use. " +
+                "Crafting a relic the first time can award Authority.\n\n" +
+                "Some relics have a special Disassemble. For example, the <b>Forest Clearing</b> relic lets you choose which resources you get when you craft or disassemble it: you pick 2 resource cards, and at most 1 of them can be Gold."));
+            s.Add(Page("3. Main phase",
+                "You get <b>3 Main phase actions</b>: Move, Battle, Loot and Recruit, in any mix, and you may repeat the same one. " +
+                "Faction traits that trigger at the start of the Main phase happen first.",
+                null, WarParty1));
+            s.Add(Page("Action: Move",
+                "Pick a tile with your units and move any of them together to one adjacent tile. Some units, tokens and meters change how far you can go.\n\n" +
+                "The stacking limits apply: at most 6 units from one faction on a tile, 12 in total, and 4 factions.",
+                null, WarParty1));
+            s.Add(Page("Action: Loot",
+                "Pick a tile where you have units and no enemy pieces. Each tile can be looted once per turn.\n" +
+                "<b>Forest:</b> draw the top resource card. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
+                "<b>Glacier Tile:</b> roll a die; 1 to 3 gives 1 Stone, 4 to 6 gives 1 Gold (no dice popup).\n\n" +
+                "At the end of your turn you keep at most 5 relic cards and 6 resource cards (some factions keep more)."));
+            s.Add(Page("Action: Recruit",
+                "Place 1 basic unit at each of your recruitment buildings (for example each War Party or Burrow). " +
+                "Your faction's unit supply is limited; if you have no room, you simply don't get the unit.\n\n" +
+                "Some factions have other ways to add units, such as Multiply, which can target any tile."));
+            s.Add(Page("Action: Battle",
+                "Pick a tile where you have units and an enemy faction has units, then choose which of your units fight. The defender must fight with every unit they have on the tile.",
+                PlaceClash, BattleTile));
+            s.Add(Page("Battle: dice and totals",
+                "The attacker, then the defender, clicks <b>Roll</b>: each side rolls one 3-sided die (1, 2 or 3).\n\n" +
+                "<b>Attack Points</b> and <b>Defense Points</b> are the totals of the fighting units' Attack and Defense. " +
+                "<b>Attacker's Total</b> = die + Attack Points. <b>Defender's Total</b> = die + Defense Points. The higher Total wins. " +
+                "On a tie each side takes 1 HP on one of its fighting units and the battle ends.\n\n" +
+                "Cards and traits such as Iron Halberd or War Horn can be used at this moment; a popup asks.",
+                null, BattleTile));
+            s.Add(Page("Battle: damage and aftermath",
+                "<b>Damage</b> = the winner's Attack Points minus the loser's Defense Points: at least 1, and at most 1 per winning unit that fought. Each unit takes at most 1 HP per battle, and every player picks which of their own units take it.\n\n" +
+                "<b>Loser damage:</b> the loser always deals 1 HP back, except the Horde (Oblivious to Danger) and a side made only of Pilgrims.\n" +
+                "Winning an attack raises <b>meters</b> such as Momentum; losing can lower them. After-battle effects like Spoils of War and Pillage happen next, in the order you choose.",
+                null, BattleTile));
+            s.Add(Page("Removing buildings, tokens and tiles",
+                "An enemy's buildings, tokens and removable tiles can only be attacked while they are <b>isolated</b>: none of their owner's units are on the tile.\n\n" +
+                "As a Battle action pick a tile where you have units and remove as many isolated enemy pieces as you have units there. No dice. Each building or token removed gives you <b>1 Authority</b>. " +
+                "Coin Tokens and unflipped Fallen Leaves can never be removed this way."));
+            s.Add(Page("Authority and winning",
+                "Each faction scores Authority in its own way, listed on its faction tab. Crafting things, winning battles and removing enemy pieces often score too.\n\n" +
+                "The first player to reach <b>30 Authority</b> wins immediately."));
+            s.Add(Page("4. End phase",
+                "At the end of your turn: meters tick (such as Hunger and Thirst for Glory), faction end-of-turn effects resolve, you draw any resource cards you are owed, " +
+                "discard down to your Hand and Resource Pile limits (5 relics, 6 resources by default), and the Excavation Area refills to 5 cards.\n\n" +
+                "An End phase summary popup lists everything that happened. Close it and play passes to the next player."));
+            s.Add(Page("Special units and abilities",
+                "Unit abilities and species traits are listed on the unit's card. Click any unit to see the abilities it has <b>right now</b> and what each does.\n\n" +
+                "When an ability needs a target, the Turn Guide asks you to pick it and the legal tiles light up green. Many abilities can be used once per turn; the Turn Guide tells you which are used up."));
+            s.Add(Page("If a deck runs out, and comebacks",
+                "If a deck is empty, shuffle its discard pile to make a new one.\n\n" +
+                "If you lose every unit and building, the <b>comeback</b> rule lets you rebuild for free so you are never out of the game for good (rulebook Part 8)."));
+            s.Add(Page("Every faction plays differently",
+                "There are 11 factions, each with its own scoring, species traits and units. For example the Horde swarms with cheap Millions, the Penguins build Glacier Tiles and Iceberg Walls, " +
+                "and the Carnivorous Queen grows Larvae into Chrysalises and evolves, spending Voracity on her powers.\n\n" +
+                "Open <b>Rulebook & Factions</b> and the Factions tab for how each one scores and how to score off them.\n\n" +
+                "That's everything. Click <b>Finish</b> to return to the menu and start a game. Good luck!"));
             return s;
         }
     }

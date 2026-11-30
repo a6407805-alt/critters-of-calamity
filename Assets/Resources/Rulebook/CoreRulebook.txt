@@ -43,7 +43,7 @@ The Board
 The board has 90 tiles: 75 forest tiles (green), 11 stream tiles (light blue), and 4 ruin tiles (gray). The water around the board is not a tile. The outer ring of the map is the ring of tiles along the water's edge.
 Hover over any tile or piece to see what is there. Click a tile to see its full details in the Table & Decks drawer.
 The Decks
-•	Relic Deck: 40 cards with a variety of effects. The full list is in Part 16: Relic Deck Card List. Discarded relic cards go to the Discard Area.
+•	Relic Deck: 40 cards with a variety of effects. The full list is in Part 14: Relic Deck Card List. Discarded relic cards go to the Discard Area.
 •	Resource Deck: 50 cards: 20 Stone, 20 Wood, and 10 Gold.
 •	Excavation Area: the top 5 relic cards, faceup. You can see them in the Table & Decks drawer.
 Some factions also have their own deck (see Part 4). The game draws from, discards to, and reshuffles every deck for you.
@@ -71,7 +71,7 @@ Briared Flower: explosive special unit faction that scores Authority by hurling 
 The Goat Cabal: occult faction that sacrifices its own flock, its treasure and even its Authority to summon demons that reshape the Continent, so long as it keeps paying. (Difficulty 9/10)
 Each player rolls one six-sided die (1 to 6). The highest roll chooses a faction first, then the second highest, then third, then fourth. Reroll ties. (In the game, the results stay on screen for about 3 seconds so everyone can see them.)
 Part 4: Your Faction
-Every faction is built from the same kinds of parts: units and special units, buildings, tokens, unique faction tiles, meters, and sometimes its own deck. Each faction's full rules are in Part 17 and on its tab in the Rulebook & Factions window.
+Every faction is built from the same kinds of parts: units and special units, buildings, tokens, unique faction tiles, meters, and sometimes its own deck. Each faction's full rules are in Part 15 and on its tab in the Rulebook & Factions window.
 Faction Tab
 Every faction has a faction tab (Rulebook & Factions, then Factions) that lists its:
 •	Description: background and how the faction scores Authority.
@@ -110,7 +110,7 @@ Meters
 Meters track an ability whose strength changes during the game. Your meters are shown in the My Faction drawer.
 •	Faith Meter and Platy-Pope Level Meter (Platypus Papacy)
 •	Thirst for Glory, Hunger, and Momentum Meters (Curly Tail's Warband)
-•	Thorn Meter (Briared Flower), Rage and Feeding Meters (Carnivorous Queen), Blizzard Meter (Glacier Kingdom)
+•	Thorn Meter (Briared Flower), Voracity and Feeding Meters (Carnivorous Queen), Blizzard Meter (Glacier Kingdom)
 Unit Supply
 Your supply is every unit, building, token, and tile of yours that is not on the board. When you recruit, summon, craft, or place something, it comes from your supply, and a removed piece returns to it. The My Faction drawer shows how many of each you have left.
 Faction-Specific Decks
@@ -124,7 +124,7 @@ Turn Order
 Each player clicks to roll a six-sided die (1 to 6). The highest roll takes the first turn. Turns then go in the order shown in the top bar. Ties are rerolled automatically.
 Setup
 Setup happens in reverse turn order to reduce first player advantage: the player who will go last sets up first, and the player who will go first sets up last.
-On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 17.
+On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 15.
 •	Most setup restrictions only care about enemy units. Enemy tokens and tiles never block a setup placement. Enemy buildings block it only where a rule below says so.
 •	Capybara Caravan: places its 6 Stream Tiles before anyone else sets up. Glacier Kingdom: no other faction sets up on a Glacier Tile.
 •	Trouble Making Tanukis: place their Coin Tokens after every other faction has finished its setup.
@@ -137,7 +137,7 @@ Each turn has four phases, played in this order. You cannot skip a phase.
 Draw 1 card from the relic deck into your Hand.
 2. Excavation Phase
 You may take each of the following actions once, in any order:
-Unearth: buy 1 of the 5 relic cards in the Excavation Area by paying the resource cost in its top left corner. The card is crafted immediately (see "When Crafted" and "Effect" in Part 16).
+Unearth: buy 1 of the 5 relic cards in the Excavation Area by paying the resource cost in its top left corner. The card is crafted immediately (see "When Crafted" and "Effect" in Part 14).
 Craft: craft one of your faction's buildings, tokens, cards, equipment, or tiles by paying its cost, then place it on a legal tile.
 Assemble: craft 1 relic card from your Hand by paying the resource cost in its top left corner.
 Disassemble: discard 1 relic card from your Hand or your Table to gain the resources listed under "Disassemble" on that card.
@@ -239,67 +239,7 @@ As a Battle action, choose a tile where you have units. Remove a number of isola
 No dice are rolled. Buildings, tokens, and tiles have no Attack, Defense, or HP, so they never deal damage or mandatory loser damage.
 Each building or token you remove gives you 1 Authority. Removable tiles give the Authority listed on their faction tab.
 Coin Tokens can never be removed this way. Unflipped Fallen Leaves tiles cannot be removed.
-Part 14: Full Battle Example
-This example uses the rules in Part 12 and the faction rules in Part 17.
-Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each). The Curly Tail player declares an attack on the Horde of the Millions.
-Starting the Battle
-The Curly Tail player is the Attacker and the Horde player is the Defender. The Attacker chooses Curly Tail and both Warband units. The Defender must include all 3 Millions units.
-Step 1: Dice Roll
-The Attacker rolls a 3, a dice roll of 3. The Defender rolls a 2, a dice roll of 2.
-Step 2: Attack and Defense Points
-Attacker's Attack Points: 5 (Curly Tail) + 1 + 1 (Warband) = 7. Attacker's Defense Points: 1 + 0 + 0 = 1.
-Defender's Attack Points: 0. Defender's Defense Points: 0.
-Attacker's Total: 3 + 7 = 10. Defender's Total: 2 + 0 = 2.
-10 is higher than 2, so the Curly Tail player wins.
-Step 3: Damage Calculation
-Damage Dealt: 7 (winner's Attack Points) minus 0 (loser's Defense Points) = 7.
-Damage cap: the winner had 3 participating units, so the damage is reduced to 3.
-The Horde player assigns 1 HP to each Millions unit.
-Mandatory loser damage: the Horde's Oblivious to Danger trait means it deals no loser damage.
-Step 4: Battle Resolution
-1.	All 3 Millions units are at 0 HP and are removed to the Horde player's supply.
-2.	Curly Tail's side attacked and won, so Momentum rises from 0 to 1.
-3.	After-battle effects, in the order the Curly Tail player chooses:
-Spoils of War (first win this turn): in the popup the player chooses Stone and gains 1 Stone from the resource deck.
-Pillager: Curly Tail won, so he takes a free Pillage. The top card of the resource deck is a Gold. Because Momentum is now Level 1, the Pillage also draws 1 relic card (a War Horn) into the player's Hand.
-What if the Horde had won?
-Suppose instead the Curly Tail player had attacked with just one Warband unit (1/0/1), rolled a 1, and the Defender rolled a 3. The Attacker's Total would be 1 + 1 = 2 and the Defender's Total would be 3 + 0 = 3, so the Horde wins.
-Damage Dealt: the Horde's Attack Points (0) minus the Attacker's Defense Points (0) = 0, which becomes the minimum of 1.
-The Curly Tail player assigns that 1 HP to a Warband unit, which is removed.
-Mandatory loser damage: the Curly Tail player (the loser) deals 1 HP to the Horde, removing 1 Millions unit.
-Curly Tail's side attacked and lost, so Momentum and Hunger drop to 0 and Thirst for Glory drops by 2. No meter can go below 0. There is no Spoils of War and no Pillage.
-Part 15: Full Turn Example
-This is the same Curly Tail player's second turn from start to finish. The Horde player sits just before the Curly Tail player in turn order.
-Starting state:
-Last turn, the Curly Tail player crafted a second War Party. At the end of last turn's Main phase, Thirst for Glory rose from 0 to 1, the player paid Hunger Level 0 (draw 1 resource), and Hunger rose from 0 to 1. Momentum is 0.
-Authority: 0.
-Resource Pile: 2 Gold, 1 Wood, 1 Stone.
-Hand: 1 Marble Aqueduct.
-Curly Tail (3/1/2, +1 Attack from Thirst for Glory) and 4 Warband units are on the tile with their first War Party.
-Draw Phase
-The player draws 1 relic card: a Dilapidated Bridge. Hand: Marble Aqueduct, Dilapidated Bridge.
-Excavation Phase
-Forge (free craft): the player pays 1 Gold to craft the Golden Sword and equips it to Curly Tail. When Crafted: gain 2 Authority (Authority is now 2). Curly Tail is now 5/2/2.
-Forge is a free craft, so the Craft action is still available. The player decides not to Unearth, Craft, Assemble, or Disassemble this turn.
-Resource Pile: 1 Gold, 1 Wood, 1 Stone.
-Main Phase
-Start of the Main phase: the Horde's Prolific Creatures triggers because the Curly Tail player is the next player after the Horde. The tile next to the War Party already has 3 Millions units, so nothing is added there.
-Action 1, Move: Curly Tail and 2 Warband units move together from their War Party tile to the adjacent forest tile with the 3 Millions units. That tile now has 3 Curly Tail units, under the limit of 6, and 6 units in total, under the limit of 12.
-Free action, Supply Line: the player discards 1 Wood to place a Supply Line Token on the forest tile next to their first War Party where their Warband units now stand. Resource Pile: 1 Gold, 1 Stone.
-Action 2, Battle: the player attacks the Horde. This is the battle in Part 14. The Curly Tail player wins, all 3 Millions units are removed, Momentum rises to 1, Spoils of War gives 1 Stone, and the Pillage gives 1 Gold plus a War Horn. Resource Pile: 2 Gold, 2 Stone. Hand: Marble Aqueduct, Dilapidated Bridge, War Horn.
-Action 3, Recruit: the player places 1 Warband unit at each of their 2 War Parties.
-End of the Main Phase (Curly Tail's meters)
-1.	Thirst for Glory rises from 1 to 2. Curly Tail now has Level 1 (+1 Attack) and Level 2 (extra tile of movement).
-2.	Hunger is at Level 1, so the player pays its effect: discard 1 resource. They discard 1 Stone. Resource Pile: 2 Gold, 1 Stone.
-3.	Hunger rises from 1 to 2.
-End Phase
-1.	Momentum Level 0: the player draws 1 card from the resource deck, a Wood. Resource Pile: 2 Gold, 1 Stone, 1 Wood. Momentum Level 2 has not been reached, so no Authority from it.
-2.	Forage does not trigger: no Curly Tail units share a tile with a Millions unit.
-3.	Hand limit: 3 cards, so nothing is discarded. Resource Pile limit: 4 cards, so nothing is discarded.
-4.	The player refills the Excavation Area to 5 cards.
-Results
-The Curly Tail player gained 2 Authority, removed 3 Millions units, added 2 Warband units, and extended their supply line. Next turn Curly Tail is 5/2/2 with an extra tile of movement, his next Pillage still draws a relic card, and the 2 Gold in the Resource Pile can forge a Golden War Axe or Golden Chest Plate. The Warband is beginning to snowball.
-Part 16: Relic Deck Card List
+Part 14: Relic Deck Card List
 How to read relic cards
 When Crafted: happens once, as soon as the card is unearthed or assembled. If the card has no "Effect," discard it right after.
 Effect: the card stays faceup on your Table. Use it at the time it describes. When it says "discard this card," discard it from your Table.
@@ -375,9 +315,9 @@ When Crafted: Gain 2 Stone (the same as its Disassemble effect).
 Disassemble: Gain 2 Stone.
 Forest Clearing (4 copies)
 Cost: Any 1 resource
-When Crafted: Gain 1 Stone and 1 Wood (the same as its Disassemble effect).
+When Crafted: Gain 2 resources of your choice from Wood and Stone, or 1 Wood or Stone and 1 Gold (the same as its Disassemble effect). You choose; at most 1 of the 2 can be Gold.
 Disassemble: Gain 1 Stone and 1 Wood.
-Part 17: The Eleven Factions
+Part 15: The Eleven Factions
 Faction 1: Curly Tail's Warband
 Description
 Curly Tail, a boar warlord, stumbled upon the old political treatises of the Ananke and admired their indomitable warrior spirit. Seeking glory, Curly Tail means to rule through unmatched might. His loyal Warband pillages to forge golden arms from plundered wealth, stretching supply lines across the Continent like a closing fist. Every victory feeds Curly Tail's hunger, and his hunger feeds his glory. Strike first, win always, and take your Authority before anyone can stand up.
@@ -485,7 +425,7 @@ Building: Burrow
 Craft (Excavation phase Craft action): discard 1 Wood to place a Burrow on a tile with a Millions unit that has no enemy buildings and fewer than 3 enemy units.
 Recruit: place 1 Millions unit at each Burrow.
 Burrow Effect (start of your End phase): gain 1 Authority for every 2 Burrows on the board (rounded down).
-Burrow Upkeep (during your End phase): discard 1 Wood or 1 Stone for every 2 Burrows on the board (rounded down). For each of these you cannot pay, remove 2 of your Burrows of your choice. Nobody scores Authority for Burrows removed this way.
+Burrow Upkeep (during your End phase): you choose whether to discard Wood or Stone, one resource at a time, for every 2 Burrows on the board (rounded down). For each of these you cannot pay, remove 2 of your Burrows of your choice. Nobody scores Authority for Burrows removed this way.
 Species Traits
 Out of Hibernation. During your End phase, at each Burrow tile with fewer than 3 Millions units, place 1 Millions unit.
 Prolific Creatures. At the start of the next player's Main phase, place 1 Millions unit on every tile that has at least one Millions unit and at least one enemy unit, token, or building, unless that tile already has 3 or more Millions units.
@@ -518,7 +458,7 @@ Special Unit: King of the Millions
 Stats: 0/0/4
 Summoning Condition: while the King is not on the board, discard 1 Gold, 1 Stone, and 1 Wood to place the King of the Millions on a tile with a Burrow. If the King is removed, he can be summoned again.
 King of the Millions Ability: Spread the Fun. When the King is summoned, every other player draws 1 Forage card and applies it.
-King of the Millions Ability: Multiply. Once during your Main phase, place 1 Millions unit on a forest tile with an enemy unit of your choosing.
+King of the Millions Ability: Multiply. Once during your Main phase, place 1 Millions unit on any tile with room for it.
 Ways Enemies Can Score Authority
 Removing a Burrow: 1 Authority.
 Removing a Gluttony Token: 1 Authority.
@@ -740,7 +680,7 @@ Bunker Effect: Squirrel units on a tile with a Bunker cannot take damage from or
 Species Trait - Unquenchable Spirit: Once during your main phase, a Squirrel unit on a Fire Tile can use a main phase action to loot the Fire Tile for 1 Charcoal resource card; add that card to your resource pile instead of gaining a card from the resource deck. Fire Tiles can only be looted by the Squirrels, and only for Charcoal; other factions cannot loot Fire Tiles.
 Species Trait - Flames of War: At the end of each of your Fire Tile end phase resolutions, gain 1 Authority for every 2HP damage your Fire Tiles dealt to enemy units (rounded down), and 1 Authority for every 2 enemy units a Fire Tile moved this end phase. You can only gain a maximum of 4 Authority from Flames of War per end phase.
 Species Trait - Forest Fire: During your end phase, gain 1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2).
-Species Trait - Ignite: During your end phase, after all of your Fire Tiles have resolved, you may burn 1 card from your hand to remove 1 Fire Tile from the board, then place a Fire Tile on a forest tile that is adjacent to an enemy unit or special unit. It does not need to be near a Squirrel unit. Ignite can also place the Fire Tile on a stream or ruin tile adjacent to an enemy unit if that tile has a Tar Pit Token.
+Species Trait - Ignite: During your end phase, before your Fire Tiles resolve, you may burn 1 card from your hand to remove 1 Fire Tile from the board, then place a Fire Tile on a forest tile that is adjacent to an enemy unit or special unit. It does not need to be near a Squirrel unit. Ignite can also place the Fire Tile on a stream or ruin tile adjacent to an enemy unit if that tile has a Tar Pit Token.
 Species Trait - Disruption: Once during your main phase, you can burn 2 cards of your choice in your resource pile to burn 1 card from the excavation area and 1 card from each player's resource pile. If you burn a Gold resource card or a relic deck card that gives Gold when disassembled, gain 1 Authority.
 Unit - Squirrel:
 Unit Stats: 1/0/1
@@ -982,50 +922,41 @@ Goat Cabal's Supply
 14 Card Grimoire Deck
 Faction 10: The Carnivorous Queen
 Description: With the Ananke gone, the forest became untamed. In the deep woods something feasts on the unsuspecting creatures of the Continent. Patiently stalking, the Queen feasts on her prey, fueling her evolution. Stalk the Continent from the shadows, snare the stragglers, devour the bold, and evolve into whatever nightmare the hunt demands to gain Authority over the board.
-Setup: Place the Carnivorous Queen, 1 Chrysalis and 1 Larvae unit on a forest tile with no enemy units. Then place 1 Egg Token on one forest tile adjacent to her tile with no enemy units. Flip the Stage 1 Carnivorous Queen card and keep the other stage cards facedown in front of you. Set the Rage and Feeding meters to 0.
-Building and Unit - Chrysalis: Unit Stats: 0/2/2. Once during your excavation phase (your Craft action), you can discard 2 Wood and 1 Stone from your resource pile to place a Chrysalis on a forest tile with no enemy units. The Chrysalis acts as both a unit and a building. When you recruit, summon 1 Larvae unit at each Chrysalis.
+Setup: Place the Carnivorous Queen, 1 Chrysalis and 1 Larvae unit on a forest tile with no enemy units. Then place 1 Egg Token on one forest tile adjacent to her tile with no enemy units. Flip the Stage 1 Carnivorous Queen card and keep the other stage cards facedown in front of you. Set the Voracity and Feeding meters to 0.
+Building and Unit - Chrysalis: Unit Stats: 0/2/2. Once during your excavation phase (your Craft action), you can discard 2 Wood and 1 Stone from your resource pile to place a Chrysalis on any forest tile. Only the Chrysalis unit appears on the board; it works like a building. When you recruit, summon 1 Larvae unit at each Chrysalis.
 Special rules for the Chrysalis:
 •	It cannot move or be moved by effects.
 •	It cannot attack.
 •	It can defend and takes part in battles between units.
-•	It can be attacked. When the Chrysalis unit is removed, its building goes with it.
+•	It can be attacked. When the Chrysalis unit is removed, it is gone from the board.
 Species Trait - Darwinism: During your main phase, if the Carnivorous Queen is not on the board, you can remove 1 Egg Token and 1 Larvae unit to place the Carnivorous Queen on a tile with a Chrysalis. She returns at her current Stage with all drafted Mutations and accumulated Feeding intact, but at half her maximum HP (rounded up).
-Species Trait - Watching From The Dark: During your end phase, if the Carnivorous Queen is Hidden, gain 1 Authority.
 Species Trait - Nesting: During your main phase, you can discard 1 relic card from your hand to place 1 Egg Token on a tile with a Chrysalis.
-Species Trait - Swarm: During your draw phase, you may remove any number of Egg Tokens and place 1 Larvae unit where each removed Egg Token was.
-Species Trait - Lack of Humanity: The Carnivorous Queen player cannot use the assemble action.
-Unit - Larvae: Unit Stats: 1/0/1.
-Unit - Ensnared: Unit Stats: 0/0/1. When an enemy unit becomes ensnared, the original unit is exiled: it is removed from the game permanently and cannot go back to its owner's supply. Ensnared units belong to the Carnivorous Queen player. They cannot move, attack, or use abilities. They can be attacked, can be moved by effects, and take part in battles between units.
+Species Trait - Swarm: Once per turn, during your draw phase, you may remove 1 Egg Token and place 1 Larvae unit where it was.
+Species Trait - Lack of Humanity: The Carnivorous Queen player cannot use the assemble action and cannot unearth relics.
+Unit - Larvae: Unit Stats: 0/0/1.
+Unit - Ensnared: Unit Stats: 0/0/1. When the Queen ensnares an enemy unit, the original unit is removed and returns to its owner's supply, and an Ensnared takes its place. Ensnared units belong to the Carnivorous Queen player. They cannot move, attack, or use abilities. They can be attacked, can be moved by effects, and take part in battles between units.
 Special Unit - Carnivorous Queen: The Carnivorous Queen evolves by filling the Feeding (evolution) meter, which gains points through successful hunting.
-Ability - Survival of the Fittest: Once during your draw phase, if your Feeding has reached the next threshold, you can evolve the Carnivorous Queen to the next stage. Feeding is not reset when she evolves. She takes the new stage's statline and you draft 1 Mutation. She keeps all the damage marked on her.
+Ability - Survival of the Fittest: Once during your draw phase, if your Feeding has reached the next threshold, you can evolve the Carnivorous Queen to the next stage. Feeding is not reset when she evolves. She takes the new stage's statline and you draft 1 Mutation. She keeps all the damage marked on her. Every time she evolves you gain 2 Authority and 5 Voracity.
 Evolution Stages: Stage 1 Lurker 2/1/3. Stage 2 Stalker 3/1/3. Stage 3 Cryptid Nightmare 4/2/4. Stage 4 Apex Predator 5/2/5.
-Ability - Hidden Amongst the Trees: Once per main phase, spend 2 Rage to give the Carnivorous Queen the Hidden effect.
-Hidden Effect: While Hidden, the Carnivorous Queen cannot take part in battles and her movement cannot be restricted (Tar Pits, Gluttony, Suspicion, Iceberg Walls and Thoracic Hinges do not slow her). She can still be damaged by abilities that do not target her. The Hidden effect ends when she attacks, or when there are 5 or more enemy units on her tile.
-Ability - Ensnare: Spend 1 main phase action and 3 Rage to exile 1 basic enemy unit on the Queen's tile and place an Ensnared in its place. Gain 1 Authority and 1 Feeding.
-Ability - Verdant Voracity: Once per turn during your main phase, spend 3 Rage to move the Queen to any tile with your Chrysalis or a Larvae unit, without using a main phase action.
-Ability - Law of Nature: Once per turn during your main phase, spend 2 Rage to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 1 Authority.
+Ability - Ensnare: Spend 1 main phase action and 3 Voracity to remove 1 basic enemy unit on the Queen's tile and place an Ensnared in its place. Gain 1 Authority and 1 Feeding.
+Ability - Verdant Voracity: Once per turn during your main phase, spend 3 Voracity to move the Queen to any tile with your Chrysalis or a Larvae unit, without using a main phase action.
+Ability - Law of Nature: Once per turn during your main phase, spend 2 Voracity to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 1 Authority.
 Mutations (Equipment): Each time the Carnivorous Queen evolves, choose 1 Mutation from the pool of 7 and attach it to her. Mutations are permanent. With three evolutions you can only draft 3 of them.
 •	Serrated Claws: When the Queen removes an enemy unit, she gains +2 Attack until your end phase, you gain 1 free Move action, and you gain 1 Authority.
-•	Membranous Wings: After the Queen battles or Ensnares, you may spend 2 Rage to move her up to 2 tiles. She then becomes Hidden for free.
-•	Mandibles: Once during your main phase, spend 2 Rage and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
-•	Abdomen: Ensnare no longer uses a main phase action. It still costs 3 Rage and still gives 1 Authority and 1 Feeding.
+•	Membranous Wings: After the Queen battles or Ensnares, you may spend 2 Voracity to move her up to 2 tiles.
+•	Mandibles: Once during your main phase, spend 2 Voracity and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
+•	Abdomen: Ensnare no longer uses a main phase action. It still costs 3 Voracity and still gives 1 Authority and 1 Feeding.
 •	Thoracic Hinges: When you use Swarm you can also discard 2 relic cards to place 2 Egg Tokens on your Chrysalis tiles. Enemy units on a tile next to one of your Larvae or a Chrysalis lose 1 Defense, and enemies must use two main phase actions to enter a tile with a Chrysalis.
-•	Scaphism: Spend 1 main phase action and 3 Rage to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
+•	Scaphism: Spend 1 main phase action and 3 Voracity to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
 •	Carapace: The Queen gains +1 maximum HP (heal 1 when drafted). The first time she would take damage each turn, prevent 1 HP of it.
 Feeding (Evolution Meter): Goes from 0 to 7. Gain 1 Feeding when the Carnivorous Queen removes or ensnares a basic unit, and 2 when she removes a special unit. Evolve to Stage 2 at 2 Feeding, Stage 3 at 4 Feeding, and Stage 4 at 7 Feeding.
-Rage Meter (max 15): Gain Rage when:
-•	+1: the Queen removes or ensnares an enemy unit.
-•	+1: an enemy places a building, token, or tile.
-•	+1: an enemy unearths or assembles.
-•	+1: an enemy recruits.
-•	+1: one of your Larvae is removed.
-•	+2: an enemy attacks on a tile with a Chrysalis.
+Voracity Meter (max 15): Gain 5 Voracity every time the Queen evolves. Spend it on her abilities.
 Ways for enemies to get Authority:
 •	Removing the Carnivorous Queen gives 2 Authority.
 •	Removing an Egg Token gives 1 Authority.
 •	Removing a Chrysalis gives 1 Authority.
 Carnivorous Queen's Supply
-1 Rage and Feeding Meter
+1 Voracity and Feeding Meter
 4 Carnivorous Queen Stage Cards
 Equipment Mutation Deck (7 cards)
 1 Carnivorous Queen special unit
@@ -1035,7 +966,7 @@ Equipment Mutation Deck (7 cards)
 3 Chrysalis Buildings
 Faction 11: The Glacier Kingdom
 Description: Hailing from the far North come the Penguins, arriving on the Continent by iceberg, and the cold follows them around the board. The Kingdom does not chase its enemies; it seeks to establish its Authority by freezing the forests into a fortress of ice and driving avalanches through enemies that approach. Spread the glacier, raise your walls, and push your enemies against the ice.
-Setup: Place 1 Glacier Tile on a tile with no enemy units and no unique faction tile. Then place 3 Penguin units and 1 Igloo on that Glacier Tile.
+Setup: Place 1 Glacier Tile on a tile with no enemy units and no unique faction tile. Then place 3 Penguin units and 1 Igloo on that Glacier Tile. No other faction may set up within 2 tiles of a Penguin unit or Glacier Tile, and the Glacier Kingdom may not set up within 2 tiles of any enemy piece.
 Building - Igloo: During your excavation phase (your Craft action), you can discard 1 Wood and 1 Stone to place an Igloo on a Glacier Tile with a Penguin unit. When you recruit, summon 1 Penguin unit at each Igloo.
 Building - Frozen Harbor: Once during your excavation phase, you can discard 2 Wood from your resource pile to craft and place the Frozen Harbor on a Glacier Tile on the edge of the board or a Glacier Tile next to a stream tile. While the Frozen Harbor is on the board:
 •	Effect 1: You can take 1 more action during your excavation phase (one of Unearth, Craft, Assemble, or Disassemble a second time).
@@ -1057,10 +988,10 @@ Enemies cannot remove Glacier Tiles from the board (except with the Serpentine S
 Rules that apply on a Glacier Tile:
 •	No looting: enemies cannot use the loot action on a Glacier Tile. Penguins loot Glacier Tiles with Ice Fishing.
 •	No building: enemies cannot place buildings or faction tiles on a Glacier Tile, and cannot set up on one. They can place tokens on a Glacier Tile.
-Unit - Penguin: Unit Stats: 1/2/1.
+Unit - Penguin: Unit Stats: 0/1/1.
 Penguin Ability - Slip and Slide: For 1 movement action, your Penguin units on a tile can slide across up to two Glacier Tiles in a straight line. If they end on a tile with enemy units, you can move those enemy units one tile further in the direction of the slide. If they are pushed into an Iceberg Wall, all those units are frozen and 1 of them takes 1 HP of damage.
 Penguin Ability - Huddle: When 3 or more Penguin units on the same tile are defending in battle, add 1 Defense point to your total.
-Penguin Ability - Ice Fishing: Penguin units can loot Glacier Tiles. When you loot a Glacier Tile, roll a six-sided die: on 1, 2, or 3 gain 1 Wood from the resource deck; on 4, 5, or 6 gain 1 Stone.
+Penguin Ability - Ice Fishing: Penguin units can loot Glacier Tiles. When you loot a Glacier Tile, roll a six-sided die (no popup): on 1, 2, or 3 gain 1 Stone from the resource deck; on 4, 5, or 6 gain 1 Gold.
 Penguin Ability - Iceberg Wall: Twice per turn during your excavation phase, as free crafting actions, you can discard 2 Stone from your resource pile to place an Iceberg Wall on an edge of a Glacier Tile that has a Penguin unit.
 Iceberg Wall Effects (Iceberg Wall Stats: 0/0/2):
 •	Iceberg Walls do not take part in battles between units, but they can be attacked by units on the tiles on either side of them. Attacking a wall is a Battle action with no dice: each attacking unit deals 1 HP of damage to it.
@@ -1081,10 +1012,10 @@ Glacier Kingdom's Supply
 1 Blizzard Meter
 18 Penguin units
 1 Emperor Penguin special unit
-20 Glacier Tiles
-4 Igloo Buildings
+12 Glacier Tiles
+2 Igloo Buildings
 1 Frozen Harbor Building
-20 Iceberg Walls
+16 Iceberg Walls
 3 Level 1 Snowfall Tokens
 3 Level 2 Snowfall Tokens
 3 Level 3 Snowfall Tokens

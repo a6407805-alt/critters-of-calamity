@@ -7,14 +7,14 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.Engine
 {
     /// <summary>
-    /// Part 17 Faction 11: The Glacier Kingdom. Glacier Tiles spread from the Penguins' first iceberg and push enemy
+    /// Part 15 Faction 11: The Glacier Kingdom. Glacier Tiles spread from the Penguins' first iceberg and push enemy
     /// pieces off them; Iceberg Walls stand on tile edges and stop all movement across them; Snowfall Tokens build up
     /// into Avalanches; the Emperor Penguin's Blizzard freezes every unit caught out in the open.
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int GlacierTileSupply = 20;
-        public const int IcebergWallSupply = 20;
+        public const int GlacierTileSupply = 12;
+        public const int IcebergWallSupply = 16;
 
         /// <summary>Iceberg Walls on the board (each stands on the edge between two adjacent tiles).</summary>
         public List<IcebergWall> IcebergWalls = new List<IcebergWall>();
@@ -120,7 +120,6 @@ namespace CrittersOfCalamity.Engine
                     if (to.Tokens.Count < 2) { from.Tokens.Remove(k); to.Tokens.Add(k); }
             var g = GlacierPlayer;
             if (g != null && seat != g.PlayerIndex && movers.Count > 0) g.GlacierMovedEnemy = true;
-            UpdateQueenHidden();
             return movers;
         }
 
@@ -212,7 +211,7 @@ namespace CrittersOfCalamity.Engine
                 Summary = emperor ? "Twice in your Draw phase (Frozen World): place a Glacier Tile next to one of your Glacier Tiles. Enemy units and tokens on it are pushed off."
                                   : "Once in your Draw phase: place a Glacier Tile next to one of your Glacier Tiles. Enemy units and tokens on it are pushed off.",
                 Prompt1 = "Click a tile next to one of your Glacier Tiles.",
-                Check = pl => Uses("ice_age") >= (emperor ? 2 : 1) ? "Already used this Draw phase." : GlacierTilesLeft(pl) <= 0 ? "All 20 Glacier Tiles are on the board." : null,
+                Check = pl => Uses("ice_age") >= (emperor ? 2 : 1) ? "Already used this Draw phase." : GlacierTilesLeft(pl) <= 0 ? "All 12 Glacier Tiles are on the board." : null,
                 Legal1 = (pl, t) => t.Overlay == FactionOverlayTileType.None && Neighbors(t).Any(n => IsGlacier(n) && n.OverlayOwnerPlayerIndex == me),
                 Run = (pl, a, b, o) =>
                 {
@@ -297,7 +296,7 @@ namespace CrittersOfCalamity.Engine
                 Prompt1 = "Click one of your Glacier Tiles with a Penguin.",
                 Prompt2 = "Click the neighbouring tile: the wall goes on the edge between the two.",
                 Check = pl => Uses("iceberg_wall") >= 2 ? "Already built 2 walls this Excavation phase." : Count(pl, ResourceType.Stone) < 2 ? "Needs 2 Stone." :
-                              WallsLeft(pl) <= 0 ? "All 20 Iceberg Walls are on the board." : null,
+                              WallsLeft(pl) <= 0 ? "All 16 Iceberg Walls are on the board." : null,
                 Legal1 = (pl, t) => IsGlacier(t) && t.OverlayOwnerPlayerIndex == me && Has(t, pl, "penguin") && Neighbors(t).Any(n => WallBetween(t.Coord, n.Coord) == null),
                 Legal2 = (pl, t1, t2) => HexCoord.Distance(t1.Coord, t2.Coord) == 1 && WallBetween(t1.Coord, t2.Coord) == null,
                 Run = (pl, a, b, o) =>
@@ -305,7 +304,6 @@ namespace CrittersOfCalamity.Engine
                     RemoveResources(pl, ResourceType.Stone, 2);
                     IcebergWalls.Add(new IcebergWall { A = a, B = b, HP = 2, OwnerPlayerIndex = me });
                     MarkUsed("iceberg_wall");
-                    RageOnEnemyPlacement(me, "an Iceberg Wall");
                     Log($"{pl.DisplayName} raised an Iceberg Wall between {a} and {b}.");
                     return true;
                 }
@@ -352,7 +350,7 @@ namespace CrittersOfCalamity.Engine
                     if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
                     Log($"{pl.DisplayName}'s {movers.Count} Penguin(s) slid from {a} to {b}.");
                     int dir = SlideDirection(a, b);
-                    foreach (var seat in to.Units.Where(u => u.OwnerPlayerIndex != me && !IsHiddenQueen(u)).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
+                    foreach (var seat in to.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
                     {
                         var c = NewChoice("slide_push", me, "Slip and Slide",
                             $"Your Penguins crashed into {Players[seat].DisplayName}'s units at {b}. Shove them 1 tile on in the direction of the slide?");
@@ -362,7 +360,6 @@ namespace CrittersOfCalamity.Engine
                         c.Coord = b;
                         c.Number = seat * 8 + dir;
                     }
-                    UpdateQueenHidden();
                     return true;
                 }
             });
@@ -410,7 +407,7 @@ namespace CrittersOfCalamity.Engine
         private void AddWallAttack(List<AbilitySpec> L, PlayerState p, int me)
         {
             if (IcebergWalls.Count == 0 || p.Faction.Id == FactionId.GlacierKingdom) return;
-            Func<HexTileState, List<UnitInstance>> attackers = t => t.Units.Where(u => u.OwnerPlayerIndex == me && !IsRooted(u) && !IsHiddenQueen(u)).ToList();
+            Func<HexTileState, List<UnitInstance>> attackers = t => t.Units.Where(u => u.OwnerPlayerIndex == me && !IsRooted(u)).ToList();
             L.Add(new AbilitySpec
             {
                 Id = "attack_wall", Name = "Attack an Iceberg Wall", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles, General = true,
@@ -497,7 +494,7 @@ namespace CrittersOfCalamity.Engine
                     int seat = c.Number / 8, dir = c.Number % 8;
                     var at = Board[c.Coord];
                     var next = c.Coord.Neighbor(dir);
-                    var victims = at.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsTrapped && u.Definition.Id != "chrysalis" && !IsHiddenQueen(u)).ToList();
+                    var victims = at.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsTrapped && u.Definition.Id != "chrysalis").ToList();
                     if (victims.Count == 0) return true;
                     if (WallBetween(c.Coord, next) != null)
                     {

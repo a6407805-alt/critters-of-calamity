@@ -370,6 +370,8 @@ namespace CrittersOfCalamity.UI
             _activityText = CreateText(activity, "ActivityText", "<b>ACTIVITY</b>", 12, TextAnchor.LowerLeft,
                 new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _activityText.verticalOverflow = VerticalWrapMode.Truncate;
+            _activityToggle = CreateButton(activity, "BtnToggleActivity", "Hide", new Vector2(0.74f, 0.88f), new Vector2(0.99f, 0.99f),
+                Palette.UIPanelMid, () => { _activityMinimized = !_activityMinimized; ApplyActivityLayout(); });
             _activityPanel.SetActive(false);
 
             // 4. BOTTOM STRIP: the viewing player's resources and relic hand (actions live in the Turn Guide)
@@ -924,7 +926,7 @@ namespace CrittersOfCalamity.UI
             sb.AppendLine(card.EffectText);
             sb.AppendLine();
             if (card.Id != "acorn_firestarter")
-                sb.Append(card.DisassembleChoiceWoodOrStone ? "<b>Disassemble:</b> gain 1 Wood or 1 Stone (your choice)" : $"<b>Disassemble:</b> gain {card.DisassembleGain}");
+                sb.Append(card.DisassembleChoiceWoodOrStone ? "<b>Disassemble:</b> gain 1 Wood or 1 Stone (your choice)" : $"<b>Disassemble:</b> gain {(card.Id == "forest_clearing" ? "2 resources of your choice" : card.DisassembleGain.ToString())}");
             _cardPreviewText.text = sb.ToString();
 
             // place it just above the hovered card, kept on screen
@@ -992,8 +994,8 @@ namespace CrittersOfCalamity.UI
                     string muts = p.QueenMutations.Count == 0 ? "none yet"
                         : string.Join(", ", p.Faction.Equipment.Where(e => p.QueenMutations.Contains(e.Id)).Select(e => e.Name));
                     return $"<b>Stage {p.QueenStage}:</b> {CrittersGameEngine.QueenStageNames[p.QueenStage]}" +
-                           (q == null ? " (off the board: Darwinism brings her back)" : $" ({_engine.DisplayAttack(q)}/{_engine.DisplayDefense(q)}/{q.CurrentHP} of {q.MaxHP} HP){(p.QueenHidden ? " <color=#8FD07A>HIDDEN</color>" : "")}") +
-                           $"\n<b>Rage:</b> {p.QueenRage}/{CrittersGameEngine.QueenRageMax} | <b>Feeding:</b> {p.QueenFeeding}/{CrittersGameEngine.QueenFeedingMax}" +
+                           (q == null ? " (off the board: Darwinism brings her back)" : $" ({_engine.DisplayAttack(q)}/{_engine.DisplayDefense(q)}/{q.CurrentHP} of {q.MaxHP} HP)") +
+                           $"\n<b>Voracity:</b> {p.QueenVoracity}/{CrittersGameEngine.QueenVoracityMax} | <b>Feeding:</b> {p.QueenFeeding}/{CrittersGameEngine.QueenFeedingMax}" +
                            (p.QueenStage < 4 ? $" (evolve at {next})" : " (fully evolved)") +
                            $"\n<b>Mutations:</b> {muts}";
                 }
@@ -1002,7 +1004,7 @@ namespace CrittersOfCalamity.UI
                     int glaciers = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Glacier && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
                     int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
                     int frozen = _engine.Board.Values.SelectMany(t => t.Units).Count(u => u.Frozen);
-                    return $"<b>Glacier Tiles:</b> {glaciers}/20 | <b>Iceberg Walls:</b> {walls}/20 | <b>Frozen units:</b> {frozen}" +
+                    return $"<b>Glacier Tiles:</b> {glaciers}/12 | <b>Iceberg Walls:</b> {walls}/16 | <b>Frozen units:</b> {frozen}" +
                            $"\n<b>Blizzard:</b> {(p.BlizzardActive ? "<color=#BFE3F2>BLOWING</color> until your next Draw phase" : "calm")}" +
                            (p.GlacierMovedEnemy ? " | Cold Shoulder earned this round" : "");
                 }
@@ -1017,7 +1019,22 @@ namespace CrittersOfCalamity.UI
 
         private RectTransform _excavationRt;
         private Button _hexToggle, _logToggle;
-        private bool _hexMinimized, _logMinimized;
+        private bool _hexMinimized = true, _logMinimized;   // the selected-tile box starts minimized
+        private bool _activityMinimized;
+        private Button _activityToggle;
+
+        /// <summary>The Activity feed shrinks to a small bar when minimized.</summary>
+        private void ApplyActivityLayout()
+        {
+            if (_activityPanel == null || _activityText == null || _activityToggle == null) return;
+            var pr = (RectTransform)_activityPanel.transform;
+            pr.anchorMax = new Vector2(0.255f, _activityMinimized ? 0.15f : 0.345f);
+            _activityText.gameObject.SetActive(!_activityMinimized);
+            var tr = (RectTransform)_activityToggle.transform;
+            tr.anchorMin = _activityMinimized ? new Vector2(0.03f, 0.08f) : new Vector2(0.74f, 0.88f);
+            tr.anchorMax = _activityMinimized ? new Vector2(0.97f, 0.92f) : new Vector2(0.99f, 0.99f);
+            _activityToggle.GetComponentInChildren<Text>().text = _activityMinimized ? "Show activity" : "Hide";
+        }
 
         /// <summary>Lays out the two drawers for the minimized or shown log and selected-tile boxes.</summary>
         private void ApplyDrawerLayouts()
