@@ -47,7 +47,7 @@ namespace CrittersOfCalamity.Visuals
         public static readonly Color MiasmaMist      = FromHex("#9B7BC9"); // Miasma wisps
         public static readonly Color TrapLeafRed     = FromHex("#9E2A2B"); // Flipped Trap Leaf
         public static readonly Color LeafRust        = FromHex("#A4532A"); // Scattered leaves
-        public static readonly Color TarBlack        = FromHex("#1A1714"); // Tar Pit
+        public static readonly Color TarBlack        = FromHex("#1A1714"); // Oil Token
         public static readonly Color CarrotOrange    = FromHex("#E8822C"); // Gluttony carrot
         public static readonly Color WoodPlank       = FromHex("#8A6440"); // Catapult frame
         public static readonly Color HolyWhite       = FromHex("#F4EEDC"); // Holy Relic, Pope vestments

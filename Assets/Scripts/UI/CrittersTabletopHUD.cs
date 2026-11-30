@@ -35,6 +35,43 @@ namespace CrittersOfCalamity.UI
         private Text _topStatusText;
         private Text[] _playerScoreBadges = new Text[4];
         private RectTransform _leftPanelRt;
+        private RectTransform _burnedPanelRt;
+        private GameObject _burnedTab;
+        private Transform _burnedList;
+        private string _burnedShownKey;
+
+        /// <summary>The Burned Area drawer: burned resource cards by kind, and every burned relic card (hover for its text).</summary>
+        private void RefreshBurnedDrawer()
+        {
+            if (_burnedTab == null || _engine == null) return;
+            bool squirrels = !_engine.IsPreGame && _engine.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels);
+            _burnedTab.SetActive(squirrels);
+            if (!squirrels) { _burnedPanelRt.gameObject.SetActive(false); return; }
+            if (!_burnedPanelRt.gameObject.activeSelf) return;
+            string key = string.Join(",", _engine.BurnedResources.Select(x => (int)x)) + "|" + string.Join(",", _engine.BurnedRelics.Select(c => c.Id));
+            if (key == _burnedShownKey) return;
+            _burnedShownKey = key;
+            foreach (Transform c in _burnedList) Destroy(c.gameObject);
+            void Line(string text)
+            {
+                var t = CreateText(_burnedList, "Line", text, 14, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+                t.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+            }
+            Line($"<b>Resource cards burned: {_engine.BurnedResources.Count}</b>");
+            foreach (var kind in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
+            {
+                int n = _engine.BurnedResources.Count(x => x == kind);
+                if (n > 0) Line($"   {kind}: {n}");
+            }
+            Line($"<b>Relic cards burned: {_engine.BurnedRelics.Count}</b>" + (_engine.BurnedRelics.Count > 0 ? "  (hover for the card)" : ""));
+            foreach (var card in _engine.BurnedRelics)
+            {
+                var b = CreateLayoutButton(_burnedList, "Burned", $"   {card.Name}", new Color(0.32f, 0.16f, 0.12f, 1f), () => { });
+                b.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
+                SetFontSize(b.GetComponentInChildren<Text>(), 14);
+                AttachCardHover(b.gameObject, card);
+            }
+        }
         private RectTransform _rightPanelRt;
         private Text _selectedHexText;
         private Text _factionBoardText;
@@ -359,8 +396,20 @@ namespace CrittersOfCalamity.UI
                 Palette.UIPanelMid, () => { _logMinimized = !_logMinimized; ApplyDrawerLayouts(); });
             ApplyDrawerLayouts();
 
+            // 2c. Burned Area drawer (only shown when the Firestarting Squirrels are in the game)
+            _burnedTab = CreateButton(canvasGo.transform, "TabBurned", "Burned Area",
+                new Vector2(0.151f, 0.895f), new Vector2(0.215f, 0.932f), Palette.FromHex("#6B2E1E"), () => ToggleDrawer(_burnedPanelRt)).gameObject;
+            _burnedPanelRt = CreatePanel(canvasGo.transform, "BurnedDrawer",
+                new Vector2(0.005f, 0.36f), new Vector2(0.215f, 0.89f), new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero, Palette.UIPanelDark);
+            CreateText(_burnedPanelRt, "BurnedHeader", "BURNED AREA  (cards burned by the Squirrels leave the game)", 13, TextAnchor.MiddleCenter,
+                new Vector2(0f, 0.93f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            _burnedList = BuildScrollList(_burnedPanelRt, new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.92f));
+            _burnedTab.SetActive(false);
+
             _leftPanelRt.gameObject.SetActive(false);
             _rightPanelRt.gameObject.SetActive(false);
+            _burnedPanelRt.gameObject.SetActive(false);
 
             // 3. ACTIVITY FEED: what everyone is doing (always visible, small, bottom-left)
             var activity = CreatePanel(canvasGo.transform, "ActivityFeed",
@@ -419,7 +468,9 @@ namespace CrittersOfCalamity.UI
             bool open = !drawer.gameObject.activeSelf;
             _leftPanelRt.gameObject.SetActive(false);
             _rightPanelRt.gameObject.SetActive(false);
+            if (_burnedPanelRt != null) _burnedPanelRt.gameObject.SetActive(false);
             drawer.gameObject.SetActive(open);
+            _burnedShownKey = null;
             if (open) RefreshHUD();
         }
 
@@ -701,6 +752,7 @@ namespace CrittersOfCalamity.UI
             RefreshChoicePopup();
             RefreshGuideHighlights();
             RefreshCrusadePanel();
+            RefreshBurnedDrawer();
             if (_infoModal != null && _infoModal.activeSelf && !_infoShowingRulebook) RefreshInfoModal();
 
             if (_activityPanel != null) _activityPanel.SetActive(!_engine.IsPreGame);
@@ -789,7 +841,7 @@ namespace CrittersOfCalamity.UI
                 foreach (var u in tile.Units)
                 {
                     var uOwner = _engine.Players[u.OwnerPlayerIndex];
-                    string tags = (u.TrapLeafTurnsRemaining > 0 ? " [TRAP LEAF]" : "") + (u.IsGuest ? " [GUEST]" : "");
+                    string tags = (u.TrapLeafTurnsRemaining > 0 ? " [TRAP LEAF]" : "") + (u.IsGuest ? " <color=#68B5D6>[GUEST]</color>" : "");
                     sbHex.AppendLine($" • [{uOwner.Faction.Name}] <b>{u.Definition.Name}</b> ({u.EffectiveAttack}/{u.EffectiveDefense}/{u.CurrentHP}HP){tags}");
                 }
                 _selectedHexText.text = sbHex.ToString();
@@ -904,7 +956,32 @@ namespace CrittersOfCalamity.UI
         private GameObject _cardPreview;
         private Text _cardPreviewText;
 
+        /// <summary>Hovering this control shows a text card (a Mutation, a rule) in the card preview box.</summary>
+        private void AttachTextHover(GameObject go, string text)
+        {
+            var trig = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => ShowPreviewText(text, go.GetComponent<RectTransform>()));
+            trig.triggers.Add(enter);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => HideCardPreview());
+            trig.triggers.Add(exit);
+        }
+
         private void ShowCardPreview(RelicCardDef card, RectTransform anchor, bool crafted = false)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"<size=20><b>{card.Name}</b></size>" + (crafted ? "   <color=#9BE07A>CRAFTED (on your Table)</color>" : ""));
+            sb.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Cost: {card.Cost}</color>");
+            sb.AppendLine();
+            sb.AppendLine(card.EffectText);
+            sb.AppendLine();
+            if (card.Id != "acorn_firestarter")
+                sb.Append(card.DisassembleChoiceWoodOrStone ? "<b>Disassemble:</b> gain 1 Wood or 1 Stone (your choice)" : $"<b>Disassemble:</b> gain {card.DisassembleGain}");
+            ShowPreviewText(sb.ToString(), anchor);
+        }
+
+        private void ShowPreviewText(string text, RectTransform anchor)
         {
             if (_cardPreview == null)
             {
@@ -919,15 +996,7 @@ namespace CrittersOfCalamity.UI
                 _cardPreviewText.raycastTarget = false;
                 _cardPreview.GetComponent<Image>().raycastTarget = false;
             }
-            var sb = new StringBuilder();
-            sb.AppendLine($"<size=20><b>{card.Name}</b></size>" + (crafted ? "   <color=#9BE07A>CRAFTED (on your Table)</color>" : ""));
-            sb.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Cost: {card.Cost}</color>");
-            sb.AppendLine();
-            sb.AppendLine(card.EffectText);
-            sb.AppendLine();
-            if (card.Id != "acorn_firestarter")
-                sb.Append(card.DisassembleChoiceWoodOrStone ? "<b>Disassemble:</b> gain 1 Wood or 1 Stone (your choice)" : $"<b>Disassemble:</b> gain {(card.Id == "forest_clearing" ? "2 resources of your choice" : card.DisassembleGain.ToString())}");
-            _cardPreviewText.text = sb.ToString();
+            _cardPreviewText.text = text;
 
             // place it just above the hovered card, kept on screen
             var prt = (RectTransform)_cardPreview.transform;
@@ -980,7 +1049,7 @@ namespace CrittersOfCalamity.UI
                         int st = _engine.DemonState(p, id);
                         string state = st == CrittersGameEngine.DemonBound ? "<color=#D2462F>BOUND</color>"
                                      : st == CrittersGameEngine.DemonUnbound ? "unbound (rebind: Purged only)"
-                                     : st == CrittersGameEngine.DemonRemoved ? "removed" : "face down";
+                                     : st == CrittersGameEngine.DemonRemoved ? "removed" : "unsummoned";
                         return $"{name}: {state}";
                     }));
                     return $"<b>Purgatory:</b> {p.GoatPurged} Purged | <b>Grimoire:</b> {p.Grimoire.Count} left, {p.GrimoireDiscard.Count} milled" +
@@ -1003,10 +1072,8 @@ namespace CrittersOfCalamity.UI
                 {
                     int glaciers = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Glacier && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
                     int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
-                    int frozen = _engine.Board.Values.SelectMany(t => t.Units).Count(u => u.Frozen);
-                    return $"<b>Glacier Tiles:</b> {glaciers}/12 | <b>Iceberg Walls:</b> {walls}/16 | <b>Frozen units:</b> {frozen}" +
-                           $"\n<b>Blizzard:</b> {(p.BlizzardActive ? "<color=#BFE3F2>BLOWING</color> until your next Draw phase" : "calm")}" +
-                           (p.GlacierMovedEnemy ? " | Cold Shoulder earned this round" : "");
+                    return $"<b>Glacier Tiles:</b> {glaciers}/12 | <b>Iceberg Walls:</b> {walls}/16" +
+                           "\n<b>Cold Shoulder:</b> 1 Authority each time your effects move another faction's units off a tile.";
                 }
                 default:
                     return $"<b>Difficulty:</b> {p.Faction.DifficultyRatingOutOf10}/10";

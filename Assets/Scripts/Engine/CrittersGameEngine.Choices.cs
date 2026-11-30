@@ -54,14 +54,14 @@ namespace CrittersOfCalamity.Engine
             return c;
         }
 
-        static readonly string[] ForestClearingOptions = { "2 Wood", "1 Wood and 1 Stone", "2 Stone", "1 Wood and 1 Gold", "1 Stone and 1 Gold" };
-
-        /// <summary>Forest Clearing: the player picks which 2 resources they gain (at most 1 of them Gold).</summary>
+        /// <summary>Forest Clearing: pay 1 Wood or 1 Stone to gain 1 Wood and 1 Stone (or skip).</summary>
         private void OfferForestClearingChoice(PlayerState p)
         {
-            var c = NewChoice("forest_clearing", p.PlayerIndex, "Forest Clearing", "Choose the 2 resources you gain from the Forest Clearing.");
-            foreach (var o in ForestClearingOptions) AddOption(c, o, true);
-            c.CanSkip = false;
+            var c = NewChoice("forest_clearing", p.PlayerIndex, "Forest Clearing", "Pay 1 Wood or 1 Stone to gain 1 Wood and 1 Stone?");
+            AddOption(c, "Pay 1 Wood: gain 1 Wood and 1 Stone", p.ResourcePile.Contains(ResourceType.Wood));
+            AddOption(c, "Pay 1 Stone: gain 1 Wood and 1 Stone", p.ResourcePile.Contains(ResourceType.Stone));
+            c.CanSkip = true;
+            c.SkipLabel = "Don't pay";
         }
 
         private void OpenNextQueuedChoice()
@@ -268,12 +268,14 @@ namespace CrittersOfCalamity.Engine
 
                 case "forest_clearing":
                 {
-                    int pick = Mathf.Clamp(option, 0, ForestClearingOptions.Length - 1);
-                    var gains = new[] { new[] { ResourceType.Wood, ResourceType.Wood }, new[] { ResourceType.Wood, ResourceType.Stone },
-                                        new[] { ResourceType.Stone, ResourceType.Stone }, new[] { ResourceType.Wood, ResourceType.Gold },
-                                        new[] { ResourceType.Stone, ResourceType.Gold } }[pick];
-                    foreach (var g in gains) GainSpecificResourceFromDeck(p, g);
-                    Log($"Forest Clearing: {p.DisplayName} gained {ForestClearingOptions[pick]}.");
+                    if (skip) { Log($"Forest Clearing: {p.DisplayName} didn't pay."); break; }
+                    var payWith = option == 1 ? ResourceType.Stone : ResourceType.Wood;
+                    int idx = p.ResourcePile.IndexOf(payWith);
+                    if (idx < 0) break;
+                    ReturnResourceToDeck(p.ResourcePile, idx);
+                    GainSpecificResourceFromDeck(p, ResourceType.Wood);
+                    GainSpecificResourceFromDeck(p, ResourceType.Stone);
+                    Log($"Forest Clearing: {p.DisplayName} paid 1 {payWith} and gained 1 Wood and 1 Stone.");
                     break;
                 }
 
@@ -333,6 +335,49 @@ namespace CrittersOfCalamity.Engine
                     GainSpecificResourceFromDeck(p, option == 1 ? ResourceType.Stone : ResourceType.Wood);
                     Log($"Spoils of War: {p.DisplayName} gained 1 {(option == 1 ? "Stone" : "Wood")}.");
                     break;
+
+                case "dredge_relic":
+                {
+                    var card = c.Cards[Mathf.Clamp(option, 0, c.Cards.Count - 1)];
+                    if (p.RelicHand.Remove(card)) RelicDiscardPile.Add(card);
+                    int slot = c.Number;
+                    if (slot < 0 || slot >= TradedGoodsStall.Count) break;
+                    var gone = TradedGoodsStall[slot];
+                    TradedGoodsStall.RemoveAt(slot);
+                    TradedGoodsDiscard.Add(gone);
+                    Log($"Dredge: {p.DisplayName} discarded {card.Name} and took {gone.Title} out of the Trader's stall.");
+                    var pick = NewChoice("dredge_pick", p.PlayerIndex, "Dredge", $"Choose the Traded Good that replaces {gone.Title} in the stall.");
+                    foreach (var g in TradedGoodsDeck.GroupBy(g => g.Id).Select(x => x.First()))
+                    { AddOption(pick, $"<b>{g.Title}</b> (cost {g.Cost})\n{g.EffectText}"); pick.UnitIds.Add(g.Id); }
+                    pick.Number = slot;
+                    break;
+                }
+                case "dredge_pick":
+                {
+                    string id = c.UnitIds[Mathf.Clamp(option, 0, c.UnitIds.Count - 1)];
+                    var g = TradedGoodsDeck.First(x => x.Id == id);
+                    TradedGoodsDeck.Remove(g);
+                    TradedGoodsStall.Insert(Mathf.Clamp(c.Number, 0, TradedGoodsStall.Count), g);
+                    Shuffle(TradedGoodsDeck);
+                    Log($"Dredge: {p.DisplayName} put {g.Title} in the Trader's stall.");
+                    break;
+                }
+
+                case "grimoire_res_purged":
+                {
+                    var r = ResourceForOption(option);
+                    int idx = p.ResourcePile.IndexOf(r);
+                    if (idx < 0) idx = 0;
+                    if (p.ResourcePile.Count > 0) { r = p.ResourcePile[idx]; ReturnResourceToDeck(p.ResourcePile, idx); Log($"Grimoire: {p.DisplayName} discarded 1 {r}."); }
+                    if (c.Number > 1 && p.ResourcePile.Count > 0)
+                    {
+                        var next = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the second resource card to discard.");
+                        AddResourceOptions(next, p);
+                        next.Number = 1;
+                    }
+                    else { GainPurged(p, 2); Log($"Grimoire: {p.DisplayName} gained 2 Purged."); }
+                    break;
+                }
 
                 case "disruption_burn":
                 case "disruption_burn2":
@@ -414,9 +459,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     var card = c.Cards[0];
                     if (p.RelicHand.Remove(card)) BurnedRelics.Add(card);
-                    var old = Board[c.Coord];
-                    old.Overlay = FactionOverlayTileType.None;
-                    old.OverlayOwnerPlayerIndex = -1;
+                    RemoveFireTile(Board[c.Coord]);
                     PlaceFireTile(Board[tile], p.PlayerIndex);
                     Log($"Ignite: {p.DisplayName} burned {card.Name} and moved a Fire Tile from {c.Coord} to {tile}.");
                     ContinueEndPhase();
@@ -580,7 +623,7 @@ namespace CrittersOfCalamity.Engine
             }
             if (basics.Count == 1) { OfferGuestWallow(buyer, capy, basics[0].Id); return; }
             var pick = NewChoice("guest_unit", buyer.PlayerIndex, "Visit a Wallow",
-                "Which basic unit do you want to place at a Wallow as a guest?");
+                "Your purchase lets you place 1 basic unit at a Wallow. It gains guest status there. Which unit?");
             foreach (var b in basics) { AddOption(pick, $"{b.Name} ({UnitSupplyLeft(buyer, b.Id)} in supply)"); pick.UnitIds.Add(b.Id); }
             pick.CanSkip = true;
             pick.SkipLabel = "Don't place a unit";
@@ -599,7 +642,7 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
             var c = NewChoice("guest_wallow", buyer.PlayerIndex, "Visit a Wallow",
-                $"Place 1 {basic.Name} from your supply on a Wallow as a guest. Click a green Wallow.");
+                $"You bought a Traded Good, so you place 1 {basic.Name} from your supply on a Wallow. It gains guest status: while it is a guest you draw 1 resource card in each of your End phases. Click a green Wallow.");
             c.Tiles = wallows;
             c.UnitIds.Add(unitId);
         }

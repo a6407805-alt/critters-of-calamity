@@ -537,11 +537,12 @@ namespace CrittersOfCalamity.Visuals
                     float[] cols;
                     if (nf == 1) cols = new[] { -0.38f, 0f, 0.38f };
                     else if (nf == 2) cols = bi == 0 ? new[] { UnitCols[0], UnitCols[1] } : new[] { UnitCols[2], UnitCols[3] };
-                    else cols = new[] { UnitCols[Mathf.Min(bi, 3)] };
+                    else if (nf == 3) cols = new[] { -0.78f + bi * 0.62f, -0.47f + bi * 0.62f };   // 3 factions: two columns each, spread wide
+                    else cols = new[] { -0.80f + Mathf.Min(bi, 3) * 0.46f, -0.57f + Mathf.Min(bi, 3) * 0.46f };   // 4 factions: two narrow columns each
                     int perRow = cols.Length;
                     int rowsNeeded = Mathf.CeilToInt(mine.Count / (float)perRow);
                     float shrink = rowsNeeded > 3 ? 3f / rowsNeeded : 1f;
-                    float unitScale = UnitScaleK * K * shrink * (nf > 2 ? 0.8f : 1f);
+                    float unitScale = UnitScaleK * K * shrink * (nf == 3 ? 0.85f : nf >= 4 ? 0.7f : 1f);
                     for (int ui = 0; ui < mine.Count; ui++)
                     {
                         int col = ui % perRow, row = ui / perRow;
@@ -656,7 +657,7 @@ namespace CrittersOfCalamity.Visuals
             Color own = owner.Faction.PrimaryColor;
 
             Color disc = tk.Type == TokenType.Coin ? Palette.AuthorityGold
-                       : tk.Type == TokenType.TarPit ? Palette.TarBlack
+                       : tk.Type == TokenType.Oil ? Palette.TarBlack
                        : tk.Type == TokenType.HolyRelic ? Palette.HolyWhite
                        : owner.Faction.SecondaryColor;
             Prop(t, PrimitiveType.Cylinder, Vector3.zero + new Vector3(0f, 0.02f, 0f), new Vector3(0.30f, 0.02f, 0.30f), Vector3.zero, disc, 0.65f);
@@ -667,7 +668,8 @@ namespace CrittersOfCalamity.Visuals
             model.SetParent(t, false);
             model.localPosition = new Vector3(0f, 0.035f, 0f);
             if (tk.Type == TokenType.Catapult) model.localRotation = Quaternion.Euler(0f, 60f, 0f);   // arm side-on to the camera
-            if (CritterModels.SculptedModel(model, "Models/" + tk.Type, own, owner.Faction.SecondaryColor, 0.27f,
+            float tokenSize = tk.Type == TokenType.Snowfall2 ? 0.31f : tk.Type == TokenType.Snowfall3 ? 0.36f : 0.27f;   // higher Snowfall levels stand taller
+            if (CritterModels.SculptedModel(model, "Models/" + tk.Type, own, owner.Faction.SecondaryColor, tokenSize,
                     count: tk.Type == TokenType.Catapult ? tk.RemainingUses : 0))   // catapult: one stone per use left
                 return root;
             UnityEngine.Object.Destroy(model.gameObject);
@@ -696,7 +698,7 @@ namespace CrittersOfCalamity.Visuals
                 case TokenType.Coin: // gold coin with a square hole
                     Prop(t, PrimitiveType.Cube, new Vector3(0f, 0.035f, 0f), new Vector3(0.07f, 0.01f, 0.07f), new Vector3(0f, 45f, 0f), Palette.InkAccent);
                     break;
-                case TokenType.TarPit: // glossy bubbles
+                case TokenType.Oil: // glossy bubbles
                     Prop(t, PrimitiveType.Sphere, new Vector3(-0.04f, 0.04f, 0.02f), new Vector3(0.09f, 0.05f, 0.09f), Vector3.zero, Palette.TarBlack, 0.95f);
                     Prop(t, PrimitiveType.Sphere, new Vector3(0.05f, 0.04f, -0.03f), new Vector3(0.06f, 0.04f, 0.06f), Vector3.zero, Palette.TarBlack, 0.95f);
                     break;

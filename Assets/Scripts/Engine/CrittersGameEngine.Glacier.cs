@@ -9,7 +9,7 @@ namespace CrittersOfCalamity.Engine
     /// <summary>
     /// Part 15 Faction 11: The Glacier Kingdom. Glacier Tiles spread from the Penguins' first iceberg and push enemy
     /// pieces off them; Iceberg Walls stand on tile edges and stop all movement across them; Snowfall Tokens build up
-    /// into Avalanches; the Emperor Penguin's Blizzard freezes every unit caught out in the open.
+    /// into Avalanches.
     /// </summary>
     public partial class CrittersGameEngine
     {
@@ -119,26 +119,15 @@ namespace CrittersOfCalamity.Engine
                 foreach (var k in from.Tokens.Where(x => x.OwnerPlayerIndex == seat).ToList())
                     if (to.Tokens.Count < 2) { from.Tokens.Remove(k); to.Tokens.Add(k); }
             var g = GlacierPlayer;
-            if (g != null && seat != g.PlayerIndex && movers.Count > 0) g.GlacierMovedEnemy = true;
+            if (g != null && seat != g.PlayerIndex && movers.Count > 0) ColdShoulder(g, seat, movers.Count, from.Coord);
             return movers;
         }
 
-        void Freeze(IEnumerable<UnitInstance> units, string why)
+        /// <summary>Cold Shoulder: each time a Glacier Kingdom effect moves another faction's units off a tile, gain 1 Authority.</summary>
+        void ColdShoulder(PlayerState g, int seat, int count, HexCoord from)
         {
-            var list = units.Where(u => !u.Frozen).ToList();
-            foreach (var u in list) u.Frozen = true;
-            if (list.Count > 0) Log($"{list.Count} unit(s) frozen ({why}).");
-        }
-
-        /// <summary>Blizzard: every unit not on a tile with its faction's building or with 3+ units of its faction is frozen.</summary>
-        void ApplyBlizzard()
-        {
-            foreach (var t in Board.Values)
-                foreach (var grp in t.Units.GroupBy(u => u.OwnerPlayerIndex).ToList())
-                {
-                    bool home = t.Building != null && t.Building.OwnerPlayerIndex == grp.Key;
-                    if (!home && grp.Count() < 3) Freeze(grp, "Blizzard");
-                }
+            AwardAuthority(g.PlayerIndex, 1, $"Cold Shoulder: the Glacier Kingdom moved {count} of {Players[seat].DisplayName}'s units off {from}");
+            Announce("Cold Shoulder", $"{g.DisplayName} gained 1 Authority: their Glacier Kingdom moved {count} of {Players[seat].DisplayName}'s unit(s) off the tile at {from}.");
         }
 
         /// <summary>The Glacier player's Draw phase: the cold of the last round lifts.</summary>
@@ -146,22 +135,19 @@ namespace CrittersOfCalamity.Engine
         {
             if (p.Faction.Id != FactionId.GlacierKingdom) return;
             foreach (var u in Board.Values.SelectMany(t => t.Units)) u.Frozen = false;
-            if (p.BlizzardActive) Log("The Blizzard ends.");
             p.BlizzardActive = false;
         }
 
         void GlacierEndPhase(PlayerState p)
         {
-            bool frozenEnemy = Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex != p.PlayerIndex && u.Frozen);
-            if (p.GlacierMovedEnemy || frozenEnemy) AwardAuthority(p.PlayerIndex, 1, "Cold Shoulder");
-            p.GlacierMovedEnemy = false;
+            p.GlacierMovedEnemy = false;   // Cold Shoulder now pays out each time units are moved
         }
 
         /// <summary>Penguins on a Glacier Tile that can slide.</summary>
         List<UnitInstance> Sliders(HexTileState t, int me) =>
             t.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "penguin" && !u.Frozen && !u.CannotMoveThisTurn && !u.IsTrapped).ToList();
 
-        /// <summary>Slip and Slide: straight line, 1 or 2 tiles, over Glacier Tiles (up to 2 others during a Blizzard), no walls.</summary>
+        /// <summary>Slip and Slide: straight line, 1 or 2 tiles, over Glacier Tiles, no walls.</summary>
         bool SlideLegal(PlayerState p, HexTileState from, HexTileState to)
         {
             int d = HexCoord.Distance(from.Coord, to.Coord);
@@ -332,7 +318,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "slide", Name = "Slip and Slide", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "1 Move action: your Penguins on a tile slide up to 2 Glacier Tiles in a straight line (during a Blizzard, up to 2 other tiles count as Glacier). Ending on enemy units, you may shove them 1 tile further; into an Iceberg Wall they are frozen and 1 takes 1 HP.",
+                Summary = "1 Move action: your Penguins on a tile slide up to 2 Glacier Tiles in a straight line. Ending on enemy units, you may shove them 1 tile further; into an Iceberg Wall they are frozen and 1 takes 1 HP.",
                 Prompt1 = "Click a tile with your Penguins.",
                 Prompt2 = "Click where they slide to (1 or 2 tiles in a straight line).",
                 Check = pl => MainPhaseActionsRemaining <= 0 && FreeMoveActions <= 0 ? "You have no Main phase actions left." : null,
@@ -383,24 +369,6 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
-            if (emperor)
-                L.Add(new AbilitySpec
-                {
-                    Id = "blizzard", Name = "Blizzard", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Once per Main phase: discard 1 Gold to gain 1 Authority and start a Blizzard until your next Draw phase. Every unit not on a tile with its faction's building or with 3+ of its faction's units is frozen.",
-                    Check = pl => Uses("blizzard") > 0 ? "Already used this Main phase." : pl.BlizzardActive ? "The Blizzard is already blowing." :
-                                  Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." : null,
-                    Run = (pl, a, b, o) =>
-                    {
-                        RemoveResources(pl, ResourceType.Gold, 1);
-                        MarkUsed("blizzard");
-                        pl.BlizzardActive = true;
-                        AwardAuthority(me, 1, "Blizzard");
-                        ApplyBlizzard();
-                        Announce("Blizzard!", $"{pl.DisplayName}'s Emperor Penguin called down a Blizzard until their next Draw phase. Units away from their buildings and in groups smaller than 3 are frozen.");
-                        return true;
-                    }
-                });
         }
 
         /// <summary>Any faction (but the Glacier Kingdom) can attack an Iceberg Wall: a Battle action, 1 damage per attacking unit, no dice.</summary>
@@ -483,7 +451,6 @@ namespace CrittersOfCalamity.Engine
                     {
                         to.Overlay = FactionOverlayTileType.None;
                         to.OverlayOwnerPlayerIndex = -1;
-                        Freeze(moved.Where(u => to.Units.Contains(u)), "buried on a Glacier Tile by the Avalanche");
                         Log($"The Glacier Tile at {tile} broke apart under them.");
                     }
                     return true;
@@ -498,12 +465,10 @@ namespace CrittersOfCalamity.Engine
                     if (victims.Count == 0) return true;
                     if (WallBetween(c.Coord, next) != null)
                     {
-                        Freeze(victims, "slammed into an Iceberg Wall");
                         var hurt = victims[0];
                         hurt.CurrentHP -= 1;
                         Log($"{Players[seat].DisplayName}'s units slammed into an Iceberg Wall: {hurt.Definition.Name} takes 1 HP.");
                         if (hurt.CurrentHP <= 0) RemoveUnitFromBoard(at, hurt, p.PlayerIndex);
-                        p.GlacierMovedEnemy = true;
                         return true;
                     }
                     if (!Board.TryGetValue(next, out var nt) || RoomOnTile(nt, seat) <= 0)

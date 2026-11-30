@@ -15,6 +15,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -22,8 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -33,7 +34,8 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 2, 0);
+        public static readonly Version LauncherVersion = new Version(1, 3, 0);
+        public const string RulebookUrl = RawBase + "rulebook.txt";
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");
         public static string GameDir => Path.Combine(InstallRoot, "Game");
@@ -42,6 +44,8 @@ namespace CrittersOfCalamity.Launcher
         public static string DisplayFile => Path.Combine(InstallRoot, "display.txt");
         /// <summary>"off" when the player has muted the launcher's music.</summary>
         public static string MusicFile => Path.Combine(InstallRoot, "launcher-music.txt");
+        /// <summary>The last rulebook downloaded, so it opens without an internet connection.</summary>
+        public static string RulebookCache => Path.Combine(InstallRoot, "rulebook.txt");
     }
 
     class ReleaseInfo
@@ -71,6 +75,7 @@ namespace CrittersOfCalamity.Launcher
         readonly Button _play = new Button();
         readonly Button _check = new Button();
         readonly Button _settings = new Button();
+        readonly Button _rulebook = new Button();
         readonly PictureBox _banner = new PictureBox();
         readonly Button _music = new Button();
         System.Media.SoundPlayer _player;
@@ -104,27 +109,62 @@ namespace CrittersOfCalamity.Launcher
             _status.ForeColor = Parchment;
             _progress.SetBounds(20, 388, 680, 16);
 
-            _check.SetBounds(20, 414, 165, 52);
+            _check.SetBounds(20, 414, 140, 52);
             StyleButton(_check, Panel, 11f);
             _check.Text = "Check for updates";
             _check.Click += async (s, e) => await CheckForUpdates();
 
-            _settings.SetBounds(195, 414, 105, 52);
+            _rulebook.SetBounds(168, 414, 115, 52);
+            StyleButton(_rulebook, Panel, 11f);
+            _rulebook.Text = "Rulebook";
+            _rulebook.Click += async (s, e) => await OpenRulebook();
+
+            _settings.SetBounds(291, 414, 90, 52);
             StyleButton(_settings, Panel, 11f);
             _settings.Text = "Settings";
             _settings.Click += (s, e) => { using (var f = new SettingsForm()) f.ShowDialog(this); };
 
-            _music.SetBounds(310, 414, 120, 52);
+            _music.SetBounds(389, 414, 100, 52);
             StyleButton(_music, Panel, 11f);
             _music.Click += (s, e) => ToggleMusic();
 
-            _play.SetBounds(440, 414, 260, 52);
+            _play.SetBounds(497, 414, 203, 52);
             StyleButton(_play, Orange, 14f);
             _play.Click += async (s, e) => await PlayOrUpdate();
 
-            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _settings, _music });
+            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _rulebook, _settings, _music });
             Shown += async (s, e) => { StartMusic(); await CheckForUpdates(); };
             FormClosing += (s, e) => StopMusic();
+        }
+
+        /// <summary>Downloads the latest rulebook (falling back to the cached copy offline) and shows it in a reader window.</summary>
+        async Task OpenRulebook()
+        {
+            string text = null;
+            _rulebook.Enabled = false;
+            _status.Text = "Opening the rulebook...";
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    text = await wc.DownloadStringTaskAsync(Config.RulebookUrl + "?t=" + DateTime.UtcNow.Ticks);
+                }
+                try { Directory.CreateDirectory(Config.InstallRoot); File.WriteAllText(Config.RulebookCache, text, Encoding.UTF8); } catch { }
+            }
+            catch
+            {
+                if (File.Exists(Config.RulebookCache)) text = File.ReadAllText(Config.RulebookCache, Encoding.UTF8);
+            }
+            _rulebook.Enabled = true;
+            _status.Text = "";
+            if (string.IsNullOrEmpty(text))
+            {
+                MessageBox.Show(this, "The rulebook couldn't be downloaded. Check your internet connection and try again.", "Rulebook");
+                return;
+            }
+            var f = new RulebookForm(text);
+            f.Show(this);
         }
 
         /// <summary>The title picture with the game's name drawn across a dark band at the top.</summary>
@@ -548,6 +588,43 @@ namespace CrittersOfCalamity.Launcher
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new LauncherForm());
+        }
+    }
+
+    /// <summary>A resizable reader for the rulebook: Part headings in gold, the rest in parchment on slate.</summary>
+    class RulebookForm : Form
+    {
+        public RulebookForm(string text)
+        {
+            Text = "Critters of Calamity: Rulebook";
+            ClientSize = new Size(820, 720);
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = ColorTranslator.FromHtml("#1A222D");
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            var box = new RichTextBox
+            {
+                Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, DetectUrls = false,
+                BackColor = ColorTranslator.FromHtml("#2A3442"), ForeColor = ColorTranslator.FromHtml("#E5D5B5"),
+                Font = new Font("Segoe UI", 11f)
+            };
+            var gold = ColorTranslator.FromHtml("#F2B83B");
+            var heading = new Font("Segoe UI", 15f, FontStyle.Bold);
+            var sub = new Font("Segoe UI", 11.5f, FontStyle.Bold);
+            foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.TrimEnd();
+                bool part = line.StartsWith("Part ") && line.Contains(":") && line.Length < 90;
+                bool title = !part && line.Length > 0 && line.Length < 70 && !line.Contains(".") && !line.StartsWith("\t") && !line.StartsWith("•");
+                box.SelectionStart = box.TextLength;
+                box.SelectionFont = part ? heading : title ? sub : box.Font;
+                box.SelectionColor = part || title ? gold : box.ForeColor;
+                box.AppendText((part ? "\n" : "") + line + "\n");
+            }
+            box.SelectionStart = 0;
+            box.ScrollToCaret();
+            var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14), BackColor = ColorTranslator.FromHtml("#2A3442") };
+            pad.Controls.Add(box);
+            Controls.Add(pad);
         }
     }
 }

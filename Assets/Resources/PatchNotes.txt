@@ -1,3 +1,18 @@
+Version 0.4.3
+Carnivorous Queen: Ensnare costs 1 Voracity and a Main phase action. If the player whose unit was ensnared attacks the Ensnared, it turns back into their unit. Every Ensnared turns into a Larvae at the start of the Queen's Draw phase. Recruit now places 1 Larvae at each Chrysalis. Hovering the Queen shows her Voracity and Feeding; clicking an Ensnared shows what it used to be. Carapace no longer blocks damage. Membranous Wings gives 1 Authority each flight. Abdomen: one free Ensnare per turn. Thoracic Hinges: discard 1 relic card for 2 Egg Tokens (no more Defense loss or movement penalty). Hover a Mutation in the Turn Guide to read it.
+Firestarting Squirrels: Fire Tiles always spread, to a random adjacent tile that can take one. Fire can burn over Fallen Leaves, and a Fire Tile that is put out turns back into the tile it was. Units driven onto a ruin tile now take damage too. Tar Pit Tokens are now Oil Tokens; any tile with an Oil Token can take a Fire Tile, so a Firestarter can light a stream. Oil Spill (1 Charcoal) places an Oil Token on any tile. Pyromaniac is 2/0/2 and can use Unquenchable Spirit. Flameweaver burns 1 card. The game names the resource card each Fire Tile burns, Disruption shows each Excavation card's text on hover, and a Burned Area drawer lists every burned card.
+Curly Tail: the Golden War Axe gives a free Battle each turn (from the Turn Guide). Strategic Retreat sets him aside and brings him back at the start of your next Draw phase; his Hunger, Momentum and Thirst for Glory drop to 0. Momentum Level 2+ gives 1 Authority every time you win a battle.
+Horde: attacking the Millions no longer makes you Forage. The Burrow Effect and On the Search for Food popups explain exactly why the Horde gained Authority.
+Platypus Papacy: Platy-Pope is 0/2/2. The Level 2 Crusader bonus is +1 Attack only. Crucifixion is once per turn.
+Tanukis: a scored Coin Token gives 3 Authority.
+Necromouser: starts with 4 Dead in the Cauldron. Arise has no limit per turn.
+Capybara Caravan: 15 Capybaras and 3 Wallows. New Trader ability Dredge: discard 1 relic card to swap a stall card for any Traded Good from the deck. Bringing the Trader back lets you choose which 2 relic cards to discard. Don't Wallow only buffs Capybaras on the Riverkeeper's tile. Buying is always optional, and the trade popup explains guest status. Guest labels are stream blue. Salve lets you pick the unit it heals. Horse Hair Brush and Copper Figurine cost 1 resource.
+Goat Cabal: Invocation purges a Goat on the Summoning Circle that gets the token. Effigy Offering purges a Goat on your Effigy Token's tile for 1 Gold or 1 Authority. Bargain returns 1 Purged to mill a Grimoire card. The Grimoire card that discards 2 resources lets you choose them. The Midian's All Turns to Gold: discard 1 relic card for 1 Gold. Lord of War 6/1/2, Faust 0/2/2, Serpentine Sovereign 0/2/3, Horned Beast 6/6/6. Demons not yet summoned say "unsummoned", and a demon summoning panel shows every demon's requirements.
+Glacier Kingdom: Blizzard and the Frozen effect are gone. Cold Shoulder gives 1 Authority (with a popup) each time your effects move another faction's units off a tile. Only Penguins can loot Glacier Tiles (Ice Fishing), and hovering a Glacier Tile explains it. Snowfall Levels 2 and 3 are taller, stacked drifts.
+Forest Clearing: when crafted, you may pay 1 Wood or 1 Stone to gain 1 Wood and 1 Stone. It disassembles for 1 Wood and 1 Stone.
+Interface: unit details list each ability on its own line and show a picture of the piece. Units spread out wider when 3 or 4 factions share a tile. Players waiting for their turn see the Excavation Area in the Turn Guide, and the sync check now compares Excavation cards.
+Launcher 1.3.0: a Rulebook button opens the full rulebook.
+
 Version 0.4.2
 Setup: no faction can set up within 2 tiles of the Penguins, and the Penguins can't set up within 2 tiles of anyone else.
 Penguins are now 0/1/1. Igloos: 2 in supply. Glacier Tiles: 12. Iceberg Walls: 16. Looting a Glacier Tile rolls 1 to 3 for Stone, 4 to 6 for Gold, with no dice popup.
@@ -34,7 +49,7 @@ Ceremonial Bow and Arrow announces which crafted card it shot down.
 A tile now holds units from up to 4 factions: at most 6 from each and 12 in all, plus 2 tokens and 1 building.
 Curly Tail: you choose which resource cards he eats for Hunger. If you can't pay it all, you lose 2 Momentum and 2 Thirst for Glory.
 Golden Chest Plate costs 1 Gold. Crucifixion is once per turn.
-Tar Pit Tokens cost 1 Charcoal and go down in the Main phase.
+Oil Tokens cost 1 Charcoal and go down in the Main phase.
 Traded Goods: you choose which resource cards pay for them. Prayer Beads cost 1 resource. Broken Pickaxe lets you pick any relic card from the relic deck.
 Necrosis tells you when you don't control a Bloat.
 Setup: no one sets up units within 3 tiles of a Bunker or within 2 tiles of a Burrow. The Squirrels can't set up within 3 tiles of another faction's building, and the Horde can't place a Burrow within 2 tiles of one.
@@ -91,7 +106,7 @@ Version 0.2.4
 Unearth now costs 1 resource of your choice and puts the card in your Hand.
 Curly Tail and Warband rebalance.
 Tanukis carry 2 coins and run on leaves.
-Tar Pits on streams and ruins.
+Oil Tokens on streams and ruins.
 Riverkeeper's Don't Wallow.
 Forage discard pile.
 New choice popups (Spoils of War, Disruption, Marble Aqueduct).

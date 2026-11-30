@@ -107,7 +107,7 @@ namespace CrittersOfCalamity.Model
         HolyRelic,       // Platypus Papacy (2 pieces, can be placed on stream with Citadel)
         SupplyLine,      // Curly Tail's Warband (8 pieces)
         Coin,            // Trouble Making Tanukis (20 pieces, 12 placed in setup after all players)
-        TarPit,          // Firestarting Squirrels (3 pieces)
+        Oil,          // Firestarting Squirrels (3 pieces)
         InitiationRite,  // The Goat Cabal (2 pieces)
         Effigy,          // The Goat Cabal (3 pieces)
         Egg,             // The Carnivorous Queen (8 pieces)

@@ -92,8 +92,8 @@ Tokens
 Tokens apply an effect to the tile they are on.
 A token does not change the tile type. A forest tile with a token on it is still a forest tile.
 You can only use the effects of your own tokens unless a token says otherwise.
-Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, Tar Pit Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
-Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Tar Pit Token (Firestarting Squirrels), Initiation Rite and Effigy Tokens (Goat Cabal), Egg Token (Carnivorous Queen), Snowfall Tokens (Glacier Kingdom).
+Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, Oil Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
+Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Oil Token (Firestarting Squirrels), Initiation Rite and Effigy Tokens (Goat Cabal), Egg Token (Carnivorous Queen), Snowfall Tokens (Glacier Kingdom).
 Buildings
 When you Recruit, place 1 of your basic units from your supply on the tile of each of your recruitment buildings.
 Buildings must be crafted and placed on a legal tile.
@@ -110,7 +110,7 @@ Meters
 Meters track an ability whose strength changes during the game. Your meters are shown in the My Faction drawer.
 •	Faith Meter and Platy-Pope Level Meter (Platypus Papacy)
 •	Thirst for Glory, Hunger, and Momentum Meters (Curly Tail's Warband)
-•	Thorn Meter (Briared Flower), Voracity and Feeding Meters (Carnivorous Queen), Blizzard Meter (Glacier Kingdom)
+•	Thorn Meter (Briared Flower), Voracity and Feeding Meters (Carnivorous Queen)
 Unit Supply
 Your supply is every unit, building, token, and tile of yours that is not on the board. When you recruit, summon, craft, or place something, it comes from your supply, and a removed piece returns to it. The My Faction drawer shows how many of each you have left.
 Faction-Specific Decks
@@ -315,13 +315,13 @@ When Crafted: Gain 2 Stone (the same as its Disassemble effect).
 Disassemble: Gain 2 Stone.
 Forest Clearing (4 copies)
 Cost: Any 1 resource
-When Crafted: Gain 2 resources of your choice from Wood and Stone, or 1 Wood or Stone and 1 Gold (the same as its Disassemble effect). You choose; at most 1 of the 2 can be Gold.
+When Crafted: You may pay 1 Wood or 1 Stone (your choice) to gain 1 Wood and 1 Stone.
 Disassemble: Gain 1 Stone and 1 Wood.
 Part 15: The Eleven Factions
 Faction 1: Curly Tail's Warband
 Description
 Curly Tail, a boar warlord, stumbled upon the old political treatises of the Ananke and admired their indomitable warrior spirit. Seeking glory, Curly Tail means to rule through unmatched might. His loyal Warband pillages to forge golden arms from plundered wealth, stretching supply lines across the Continent like a closing fist. Every victory feeds Curly Tail's hunger, and his hunger feeds his glory. Strike first, win always, and take your Authority before anyone can stand up.
-How Curly Tail scores Authority: forging Golden Arms and Armor (2 Authority each), Momentum Level 2 (1 Authority in any end phase after a turn where you won a battle), and removing enemy buildings, tokens, and special units.
+How Curly Tail scores Authority: forging Golden Arms and Armor (2 Authority each), Momentum Level 2+ (1 Authority every time you win a battle), and removing enemy buildings, tokens, and special units.
 Setup
 Place Curly Tail, 4 Warband units, and 1 War Party on a forest or ruin tile at least 4 tiles away from every other player's pieces. Set all three meters to Level 0. During setup, other factions cannot set up within 4 tiles of Curly Tail.
 Building: War Party
@@ -369,7 +369,7 @@ You are the Defender: no change, win or lose.
 Momentum levels:
 Level 0: during your End phase, draw 1 card from the resource deck.
 Level 1: when you Pillage, also draw 1 relic card into your Hand.
-Level 2: Curly Tail and all Warband units gain +1 Attack. During your End phase, gain 1 Authority if you won a battle this turn.
+Level 2: Curly Tail and all Warband units gain +1 Attack. Every time you win a battle, gain 1 Authority.
 Level 3: Curly Tail and all Warband units gain +1 maximum HP. When you lose Level 3, each unit loses that extra HP, but this cannot reduce a unit below 1 HP.
 Level 4: Curly Tail and all Warband units gain +1 Attack.
 Curly Tail Trait: Pillager. After Curly Tail wins a battle he took part in, take a free Pillage.
@@ -378,8 +378,8 @@ Curly Tail Ability: Strategic Retreat. When Curly Tail would be removed:
 1.	The player who removed him gains 2 Authority.
 2.	Discard 2 random resources from your Resource Pile.
 3.	Choose 2 of Curly Tail's equipped Golden Arms and Armor (or all of them, if he has fewer than 2) and return them to supply. He keeps the rest. Returned items can be forged again, but you only gain an item's "When Crafted" Authority the first time you craft it in a game.
-4.	Place Curly Tail at 1 HP on a War Party tile of your choice, with 1 Warband unit from your supply. His meters do not change.
-5.	If you have no War Party on the board, set Curly Tail aside. The next time you Recruit with a War Party on the board, also place Curly Tail at 1 HP at one of your War Parties.
+4.	Set Curly Tail aside. His Hunger, Momentum, and Thirst for Glory meters all drop to 0.
+5.	At the start of your next draw phase, place Curly Tail at 1 HP on a War Party tile, with 1 Warband unit from your supply. If no War Party has room, he waits and tries again at the start of your following draw phase.
 Equipment: Golden Arms and Armor
 Each item can only be equipped to Curly Tail, and Curly Tail can only have one of each.
 Golden Sword
@@ -389,7 +389,7 @@ Effect: Curly Tail gains +1 Attack.
 Golden War Axe
 Cost: 2 Gold
 When Crafted: Gain 2 Authority.
-Effect: Once per turn, take 1 free Battle action that includes Curly Tail. Curly Tail cannot be moved by enemy effects.
+Effect: Once per turn, start 1 free Battle on Curly Tail's tile that includes Curly Tail; it does not use a main phase action. Curly Tail cannot be moved by enemy effects.
 Golden Gauntlet
 Cost: 2 Gold
 When Crafted: Gain 2 Authority.
@@ -434,7 +434,7 @@ Oblivious to Danger. When the Horde loses a battle, it does not deal mandatory l
 Unit: Millions
 Stats: 0/0/1
 Millions Trait: Forage. During each other player's End phase, if that player has 1 or more units on a tile with a Millions unit, they draw 1 card from the Forage deck and apply its effect. Then put the card in the Forage discard pile. Each player draws at most 1 Forage card from this trait per End phase. The Horde player never draws Forage cards.
-Millions Trait: Forage (defending). When another player attacks the Horde, that player draws 1 Forage card when the battle resolves.
+Millions Trait: Forage. Attacking the Horde does not make the attacker draw a Forage card; Forage cards come from sharing a tile with the Millions (see below).
 Millions Ability: Other People's Gluttony (free craft). During your Main phase, discard 1 Gold to place 1 Gluttony Token on a tile with a Millions unit.
 Gluttony Token Effect: while a Millions unit is on this tile, enemy units on this tile cannot use a Move action to leave it (including Supply Line movement). They can still be moved off by effects. This is a debuff.
 Forage Deck (8 cards)
@@ -496,7 +496,7 @@ Stats: 1/1/1
 Crusader Ability: Holy Relic Token. Once during your Main phase, while you have a Crusader on the board, discard 1 Wood, 1 Stone, and 1 Gold to place 1 Holy Relic Token on the Citadel's tile and immediately gain 1 Authority. Holy Relic Tokens may be placed on a stream tile with the Citadel.
 Holy Relic Token Effect: during your End phase, gain 1 Faith for each Holy Relic Token on the board.
 Special Unit: The Platy-Pope
-Stats: 0/3/3
+Stats: 0/2/2
 Platy-Pope Ability: Unyielding. The Platy-Pope cannot move or be moved.
 Platy-Pope Ability: Crusade. When the Platy-Pope reaches Level 1, and each time it levels up after that, enter a Crusade for your next 2 turns. The Crusade starts at the beginning of your next turn and lasts until the start of your turn after the second one, so it stays on during other players' turns in between. If Crusades overlap, add the Crusade turns together.
 During a Crusade:
@@ -513,7 +513,7 @@ Level 1
 When you Recruit, also place 1 Crusader at the Citadel.
 Gain the Crusade ability.
 Level 2
-All Crusaders gain +1 Attack and +1 Defense for the rest of the game.
+All Crusaders gain +1 Attack for the rest of the game.
 Level 3
 When you Recruit, also place 2 more Crusaders at the Citadel.
 You may spend 2 Faith to remove 1 enemy basic unit on a tile with a Crusader, then place a Pilgrim on that tile.
@@ -538,7 +538,7 @@ Platypus Papacy Supply
 Faction 4: Trouble Making Tanukis
 Description
 Five hundred years ago, at the start of the War of Calamity, the last of the Anankian holy texts was unveiled, and with the Ananke's disappearance no more revelations were made. Then the Tanukis stumbled upon those religious works. Inspired, they scamper across the Continent gathering the Ananke's scattered coins and dropping them off at shrines. And if a few travelers stumble into the traps they leave along the way, that is enjoyment for the gods.
-How the Tanukis score Authority: delivering Coin Tokens to Shrines (2 Authority each) and removing enemy buildings, tokens, and special units.
+How the Tanukis score Authority: delivering Coin Tokens to Shrines (3 Authority each) and removing enemy buildings, tokens, and special units.
 Setup
 1.	Place 3 Tanuki units and 1 Shrine on a forest tile with no enemy units.
 2.	After all other players have finished their setup, the Tanuki player places 12 Coin Tokens on 12 different forest tiles (any forest tiles, even with enemy pieces nearby). Each Coin Token must be at least 2 tiles away from every other Coin Token and at least 2 tiles away from your starting Shrine. The Tanuki player places Coin Tokens last so that all other faction starting positions are known before the tokens are distributed.
@@ -550,7 +550,7 @@ Coin Tokens cannot be removed by battles, cards, or abilities. They leave the bo
 Building: Shrine
 Craft (Excavation phase Craft action): discard 2 Wood to place 1 Shrine on a forest or Fallen Leaves tile with a Tanuki unit or A Band of Troublemakers.
 Recruit: place 1 Tanuki unit at each Shrine.
-Scoring Coins: whenever a Coin Token is moved or placed onto a tile with a Shrine, return the Coin Token to supply and gain 2 Authority.
+Scoring Coins: whenever a Coin Token is moved or placed onto a tile with a Shrine, return the Coin Token to supply and gain 3 Authority.
 Species Traits
 The Coin Hunt (compulsory). A Coin Token on the same tile as one or more of your Tanuki units or A Band of Troublemakers is being held. Coins always follow the movement of the Tanukis holding them:
 When units holding a coin move off its tile, the coin moves with them. This happens for every kind of movement, including Quick Feet, No Honor Amongst Troublemakers, and movement caused by other players' effects.
@@ -590,13 +590,13 @@ Trouble Making Tanukis Supply
 5 Trap Leaf Fallen Leaves Tiles
 Faction 5: The Necro-mouser
 Description: The Necromouser: The incarnate of death came to the Continent long before the other factions did, and the Necromouser has made a deal with death to make it his trade. Where armies clash he seeds his creeping miasma, and the fallen of every banner rise again in his service. Let the living wage their wars, the Necromouser hoards resources, harvests the dead, and spends the departed to raise horrors adorned in Anankian steel. Every soul in your cauldron and summon is Authority waiting to be claimed.
-Setup: The Necromouser sets up last, after every other player (and after any Tanuki Coin Tokens). Place three Miasma Tiles facedown (Necromouser side) on any tiles of the gameboard, ignoring every other faction's setup restrictions, as long as they are not directly adjacent to each other or on the same tile. Miasma Tiles determine where the Necromouser can spawn at the start of the game so place them carefully. The Necromouser starts with 3 Skeleton Units on the Cauldron, units on the Cauldron are called "dead" units." These dead units can be used to summon your special units.
+Setup: The Necromouser sets up last, after every other player (and after any Tanuki Coin Tokens). Place three Miasma Tiles facedown (Necromouser side) on any tiles of the gameboard, ignoring every other faction's setup restrictions, as long as they are not directly adjacent to each other or on the same tile. Miasma Tiles determine where the Necromouser can spawn at the start of the game so place them carefully. The Necromouser starts with 4 Skeleton Units on the Cauldron, units on the Cauldron are called "dead" units." These dead units can be used to summon your special units.
 Building: The Necromouser has no building and cannot use the recruitment main phase action or the comeback mechanic.
 Species Trait - Hoarder: You can keep 8 resource cards in your resource pile during your end phase instead of 6.
 Species Trait - Plague: When you spend Gold on equipment, you can place one Miasma Tile directly adjacent to one Miasma Tile on the field of your choosing.
 Species Trait - Undead Shackles: Once during your end phase, gain 1 Authority per 2 Dead in the Cauldron (cap 2 Authority per turn).
 Species Trait - Cauldron: Begin the game with the Cauldron card, all units that are placed onto this card by a Miasma Tile become a "Dead" unit. Dead units discarded from the cauldron for a summon go back to their player's supply.
-Species Trait - Arise: Twice per turn, you can spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile.
+Species Trait - Arise: Any number of times per turn, you can spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile.
 Unique Faction Tile - Miasma:
 When a unit is removed from the board on a Miasma Tile or an adjacent tile, place 1 of those removed units from each faction onto the Cauldron.
 Miasma Tiles without any of your units can be attacked. If the attacker wins, remove that tile; the attacker gains 1 Authority, then the Necromouser adds 1 Skeleton Unit from their supply to the Cauldron.
@@ -673,32 +673,32 @@ Necromouser's Supply
 3 Locket of Memory Equipment Cards
 3 Ring of Favor Equipment Cards
 Faction 6: Firestarting Squirrels
-Description: Strong early game faction, the Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, move enemy units, and lower the total amount of available resources from the game. Place Tar Pit Tokens to increase the damage of Fire Tiles and further restrict enemy movements. Build Bunkers to recruit and protect your units from fire while gaining Authority. Use the Pyromaniac to move Fire Tiles and Tar Pit Tokens to desired locations. Remove enemy special units, tokens, and buildings for Authority.
+Description: Strong early game faction, the Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, move enemy units, and lower the total amount of available resources from the game. Place Oil Tokens to increase the damage of Fire Tiles and further restrict enemy movements. Build Bunkers to recruit and protect your units from fire while gaining Authority. Use the Pyromaniac to move Fire Tiles and Oil Tokens to desired locations. Remove enemy special units, tokens, and buildings for Authority.
 Setup: Place 1 Bunker and 2 Squirrel Units on a forest tile without any enemy pieces and not within 3 tiles of another faction's building. Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resource cards in your resource pile. Then add 1 crafted Acorn Firestarter card faceup on the table in front of you (in the game it shows with your other crafted cards, next to your Hand). Place the burned area on the table in front of you. During setup, no other player may place units within 3 tiles of a Bunker.
 Building - Bunker: During your excavation phase, you can craft and place a Bunker on a tile with a Squirrel unit by discarding 2 Stone from your resource pile. When you recruit, summon 1 Squirrel unit at each Bunker.
 Bunker Effect: Squirrel units on a tile with a Bunker cannot take damage from or be moved by a Fire Tile.
-Species Trait - Unquenchable Spirit: Once during your main phase, a Squirrel unit on a Fire Tile can use a main phase action to loot the Fire Tile for 1 Charcoal resource card; add that card to your resource pile instead of gaining a card from the resource deck. Fire Tiles can only be looted by the Squirrels, and only for Charcoal; other factions cannot loot Fire Tiles.
+Species Trait - Unquenchable Spirit: Once during your main phase, a Squirrel unit or the Pyromaniac on a Fire Tile can use a main phase action to loot the Fire Tile for 1 Charcoal resource card; add that card to your resource pile instead of gaining a card from the resource deck. Fire Tiles can only be looted by the Squirrels, and only for Charcoal; other factions cannot loot Fire Tiles.
 Species Trait - Flames of War: At the end of each of your Fire Tile end phase resolutions, gain 1 Authority for every 2HP damage your Fire Tiles dealt to enemy units (rounded down), and 1 Authority for every 2 enemy units a Fire Tile moved this end phase. You can only gain a maximum of 4 Authority from Flames of War per end phase.
 Species Trait - Forest Fire: During your end phase, gain 1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2).
-Species Trait - Ignite: During your end phase, before your Fire Tiles resolve, you may burn 1 card from your hand to remove 1 Fire Tile from the board, then place a Fire Tile on a forest tile that is adjacent to an enemy unit or special unit. It does not need to be near a Squirrel unit. Ignite can also place the Fire Tile on a stream or ruin tile adjacent to an enemy unit if that tile has a Tar Pit Token.
+Species Trait - Ignite: During your end phase, before your Fire Tiles resolve, you may burn 1 card from your hand to remove 1 Fire Tile from the board, then place a Fire Tile on a forest tile that is adjacent to an enemy unit or special unit. It does not need to be near a Squirrel unit. Ignite can also place the Fire Tile on a stream or ruin tile adjacent to an enemy unit if that tile has an Oil Token.
 Species Trait - Disruption: Once during your main phase, you can burn 2 cards of your choice in your resource pile to burn 1 card from the excavation area and 1 card from each player's resource pile. If you burn a Gold resource card or a relic deck card that gives Gold when disassembled, gain 1 Authority.
 Unit - Squirrel:
 Unit Stats: 1/0/1
-Squirrel Ability - Tar Pit Token: During your main phase you can discard 1 Charcoal resource card from your resource pile to craft and place a Tar Pit Token on a tile with a Squirrel unit or on an adjacent tile. This does not use a Main Phase action. Tar Pit Tokens can be placed on stream and ruin tiles too. A stream or ruin tile with a Tar Pit Token can be made into a Fire Tile. Tar Pit Tokens cannot be removed by Fire Tiles.
-Tar Pit Token Effect:
-Add 1HP damage done by a Fire Tile with a Tar Pit Token; this extra damage bypasses the Fire Tile end phase damage cap.
-If an enemy wants to move their units off a tile with a Tar Pit Token during their main phase they must use two main phase actions to leave that tile.
+Squirrel Ability - Oil Token: During your main phase you can discard 1 Charcoal resource card from your resource pile to craft and place an Oil Token on a tile with a Squirrel unit or on an adjacent tile. This does not use a Main Phase action. Oil Tokens can be placed on stream and ruin tiles too. A stream or ruin tile with an Oil Token can be made into a Fire Tile. Oil Tokens cannot be removed by Fire Tiles.
+Oil Token Effect:
+Add 1HP damage done by a Fire Tile with an Oil Token; this extra damage bypasses the Fire Tile end phase damage cap.
+If an enemy wants to move their units off a tile with an Oil Token during their main phase they must use two main phase actions to leave that tile.
 Squirrel Ability - Acorn Firestarter: During your excavation phase, you can use your Craft action (it is not a free craft) to discard 1 Charcoal and 1 Wood from your resource pile and craft an Acorn Firestarter. Crafted Acorn Firestarters sit faceup with your other crafted cards. Once during your main phase, you can discard 1 Crafted Acorn Firestarter card to place a Fire Tile on a tile with a Squirrel Unit or the Pyromaniac.
 (Note: discarded Acorn Firestarters can be re-crafted.)
 Unique Faction Tile - Fire Tile:
-Fire Tiles are hexagonal overlay tiles placed on top of forest tiles, or on stream and ruin tiles that hold a Tar Pit Token. Only Tar Pit Tokens may be placed on a Fire Tile; no other building, token, or tile can be placed on a Fire Tile. Tar Pit Tokens cannot be removed by Fire Tiles.
+Fire Tiles are hexagonal overlay tiles placed on top of forest tiles (including Fallen Leaves, Prank Leaf, and Trap Leaf tiles), or on any tile that holds an Oil Token. When a Fire Tile is put out, the tile goes back to what it was before (a Fallen Leaves tile underneath comes back). Only Oil Tokens may be placed on a Fire Tile; no other building, token, or tile can be placed on a Fire Tile. Oil Tokens cannot be removed by Fire Tiles.
 End Phase Resolution:
 During your end phase, resolve your Fire Tiles one at a time. On each Fire Tile, take these steps in order:
 1.	Clear Squirrels: Return all of your Squirrel units on this Fire Tile to your supply. Gain 1 Charcoal card to your resource pile for each one returned.
-2.	Burn structures: Remove 1 building or token of your choice on this Fire Tile. (Tar Pit Tokens cannot be removed by Fire Tiles.)
-3.	Drive out enemies: Each enemy unit on this Fire Tile is moved to an adjacent tile. The game picks the least harmful one: a tile without a Fire Tile first, then a stream or ruin tile before a forest tile. A unit moved onto a forest tile takes 1HP; a unit moved onto a stream or ruin tile takes none.
-4.	Spread: Roll one die. If you roll a 1 or 6, place a new Fire Tile on a forest tile holding one of the enemies you just drove out, and deal 1HP to every unit on that new Fire Tile. (Spread is not considered entering a Fire Tile, as the units are not moving onto it.)
-5.	Burn the Deck: Burn the top card of the resource deck. If it is Gold, gain 1 Authority.
+2.	Burn structures: Remove 1 building or token of your choice on this Fire Tile. (Oil Tokens cannot be removed by Fire Tiles.)
+3.	Drive out enemies: Each enemy unit on this Fire Tile is moved to an adjacent tile. The game picks the least harmful one: a tile without a Fire Tile first, then a stream tile before a forest or ruin tile. A unit moved onto a forest or ruin tile takes 1HP; a unit moved onto a stream tile takes none.
+4.	Spread: The fire always spreads. Place a new Fire Tile on a random adjacent tile that can take one (a forest tile, a Fallen Leaves tile, or any tile with an Oil Token), and deal 1HP to every unit on that new Fire Tile. If no adjacent tile can take one, it does not spread. (Spread is not considered entering a Fire Tile, as the units are not moving onto it.)
+5.	Burn the Deck: Burn the top card of the resource deck (the game says which card burned). If it is Gold, gain 1 Authority.
 In the game, a popup walks the whole table through each Fire Tile's resolution.
 Rules That Apply For Fire Tiles Throughout the End Phase:
 End phase damage cap: No unit can take more than 1HP total from your end phase Fire Tile resolution (steps 1-5) during a single end phase, no matter how many Fire Tiles or steps would damage it.
@@ -712,22 +712,23 @@ The entering a Fire Tile damage is dealt once each time a unit enters a Fire Til
 Removing a Fire Tile:
 If another faction has a unit on a Fire Tile, during their main phase they may discard 2 Stone from their resource pile to remove that Fire Tile from the field and gain 1 Authority.
 Special Unit - Pyromaniac:
-Unit Stats: 1/2/3
+Unit Stats: 2/0/2
 Summoning Condition: During your main phase, while the Pyromaniac is not on the board, you can burn 1 Wood, 1 Stone, 1 Gold, and 1 Charcoal from your resource pile to summon the Pyromaniac on a Fire Tile. He can be summoned again after being removed.
 Special Trait - Affinity: This special unit is immune to being moved by or taking damage from Fire Tiles.
-Ability - Flameweaver: Once during your main phase, you can burn 2 cards from your hand to move 1 Fire Tile to an adjacent forest tile (this is not counted as enemy units moving onto the tile).
+Ability - Flameweaver: Once during your main phase, you can burn 1 card from your hand to move 1 Fire Tile to an adjacent tile that can take one (this is not counted as enemy units moving onto the tile).
 Ability - Pyromancy: Burn 1 Wood and 1 Gold from your resource pile, then place 1 Fire Tile on the tile with the Pyromaniac.
-Ability - Oil Spill: Burn 1 Charcoal resource card to place 1 Tar Pit Token adjacent to a Fire Tile or a Tar Pit Token.
+Ability - Oil Spill: Burn 1 Charcoal resource card to place 1 Oil Token on any tile, including stream and ruin tiles and tiles with other factions' units. A tile with an Oil Token can take a Fire Tile whatever its terrain.
+Ability - Unquenchable: The Pyromaniac can also use Unquenchable Spirit to loot a Fire Tile for 1 Charcoal.
 Ways Enemies Can Score Authority From You:
 Removing a Bunker gives 1 Authority.
 Removing a Fire Tile gives 1 Authority.
-Removing a Tar Pit Token gives 1 Authority.
+Removing an Oil Token gives 1 Authority.
 Removing the Pyromaniac gives 2 Authority.
 Firestarting Squirrels' Supply
 15 Squirrel units
 1 Pyromaniac special unit
 6 Fire Tiles
-3 Tar Pit Tokens
+3 Oil Tokens
 3 Bunker Buildings
 6 Charcoal Resource Cards
 3 Acorn Firestarter Cards
@@ -760,14 +761,15 @@ Capybara Ability - Semiaquatic: For 1 movement action, a Capybara unit or units 
 Special Unit - The Riverkeeper:
 Unit Stats: 2/4/3
 Summoning Condition: During your main phase, when there are 2 or more Wallows on the board, you can discard 1 Stone and 2 Gold from your resource pile to summon the Riverkeeper on a tile with a Wallow.
-Riverkeeper Trait - Don't Wallow: All other Capybara Caravan units within 2 tiles of the Riverkeeper gain +1 Attack.
+Riverkeeper Trait - Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack.
 Riverkeeper Ability - Hospitality: Once during your main phase, if you have a guest on the Riverkeeper's tile the guest may draw 1 relic deck card; when they do, the Capybara player gains 1 Authority.
 Riverkeeper Ability - Rejuvenate: During your main phase, you can discard 2 Gold to heal the Riverkeeper 1HP. You can do this multiple times.
 Special Unit - Capybara Trader:
 Unit Stats: 0/2/2
 Summoning Condition: If the Capybara Trader is not on the board during your excavation phase, you can discard 2 relic deck cards from your hand to place the Capybara Trader at a Wallow.
 Capybara Trader Ability - Traveling Caravan: During any player's main phase, when they have a unit on the tile with the Capybara Trader, they can purchase 1 of the Trader's faceup Traded Goods cards from the stall by paying the resource cost. The purchasing player chooses which of their resource cards pay the cost. The purchasing player then gains 1 Authority, the Capybara player gains 1 Authority, and the purchasing player places 1 of their basic units from their supply onto a tile with a Wallow as a guest. During each end phase, refill the stall to 3 cards.
-Capybara Trader Ability - Open Stall: When the Capybara Trader enters a tile with enemy units, each of those players may buy 1 Traded Good from the stall (same cost and rewards as Traveling Caravan) before the Capybara player takes another action.
+Capybara Trader Ability - Open Stall: When the Capybara Trader enters a tile with enemy units, each of those players may buy 1 Traded Good from the stall (same cost and rewards as Traveling Caravan) before the Capybara player takes another action. Buying is always a choice; a player can decline. A buyer's unit placed at a Wallow gains Guest status.
+Capybara Trader Ability - Dredge: During your main phase, discard 1 relic card from your hand to remove 1 card from the Trader's stall, then replace it with any other Traded Goods card from the Traded Goods deck.
 Capybara Trader Ability - Peddling: The Capybara Trader receives 1 free movement action during each of your turns. During each movement action, the Capybara Trader can move up to 2 land tiles or up to 3 stream tiles.
 Faction Deck - Traded Goods Cards:
 When you purchase these cards from the Capybara Trader, place the purchased card faceup in front of you. You can use the effect of the card during an appropriate time and then discard the card.
@@ -775,20 +777,20 @@ When you purchase these cards from the Capybara Trader, place the purchased card
 •	Equipment - Clay Edict: During your main phase, you can equip this card to 1 of your units; it gains +1 tile movement for this turn, then discard this card. Cost: 2 resource cards.
 •	Prayer Beads: During your excavation phase, you can draw the top 2 cards from the relic deck, then discard this card. Cost: 1 resource.
 •	Silver Spoon: During your excavation phase, you can add 2 relic cards from the discard pile to your hand; then both you and the Capybara player gain 1 Authority. Cost: 2 resources.
-•	Copper Figurine: After a die has been rolled, you can discard this card to re-roll your 3-sided die (can be used during the battle dice roll phase). Cost: 2 resources.
+•	Copper Figurine: After a die has been rolled, you can discard this card to re-roll your 3-sided die (can be used during the battle dice roll phase). Cost: 1 resource of your choice.
 •	Broken Pickaxe: Search the relic deck and add any 1 relic card of your choice to your hand, then shuffle the relic deck and discard this card. Cost: 1 resource.
-•	Horse Hair Brush: During your main phase, you can discard this card. Your next unearth, assemble, or disassemble action costs 1 less resource of your choosing. Cost: 2 resources.
+•	Horse Hair Brush: During your main phase, you can discard this card. Your next unearth, assemble, or disassemble action costs 1 less resource of your choosing. Cost: 1 resource of your choice.
 •	Equipment – Salve: During your main phase, you can equip this card to a unit; it gains +1 maximum HP and heals 1HP, then discard this card. Cost: 2 resources.
 Ways Enemies Can Score Authority From You:
 •	Buying a Traded Good Card gives 1 Authority to the Capybara player (see Traveling Caravan above).
 •	Removing the Capybara Trader gives 1 Authority.
 •	Removing the Riverkeeper gives 2 Authority.
 The Capybara Caravan's Supply
-5 Wallows
+3 Wallows
 Traded Goods Deck (8 cards)
 1 Riverkeeper special unit
 1 Capybara Trader special unit
-20 Capybara units
+15 Capybara units
 6 Stream Tiles
 Faction 8: The Briared Flower
 Description: There is a legend that in the farthest corner of the Continent, a flower once sought to grow so high it could touch the sun. But the higher it climbed, the more attention it drew from those who coveted its beautiful petals, and slowly, those petals metamorphosed into fiery thorns. When at last the flower was cut down, it bloomed one final time in an act of defiance. Now one of its seedlings has flowered, born with an instinctual hatred of other creatures. It hurls its spines across the Continent so that it might be left alone and its seedlings might take root, and when it is stripped bare, it thrashes out one last fury to protect what it has sown. Bloom violently, spend yourself utterly, and rise again from your own scattered seed. Claim Authority through everything you remove.
@@ -837,10 +839,10 @@ Species Trait - Suspicion: Enemies cannot move onto a tile with a Summoning Circ
 Species Trait - Sparagmos: Once during your main phase, you can remove 1 Goat Unit from a tile with a Summoning Circle and place it on the Purgatory card.
 Unit - Goat:
 Unit Stats: 0/1/1
-Goat Unit Ability - Invocation: During your main phase, you can remove 1 Goat unit from the board and place it into the Purgatory card, then discard 1 Wood, 1 Stone, and 1 Gold from your resource pile to place an Initiation Rite Token on a tile with a Summoning Circle.
+Goat Unit Ability - Invocation: During your main phase, you can remove 1 Goat unit on a tile with a Summoning Circle and place it into the Purgatory card, then discard 1 Wood, 1 Stone, and 1 Gold from your resource pile to place an Initiation Rite Token on that same Summoning Circle tile.
 Goat Unit Ability - Canto Inferno: Once during your main phase, if there is an Initiation Rite Token on the board, you can remove the Initiation Rite Token and pay one of your special unit demon's summoning costs to flip that Demon's Special Unit Card face up (the Bound side), and then place that Demon's Special Unit piece on the tile where the Initiation Rite Token was removed.
 Goat Unit Ability - Effigy: Once during your excavation phase, you can remove 1 Purged and place it into your supply to place an Effigy Token on a tile with a Summoning Circle.
-Effigy Token Effect: During your draw phase, when there is an Effigy Token on the board, you can remove 1 Purged to either gain 1 Gold or gain 1 Authority.
+Effigy Token Effect: Once during your draw phase, you can remove 1 Goat unit on a tile with your Effigy Token and place it onto the Purgatory card to either gain 1 Gold or gain 1 Authority.
 How to Use Demon Special Unit Cards:
 You can summon the same demon multiple times during the same game but you cannot have multiple of the same demon on the field at the same time.
 •	Each demon has its own Special Unit abilities listed on their Special Unit card.
@@ -849,30 +851,30 @@ You can summon the same demon multiple times during the same game but you cannot
 •	You pay each bound demon's binding separately. If you can't pay them all, choose which ones to pay; each demon whose binding goes unpaid becomes unbound.
 •	When a demon is bound, flip the demon's unique card into faceup portrait orientation. When the demon's once per turn effect is used, put the demon's unique card faceup sideways in landscape orientation. If the demon becomes unbound, resolve the unbound penalty, then flip the demon card face down in portrait orientation.
 •	When a demon is removed, place their card face-down; it can be summoned again later by paying its full summoning cost.
-•	Face down demon cards apply no effect.
+•	Unsummoned demons (cards still face down) apply no effect.
 Special Units - The Five Demons:
 Demon 1 Special Unit - Faust:
-Unit Stats: 1/1/2
+Unit Stats: 0/2/2
 Summoning Condition: Remove 2 Purged from Purgatory and place them into your supply. Discard 1 Wood and 1 Stone from your resource pile.
 •	Ability - In the Pursuit of Knowledge: When summoned, mill the top two cards of your Grimoire and apply the milled cards' effects sequentially.
-•	Ability - Bargain: Once during your turn, you can remove 1 Goat unit on Faust's tile from the board and place it onto the Purgatory card to mill the top card of the Grimoire and apply its effect.
+•	Ability - Bargain: Once during your turn, you can remove 1 Purged from Purgatory and place it into your supply to mill the top card of the Grimoire and apply its effect.
 Binding: 2 Purged must be on the Purgatory card during your end phase.
 Unbound: You lose 3 Gold.
 Demon 2 Special Unit - The Midian:
 Unit Stats: 0/2/2
 Summoning Condition: Remove 2 Purged from Purgatory and place them into your supply. Discard 2 Gold from your resource pile.
 •	Ability - A Gift: When summoned, gain 1 Authority for each Summoning Circle on the board.
-•	Ability - All Turns to Gold: Once during your turn, you can gain 2 Gold, and another player of your choosing draws 1 card from the resource deck.
+•	Ability - All Turns to Gold: Once during your turn, you can discard 1 relic card from your hand to gain 1 Gold.
 Binding: During your end phase, lose 2 Authority.
 Unbound: Roll a 6-sided die: if the roll is 1 lose 2 random resources, if 2-4 lose 2 Authority, if 5-6 gain 2 Gold.
 Demon 3 Special Unit - Serpentine Sovereign:
-Unit Stats: 1/2/2
+Unit Stats: 0/2/3
 Summoning Condition: Remove 3 Purged from Purgatory and place them into your supply.
 •	Ability - Royal Decree: When the Serpentine Sovereign is summoned, choose one tile up to 4 tiles away from him and mark it. At the start of your next draw phase, remove every unit, token, building, and Unique Faction Tile still on that marked tile. Players have until then to move or remove their pieces from the tile to save them. Royal Decree does not trigger if the Serpentine Sovereign is unbound or has been removed from the board before your next draw phase. Enemy pieces removed by Royal Decree score Authority for you as usual.
 Binding: You must lose 2 Authority during your turn.
 Unbound: Lose 2 Gold or 3 resources of your choosing from your resource pile. If unable to lose the necessary resources, remove 2 Purged and place them in your supply.
 Demon 4 Special Unit - The Lord of War:
-Unit Stats: 3/1/2
+Unit Stats: 6/1/2
 Summoning Condition: Remove 3 Purged from Purgatory and place them into your supply.
 •	Ability - Fear: When summoned, all non-Goat units on the tile with The Lord of War move to an adjacent tile.
 •	Ability - Onslaught: During your main phase you can initiate three free battles with this unit.
@@ -880,7 +882,7 @@ Summoning Condition: Remove 3 Purged from Purgatory and place them into your sup
 Binding: During the end phase, the tile with The Lord of War must have no enemy pieces.
 Unbound: Deal 1HP damage to any two of your units or special units.
 Demon 5 Special Unit - The Horned Beast:
-Unit Stats: 2/3/2
+Unit Stats: 6/6/6
 Summoning Condition: Remove 5 Purged from Purgatory and place them into your supply.
 Ability - Subservience: When summoned, you choose one of the following restrictions to place on all players except you during their next two turns:
 •	Restriction 1: Movements cost 1 more action.
@@ -895,7 +897,7 @@ Grimoire Card: When milled: Lose 1 Purged, gain 1 Authority
 Grimoire Card: When milled: Lose 2 Authority, gain 2 Purged
 Grimoire Card: When milled: Discard 1 card from your hand, gain 2 Authority
 Grimoire Card: When milled: Draw 1 card, lose 2 Authority
-Grimoire Card: When milled: Discard 2 resources from your resource pile, gain 2 Purged
+Grimoire Card: When milled: Discard 2 resources of your choice from your resource pile, gain 2 Purged
 Grimoire Card: When milled: Gain 2 Gold
 Grimoire Card: When milled: Lose 1 Gold, gain 2 Authority
 Grimoire Card: When milled: Draw 2 cards from the relic deck, then discard 1
@@ -934,7 +936,7 @@ Species Trait - Nesting: During your main phase, you can discard 1 relic card fr
 Species Trait - Swarm: Once per turn, during your draw phase, you may remove 1 Egg Token and place 1 Larvae unit where it was.
 Species Trait - Lack of Humanity: The Carnivorous Queen player cannot use the assemble action and cannot unearth relics.
 Unit - Larvae: Unit Stats: 0/0/1.
-Unit - Ensnared: Unit Stats: 0/0/1. When the Queen ensnares an enemy unit, the original unit is removed and returns to its owner's supply, and an Ensnared takes its place. Ensnared units belong to the Carnivorous Queen player. They cannot move, attack, or use abilities. They can be attacked, can be moved by effects, and take part in battles between units.
+Unit - Ensnared: Unit Stats: 0/0/1. When the Queen ensnares an enemy unit, the original unit is removed and returns to its owner's supply, and an Ensnared takes its place. Ensnared units belong to the Carnivorous Queen player. They cannot move, attack, or use abilities. They can be attacked, can be moved by effects, and take part in battles between units. If the player who controlled the original unit attacks an Ensnared, it turns back into that player's unit (clicking an Ensnared shows what it used to be). At the start of the Carnivorous Queen player's draw phase, every Ensnared turns into a Larvae unit (while Larvae remain in supply).
 Special Unit - Carnivorous Queen: The Carnivorous Queen evolves by filling the Feeding (evolution) meter, which gains points through successful hunting.
 Ability - Survival of the Fittest: Once during your draw phase, if your Feeding has reached the next threshold, you can evolve the Carnivorous Queen to the next stage. Feeding is not reset when she evolves. She takes the new stage's statline and you draft 1 Mutation. She keeps all the damage marked on her. Every time she evolves you gain 2 Authority and 5 Voracity.
 Evolution Stages: Stage 1 Lurker 2/1/3. Stage 2 Stalker 3/1/3. Stage 3 Cryptid Nightmare 4/2/4. Stage 4 Apex Predator 5/2/5.
@@ -943,12 +945,12 @@ Ability - Verdant Voracity: Once per turn during your main phase, spend 2 Voraci
 Ability - Law of Nature: Once per turn during your main phase, spend 1 Voracity to remove 1 of your Chrysalis or Larvae on the Queen's tile and choose one effect: heal the Queen 1 HP, give the Queen +1 Attack until your end phase, or gain 2 Authority.
 Mutations (Equipment): Each time the Carnivorous Queen evolves, choose 1 Mutation from the pool of 7 and attach it to her. Mutations are permanent. With three evolutions you can only draft 3 of them.
 •	Serrated Claws: When the Queen removes an enemy unit, she gains +2 Attack until your end phase, you gain 1 free Move action, and you gain 1 Authority.
-•	Membranous Wings: After the Queen battles or Ensnares, you may spend 1 Voracity to move her up to 2 tiles.
+•	Membranous Wings: After the Queen battles or Ensnares, you may spend 1 Voracity to move her up to 2 tiles. Each time she flies, gain 1 Authority.
 •	Mandibles: Once during your main phase, spend 1 Voracity and 2 resources (or 1 Gold) to deal 1 HP of damage to an enemy unit or special unit on the Queen's tile, ignoring its Defense, with no battle.
-•	Abdomen: Ensnare no longer uses a main phase action. It still costs 1 Voracity and still gives 2 Authority and 1 Feeding.
-•	Thoracic Hinges: When you use Swarm you can also discard 2 relic cards to place 2 Egg Tokens on your Chrysalis tiles. Enemy units on a tile next to one of your Larvae or a Chrysalis lose 1 Defense, and enemies must use two main phase actions to enter a tile with a Chrysalis.
+•	Abdomen: Once per turn, you may Ensnare without using a main phase action. It still costs 1 Voracity and still gives 2 Authority and 1 Feeding.
+•	Thoracic Hinges: Once during your draw phase, you can discard 1 relic card from your hand to place 2 Egg Tokens on your Chrysalis tiles.
 •	Scaphism: Spend 1 main phase action and 2 Voracity to remove every Ensnared from the board. For each one removed, gain 1 Authority and heal the Queen 1 HP.
-•	Carapace: The Queen gains +1 maximum HP (heal 1 when drafted). The first time she would take damage each turn, prevent 1 HP of it.
+•	Carapace: The Queen gains +1 maximum HP (heal 1 when drafted).
 Feeding (Evolution Meter): Goes from 0 to 7. Gain 1 Feeding when the Carnivorous Queen removes or ensnares a basic unit, and 2 when she removes a special unit. Evolve to Stage 2 at 2 Feeding, Stage 3 at 4 Feeding, and Stage 4 at 7 Feeding.
 Voracity Meter (max 15): Start with 6. Gain 5 Voracity every time the Queen evolves. Spend it on her abilities.
 Ways for enemies to get Authority:
@@ -973,23 +975,23 @@ Building - Frozen Harbor: Once during your excavation phase, you can discard 2 W
 •	Effect 2: When a Penguin unit loots the tile with the Frozen Harbor, gain 1 Gold from the resource deck and end the looting action.
 •	Effect 3: When you recruit, place 1 Penguin unit at the Frozen Harbor.
 Species Trait - Ice Age: Once during your draw phase, you can place 1 Glacier Tile on a tile next to one of your Glacier Tiles.
-Species Trait - Cold Shoulder: During your end phase, gain 1 Authority if a Glacier Kingdom piece moved an enemy unit since your last end phase, or if 1 or more enemy units are frozen.
+Species Trait - Cold Shoulder: Each time a Glacier Kingdom effect moves another faction's units off a tile, gain 1 Authority (the game shows a popup saying why).
 Species Trait - Avalanche: Once during your draw phase, choose one:
 1.	Snowfall: place 1 Level 1 Snowfall Token on one of your Glacier Tiles.
 2.	Buildup: replace 1 of your Snowfall Tokens with a Snowfall Token one level higher (Level 1 to Level 2 to Level 3) on the same tile.
 3.	Cascade: remove 1 Level 3 Snowfall Token from the board. Then every unit within 2 tiles of where that token was (including your own) is pushed: for each faction's units on each tile, the Glacier Kingdom player picks a tile within 2 tiles of their current position (their own tile leaves them in place).
 When a unit is pushed by an Avalanche:
-•	If enemy units are pushed onto a Glacier Tile, remove that Glacier Tile and apply the Frozen effect to all those pushed units.
+•	If enemy units are pushed onto a Glacier Tile, remove that Glacier Tile.
 •	If they are pushed through an Iceberg Wall, remove that Iceberg Wall and one of the pushed units takes 1 HP of damage.
 (Note: enemies do not gain Authority for Glacier Tiles or Iceberg Walls removed by an Avalanche.)
 Unique Faction Tile - Glacier Tile: Glacier Tiles are hexagonal overlay tiles that can be placed on top of a forest, ruin, or stream tile. A Glacier Tile cannot be placed on a tile that already has a unique faction tile.
 Placing a Glacier Tile: When a tile becomes a Glacier Tile, all enemy units, special units, and tokens on that tile are immediately pushed onto an adjacent non-glacier tile of the Glacier Kingdom player's choice. Enemy pieces cannot be pushed across an Iceberg Wall by this effect.
 Enemies cannot remove Glacier Tiles from the board (except with the Serpentine Sovereign's Royal Decree).
 Rules that apply on a Glacier Tile:
-•	No looting: enemies cannot use the loot action on a Glacier Tile. Penguins loot Glacier Tiles with Ice Fishing.
+•	No looting: only the Glacier Kingdom can loot a Glacier Tile, and only with Ice Fishing (a Penguin on it rolls for Stone or Gold). Hovering over or clicking a Glacier Tile shows its effects.
 •	No building: enemies cannot place buildings or faction tiles on a Glacier Tile, and cannot set up on one. They can place tokens on a Glacier Tile.
 Unit - Penguin: Unit Stats: 0/1/1.
-Penguin Ability - Slip and Slide: For 1 movement action, your Penguin units on a tile can slide across up to two Glacier Tiles in a straight line. If they end on a tile with enemy units, you can move those enemy units one tile further in the direction of the slide. If they are pushed into an Iceberg Wall, all those units are frozen and 1 of them takes 1 HP of damage.
+Penguin Ability - Slip and Slide: For 1 movement action, your Penguin units on a tile can slide across up to two Glacier Tiles in a straight line. If they end on a tile with enemy units, you can move those enemy units one tile further in the direction of the slide. If they are pushed into an Iceberg Wall, 1 of them takes 1 HP of damage.
 Penguin Ability - Huddle: When 3 or more Penguin units on the same tile are defending in battle, add 1 Defense point to your total.
 Penguin Ability - Ice Fishing: Penguin units can loot Glacier Tiles. When you loot a Glacier Tile, roll a six-sided die (no popup): on 1, 2, or 3 gain 1 Stone from the resource deck; on 4, 5, or 6 gain 1 Gold.
 Penguin Ability - Iceberg Wall: Twice per turn during your excavation phase, as free crafting actions, you can discard 2 Stone from your resource pile to place an Iceberg Wall on an edge of a Glacier Tile that has a Penguin unit.
@@ -1000,16 +1002,11 @@ Iceberg Wall Effects (Iceberg Wall Stats: 0/0/2):
 •	Iceberg Walls do not take up the tile and do not count toward the stacking limit.
 Special Unit - The Emperor Penguin: Unit Stats: 1/3/2. Summoning Condition: once per game during your main phase, you can discard 2 Gold from your resource pile to place The Emperor Penguin on a Glacier Tile with an Igloo or the Frozen Harbor.
 The Emperor Penguin Trait - Frozen World: During your draw phase, when you use Ice Age, you can place 1 additional Glacier Tile.
-The Emperor Penguin Ability - Blizzard: Once during your main phase, you can discard 1 Gold from your resource pile to gain 1 Authority and make the Blizzard Meter active for one full round, until your next draw phase. While Blizzard is active:
-•	All units that are not on a tile with their faction's building, or on a tile with 3 or more of their faction's units, become frozen.
-•	Penguin units can treat up to 2 non-Glacier Tiles as Glacier Tiles for Slip and Slide.
-Frozen Effect: A frozen unit or special unit cannot use or receive any effect from its abilities. It stays frozen until the Glacier Kingdom player's next draw phase.
 Ways for enemies to get Authority:
 •	Removing an Iceberg Wall gives 1 Authority.
 •	Removing The Emperor Penguin gives 2 Authority.
 •	Removing an Igloo or the Frozen Harbor gives 1 Authority.
 Glacier Kingdom's Supply
-1 Blizzard Meter
 18 Penguin units
 1 Emperor Penguin special unit
 12 Glacier Tiles

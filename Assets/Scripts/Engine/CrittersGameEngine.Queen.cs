@@ -102,10 +102,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (dmg <= 0 || !IsQueen(u)) return dmg;
             var q = Players[u.OwnerPlayerIndex];
-            if (!HasMutation(q, "mut_carapace") || q.QueenCarapaceUsed) return dmg;
-            q.QueenCarapaceUsed = true;
-            Log("Carapace prevented 1 HP of damage to the Queen.");
-            return dmg - 1;
+            return dmg;   // Carapace only gives +1 maximum HP now
         }
 
         void QueenEndPhase(PlayerState p)
@@ -113,12 +110,68 @@ namespace CrittersOfCalamity.Engine
             p.QueenTempAttack = 0;
         }
 
+        /// <summary>Curly Tail set aside by Strategic Retreat, waiting to come back at the start of his owner's next Draw phase.</summary>
+        private readonly Dictionary<int, UnitInstance> _curlyTailRetreatUnit = new Dictionary<int, UnitInstance>();
+
+        /// <summary>Strategic Retreat: at the start of your Draw phase, Curly Tail returns at 1 HP to a War Party with 1 Warband.</summary>
+        void CurlyTailRetreatReturn(PlayerState p)
+        {
+            if (p.Faction.Id != FactionId.CurlyTail || !p.CurlyTailSetAsideForRecruit) return;
+            var wp = Board.Values.FirstOrDefault(t => t.Building != null && t.Building.Type == BuildingType.WarParty &&
+                                                      t.Building.OwnerPlayerIndex == p.PlayerIndex && CanAddUnitToTile(t, p.PlayerIndex));
+            if (wp == null) { Log("Strategic Retreat: Curly Tail waits, because no War Party has room for him."); return; }
+            p.CurlyTailSetAsideForRecruit = false;
+            if (_curlyTailRetreatUnit.TryGetValue(p.PlayerIndex, out var ct) && ct != null)
+            {
+                _curlyTailRetreatUnit.Remove(p.PlayerIndex);
+                ct.CurrentHP = 1;
+                wp.Units.Add(ct);
+            }
+            else foreach (var u in SpawnUnit(wp.Coord, "curly_tail", p, 1)) u.CurrentHP = 1;
+            SpawnUnit(wp.Coord, "warband", p, 1);
+            Log($"Strategic Retreat: Curly Tail returned to the War Party at {wp.Coord} at 1 HP with 1 Warband.");
+        }
+
+        /// <summary>The Queen's Draw phase: every Ensnared she holds hatches into a Larvae (while Larvae are left).</summary>
+        void QueenStartOfTurn(PlayerState p)
+        {
+            if (p.Faction.Id != FactionId.CarnivorousQueen) return;
+            int n = 0;
+            foreach (var t in Board.Values)
+                foreach (var e in t.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "ensnared").ToList())
+                {
+                    if (UnitSupplyLeft(p, "larvae") <= 0) break;
+                    t.Units.Remove(e);
+                    SpawnUnit(t.Coord, "larvae", p, 1, ignoreStackingLimit: true);
+                    n++;
+                }
+            if (n > 0) Log($"{p.DisplayName}'s {n} Ensnared turned into Larvae.");
+        }
+
+        /// <summary>The attacker frees every Ensnared on this tile that was once theirs: each turns back into the unit it was.</summary>
+        int FreeEnsnared(HexTileState t, PlayerState attacker)
+        {
+            int n = 0;
+            foreach (var e in t.Units.Where(u => u.Definition.Id == "ensnared" && u.EnsnaredFromSeat == attacker.PlayerIndex).ToList())
+            {
+                t.Units.Remove(e);
+                string id = e.EnsnaredFromUnitId;
+                var def = attacker.Faction.Units.FirstOrDefault(u => u.Id == id);
+                if (def != null && UnitSupplyLeft(attacker, id) > 0 && CanAddUnitToTile(t, attacker.PlayerIndex)) SpawnUnit(t.Coord, id, attacker, 1);
+                n++;
+                Log($"{attacker.DisplayName} attacked the Ensnared at {t.Coord} and freed it: it is a {def?.Name ?? "unit"} again.");
+            }
+            if (n > 0) Announce("Ensnared freed", $"{attacker.DisplayName} attacked {n} Ensnared that used to be theirs at {t.Coord}. They turned back into {attacker.DisplayName}'s units.");
+            return n;
+        }
+
         /// <summary>Removes one enemy unit (it goes back to its owner's supply) and puts an Ensnared in its place.</summary>
         void Ensnare(PlayerState q, HexTileState t, UnitInstance victim)
         {
             var owner = Players[victim.OwnerPlayerIndex];
             t.Units.Remove(victim);
-            SpawnUnit(t.Coord, "ensnared", q, 1, ignoreStackingLimit: true);
+            foreach (var e in SpawnUnit(t.Coord, "ensnared", q, 1, ignoreStackingLimit: true))
+            { e.EnsnaredFromUnitId = victim.Definition.Id; e.EnsnaredFromSeat = victim.OwnerPlayerIndex; }
             Log($"{q.DisplayName}'s Queen ensnared {owner.DisplayName}'s {victim.Definition.Name} at {t.Coord}.");
             AwardAuthority(q.PlayerIndex, EnsnareAuthority, "Ensnare");
             QueenFed(q, new[] { victim }, true);
@@ -222,33 +275,27 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "swarm_eggs", Name = "Swarm: lay 2 Eggs (Thoracic Hinges)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once in your Draw phase: discard 2 relic cards from your Hand to place 2 Egg Tokens on Chrysalis tiles (the second goes on another Chrysalis if this one is full).",
+                    Summary = "Once in your Draw phase: discard 1 relic card from your Hand to place 2 Egg Tokens on Chrysalis tiles (the second goes on another Chrysalis if this one is full).",
                     Prompt1 = "Click one of your Chrysalis tiles.",
-                    Check = pl => Uses("swarm_eggs") > 0 ? "Already used this Draw phase." : pl.RelicHand.Count < 2 ? "Needs 2 relic cards in your Hand." :
+                    Check = pl => Uses("swarm_eggs") > 0 ? "Already used this Draw phase." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." :
                                   TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
                     Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Egg),
                     Choices = (pl, a, b) =>
                     {
-                        var o = new List<string>();
-                        for (int i = 0; i < pl.RelicHand.Count; i++)
-                            for (int j = i + 1; j < pl.RelicHand.Count; j++) o.Add($"Discard {pl.RelicHand[i].Name} and {pl.RelicHand[j].Name}");
-                        return o;
+                        return pl.RelicHand.Select(c => $"Discard {c.Name}").ToList();
                     },
                     Run = (pl, a, b, o) =>
                     {
-                        int k = 0, ii = 0, jj = 1;
-                        for (int i = 0; i < pl.RelicHand.Count; i++)
-                            for (int j = i + 1; j < pl.RelicHand.Count; j++) { if (k == o) { ii = i; jj = j; } k++; }
-                        var c2 = pl.RelicHand[jj]; var c1 = pl.RelicHand[ii];
-                        pl.RelicHand.Remove(c2); pl.RelicHand.Remove(c1);
-                        RelicDiscardPile.Add(c1); RelicDiscardPile.Add(c2);
+                        var c1 = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
+                        pl.RelicHand.Remove(c1);
+                        RelicDiscardPile.Add(c1);
                         int placed = 0;
                         var spots = new List<HexTileState> { Board[a] };
                         spots.AddRange(Board.Values.Where(t => !t.Coord.Equals(a) && t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me));
                         foreach (var t in spots)
                             while (placed < 2 && TokenSupplyLeft(pl, TokenType.Egg) > 0 && CanPlaceTokenOn(t, TokenType.Egg)) { PlaceToken(t.Coord, TokenType.Egg, pl); placed++; }
                         MarkUsed("swarm_eggs");
-                        Log($"{pl.DisplayName} discarded 2 relic cards to lay {placed} Egg Token(s) (Thoracic Hinges).");
+                        Log($"{pl.DisplayName} discarded {c1.Name} to lay {placed} Egg Token(s) (Thoracic Hinges).");
                         return true;
                     }
                 });
@@ -257,13 +304,13 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "ensnare", Name = "Ensnare", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = (HasMutation(p, "mut_abdomen") ? "Free action (Abdomen)" : "1 Main phase action") +
+                Summary = (HasMutation(p, "mut_abdomen") && Uses("abdomen_free") == 0 ? "Free this time (Abdomen, once per turn)" : "1 Main phase action") +
                           $" and {EnsnareCost} Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain {EnsnareAuthority} Authority and 1 Feeding.",
                 Check = pl =>
                 {
                     var why = needQueen(); if (why != null) return why;
                     if (pl.QueenVoracity < EnsnareCost) return $"Needs {EnsnareCost} Voracity.";
-                    if (!HasMutation(pl, "mut_abdomen") && MainPhaseActionsRemaining <= 0) return "You have no Main phase actions left.";
+                    if (!(HasMutation(pl, "mut_abdomen") && Uses("abdomen_free") == 0) && MainPhaseActionsRemaining <= 0) return "You have no Main phase actions left.";
                     if (UnitSupplyLeft(pl, "ensnared") <= 0) return "All 8 Ensnared pieces are on the board.";
                     if (qTile().Units.Count(u => u.OwnerPlayerIndex == me) >= MaxUnitsPerFactionPerTile) return $"You already have {MaxUnitsPerFactionPerTile} units on this tile, so there's no room for an Ensnared.";
                     if (!qTile().Units.Any(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsRooted(u)))
@@ -285,7 +332,8 @@ namespace CrittersOfCalamity.Engine
                     if (groups.Count == 0) return false;
                     var victim = groups[Mathf.Clamp(o, 0, groups.Count - 1)].First();
                     pl.QueenVoracity -= EnsnareCost;
-                    if (!HasMutation(pl, "mut_abdomen")) MainPhaseActionsRemaining--;
+                    if (HasMutation(pl, "mut_abdomen") && Uses("abdomen_free") == 0) MarkUsed("abdomen_free");
+                    else MainPhaseActionsRemaining--;
                     Ensnare(pl, t, victim);
                     return true;
                 }
@@ -471,6 +519,7 @@ namespace CrittersOfCalamity.Engine
                     p.QueenVoracity -= WingsCost;
                     RelocateUnits(FindUnitTile(u), Board[tile], new List<UnitInstance> { u });
                     Log($"{p.DisplayName}'s Queen flew to {tile} (Membranous Wings).");
+                    AwardAuthority(p.PlayerIndex, 1, "Membranous Wings");
                 }
             }
             return true;

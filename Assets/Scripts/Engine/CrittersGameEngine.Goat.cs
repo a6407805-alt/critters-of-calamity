@@ -137,8 +137,13 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
                 case "gr_res_for_purged":
+                {
                     if (p.ResourcePile.Count < 2) return false;
-                    DiscardCheapest(p, 2); GainPurged(p, 2); return true;
+                    var c = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the first resource card to discard (you gain 2 Purged after the second).");
+                    AddResourceOptions(c, p);
+                    c.Number = 2;
+                    return true;
+                }
                 case "gr_gold_2": GainSpecificResourceFromDeck(p, ResourceType.Gold); GainSpecificResourceFromDeck(p, ResourceType.Gold); return true;
                 case "gr_gold_for_auth":
                     if (Count(p, ResourceType.Gold) < 1) return false;
@@ -321,7 +326,7 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        /// <summary>The demon slips its binding: its penalty resolves, then it leaves the board and its card flips face down.</summary>
+        /// <summary>The demon slips its binding: its penalty resolves, then it leaves the board and it goes back to unsummoned.</summary>
         private void UnbindDemon(PlayerState p, string id, HexTileState tile)
         {
             var demon = tile.Units.First(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == id);
@@ -518,19 +523,18 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "invocation", Name = "Invocation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Purge 1 Goat and discard 1 Wood, 1 Stone and 1 Gold to place an Initiation Rite Token on a Summoning Circle.",
-                Prompt1 = "Click a tile with the Goat to purge.", Prompt2 = "Click a Summoning Circle for the Initiation Rite Token.",
+                Id = "invocation", Name = "Invocation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone and 1 Gold to place an Initiation Rite Token on that Summoning Circle.",
+                Prompt1 = "Click a Summoning Circle with a Goat on it.",
                 Check = pl => TokenSupplyLeft(pl, TokenType.InitiationRite) <= 0 ? "Both Initiation Rite Tokens are on the board." :
                               !CanAfford(pl, new ResourceCost(wood: 1, stone: 1, gold: 1)) ? "Needs 1 Wood, 1 Stone and 1 Gold." : null,
-                Legal1 = (pl, t) => Has(t, pl, "goat") && Board.Values.Any(x => ownCircle(x) && CanPlaceTokenOn(x, TokenType.InitiationRite)),
-                Legal2 = (pl, t1, t) => ownCircle(t) && CanPlaceTokenOn(t, TokenType.InitiationRite),
+                Legal1 = (pl, t) => ownCircle(t) && Has(t, pl, "goat") && CanPlaceTokenOn(t, TokenType.InitiationRite),
                 Run = (pl, a, b, o) =>
                 {
                     PurgeGoatFrom(Board[a], pl);
                     SpendResources(pl, new ResourceCost(wood: 1, stone: 1, gold: 1));
-                    PlaceToken(b, TokenType.InitiationRite, pl);
-                    Log($"Invocation: {pl.DisplayName} purged a Goat and placed an Initiation Rite Token at {b}.");
+                    PlaceToken(a, TokenType.InitiationRite, pl);
+                    Log($"Invocation: {pl.DisplayName} purged a Goat and placed an Initiation Rite Token at {a}.");
                     return true;
                 }
             });
@@ -584,15 +588,16 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "effigy_offering", Name = "Effigy Offering", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.None,
-                Summary = "Draw phase, with an Effigy Token on the board: return 1 Purged to your supply to gain 1 Gold or 1 Authority.",
+                Id = "effigy_offering", Name = "Effigy Offering", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
+                Summary = "Once in your Draw phase: Purge 1 Goat on a tile with your Effigy Token to gain 1 Gold or 1 Authority.",
+                Prompt1 = "Click a tile with your Effigy Token and a Goat.",
                 Check = pl => Uses("effigy_offering") > 0 ? "Already used this Draw phase." :
-                              TokensOnBoard(TokenType.Effigy, me) == 0 ? "No Effigy Token on the board." :
-                              pl.GoatPurged < 1 ? "Needs 1 Purged." : null,
+                              TokensOnBoard(TokenType.Effigy, me) == 0 ? "No Effigy Token on the board." : null,
+                Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Effigy && k.OwnerPlayerIndex == me) && Has(t, pl, "goat"),
                 Choices = (pl, a, b) => new List<string> { "Gain 1 Gold", "Gain 1 Authority" },
                 Run = (pl, a, b, o) =>
                 {
-                    ReturnPurged(pl, 1);
+                    PurgeGoatFrom(Board[a], pl);
                     if (o == 0) GainSpecificResourceFromDeck(pl, ResourceType.Gold); else AwardAuthority(pl.PlayerIndex, 1, "Effigy");
                     MarkUsed("effigy_offering");
                     Log($"Effigy Offering: {pl.DisplayName} {(o == 0 ? "gained 1 Gold" : "gained 1 Authority")}.");
@@ -603,15 +608,12 @@ namespace CrittersOfCalamity.Engine
             if (bound("faust"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "bargain", Name = "Bargain (Faust)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once per turn: Purge 1 Goat on Faust's tile to mill the top Grimoire card and apply it.",
-                    Prompt1 = "Click Faust's tile (it needs a Goat there to purge).",
-                    Check = pl => Uses("bargain") > 0 ? "Already used this turn." :
-                                  Board.Values.Any(t => Has(t, pl, "faust") && Has(t, pl, "goat")) ? null : "Needs a Goat on Faust's tile.",
-                    Legal1 = (pl, t) => Has(t, pl, "faust") && Has(t, pl, "goat"),
+                    Id = "bargain", Name = "Bargain (Faust)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                    Summary = "Once per turn: return 1 Purged to your supply to mill the top Grimoire card and apply it.",
+                    Check = pl => Uses("bargain") > 0 ? "Already used this turn." : pl.GoatPurged < 1 ? "Needs 1 Purged." : null,
                     Run = (pl, a, b, o) =>
                     {
-                        PurgeGoatFrom(Board[a], pl);
+                        ReturnPurged(pl, 1);
                         MarkUsed("bargain");
                         MillGrimoire(pl, 1);
                         return true;
@@ -623,17 +625,18 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
-                    Summary = "Once per turn: gain 2 Gold; another player of your choosing draws 1 resource card.",
-                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." : null,
-                    Choices = (pl, a, b) => Players.Where(x => x.PlayerIndex != me).Select(x => $"{x.DisplayName} draws 1").ToList(),
+                    Summary = "Once per turn: discard 1 relic card from your Hand to gain 1 Gold.",
+                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." : null,
+                    Choices = (pl, a, b) => pl.RelicHand.Select(c => $"Discard {c.Name}").ToList(),
                     Run = (pl, a, b, o) =>
                     {
-                        var others = Players.Where(x => x.PlayerIndex != me).ToList();
-                        var other = others[Mathf.Clamp(o, 0, others.Count - 1)];
-                        GainSpecificResourceFromDeck(pl, ResourceType.Gold); GainSpecificResourceFromDeck(pl, ResourceType.Gold);
-                        other.ResourcePile.Add(DrawRandomResourceCard());
+                        if (pl.RelicHand.Count == 0) return false;
+                        var card = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
+                        pl.RelicHand.Remove(card);
+                        RelicDiscardPile.Add(card);
+                        GainSpecificResourceFromDeck(pl, ResourceType.Gold);
                         MarkUsed("all_turns_to_gold");
-                        Log($"All Turns to Gold: {pl.DisplayName} gained 2 Gold and {other.DisplayName} drew 1 resource card.");
+                        Log($"All Turns to Gold: {pl.DisplayName} discarded {card.Name} and gained 1 Gold.");
                         return true;
                     }
                 });

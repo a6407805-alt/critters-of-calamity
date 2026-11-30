@@ -118,7 +118,7 @@ for x, y, r in ((-0.14, 0.08, 0.08), (0.12, -0.10, 0.06), (0.20, 0.14, 0.045), (
 torus((-0.14, 0.08, 0.07), 0.05, 0.012, "Tar")                                         # a popped bubble ring
 limb((0.18, 0.02, 0.0), (0.30, -0.05, 0.40), 0.02, 0.016, "Wood")                     # stick stuck in the tar
 sphere((0.18, 0.02, 0.03), (0.05, 0.05, 0.04), "Tar")
-done("TarPit")
+done("Oil")
 
 names = list(OUT)
 for i, n in enumerate(names):

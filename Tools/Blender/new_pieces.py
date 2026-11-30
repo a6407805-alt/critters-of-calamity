@@ -78,16 +78,22 @@ keep("Egg", "Egg.fbx")
 
 # ======================= Snowfall Tokens: drifts that grow with the level =======================
 def drift(level):
+    # Level 1 is a low drift; each level stacks one more tier, so Level 2 and 3 stand clearly taller.
     cc.parts = []
-    for i in range(2 + level * 2):
+    for i in range(5):                                                                # base drift
         a = i * 2.4
-        r = 0.05 + 0.03 * level - i * 0.005
-        sphere((0.06 * level * math.cos(a) * (i > 0), 0.06 * level * math.sin(a) * (i > 0), r * 0.6), (r * 1.6, r * 1.4, r), "Snow")
-    for i in range(level):                                                            # snowflake crystals on top
-        x = (i - (level - 1) / 2) * 0.10
-        z = 0.06 + 0.05 * level
-        for k in range(3):
-            cube((x, 0, z + 0.04), (0.04, 0.006, 0.006), "Ice", rot=(0, 0, k * 60), bevel=0.0, subd=0)
+        r = 0.08 - i * 0.006
+        sphere((0.07 * math.cos(a) * (i > 0), 0.07 * math.sin(a) * (i > 0), r * 0.55), (r * 1.7, r * 1.5, r * 0.9), "Snow")
+    z = 0.07
+    for t in range(1, level):                                                         # stacked tiers
+        r = 0.10 - t * 0.022
+        sphere((0, 0, z + r * 0.9), (r * 1.25, r * 1.25, r), "Snow")
+        z += r * 1.7
+    for k in range(3):                                                                # one snowflake crown on top
+        cube((0, 0, z + 0.05), (0.05, 0.007, 0.007), "Ice", rot=(0, 0, k * 60), bevel=0.0, subd=0)
+    for i in range(level):                                                            # level studs around the base
+        a = i * 2 * math.pi / 3
+        sphere((0.15 * math.cos(a), 0.15 * math.sin(a), 0.03), (0.025, 0.025, 0.025), "Ice", subd=1)
     keep(f"Snowfall{level}", f"Snowfall{level}.fbx")
 for lv in (1, 2, 3):
     drift(lv)

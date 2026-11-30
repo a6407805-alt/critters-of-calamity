@@ -69,6 +69,7 @@ namespace CrittersOfCalamity.UI
             }
             if (step.Focus.HasValue) _boardRenderer.FocusCameraOnCoord(step.Focus.Value, 15f);
             if (_leftPanelRt != null) _leftPanelRt.gameObject.SetActive(false);    // the drawers share this spot
+            if (_burnedPanelRt != null) _burnedPanelRt.gameObject.SetActive(false);
             if (_rightPanelRt != null) _rightPanelRt.gameObject.SetActive(false);
             RefreshHUD();
         }

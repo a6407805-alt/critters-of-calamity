@@ -88,7 +88,7 @@ Tokens are round pieces that apply an effect to a tile.
 A token does not change the tile type. A forest tile with a token on it is still a forest tile.
 You can only use the effects of your own tokens unless a token says otherwise.
 Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
-Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Tar Pit Token (Firestarting Squirrels).
+Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Oil Token (Firestarting Squirrels).
 Buildings
 When you Recruit, place 1 of your basic units from your supply on the tile of each of your recruitment buildings.
 Buildings must be crafted and placed on a legal tile.
@@ -745,7 +745,7 @@ List of Necromouser's Faction Materials:
 3 Locket of Memory Equipment Cards
 3 Ring of Favor Equipment Cards
 Faction 6: Firestarting Squirrels
-Description: Strong early game faction, the Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, move enemy units, and lower the total amount of available resources from the game. Place Tar Pit Tokens to increase the damage of Fire Tiles and further restrict enemy movements. Build Bunkers to recruit and protect your units from fire while gaining Authority. Use the Pyromaniac to move Fire Tiles and Tar Pit Tokens to desired locations. Remove enemy special units, tokens, and buildings for Authority.
+Description: Strong early game faction, the Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, move enemy units, and lower the total amount of available resources from the game. Place Oil Tokens to increase the damage of Fire Tiles and further restrict enemy movements. Build Bunkers to recruit and protect your units from fire while gaining Authority. Use the Pyromaniac to move Fire Tiles and Oil Tokens to desired locations. Remove enemy special units, tokens, and buildings for Authority.
 Setup: Place 1 Squirrel Unit each on 3 adjacent forest tiles without any enemy pieces. Then place 1 Bunker on one of those forest tiles. Place 2 Charcoal resource cards in your resource pile. Then add 1 crafted Acorn Firestarter card faceup on the table in front of you. Place the burned area on the table in front of you.
 Building - Bunker: During your excavation phase, you can craft and place a Bunker on a tile with a Squirrel unit by discarding 2 Stone from your resource pile. When you recruit, summon 1 Squirrel unit at each Bunker.
 Bunker Effect: Squirrel units on a tile with a Bunker cannot take damage from or be moved by a Fire Tile.
@@ -756,18 +756,18 @@ Species Trait - Ignite: During your end phase, you may burn 1 card from your han
 Species Trait - Disruption: Once during your main phase, you can burn 2 cards in your resource pile to burn 1 card from the excavation area and 1 card from each player's resource pile. If you burn a Gold resource card or a relic deck card that gives Gold when disassembled, gain 1 Authority.
 Unit - Squirrel:
 Unit Stats: 1/0/1
-Squirrel Ability - Tar Pit Token: During your excavation phase you can discard 2 Charcoal resource cards from your resource pile to craft and place a Tar Pit Token on a tile with a Squirrel unit or on an adjacent tile.
-Tar Pit Token Effect:
-Add 1HP damage done by a Fire Tile with a Tar Pit Token; this extra damage bypasses the Fire Tile end phase damage cap.
-If an enemy wants to move their units off a tile with a Tar Pit Token during their main phase they must use two main phase actions to leave that tile.
+Squirrel Ability - Oil Token: During your excavation phase you can discard 2 Charcoal resource cards from your resource pile to craft and place an Oil Token on a tile with a Squirrel unit or on an adjacent tile.
+Oil Token Effect:
+Add 1HP damage done by a Fire Tile with an Oil Token; this extra damage bypasses the Fire Tile end phase damage cap.
+If an enemy wants to move their units off a tile with an Oil Token during their main phase they must use two main phase actions to leave that tile.
 Squirrel Ability - Acorn Firestarter: Once during your main phase, you can discard 1 Charcoal and 1 Wood from your resource pile to craft an Acorn Firestarter. Once during your main phase, you can discard 1 Crafted Acorn Firestarter card to place a Fire Tile on a tile with a Squirrel Unit.
 (Note: discarded Acorn Firestarters can be re-crafted.)
 Unique Faction Tile - Fire Tile:
-Fire Tiles are hexagonal overlay tiles placed on top of forest tiles. Only Tar Pit Tokens may be placed on a Fire Tile; no other building, token, or tile can be placed on a Fire Tile. Tar Pit Tokens cannot be removed by Fire Tiles.
+Fire Tiles are hexagonal overlay tiles placed on top of forest tiles. Only Oil Tokens may be placed on a Fire Tile; no other building, token, or tile can be placed on a Fire Tile. Oil Tokens cannot be removed by Fire Tiles.
 End Phase Resolution:
 During your end phase, resolve your Fire Tiles one at a time. On each Fire Tile, take these steps in order:
 1.	Clear Squirrels: Return all of your Squirrel units on this Fire Tile to your supply. Gain 1 Charcoal card to your resource pile for each one returned.
-2.	Burn structures: Remove 1 building or token of your choice on this Fire Tile. Then roll two dice; if you roll doubles, remove every building and token on every Fire Tile on the board (Tar Pit Tokens cannot be removed by Fire Tiles).
+2.	Burn structures: Remove 1 building or token of your choice on this Fire Tile. Then roll two dice; if you roll doubles, remove every building and token on every Fire Tile on the board (Oil Tokens cannot be removed by Fire Tiles).
 3.	Drive out enemies: Each enemy unit on this Fire Tile is moved by its controller to an adjacent tile of their choice. A unit moved onto a forest tile takes 1HP; a unit moved onto a stream or ruin tile takes none.
 4.	Spread: Roll one die. If you roll a 1 or 6, place a new Fire Tile on a forest tile holding one of the enemies you just drove out, and deal 1HP to every unit on that new Fire Tile. (Spread is not considered entering a Fire Tile, as the units are not moving onto it.)
 5.	Burn the Deck: Burn the top card of the resource deck. If it is Gold, gain 1 Authority.
@@ -788,11 +788,11 @@ Summoning Condition: Once per game during your main phase, you can burn 1 Wood, 
 Special Trait - Affinity: This special unit is immune to being moved by or taking damage from Fire Tiles.
 Ability - Flameweaver: Once during your main phase, you can burn 2 cards from your hand to move 1 Fire Tile to an adjacent forest tile (this is not counted as enemy units moving onto the tile).
 Ability - Pyromancy: Burn 1 Wood and 1 Gold from your resource pile, then place 1 Fire Tile on the tile with the Pyromaniac.
-Ability - Oil Spill: Burn 1 Charcoal resource card to place 1 Tar Pit Token adjacent to a Fire Tile or a Tar Pit Token.
+Ability - Oil Spill: Burn 1 Charcoal resource card to place 1 Oil Token adjacent to a Fire Tile or an Oil Token.
 Ways Enemies Can Score Authority From You:
 Removing a Bunker gives 1 Authority.
 Removing a Fire Tile gives 1 Authority.
-Removing a Tar Pit Token gives 1 Authority.
+Removing an Oil Token gives 1 Authority.
 Removing the Pyromaniac gives 2 Authority.
 List of Firestarting Squirrels' Faction Materials:
 1 Firestarting Squirrels Faction Board
@@ -801,7 +801,7 @@ List of Firestarting Squirrels' Faction Materials:
 1 Squirrel Unit Card
 1 Pyromaniac Special Unit Card
 6 Fire Tiles
-3 Tar Pit Tokens
+3 Oil Tokens
 3 Bunker Buildings
 6 Charcoal Resource Cards
 3 Acorn Firestarter Cards

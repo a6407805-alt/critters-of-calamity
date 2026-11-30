@@ -40,6 +40,58 @@ namespace CrittersOfCalamity.UI
 
         private GameObject _pieceModal;
         private Text _pieceModalText;
+        private RawImage _portraitImage;
+        private Camera _portraitCam;
+        private RenderTexture _portraitRT;
+        private GameObject _portraitClone;
+        private static readonly Vector3 PortraitStage = new Vector3(0f, -400f, 0f);   // far below the board, out of the main camera's view
+
+        /// <summary>Copies the clicked piece far below the board and renders it into the details popup.</summary>
+        private void ShowPiecePortrait(PieceRef piece)
+        {
+            ClearPiecePortrait();
+            if (piece == null || _portraitImage == null) return;
+            if (_portraitRT == null) { _portraitRT = new RenderTexture(512, 512, 24) { antiAliasing = 4 }; }
+            if (_portraitCam == null)
+            {
+                var cgo = new GameObject("PortraitCamera");
+                _portraitCam = cgo.AddComponent<Camera>();
+                _portraitCam.clearFlags = CameraClearFlags.SolidColor;
+                _portraitCam.backgroundColor = new Color(0.16f, 0.20f, 0.26f, 1f);
+                _portraitCam.fieldOfView = 30f;
+                _portraitCam.nearClipPlane = 0.01f;
+                _portraitCam.farClipPlane = 60f;
+                _portraitCam.targetTexture = _portraitRT;
+                _portraitCam.depth = -10;
+            }
+            _portraitClone = Instantiate(piece.gameObject);
+            foreach (var c in _portraitClone.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var pr in _portraitClone.GetComponentsInChildren<PieceRef>(true)) Destroy(pr);
+            foreach (var mb in _portraitClone.GetComponentsInChildren<MonoBehaviour>(true)) mb.enabled = false;   // no idle bobbing
+            _portraitClone.transform.SetParent(null, true);
+            _portraitClone.transform.position = PortraitStage;
+            _portraitClone.transform.rotation = Quaternion.identity;
+            var rends = _portraitClone.GetComponentsInChildren<Renderer>(true);
+            if (rends.Length == 0) { ClearPiecePortrait(); return; }
+            var bounds = rends[0].bounds;
+            foreach (var rd in rends) bounds.Encapsulate(rd.bounds);
+            float size = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z, 0.05f);
+            float dist = size / Mathf.Tan(_portraitCam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.25f;
+            var dir = new Vector3(0f, 0.45f, -1f).normalized;   // from the front, a little above
+            _portraitCam.transform.position = bounds.center + dir * dist;
+            _portraitCam.transform.LookAt(bounds.center);
+            _portraitCam.enabled = true;
+            _portraitImage.texture = _portraitRT;
+            _portraitImage.enabled = true;
+        }
+
+        private void ClearPiecePortrait()
+        {
+            if (_portraitClone != null) Destroy(_portraitClone);
+            _portraitClone = null;
+            if (_portraitCam != null) _portraitCam.enabled = false;
+            if (_portraitImage != null) _portraitImage.enabled = false;
+        }
         private bool _clickUsedByAction;
 
         private GameObject _setupBanner;
@@ -134,14 +186,23 @@ namespace CrittersOfCalamity.UI
             _tooltipRoot.SetActive(false);
 
             // Click-for-details popup
-            var pm = CreatePanel(canvasParent, "PieceDetails", new Vector2(0.30f, 0.18f), new Vector2(0.70f, 0.86f),
+            var pm = CreatePanel(canvasParent, "PieceDetails", new Vector2(0.22f, 0.12f), new Vector2(0.78f, 0.90f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.98f));
             _pieceModal = pm.gameObject;
-            _pieceModalText = CreateText(pm, "Text", "", 19, TextAnchor.UpperLeft, new Vector2(0.04f, 0.10f), new Vector2(0.96f, 0.97f),
+            // A picture of the clicked piece, rendered by a small camera into a texture (see ShowPiecePortrait)
+            var frame = CreatePanel(pm, "PortraitFrame", new Vector2(0.02f, 0.55f), new Vector2(0.30f, 0.97f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.16f, 0.20f, 0.26f, 1f));
+            var pimg = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
+            pimg.transform.SetParent(frame, false);
+            var prt = pimg.GetComponent<RectTransform>();
+            prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = new Vector2(4f, 4f); prt.offsetMax = new Vector2(-4f, -4f);
+            _portraitImage = pimg.GetComponent<RawImage>();
+            _portraitImage.raycastTarget = false;
+            _pieceModalText = CreateText(pm, "Text", "", 18, TextAnchor.UpperLeft, new Vector2(0.32f, 0.10f), new Vector2(0.97f, 0.97f),
                 Vector2.zero, Vector2.zero, Color.white);
             _pieceModalText.resizeTextMinSize = 12;   // long meter boards shrink to fit
             CreateButton(pm, "BtnClose", "Close", new Vector2(0.35f, 0.02f), new Vector2(0.65f, 0.08f),
-                Palette.FromHex("#3E4A59"), () => _pieceModal.SetActive(false));
+                Palette.FromHex("#3E4A59"), () => { _pieceModal.SetActive(false); ClearPiecePortrait(); });
             _pieceModal.SetActive(false);
 
             // Setup banner (top of the board, so the board stays clickable)
@@ -449,6 +510,7 @@ namespace CrittersOfCalamity.UI
             if (usedByAction || piece == null || _engine == null || _engine.Players.Count == 0) return;
             _pieceModalText.text = DescribePiece(piece, full: true);
             _pieceModal.SetActive(true);
+            ShowPiecePortrait(piece);
             _pieceModal.transform.SetAsLastSibling();
         }
 
@@ -474,7 +536,7 @@ namespace CrittersOfCalamity.UI
                     sb.AppendLine($"Attack <b>{atk}</b>   Defense <b>{dfn}</b>   HP <b>{u.CurrentHP}/{u.MaxHP}</b>" +
                                   (atk != def.BaseAttack || dfn != def.BaseDefense || u.MaxHP != def.BaseMaxHP ? $"   <size=14>(base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP})</size>" : ""));
                     var tags = new List<string>();
-                    if (u.IsGuest) tags.Add("Guest");
+                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>");
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
                     if (tags.Count > 0) sb.AppendLine(string.Join(" · ", tags));
@@ -520,7 +582,7 @@ namespace CrittersOfCalamity.UI
                     if (t == null) break;
                     sb.AppendLine($"<b>{SplitWords(t.Type.ToString())} Token</b> ({OwnerLabel(t.OwnerPlayerIndex)})");
                     if (t.Type == TokenType.Catapult) sb.AppendLine($"Uses left: {t.RemainingUses}");
-                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can't be removed; Tanukis carry them to a Shrine for 2 Authority.");
+                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can't be removed; Tanukis carry them to a Shrine for 3 Authority.");
                     sb.AppendLine(TokenRulesText(t.Type));
                     break;
                 }
@@ -534,6 +596,12 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine(mine ? $"Facedown. Only you know: it's a <b>{(tile.LeafIsTrap ? "Trap Leaf" : "Prank Leaf")}</b>."
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
+                    if (tile.Overlay == FactionOverlayTileType.Glacier)
+                        sb.AppendLine("Glacier Tile: only the Glacier Kingdom can loot it, with Ice Fishing (a Penguin on it rolls a die: 1 to 3 gives 1 Stone, 4 to 6 gives 1 Gold). " +
+                                      "Penguins Slip and Slide across Glacier Tiles. Iceberg Walls stand on its edges. When a new Glacier Tile is placed, other factions' units and tokens on it are pushed off (Cold Shoulder gives the Penguins 1 Authority).");
+                    else if (tile.Overlay == FactionOverlayTileType.Fire)
+                        sb.AppendLine("Fire Tile: entering it costs 1 HP. In the Squirrels' End phase it burns a building or token, drives units out (forest and ruin tiles they land on burn them), " +
+                                      "spreads to a random adjacent tile, and burns the top resource card. Another faction with a unit here can discard 2 Stone to put it out (1 Authority); the tile then goes back to what it was.");
                     if (full) sb.AppendLine($"\nTile: {piece.Coord}, {tile.EffectiveTerrain}");
                     break;
                 }
@@ -592,10 +660,41 @@ namespace CrittersOfCalamity.UI
                     }
                     break;
                 }
+                case "ensnared":
+                {
+                    if (u.EnsnaredFromSeat >= 0 && u.EnsnaredFromSeat < _engine.Players.Count)
+                    {
+                        var was = _engine.Players[u.EnsnaredFromSeat];
+                        var wdef = was.Faction?.Units.FirstOrDefault(x => x.Id == u.EnsnaredFromUnitId);
+                        lines.Add($"Caught prey: this was {was.DisplayName}'s {wdef?.Name ?? "unit"} until the Queen ensnared it.");
+                        lines.Add($"Rescue: if {was.DisplayName} attacks it with a Battle action, it turns back into their {wdef?.Name ?? "unit"}.");
+                    }
+                    lines.Add("Hatching: at the start of the Queen player's next Draw phase, it turns into a Larvae.");
+                    lines.Add("Helpless: it can't move, attack or use abilities. It can be attacked, moved by effects, and it defends in battles.");
+                    break;
+                }
                 default:
-                    return def.AbilitiesText;
+                    return FormatAbilityList(def.AbilitiesText);
             }
-            return string.Join("\n", lines.Select(l => " • " + l));
+            return string.Join("\n", lines.Select(BoldAbilityName));
+        }
+
+        /// <summary>" • <b>Name:</b> effect" for a line that starts with an ability name and a colon.</summary>
+        private static string BoldAbilityName(string line)
+        {
+            line = line.Trim();
+            int c = line.IndexOf(':'), par = line.IndexOf('(');
+            if (par > 0 && par <= 40 && (c < 0 || par < c)) return $" • <b>{line.Substring(0, par).TrimEnd()}</b> {line.Substring(par)}";
+            if (c > 0 && c <= 48 && !line.Substring(0, c).Contains(".")) return $" • <b>{line.Substring(0, c)}:</b>{line.Substring(c + 1)}";
+            return " • " + line;
+        }
+
+        /// <summary>Splits a run-on abilities paragraph into one bulleted line per ability.</summary>
+        private static string FormatAbilityList(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            var parts = Regex.Split(text.Trim(), @"(?<=[.)])\s+(?=[A-Z][A-Za-z'\- ]{1,40}(?:\([^)]*\))?\s?:)|(?<=\)\.)\s+(?=[A-Z])");
+            return string.Join("\n", parts.Where(x => !string.IsNullOrWhiteSpace(x)).Select(BoldAbilityName));
         }
 
         /// <summary>Short meter readout for special units that have meters (shown on hover).</summary>
@@ -612,6 +711,19 @@ namespace CrittersOfCalamity.UI
                     return $"<color=#F2B83B>Thorns {p.BriaredFlowerThorns}/6" + (p.BriaredFlowerThorns == 0 ? " · FRENZIED BLOOM" : "") + "</color>";
                 case "necromouser":
                     return $"<color=#F2B83B>Cauldron: {p.NecromouserCauldronDeadCount} Dead</color>";
+                case "carnivorous_queen":
+                {
+                    int st = Mathf.Clamp(p.QueenStage, 1, 4);
+                    string next = st < 4 ? $" (evolves at {CrittersGameEngine.QueenEvolveAt[st + 1]})" : " (fully evolved)";
+                    return $"<color=#F2B83B>Voracity {p.QueenVoracity}/15 · Feeding {p.QueenFeeding}{next} · Stage {st}</color>";
+                }
+                case "ensnared":
+                {
+                    if (u.EnsnaredFromSeat < 0 || u.EnsnaredFromSeat >= _engine.Players.Count) return null;
+                    var was = _engine.Players[u.EnsnaredFromSeat];
+                    var wdef = was.Faction?.Units.FirstOrDefault(x => x.Id == u.EnsnaredFromUnitId);
+                    return $"<color=#F2B83B>Was {was.DisplayName}'s {wdef?.Name ?? "unit"}</color>";
+                }
                 case "faust": return "<color=#D2462F>Binding: 2 Purged on Purgatory in your End phase · Unbound: lose 3 Gold</color>";
                 case "the_midian": return "<color=#D2462F>Binding: lose 2 Authority each End phase · Unbound: roll a die</color>";
                 case "serpentine_sovereign":
@@ -644,7 +756,7 @@ namespace CrittersOfCalamity.UI
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
                         "draw 1 resource card", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "End phase: draw 1 resource card", "Pillage also draws 1 relic card", "+1 Attack; End phase +1 Authority if you won a battle",
+                        "End phase: draw 1 resource card", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority every time you win a battle",
                         "+1 maximum HP", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
@@ -660,7 +772,7 @@ namespace CrittersOfCalamity.UI
                 {
                     Meter("Platy-Pope Level", p.PlatyPopeLevel, new[] {
                         "Recruit places 1 Pilgrim", "Recruit also places 1 Crusader; gain Crusade",
-                        "Crusaders +1 Attack and +1 Defense", "Recruit places 2 more Crusaders; 2 Faith removes an enemy basic unit; Crusader moves go 2 tiles",
+                        "Crusaders +1 Attack", "Recruit places 2 more Crusaders; 2 Faith removes an enemy basic unit; Crusader moves go 2 tiles",
                         "Crucifixion (remove 1 Pilgrim for 1 Faith); Crusade removals score Authority", "once per turn, 5 Faith gives 1 Authority" });
                     sb.AppendLine($"<b>Faith:</b> {p.PlatypusFaith}/5 (Alms at 5 raises the level and starts a Crusade)");
                     sb.AppendLine(p.CrusadeActive || p.CrusadeTurnsRemaining > 0
@@ -681,9 +793,12 @@ namespace CrittersOfCalamity.UI
                 case TokenType.HolyRelic: return "During the Papacy's End phase, each Holy Relic Token gives 1 Faith.";
                 case TokenType.SupplyLine: return "Linked War Parties and Supply Line Tokens let Curly Tail's units travel between them in one Move.";
                 case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move.";
-                case TokenType.TarPit: return "Fire Tiles here deal 1 extra HP. Enemies need two Main phase actions to leave this tile.";
+                case TokenType.Oil: return "Any tile with an Oil Token can take a Fire Tile (stream and ruin tiles too), so an Acorn Firestarter or the fire can light it. Fire Tiles here deal 1 extra HP. Enemies need two Main phase actions to leave this tile. Placed by a Squirrel (1 Charcoal) or by the Pyromaniac's Oil Spill (1 Charcoal, any tile, even with other factions' units).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
-                case TokenType.Effigy: return "In the Goat player's Draw phase: return 1 Purged to gain 1 Gold or 1 Authority.";
+                case TokenType.Effigy: return "In the Goat player's Draw phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority.";
+                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). Buildup raises it to Level 2; a Cascade sends it down the slope as an Avalanche.";
+                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). Buildup raises it to Level 3.";
+                case TokenType.Snowfall3: return "Snowfall Level 3 (the tallest, three-tier drift): ready to Cascade.";
             }
             return "";
         }
@@ -699,6 +814,7 @@ namespace CrittersOfCalamity.UI
                 case FactionOverlayTileType.Miasma_Revealed: return "Miasma Tile";
                 case FactionOverlayTileType.Fire: return "Fire Tile";
                 case FactionOverlayTileType.CapybaraStream: return "Capybara Stream Tile";
+                case FactionOverlayTileType.Glacier: return "Glacier Tile";
             }
             return t.Overlay.ToString();
         }

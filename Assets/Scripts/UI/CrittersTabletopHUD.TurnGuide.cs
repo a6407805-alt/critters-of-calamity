@@ -160,6 +160,21 @@ namespace CrittersOfCalamity.UI
             return btn;
         }
 
+        /// <summary>Hover text for an ability's options: Disruption shows each Excavation card, Survival of the Fittest each Mutation.</summary>
+        private void AttachChoiceHover(GameObject go, string abilityId, int option)
+        {
+            var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
+            if (abilityId == "disruption" && option < _engine.ExcavationArea.Count)
+                AttachCardHover(go, _engine.ExcavationArea[option]);
+            else if (abilityId == "evolve")
+            {
+                var muts = p.Faction.Equipment.Where(e => !p.QueenMutations.Contains(e.Id)).ToList();
+                if (option < muts.Count) AttachTextHover(go, $"<size=20><b>{muts[option].Name}</b></size>  <color=#F2B83B>Mutation</color>\n\n{muts[option].EffectText}");
+            }
+            else if ((abilityId == "all_turns_to_gold" || abilityId == "swarm_eggs") && option < p.RelicHand.Count)
+                AttachCardHover(go, p.RelicHand[option]);
+        }
+
         private void GuideNote(string text)
         {
             var t = CreateText(_guideBody, "Note", text, 13, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
@@ -232,6 +247,13 @@ namespace CrittersOfCalamity.UI
                     ? $"{turnPlayer.DisplayName} is in the {PhaseName(phase)} with {_engine.MainPhaseActionsRemaining} of 3 actions left. Watch the Activity panel to see what they do."
                     : $"{turnPlayer.DisplayName} is in the {PhaseName(phase)}. Watch the Activity panel to see what they do.";
                 _guideEndButton.gameObject.SetActive(false);
+                // Everyone at the table can see the Excavation Area (hover a card for its full text)
+                GuideNote($"<b>Excavation Area</b> ({_engine.ExcavationArea.Count} faceup):");
+                foreach (var card in _engine.ExcavationArea)
+                {
+                    var cb = GuideButton($"   <b>{card.Name}</b>  <color=#F2B83B>Craft: {card.Cost}</color>", new Color(0.20f, 0.25f, 0.32f, 0.95f), () => { }, 34f);
+                    AttachCardHover(cb.gameObject, card);
+                }
                 return;
             }
 
@@ -334,7 +356,7 @@ namespace CrittersOfCalamity.UI
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1)));
                         }
                         else
-                            GuideButton($"   Disassemble <b>{card.Name}</b> (gain {(card.Id == "forest_clearing" ? "2 resources of your choice" : card.DisassembleGain.ToString())}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                            GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
                     }
                 }
@@ -363,6 +385,29 @@ namespace CrittersOfCalamity.UI
 
             BuildFactionAbilityOptions(p);
             BuildTableRelicOptions(p);
+            if (p.Faction.Id == FactionId.GoatCabal) BuildDemonSummonList(p);
+        }
+
+        /// <summary>The Goat Cabal's demons: what each costs to summon, whether you can pay it now, and its state.</summary>
+        private void BuildDemonSummonList(PlayerState p)
+        {
+            int rites = _engine.TokensOnBoard(TokenType.InitiationRite, p.PlayerIndex);
+            GuideNote($"<b>Demon summoning</b> (Canto Inferno on an Initiation Rite Token; you have {rites} on the board, {p.GoatPurged} Purged):");
+            foreach (var id in CrittersGameEngine.DemonIds)
+            {
+                var def = p.Faction.Units.First(u => u.Id == id);
+                int st = _engine.DemonState(p, id);
+                string state = st == CrittersGameEngine.DemonBound ? "<color=#D2462F>bound (on the board)</color>"
+                             : st == CrittersGameEngine.DemonUnbound ? "unbound"
+                             : st == CrittersGameEngine.DemonRemoved ? "removed" : "unsummoned";
+                string cost = _engine.DemonCostLabel(p, id);
+                bool can = _engine.CanAffordDemon(p, id);
+                string label = $"   <b>{def.Name}</b> ({def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}): {state}" +
+                               (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "");
+                var b = GuideButton(label, new Color(0.24f, 0.14f, 0.20f, 1f), () => { }, 34f);
+                SetFontSize(b.GetComponentInChildren<Text>(), 13);
+                AttachTextHover(b.gameObject, $"<size=20><b>{def.Name}</b></size>  {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}\n<color=#F2B83B>Summon:</color> {def.SummoningCondition}\n\n{def.AbilitiesText}");
+            }
         }
 
         /// <summary>Relic cards on your Table that can be used now, on your own turn (Rally, Ceremonial Bow and Arrow).</summary>
@@ -507,7 +552,8 @@ namespace CrittersOfCalamity.UI
                         for (int i = 0; i < _abilityChoiceList.Count; i++)
                         {
                             int opt = i;
-                            GuideButton(_abilityChoiceList[i], new Color(0.30f, 0.18f, 0.38f, 1f), () => SubmitAbility(opt));
+                            var ob = GuideButton(_abilityChoiceList[i], new Color(0.30f, 0.18f, 0.38f, 1f), () => SubmitAbility(opt));
+                            AttachChoiceHover(ob.gameObject, _ability.Id, i);
                         }
                     }
                     else

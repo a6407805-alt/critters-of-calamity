@@ -288,6 +288,7 @@ namespace CrittersOfCalamity.Multiplayer
                 Mix(engine.RelicDeck.Count);
                 Mix(engine.ResourceDeck.Count);
                 Mix(engine.ExcavationArea.Count);
+                foreach (var card in engine.ExcavationArea) foreach (char ch in card.Id) Mix(ch);   // every seat must see the same Excavation cards
                 Mix(engine.IsBattlePending ? 1 : 0);
                 Mix(engine.FactionPickCursor);
                 Mix(engine.SetupCursor);

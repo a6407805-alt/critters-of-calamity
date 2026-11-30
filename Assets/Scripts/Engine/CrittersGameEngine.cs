@@ -24,7 +24,9 @@ namespace CrittersOfCalamity.Engine
         public bool IsTrapped;             // held by a Trap Leaf (a debuff): can't move or be moved by effects
         public bool CleansedThisTurn;      // Papacy Level 2: debuffs removed (ignores Gluttony this turn)
         public int ClayEdictTurns;         // Traded Good Clay Edict: +1 tile movement while above 0
-        public bool Frozen;                // The Glacier Kingdom: can't use or get anything from its abilities until the Glacier player's next Draw phase
+        public bool Frozen;                // (retired: the Glacier Kingdom no longer freezes units)
+        public string EnsnaredFromUnitId;  // an Ensnared: the unit it was before the Queen caught it
+        public int EnsnaredFromSeat = -1;  // an Ensnared: the player who controlled that unit
         public List<EquipmentDef> EquippedItems = new List<EquipmentDef>();
 
         public int EffectiveAttack => Mathf.Max(0, Definition.BaseAttack + BonusAttack + EquippedItems.Sum(e => e.BonusAttack));
@@ -63,6 +65,9 @@ namespace CrittersOfCalamity.Engine
         public bool HasStatueOfGoddessBuff = false;
         /// <summary>For an unflipped Fallen Leaves tile: whether it is a Trap Leaf (known only to the Tanuki player).</summary>
         public bool LeafIsTrap = false;
+        /// <summary>A Fire Tile can burn on top of a Fallen Leaves tile: the leaves come back when the fire is put out.</summary>
+        public FactionOverlayTileType UnderFireOverlay = FactionOverlayTileType.None;
+        public int UnderFireOwner = -1;
 
         public TileTerrainType EffectiveTerrain
         {
@@ -700,7 +705,7 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.Necromouser:
                     // 3 Miasma Tiles facedown (not adjacent to each other), 3 Skeletons start on the Cauldron
-                    p.NecromouserCauldronDeadCount = 3;
+                    p.NecromouserCauldronDeadCount = 4;
                     foreach (var c in picks.Take(3))
                         PlaceOverlayTile(c, FactionOverlayTileType.Miasma_Hidden, p.PlayerIndex);
                     break;
@@ -856,8 +861,8 @@ namespace CrittersOfCalamity.Engine
             AbilityUses.Clear();
             foreach (var qp in Players.Where(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen)) qp.QueenCarapaceUsed = false;
             GlacierStartOfTurn(p);
-            var glacierP = GlacierPlayer;
-            if (glacierP != null && glacierP.BlizzardActive) ApplyBlizzard();   // the Blizzard keeps freezing units caught in the open
+            QueenStartOfTurn(p);
+            CurlyTailRetreatReturn(p);
             TidyChrysalides();
             p.CurlyTailWonBattleThisTurn = false;
             p.ThistleBarrageUsesThisTurn = 0;
@@ -1061,7 +1066,7 @@ namespace CrittersOfCalamity.Engine
                 // Burrow Effect (start of your End phase): gain 1 Authority for every 2 Burrows on the board
                 int burrows = Board.Values.Count(t => t.Building != null && t.Building.Type == BuildingType.Burrow && t.Building.OwnerPlayerIndex == p.PlayerIndex);
                 if (burrows >= 2)
-                    AwardAuthority(p.PlayerIndex, burrows / 2, "Burrow Effect (Start of End Phase)");
+                    AwardAuthority(p.PlayerIndex, burrows / 2, $"Burrow Effect: the Horde has {burrows} Burrows on the board, and every 2 Burrows give 1 Authority at the start of its End phase");
             }
 
             // Step 2: Resolve other "during your end phase" effects (Part 6 Line 153)
@@ -1070,9 +1075,6 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CurlyTail:
                     // Momentum Level 0: during your End phase, draw 1 card from the resource deck (Line 420)
                     p.ResourcePile.Add(DrawRandomResourceCard());
-                    // Momentum Level 2: gain 1 Authority if you won a battle this turn (Line 422)
-                    if (p.CurlyTailMomentum >= 2 && p.CurlyTailWonBattleThisTurn)
-                        AwardAuthority(p.PlayerIndex, 1, "Momentum Level 2+");
                     break;
 
                 case FactionId.HordeOfTheMillions:
@@ -1113,7 +1115,7 @@ namespace CrittersOfCalamity.Engine
                             SpawnUnit(bt.Coord, "millions", p, 1);
                     }
                     // On the Search for Food: +1 Authority per 3 Millions on tiles with enemy pieces (max 2/turn) (Line 485)
-                    int foodAuth = 0;
+                    int foodAuth = 0, foodTiles = 0, foodMillions = 0;
                     foreach (var tile in Board.Values)
                     {
                         int mHere = tile.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex);
@@ -1121,10 +1123,11 @@ namespace CrittersOfCalamity.Engine
                                          (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                                          tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex);
                         if (enemyHere && mHere >= 3)
-                            foodAuth += (mHere / 3);
+                        { foodAuth += (mHere / 3); foodTiles++; foodMillions += mHere; }
                     }
                     if (foodAuth > 0)
-                        AwardAuthority(p.PlayerIndex, Mathf.Min(2, foodAuth), "On the Search for Food");
+                        AwardAuthority(p.PlayerIndex, Mathf.Min(2, foodAuth),
+                            $"On the Search for Food: {foodMillions} Millions share {foodTiles} tile(s) with other factions' pieces, and every 3 Millions on such a tile give 1 Authority (at most 2 a turn)");
                     break;
 
                 case FactionId.PlatypusPapacy:
@@ -1267,7 +1270,7 @@ namespace CrittersOfCalamity.Engine
             int me = squirrelPlayer.PlayerIndex;
             int totalEnemyDamageDealt = 0;
             int totalEnemiesDrivenOut = 0;
-            var damagedThisEndPhase = new HashSet<string>();   // end phase damage cap: 1 HP per unit (Tar Pit extra excepted)
+            var damagedThisEndPhase = new HashSet<string>();   // end phase damage cap: 1 HP per unit (Oil Token extra excepted)
             var drivenOutThisEndPhase = new HashSet<string>(); // a unit is driven out at most once per end phase
             var fireTiles = Board.Values.Where(t => t.Overlay == FactionOverlayTileType.Fire && t.OverlayOwnerPlayerIndex == me).ToList();
 
@@ -1293,7 +1296,7 @@ namespace CrittersOfCalamity.Engine
             {
                 if (ft.Overlay != FactionOverlayTileType.Fire) continue; // put out earlier this phase
                 BeginRemovalEvent();
-                bool tarPit = ft.Tokens.Any(tk => tk.Type == TokenType.TarPit);
+                bool tarPit = ft.Tokens.Any(tk => tk.Type == TokenType.Oil);
 
                 // 1. Clear Squirrels: return your Squirrels here to supply for 1 Charcoal each (Bunker squirrels are untouched)
                 foreach (var sq in ft.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "squirrel" && !Protected(u, ft)).ToList())
@@ -1302,12 +1305,12 @@ namespace CrittersOfCalamity.Engine
                     squirrelPlayer.ResourcePile.Add(ResourceType.Charcoal);
                 }
 
-                // 2. Burn structures: remove 1 building or token (never Tar Pits, never Coins); doubles burn every one on every Fire Tile
+                // 2. Burn structures: remove 1 building or token (never Oil Tokens, never Coins); doubles burn every one on every Fire Tile
                 if (ft.Building != null && !(ft.Building.Type == BuildingType.Bunker && ft.Building.OwnerPlayerIndex == me))
                     ft.Building = null;
                 else
                 {
-                    var tk = ft.Tokens.FirstOrDefault(k => k.Type != TokenType.TarPit && k.Type != TokenType.Coin && k.OwnerPlayerIndex != me);
+                    var tk = ft.Tokens.FirstOrDefault(k => k.Type != TokenType.Oil && k.Type != TokenType.Coin && k.OwnerPlayerIndex != me);
                     if (tk != null) ft.Tokens.Remove(tk);
                 }
 
@@ -1319,13 +1322,13 @@ namespace CrittersOfCalamity.Engine
                     if (drivenOutThisEndPhase.Contains(enemy.InstanceId) || Protected(enemy, ft) || !CanBeMovedByEnemyEffect(enemy))
                     {
                         // already driven out once (or can't be moved): still burns where it stands if on forest
-                        if (ft.EffectiveTerrain == TileTerrainType.Forest) Burn(enemy, ft, false);
+                        if (ft.EffectiveTerrain != TileTerrainType.Stream) Burn(enemy, ft, false);
                         continue;
                     }
                     var dest = Neighbors(ft).Where(n => CanAddUnitToTile(n, enemy.OwnerPlayerIndex) &&
                                                         !(enemy.Definition.Id == "blooming_briar" && n.EffectiveTerrain == TileTerrainType.Stream))
                         .OrderBy(n => n.Overlay == FactionOverlayTileType.Fire ? 1 : 0)
-                        .ThenBy(n => n.EffectiveTerrain == TileTerrainType.Forest ? 1 : 0)
+                        .ThenBy(n => n.EffectiveTerrain == TileTerrainType.Stream ? 0 : 1)
                         .FirstOrDefault();
                     if (dest == null) continue; // no legal tile: stays (Part 10)
                     RelocateUnits(ft, dest, new List<UnitInstance> { enemy });
@@ -1333,24 +1336,25 @@ namespace CrittersOfCalamity.Engine
                     totalEnemiesDrivenOut++;
                     if (dest.Overlay == FactionOverlayTileType.Fire)
                         ApplyFireEntryDamage(dest, new List<UnitInstance> { enemy }, me); // entering another Fire Tile
-                    if (dest.EffectiveTerrain == TileTerrainType.Forest)
+                    if (dest.EffectiveTerrain != TileTerrainType.Stream)   // forest and ruin tiles both burn; only streams are safe
                     {
                         if (!drivenForest.Contains(dest.Coord)) drivenForest.Add(dest.Coord);
                         if (dest.Units.Contains(enemy)) Burn(enemy, dest, tarPit);
                     }
                 }
 
-                // 4. Spread: on a 1 or 6, a new Fire Tile goes on a forest tile holding a driven-out enemy and deals 1 HP to every unit there
-                int spreadRoll = RollD6();
-                if ((spreadRoll == 1 || spreadRoll == 6) && FireTilesLeft(squirrelPlayer) > 0)
+                // 4. Spread: the fire always spreads to a random adjacent tile that can take a Fire Tile, dealing 1 HP to every unit there
+                if (FireTilesLeft(squirrelPlayer) > 0)
                 {
-                    var spread = drivenForest.Select(c => Board[c]).FirstOrDefault(t => CanTakeFireTile(t) && HasEnemyUnits(t, me));
-                    if (spread != null)
+                    var options = Neighbors(ft).Where(CanTakeFireTile).OrderBy(t => t.Coord.q).ThenBy(t => t.Coord.r).ToList();
+                    if (options.Count > 0)
                     {
+                        var spread = options[_rng.Next(options.Count)];
                         PlaceFireTile(spread, me);
-                        Log($"The fire spread (rolled {spreadRoll}) to {spread.Coord}!");
+                        Log($"The fire spread from {ft.Coord} to {spread.Coord}!");
                         foreach (var u in spread.Units.ToList()) Burn(u, spread, false);
                     }
+                    else Log($"The fire at {ft.Coord} had nowhere to spread.");
                 }
 
                 // 5. Burn the Deck: burn the top resource card; Gold gains 1 Authority
@@ -1358,6 +1362,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     var burned = DrawRandomResourceCard();
                     BurnedResources.Add(burned);
+                    Log($"The Fire Tile at {ft.Coord} burned 1 {burned} from the top of the resource deck.");
                     if (burned == ResourceType.Gold)
                         AwardAuthority(me, 1, "Burned Gold from the resource deck");
                 }
@@ -1562,7 +1567,7 @@ namespace CrittersOfCalamity.Engine
             {
                 var buyer = Players[seat];
                 var c = NewChoice("trader_visit", seat, "The Capybara Trader is here",
-                    $"{capy.DisplayName}'s Capybara Trader arrived on your tile. Buy one Traded Good before {capy.DisplayName} acts again? (You and the Capybaras each gain 1 Authority.)");
+                    $"{capy.DisplayName}'s Capybara Trader arrived on your tile. You may buy one Traded Good, or not. If you buy, you and the Capybaras each gain 1 Authority, and you place 1 of your basic units at a Wallow, where it has guest status.");
                 foreach (var g in TradedGoodsStall)
                     AddOption(c, $"<b>Buy {g.Title}</b> (cost {g.Cost})\n{g.EffectText}", CanAfford(buyer, g.Cost));
                 c.CanSkip = true;
@@ -1612,7 +1617,7 @@ namespace CrittersOfCalamity.Engine
             if (tile.Overlay == FactionOverlayTileType.Fire)
             {
                 if (p.Faction.Id != FactionId.FirestartingSquirrels) return "only the Squirrels can loot a Fire Tile.";
-                if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "squirrel")) return "a Squirrel unit has to be on the Fire Tile to loot it.";
+                if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac"))) return "a Squirrel or the Pyromaniac has to be on the Fire Tile to loot it.";
                 return "all 6 Charcoal cards are already in your pile or burned.";
             }
             return "that tile can't be looted right now.";
@@ -1728,11 +1733,6 @@ namespace CrittersOfCalamity.Engine
                 GainSpecificResourceFromDeck(p, r);
                 Log($"{p.DisplayName} disassembled '{card.Name}' for 1 {r}.");
             }
-            else if (card.Id == "forest_clearing")
-            {
-                Log($"{p.DisplayName} disassembled '{card.Name}'.");
-                OfferForestClearingChoice(p);
-            }
             else
             {
                 GrantResourceCostToPile(p, card.DisassembleGain);
@@ -1742,7 +1742,7 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        private static string DisassembleLabel(RelicCardDef r) => r.DisassembleChoiceWoodOrStone ? "1 Wood" : r.Id == "forest_clearing" ? "2 resources of your choice" : r.DisassembleGain.ToString();
+        private static string DisassembleLabel(RelicCardDef r) => r.DisassembleChoiceWoodOrStone ? "1 Wood" : r.DisassembleGain.ToString();
 
         /// <summary>Looted Vault: discard the chosen relic (Hand first, then Table) and gain its Disassemble resources. Not the Disassemble action.</summary>
         private void VaultDisassemble(PlayerState p, int option)
@@ -1754,7 +1754,6 @@ namespace CrittersOfCalamity.Engine
             pile.RemoveAt(idx);
             RelicDiscardPile.Add(card);
             if (card.DisassembleChoiceWoodOrStone) GainSpecificResourceFromDeck(p, ResourceType.Wood);
-            else if (card.Id == "forest_clearing") OfferForestClearingChoice(p);
             else GrantResourceCostToPile(p, card.DisassembleGain);
             Log($"Looted Vault: {p.DisplayName} disassembled '{card.Name}' for {DisassembleLabel(card)}.");
         }
@@ -1773,7 +1772,7 @@ namespace CrittersOfCalamity.Engine
             int me = p.PlayerIndex;
             if (type == BuildingType.None) { reason = "Your faction has no building."; return false; }
             if (t.Building != null) { reason = "That tile already has a building."; return false; }
-            if (t.Overlay == FactionOverlayTileType.Fire) { reason = "Nothing but Tar Pits can go on a Fire Tile."; return false; }
+            if (t.Overlay == FactionOverlayTileType.Fire) { reason = "Nothing but Oil Tokens can go on a Fire Tile."; return false; }
             if (IsGlacier(t) && t.OverlayOwnerPlayerIndex != me) { reason = "Enemies can't build on a Glacier Tile."; return false; }
             if (BuildingSupplyLeft(p, type) <= 0) { reason = $"All your {type} pieces are on the board."; return false; }
 
@@ -2059,13 +2058,6 @@ namespace CrittersOfCalamity.Engine
             bool unrestricted = false;
 
             // Thoracic Hinges: enemies need 2 Main phase actions to enter a tile with the Queen's Chrysalis
-            var queenP = QueenPlayer;
-            if (!unrestricted && queenP != null && queenP.PlayerIndex != p.PlayerIndex && HasMutation(queenP, "mut_thoracic_hinges") &&
-                toTile.Building != null && toTile.Building.Type == BuildingType.Chrysalis && toTile.Building.OwnerPlayerIndex == queenP.PlayerIndex)
-            {
-                if (MainPhaseActionsRemaining < 2) { if (log) Nope("Thoracic Hinges: entering a Chrysalis tile takes 2 Main phase actions."); return false; }
-                actionCost = 2;
-            }
 
             // Goat Cabal Suspicion: enemies need at least as many units as the Goats on a Summoning Circle tile
             if (!unrestricted && toTile.Building != null && toTile.Building.Type == BuildingType.SummoningCircle && toTile.Building.OwnerPlayerIndex != p.PlayerIndex)
@@ -2078,12 +2070,12 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Tar Pit Token check: costs 2 Main Phase actions for enemies to leave
-            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.TarPit) && p.Faction.Id != FactionId.FirestartingSquirrels)
+            // Oil Token check: costs 2 Main Phase actions for enemies to leave
+            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Oil) && p.Faction.Id != FactionId.FirestartingSquirrels)
             {
                 if (MainPhaseActionsRemaining < 2)
                 {
-                    if (log) Log("Tar Pit Token requires 2 Main Phase actions to move off this tile!");
+                    if (log) Log("Oil Token requires 2 Main Phase actions to move off this tile!");
                     return false;
                 }
                 actionCost = 2;
@@ -2209,7 +2201,7 @@ namespace CrittersOfCalamity.Engine
                         if (toTile.Building != null && toTile.Building.Type == BuildingType.Shrine && tanukiOwner != null)
                         {
                             toTile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
-                            AwardAuthority(tanukiOwner.PlayerIndex, 2, "Coin Scored at Shrine");
+                            AwardAuthority(tanukiOwner.PlayerIndex, 3, "Coin Scored at Shrine");
                         }
                     }
                 }
@@ -2276,7 +2268,7 @@ namespace CrittersOfCalamity.Engine
                 bool shrine = toTile.Building != null && toTile.Building.Type == BuildingType.Shrine && toTile.Building.OwnerPlayerIndex == tanukiPlayerIndex;
                 if (!shrine && toTile.Tokens.Count >= 2) return;
                 fromTile.Tokens.Remove(coin);
-                if (shrine) AwardAuthority(tanukiPlayerIndex, 2, "Coin Token Delivered to Shrine");
+                if (shrine) AwardAuthority(tanukiPlayerIndex, 3, "Coin Token Delivered to Shrine");
                 else toTile.Tokens.Add(coin);
             }
         }
@@ -2299,7 +2291,7 @@ namespace CrittersOfCalamity.Engine
                 return p.Faction.Id == FactionId.GlacierKingdom && Has(tile, p, "penguin");
             // Fire Tiles: only the Squirrels can loot them, and only for Charcoal.
             if (tile.Overlay == FactionOverlayTileType.Fire)
-                return p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "squirrel") &&
+                return p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac")) &&
                        p.ResourcePile.Count(r => r == ResourceType.Charcoal) + BurnedResources.Count(r => r == ResourceType.Charcoal) < 6;
             return true;
         }
@@ -2422,8 +2414,11 @@ namespace CrittersOfCalamity.Engine
             var myBuildingTiles = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
             if (myBuildingTiles.Count == 0) return Nope("Recruit places units at your buildings, and you have none on the board.");
 
-            var basicUnit = p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
+            var basicUnit = p.Faction.Id == FactionId.CarnivorousQueen ? p.Faction.Units.FirstOrDefault(u => u.Id == "larvae")
+                                                                        : p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
             if (basicUnit == null) return false;
+            if (p.Faction.Id == FactionId.CarnivorousQueen)   // the Queen recruits at her Chrysalises only
+                myBuildingTiles = myBuildingTiles.Where(t => t.Building.Type == BuildingType.Chrysalis).ToList();
 
             int totalSpawned = 0;
             foreach (var tile in myBuildingTiles)
@@ -2444,14 +2439,6 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Curly Tail Strategic Retreat rule 5 (Line 432): If Curly Tail was set aside with no War Party, place him at 1 HP on recruit
-            if (p.Faction.Id == FactionId.CurlyTail && p.CurlyTailSetAsideForRecruit && myBuildingTiles.Count > 0)
-            {
-                p.CurlyTailSetAsideForRecruit = false;
-                var ctList = SpawnUnit(myBuildingTiles[0].Coord, "curly_tail", p, 1);
-                foreach (var ct in ctList) ct.CurrentHP = 1;
-                Log("Curly Tail returned from Strategic Retreat at 1 HP at a War Party!");
-            }
 
             MainPhaseActionsRemaining--;
             Log($"{p.DisplayName} used Recruit -> Placed {totalSpawned} unit(s) across {myBuildingTiles.Count} recruitment building(s).");
@@ -2507,6 +2494,13 @@ namespace CrittersOfCalamity.Engine
                 return NopeBattle($"there is nothing of an enemy's on {coord} to battle.");
 
             var defender = Players[targetDefenderPlayerIndex];
+            // Ensnared: when the player who used to control an Ensnared attacks it, it turns back into their unit
+            if (defender.Faction.Id == FactionId.CarnivorousQueen && FreeEnsnared(tile, attacker) > 0 && !HasDefenderOn(tile, defender.PlayerIndex))
+            {
+                if (consumesMainPhaseAction) SpendBattleAction();
+                OnStateChanged?.Invoke();
+                return null;
+            }
             var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex).ToList();
 
             // Necro-mouser Cowardice (Line 678): Cannot be part of a battle or attacked if there are any skeletons or special units on his tile
@@ -3197,6 +3191,8 @@ namespace CrittersOfCalamity.Engine
                 }
 
                 // Phase 5 Step 3: Resolve "after a battle" effects (Spoils of War, Pillage, Crusade Faith - Line 216)
+                if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 2)
+                    AwardAuthority(winner.PlayerIndex, 1, "Momentum Level 2+: Curly Tail's Warband won a battle");
                 if (winner.Faction.Id == FactionId.CurlyTail)
                 {
                     if (!winner.CurlyTailWonBattleThisTurn)
@@ -3225,8 +3221,8 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Forage: attacking the Horde makes the attacker draw a Forage card when the battle resolves
-            if (defender.Faction.Id == FactionId.HordeOfTheMillions && attacker.PlayerIndex != defender.PlayerIndex)
+            // (Attacking the Horde no longer makes the attacker Forage.)
+            if (false)
             {
                 Log($"{attacker.DisplayName} attacked the Horde: Forage!");
                 DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of the Millions.");
@@ -3287,11 +3283,10 @@ namespace CrittersOfCalamity.Engine
             {
                 atk += 3; // Withered Blossom (+3 Attack at 0 Thorns)
             }
-            else if (owner.Faction.Id == FactionId.CapybaraCaravan && u.Definition.Id != "riverkeeper" &&
-                     Board.Values.Any(t => HexCoord.Distance(t.Coord, tile.Coord) <= 2 &&
-                                           t.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "riverkeeper")))
+            else if (owner.Faction.Id == FactionId.CapybaraCaravan && u.Definition.Id == "capybara" &&
+                     tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "riverkeeper"))
             {
-                atk += 1; // Don't Wallow: Capybara units within 2 tiles of the Riverkeeper
+                atk += 1; // Don't Wallow: Capybaras on the Riverkeeper's tile
             }
             return atk;
         }
@@ -3304,17 +3299,9 @@ namespace CrittersOfCalamity.Engine
         {
             int def = u.EffectiveDefense;
             // Thoracic Hinges: enemy units next to the Queen's Larvae or a Chrysalis lose 1 Defense
-            var qp = QueenPlayer;
-            if (qp != null && owner.PlayerIndex != qp.PlayerIndex && HasMutation(qp, "mut_thoracic_hinges") &&
-                Neighbors(tile).Any(n => n.Units.Any(x => x.OwnerPlayerIndex == qp.PlayerIndex && (x.Definition.Id == "larvae" || x.Definition.Id == "chrysalis"))))
-                def = Mathf.Max(0, def - 1);
             if (u.Frozen) return def;
             if (owner.Faction.Id == FactionId.CurlyTail && u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 3)
                 def += 1;
-            if (owner.Faction.Id == FactionId.PlatypusPapacy && u.Definition.Id == "crusader")
-            {
-                if (owner.PlatyPopeLevel >= 2) def += 1;
-            }
             // Anankian Shield on Vanguard buffs all friendly units on the same tile by +1 Defense
             if (owner.Faction.Id == FactionId.Necromouser &&
                 tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.EquippedItems.Any(e => e.Id == "anankian_shield")))
@@ -3442,19 +3429,10 @@ namespace CrittersOfCalamity.Engine
                 }
 
                 tile.Units.Remove(u);
-                var warPartyTile = Board.Values.FirstOrDefault(t => t.Building != null && t.Building.Type == BuildingType.WarParty && t.Building.OwnerPlayerIndex == owner.PlayerIndex && CanAddUnitToTile(t, owner.PlayerIndex));
-                if (warPartyTile != null)
-                {
-                    u.CurrentHP = 1;
-                    warPartyTile.Units.Add(u);
-                    SpawnUnit(warPartyTile.Coord, "warband", owner, 1);
-                    Log($"Strategic Retreat! Curly Tail returned to War Party at {warPartyTile.Coord} at 1 HP with 1 Warband unit!");
-                }
-                else
-                {
-                    owner.CurlyTailSetAsideForRecruit = true;
-                    Log("Strategic Retreat! No War Party on board -> Curly Tail set aside to deploy on next Recruit at a War Party.");
-                }
+                owner.CurlyTailHunger = 0; owner.CurlyTailMomentum = 0; owner.CurlyTailThirstForGlory = 0;
+                owner.CurlyTailSetAsideForRecruit = true;
+                _curlyTailRetreatUnit[owner.PlayerIndex] = u;
+                Log("Strategic Retreat! Curly Tail is set aside. Hunger, Momentum and Thirst for Glory drop to 0. He returns to a War Party at the start of your next Draw phase.");
                 return;
             }
 
@@ -3743,7 +3721,7 @@ namespace CrittersOfCalamity.Engine
                 tile.Tokens.Any(t => t.Type == TokenType.Coin))
             {
                 tile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
-                AwardAuthority(owner.PlayerIndex, 2, "Coin Scored at Shrine");
+                AwardAuthority(owner.PlayerIndex, 3, "Coin Scored at Shrine");
             }
 
             return list;
@@ -3793,7 +3771,7 @@ namespace CrittersOfCalamity.Engine
             if (type == BuildingType.Shrine && tile.Tokens.Any(t => t.Type == TokenType.Coin))
             {
                 tile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
-                AwardAuthority(owner.PlayerIndex, 2, "Shrine Built on Coin Token");
+                AwardAuthority(owner.PlayerIndex, 3, "Shrine Built on Coin Token");
             }
             // Capybara Caravan Watering Hole case 2: building a Wallow on a tile that already has enemy units makes them Guests
             if (type == BuildingType.Wallow)
