@@ -232,8 +232,7 @@ namespace CrittersOfCalamity.UI
                 string status = player.Faction != null ? $"<b>{player.Faction.Name}</b>"
                               : _engine.CurrentFactionPicker == seat ? "<color=#F2B83B>Picking a faction...</color>"
                               : $"Picks {CrittersGameEngine.Ordinal(pickNo)}";
-                CreateText(card, "Name", $"<size=24><b>{player.DisplayName}</b></size>{you}
-{status}", 18, TextAnchor.MiddleCenter,
+                CreateText(card, "Name", $"<size=24><b>{player.DisplayName}</b></size>{you}\n{status}", 18, TextAnchor.MiddleCenter,
                     new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.62f), Vector2.zero, Vector2.zero, Color.white);
             }
         }
