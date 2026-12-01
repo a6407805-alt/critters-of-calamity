@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 1050" width="750" height="1050">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe3b4"/><stop offset="0.45" stop-color="#7fa86a"/><stop offset="1" stop-color="#2f4a2c"/></linearGradient>
+<linearGradient id="ray" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff6c8" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c9686"/><stop offset="0.45" stop-color="#d6cfbd"/><stop offset="1" stop-color="#7d7768"/></linearGradient>
+<linearGradient id="stoneDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8a291"/><stop offset="1" stop-color="#6b6658"/></linearGradient>
+<linearGradient id="marble" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfcabd"/><stop offset="0.5" stop-color="#f4f0e6"/><stop offset="1" stop-color="#b8b2a3"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8733d"/><stop offset="1" stop-color="#6e4421"/></linearGradient>
+<linearGradient id="woodH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4c25"/><stop offset="0.5" stop-color="#a8733d"/><stop offset="1" stop-color="#6e4421"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8862a"/><stop offset="0.45" stop-color="#f5d36a"/><stop offset="1" stop-color="#a5741f"/></linearGradient>
+<linearGradient id="iron" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4e5459"/><stop offset="0.5" stop-color="#9aa2a8"/><stop offset="1" stop-color="#4a4f54"/></linearGradient>
+<radialGradient id="brass" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#f2cf7a"/><stop offset="0.6" stop-color="#c38f35"/><stop offset="1" stop-color="#7f5a1f"/></radialGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6d0"/><stop offset="1" stop-color="#3f7f86"/></linearGradient>
+<radialGradient id="dark" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#050805"/><stop offset="1" stop-color="#1d261a"/></radialGradient>
+<linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4ead2"/><stop offset="1" stop-color="#b9a77f"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9dcc0"/><stop offset="1" stop-color="#d4c29d"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.35" r="0.5"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.6"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+<radialGradient id="holy" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="0.5" cy="0.45" r="0.7"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0d1a0c" stop-opacity="0.55"/></radialGradient>
+<clipPath id="art"><rect x="40" y="40" width="670" height="520" rx="18"/></clipPath>
+<g id="leaf"><path d="M0 0 Q6 -9 14 0 Q6 9 0 0Z"/></g>
+</defs>
+<rect width="750" height="1050" rx="36" fill="#3b2a1a"/>
+<rect x="14" y="14" width="722" height="1022" rx="28" fill="#6b4a2b"/>
+<rect x="24" y="24" width="702" height="1002" rx="24" fill="none" stroke="#c9a85c" stroke-width="3"/>
+<g clip-path="url(#art)">
+<rect x="40" y="40" width="670" height="520" fill="url(#sky)"/>
+<g fill="#4f7446" opacity="0.7"><ellipse cx="90" cy="250" rx="90" ry="150"/><ellipse cx="660" cy="230" rx="110" ry="170"/><ellipse cx="560" cy="300" rx="70" ry="120"/><ellipse cx="190" cy="310" rx="70" ry="110"/></g>
+<g fill="#3a5b36"><rect x="70" y="40" width="34" height="520"/><rect x="640" y="40" width="40" height="520"/><ellipse cx="60" cy="90" rx="120" ry="90"/><ellipse cx="690" cy="80" rx="130" ry="100"/></g>
+<polygon points="300,40 380,40 470,560 330,560" fill="url(#ray)"/>
+<polygon points="420,40 455,40 560,560 500,560" fill="url(#ray)" opacity="0.6"/>
+<ellipse cx="375" cy="250" rx="220" ry="230" fill="url(#glow)"/>
+<path d="M40 470 Q200 440 375 455 Q560 440 710 470 L710 560 L40 560Z" fill="#3e5f30"/>
+<path d="M40 500 Q220 480 375 492 Q540 480 710 505 L710 560 L40 560Z" fill="#2c4724"/>
+
+<path d="M40 430 Q375 405 710 430 L710 530 Q375 505 40 530Z" fill="url(#water)"/>
+<g stroke="#e8fbf8" stroke-width="3" opacity="0.6" stroke-linecap="round"><path d="M120 470 H170 M300 490 H350 M480 465 H530 M590 500 H630"/></g>
+<path d="M40 520 Q375 500 710 520 L710 560 L40 560Z" fill="#2c4724"/>
+<rect x="180" y="330" width="40" height="160" fill="url(#stone)" stroke="#6b6658" stroke-width="2"/>
+<rect x="530" y="330" width="40" height="160" fill="url(#stone)" stroke="#6b6658" stroke-width="2"/>
+<path d="M120 360 Q375 400 630 360" stroke="#5a3a1c" stroke-width="10" fill="none"/>
+<path d="M130 358 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(-8 143 362)"/><path d="M160 366 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(-6 173 370)"/><path d="M190 374 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(-5 203 378)"/><path d="M220 381 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(-3 233 385)"/><path d="M250 386 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(-2 263 390)"/><path d="M280 390 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(3 293 394)"/><path d="M340 395 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(0 353 399)"/><path d="M370 396 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(0 383 400)"/><path d="M430 394 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(6 443 398)"/><path d="M460 391 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(2 473 395)"/><path d="M490 388 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(3 503 392)"/><path d="M520 383 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(4 533 387)"/><path d="M550 376 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(5 563 380)"/><path d="M580 369 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(7 593 373)"/><path d="M605 362 l26 0 l0 16 l-26 0Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5" transform="rotate(9 618 366)"/>
+<path d="M300 408 L322 470 L340 465 L318 404Z" fill="url(#wood)" stroke="#4a2e14" stroke-width="1.5"/>
+<path d="M398 400 L420 400 L430 420 L405 418Z" fill="#6e4421"/>
+<path d="M200 330 Q300 300 375 335 Q440 355 470 345" stroke="#c9a37a" stroke-width="5" fill="none"/>
+<path d="M470 345 Q480 380 472 410" stroke="#c9a37a" stroke-width="4" fill="none"/>
+<path d="M550 330 Q520 300 495 318" stroke="#c9a37a" stroke-width="5" fill="none"/>
+<g fill="#8a5a2c"><rect x="196" y="300" width="8" height="34"/><rect x="546" y="300" width="8" height="34"/></g>
+<g fill="#6f9a3a"><ellipse cx="200" cy="332" rx="28" ry="8"/><ellipse cx="550" cy="332" rx="28" ry="8"/><ellipse cx="200" cy="488" rx="26" ry="7"/><ellipse cx="550" cy="488" rx="26" ry="7"/><ellipse cx="250" cy="378" rx="20" ry="5"/></g><g fill="#8fbc4a" opacity="0.85"><circle cx="192" cy="330" r="4"/><circle cx="542" cy="330" r="4"/><circle cx="192" cy="486" r="3"/><circle cx="542" cy="486" r="3"/><circle cx="244" cy="376" r="3"/></g><path d="M180 490 Q170 440 190 400 Q205 360 200 330" stroke="#3f6b2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M570 490 Q590 430 565 380" stroke="#3f6b2a" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#5d9a34"><use href="#leaf" transform="translate(176,460) rotate(200) scale(1.5)"/><use href="#leaf" transform="translate(184,415) rotate(-30) scale(1.4)"/><use href="#leaf" transform="translate(198,370) rotate(190) scale(1.4)"/><use href="#leaf" transform="translate(580,450) rotate(-20) scale(1.4)"/><use href="#leaf" transform="translate(574,405) rotate(190) scale(1.3)"/></g><g stroke="#4c8a2e" stroke-width="4" fill="none" stroke-linecap="round">
+<path d="M150 545 Q165 480 200 462"/><path d="M120 548 Q110 495 80 478"/>
+<path d="M610 545 Q595 485 560 470"/><path d="M635 548 Q655 495 685 485"/></g><g fill="#5fa23a"><use href="#leaf" transform="translate(165,505) rotate(-70) scale(1.3)"/><use href="#leaf" transform="translate(182,476) rotate(-40) scale(1.3)"/><use href="#leaf" transform="translate(100,500) rotate(220) scale(1.3)"/><use href="#leaf" transform="translate(595,495) rotate(240) scale(1.3)"/><use href="#leaf" transform="translate(650,505) rotate(-30) scale(1.3)"/><use href="#leaf" transform="translate(672,490) rotate(-10) scale(1.2)"/></g><g transform="translate(220,520) scale(1.0)"><rect x="-3" y="-4" width="7" height="18" fill="#efe2c6"/><path d="M-13 -1 Q0 -21 14 -1Z" fill="#c4512f"/><circle cx="-4" cy="-8" r="2.5" fill="#f5e8d0"/><circle cx="5" cy="-6" r="2" fill="#f5e8d0"/></g><g transform="translate(245,528) scale(0.7)"><rect x="-3" y="-4" width="7" height="18" fill="#efe2c6"/><path d="M-13 -1 Q0 -21 14 -1Z" fill="#d46a3c"/><circle cx="-4" cy="-8" r="2.5" fill="#f5e8d0"/><circle cx="5" cy="-6" r="2" fill="#f5e8d0"/></g><g transform="translate(545,528) scale(0.9)"><rect x="-3" y="-4" width="7" height="18" fill="#efe2c6"/><path d="M-13 -1 Q0 -21 14 -1Z" fill="#c4512f"/><circle cx="-4" cy="-8" r="2.5" fill="#f5e8d0"/><circle cx="5" cy="-6" r="2" fill="#f5e8d0"/></g><g fill="#fff4a8"><circle cx="500" cy="240" r="2.5"/><circle cx="540" cy="360" r="3"/><circle cx="210" cy="200" r="2"/><circle cx="450" cy="150" r="2"/><circle cx="290" cy="220" r="2.5"/></g><rect x="40" y="40" width="670" height="520" fill="url(#vignette)"/></g>
+<rect x="40" y="40" width="670" height="520" rx="18" fill="none" stroke="#c9a85c" stroke-width="4"/>
+<rect x="56" y="56" width="100" height="108" rx="14" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="3"/><text x="106.0" y="86" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="bold" fill="#f3e6c4">COST</text><circle cx="106" cy="118" r="16" fill="#9a6332" stroke="#e2b27a" stroke-width="2"/><text x="106" y="125" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="bold" fill="#fff">1</text><text x="106" y="152" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" fill="#d9ccaa">Wood</text>
+<path d="M50 580 L700 580 L715 620 L700 660 L50 660 L35 620Z" fill="#4a3220" stroke="#c9a85c" stroke-width="3"/>
+<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Dilapidated Bridge</text>
+<rect x="50" y="680" width="650" height="270" rx="16" fill="url(#panel)" stroke="#8a6a3a" stroke-width="3"/>
+<g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">When Crafted:</text><text x="375" y="825" text-anchor="middle" font-size="25">Gain 2 Wood.</text><line x1="140" y1="898" x2="610" y2="898" stroke="#8a6a3a" stroke-width="2"/><text x="375" y="934" text-anchor="middle" font-size="26"><tspan font-weight="bold">Disassemble:</tspan> Gain 2 Wood</text></g>
+<text x="375" y="995" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-style="italic" fill="#d9c48e">Relic of the Forgotten Ones</text>
+<text x="690" y="1000" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#d9c48e">x3</text>
+</svg>

@@ -152,6 +152,7 @@ namespace CrittersOfCalamity.UI
         private GameObject _craftedRowLabel;
         private const float HandCardW = 132f, HandCardH = 184f;
         private const float CraftedCardW = 170f, CraftedCardH = 78f;
+        private const float CraftedArtW = 109f;   // an illustrated crafted card: the 750x1050 art turned sideways at 78 tall
 
         private void BuildCardRows(Transform canvasParent)
         {
@@ -196,13 +197,38 @@ namespace CrittersOfCalamity.UI
             for (int f = 0; f < viewer.SquirrelsCraftedFirestarters; f++) crafted.Add(AcornFirestarterCard);
             var cl = _craftedRowRoot.GetComponent<HorizontalLayoutGroup>();
             int m = crafted.Count;
-            cl.spacing = m <= 1 || width <= 0f ? 8f : Mathf.Min(8f, (width - m * CraftedCardW) / (m - 1));
+            float rowW = crafted.Sum(c => RelicArt.Get(c.Id) != null ? CraftedArtW : CraftedCardW);
+            cl.spacing = m <= 1 || width <= 0f ? 8f : Mathf.Min(8f, (width - rowW) / (m - 1));
             foreach (var card in crafted) MakeCraftedCard(card);
         }
 
         /// <summary>A relic card in your hand: header with the name, the cost, the effect; hover to enlarge it.</summary>
+        /// <summary>A RawImage showing a card's illustrated art, filling its parent (null when the card has no art).</summary>
+        private RawImage AddCardArt(Transform parent, RelicCardDef card, string name = "Art")
+        {
+            var tex = RelicArt.Get(card.Id);
+            if (tex == null) return null;
+            var go = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            var img = go.GetComponent<RawImage>();
+            img.texture = tex; img.raycastTarget = false;
+            return img;
+        }
+
         private void MakeHandCard(RelicCardDef card)
         {
+            if (RelicArt.Get(card.Id) != null)
+            {
+                // The illustrated card, standing in the hand
+                var art = CreatePanel(_handCardsRoot, $"Hand_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
+                    new Vector2(HandCardW, HandCardH), new Color(0.16f, 0.10f, 0.05f, 1f));   // dark backing behind the rounded corners
+                var aol = art.gameObject.AddComponent<Outline>(); aol.effectColor = new Color(0f, 0f, 0f, 0.6f); aol.effectDistance = new Vector2(2f, -2f);
+                AddCardArt(art, card);
+                AddCardHoverLift(art.gameObject, card, crafted: false, lift: 26f);
+                return;
+            }
             var go = CreatePanel(_handCardsRoot, $"Hand_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
                 new Vector2(HandCardW, HandCardH), new Color(0.92f, 0.85f, 0.68f, 1f));
             var ol = go.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.30f, 0.18f, 0.08f, 1f); ol.effectDistance = new Vector2(2f, -2f);
@@ -222,6 +248,30 @@ namespace CrittersOfCalamity.UI
         /// <summary>A crafted card lying on your table: turned sideways, gold frame and a CRAFTED ribbon.</summary>
         private void MakeCraftedCard(RelicCardDef card)
         {
+            if (RelicArt.Get(card.Id) != null)
+            {
+                // The illustrated card turned sideways on your table, in a gold frame with a CRAFTED ribbon
+                var frame = CreatePanel(_craftedRowRoot, $"Crafted_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
+                    new Vector2(CraftedArtW, CraftedCardH), new Color(0.78f, 0.58f, 0.15f, 1f));
+                var fol = frame.gameObject.AddComponent<Outline>(); fol.effectColor = new Color(0f, 0f, 0f, 0.6f); fol.effectDistance = new Vector2(2f, -2f);
+                var mask = new GameObject("Clip", typeof(RectTransform), typeof(RectMask2D));
+                mask.transform.SetParent(frame, false);
+                var mrt = mask.GetComponent<RectTransform>();
+                mrt.anchorMin = Vector2.zero; mrt.anchorMax = Vector2.one; mrt.offsetMin = new Vector2(3f, 3f); mrt.offsetMax = new Vector2(-3f, -3f);
+                var art = AddCardArt(mask.transform, card);
+                var art_rt = art.rectTransform;
+                // a portrait card rotated a quarter turn so its top points left, sized to fill the landscape frame
+                art_rt.anchorMin = art_rt.anchorMax = new Vector2(0.5f, 0.5f);
+                float h = CraftedArtW - 6f, w = h * RelicArt.Aspect;
+                art_rt.sizeDelta = new Vector2(w, h);
+                art_rt.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var band = CreatePanel(frame, "Ribbon", new Vector2(0f, 0f), new Vector2(1f, 0.22f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.78f, 0.58f, 0.15f, 0.95f));
+                band.GetComponent<Image>().raycastTarget = false;
+                var bandText = CreateText(band, "R", "<b>CRAFTED</b>", 9, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.black);
+                bandText.raycastTarget = false;
+                AddCardHoverLift(frame.gameObject, card, crafted: true, lift: 10f);
+                return;
+            }
             var go = CreatePanel(_craftedRowRoot, $"Crafted_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
                 new Vector2(CraftedCardW, CraftedCardH), new Color(0.20f, 0.16f, 0.10f, 1f));
             var ol = go.gameObject.AddComponent<Outline>(); ol.effectColor = Palette.AuthorityGold; ol.effectDistance = new Vector2(3f, -3f);
@@ -320,30 +370,45 @@ namespace CrittersOfCalamity.UI
             {
                 _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, index));
                 RefreshHUD();
-            });
+            }, RelicArt.Get(card.Id));
         }
 
         /// <summary>A centered card-style window with a title, body text and an optional action button.</summary>
-        private void ShowInfoCard(string title, string body, string actionLabel = null, System.Action action = null)
+        private void ShowInfoCard(string title, string body, string actionLabel = null, System.Action action = null, Texture2D art = null)
         {
             if (_cardModal != null) Destroy(_cardModal);
             var shade = CreatePanel(_canvas.transform, "CardModal", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.55f));
             _cardModal = shade.gameObject;
-            var win = CreatePanel(shade, "Card", new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.82f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.93f, 0.86f, 0.70f, 1f));
+            var win = CreatePanel(shade, "Card", new Vector2(art != null ? 0.24f : 0.34f, 0.14f), new Vector2(art != null ? 0.76f : 0.66f, 0.86f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.93f, 0.86f, 0.70f, 1f));
             var ol = win.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.35f, 0.2f, 0.08f); ol.effectDistance = new Vector2(4f, -4f);
-            var head = CreatePanel(win, "Head", new Vector2(0f, 0.90f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.42f, 0.22f, 0.12f, 1f));
+            var head = CreatePanel(win, "Head", new Vector2(0f, 0.91f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.42f, 0.22f, 0.12f, 1f));
             CreateText(head, "Title", $"<b>{title}</b>", 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(1f, 0.93f, 0.78f));
-            var t = CreateText(win, "Body", body, 18, TextAnchor.UpperLeft, new Vector2(0.06f, 0.16f), new Vector2(0.94f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.15f, 0.10f, 0.06f));
+            float textLeft = 0.06f;
+            if (art != null)
+            {
+                // the illustrated card on the left, at its true shape; the explanation sits to its right
+                var holder = new GameObject("Art", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                holder.transform.SetParent(win, false);
+                var hrt = holder.GetComponent<RectTransform>();
+                hrt.anchorMin = new Vector2(0.03f, 0.03f); hrt.anchorMax = new Vector2(0.03f, 0.89f); hrt.pivot = new Vector2(0f, 0.5f);
+                hrt.offsetMin = Vector2.zero; hrt.offsetMax = Vector2.zero;
+                var fit = holder.GetComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = RelicArt.Aspect;
+                var img = holder.GetComponent<RawImage>(); img.texture = art; img.raycastTarget = false;
+                textLeft = 0.50f;
+            }
+            var t = CreateText(win, "Body", body, 18, TextAnchor.UpperLeft, new Vector2(textLeft, 0.16f), new Vector2(0.96f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.15f, 0.10f, 0.06f));
             t.resizeTextMinSize = 12;
+            float bl = art != null ? 0.50f : 0.06f, bw = 0.96f - bl;
             if (actionLabel != null)
             {
-                CreateButton(win, "BtnAction", actionLabel, new Vector2(0.06f, 0.03f), new Vector2(0.56f, 0.12f), Palette.FromHex("#2F7A3E"),
+                CreateButton(win, "BtnAction", actionLabel, new Vector2(bl, 0.03f), new Vector2(bl + bw * 0.56f, 0.12f), Palette.FromHex("#2F7A3E"),
                     () => { Destroy(_cardModal); _cardModal = null; action?.Invoke(); });
-                CreateButton(win, "BtnClose", "Close", new Vector2(0.60f, 0.03f), new Vector2(0.94f, 0.12f), Palette.FromHex("#5A4632"),
+                CreateButton(win, "BtnClose", "Close", new Vector2(bl + bw * 0.62f, 0.03f), new Vector2(0.96f, 0.12f), Palette.FromHex("#5A4632"),
                     () => { Destroy(_cardModal); _cardModal = null; });
             }
             else
-                CreateButton(win, "BtnClose", "Close", new Vector2(0.30f, 0.03f), new Vector2(0.70f, 0.12f), Palette.FromHex("#5A4632"),
+                CreateButton(win, "BtnClose", "Close", new Vector2(bl + bw * 0.25f, 0.03f), new Vector2(bl + bw * 0.75f, 0.12f), Palette.FromHex("#5A4632"),
                     () => { Destroy(_cardModal); _cardModal = null; });
             _cardModal.transform.SetAsLastSibling();
         }

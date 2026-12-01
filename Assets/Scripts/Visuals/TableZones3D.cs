@@ -121,7 +121,22 @@ namespace CrittersOfCalamity.Visuals
             go.transform.localPosition = pos;
             go.transform.localScale = new Vector3(CardW, 0.03f, CardL);
             go.GetComponent<Renderer>().sharedMaterial = _mat(new Color(0.93f, 0.86f, 0.70f), 0.25f);
-            // colored header band
+            var artMat = RelicArt.TableMaterial(card.Id, _mat(Color.white, 0.1f));
+            if (artMat != null)
+            {
+                // the illustrated card face lying on top of the card
+                var face = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                UnityEngine.Object.Destroy(face.GetComponent<Collider>());
+                face.name = "Art";
+                face.transform.SetParent(_root, false);
+                face.transform.localPosition = pos + new Vector3(0f, 0.017f, 0f);
+                face.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);   // face up, top of the card toward the far side
+                face.transform.localScale = new Vector3(CardW, CardL, 1f);
+                face.GetComponent<Renderer>().sharedMaterial = artMat;
+                Collide(go, pos, Vector3.one, kind, index, local: true);
+                return;
+            }
+            // no art for this card: a drawn card with a colored header band
             var band = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(band.GetComponent<Collider>());
             band.transform.SetParent(_root, false);

@@ -959,8 +959,15 @@ namespace CrittersOfCalamity.UI
             trig.triggers.Add(exit);
         }
 
+        private GameObject _cardArtPreview;
+        private RawImage _cardArtPreviewImg;
+        private Text _cardArtPreviewTag;
+        private const float ArtPreviewH = 540f;
+
         private void ShowCardPreview(RelicCardDef card, RectTransform anchor, bool crafted = false)
         {
+            var tex = RelicArt.Get(card.Id);
+            if (tex != null) { ShowCardArtPreview(tex, anchor, crafted); return; }
             var sb = new StringBuilder();
             sb.AppendLine($"<size=20><b>{card.Name}</b></size>" + (crafted ? "   <color=#9BE07A>CRAFTED (on your Table)</color>" : ""));
             sb.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Cost: {card.Cost}</color>");
@@ -972,8 +979,62 @@ namespace CrittersOfCalamity.UI
             ShowPreviewText(sb.ToString(), anchor);
         }
 
+        /// <summary>The illustrated card shown big above the hovered card (or beside it when there is no room above).</summary>
+        private void ShowCardArtPreview(Texture2D tex, RectTransform anchor, bool crafted)
+        {
+            if (_cardPreview != null) _cardPreview.SetActive(false);
+            if (_cardArtPreview == null)
+            {
+                float w = ArtPreviewH * RelicArt.Aspect;
+                var rt = CreatePanel(_canvas.transform, "CardArtPreview", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f),
+                    Vector2.zero, new Vector2(w, ArtPreviewH), new Color(0f, 0f, 0f, 0f));
+                _cardArtPreview = rt.gameObject;
+                _cardArtPreview.GetComponent<Image>().raycastTarget = false;
+                var go = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
+                go.transform.SetParent(rt, false);
+                var art = go.GetComponent<RectTransform>();
+                art.anchorMin = Vector2.zero; art.anchorMax = Vector2.one; art.offsetMin = Vector2.zero; art.offsetMax = Vector2.zero;
+                _cardArtPreviewImg = go.GetComponent<RawImage>();
+                _cardArtPreviewImg.raycastTarget = false;
+                var sh = go.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.7f); sh.effectDistance = new Vector2(6f, -6f);
+                var tag = CreatePanel(rt, "Tag", new Vector2(0.18f, 1f), new Vector2(0.82f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(0f, 30f), new Color(0.12f, 0.30f, 0.12f, 0.95f));
+                tag.GetComponent<Image>().raycastTarget = false;
+                _cardArtPreviewTag = CreateText(tag, "T", "<b>CRAFTED (on your Table)</b>", 15, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.75f, 1f, 0.6f));
+                _cardArtPreviewTag.raycastTarget = false;
+            }
+            _cardArtPreviewImg.texture = tex;
+            _cardArtPreviewTag.transform.parent.gameObject.SetActive(crafted);
+
+            var prt = (RectTransform)_cardArtPreview.transform;
+            var canvasRt = (RectTransform)_canvas.transform;
+            var corners = new Vector3[4];
+            anchor.GetWorldCorners(corners);
+            Vector2 bl = canvasRt.InverseTransformPoint(corners[0]);
+            Vector2 tr = canvasRt.InverseTransformPoint(corners[2]);
+            float halfW = canvasRt.rect.width * 0.5f, halfH = canvasRt.rect.height * 0.5f;
+            float pw = ArtPreviewH * RelicArt.Aspect;
+            float x, y;
+            if (tr.y + 10f + ArtPreviewH + 40f <= halfH)
+            {
+                // room above the card: centered over it
+                x = (bl.x + tr.x) * 0.5f;
+                y = tr.y + 10f;
+            }
+            else
+            {
+                // no room above (a card in a side panel): beside it, on whichever side has more space
+                x = bl.x > 0f ? bl.x - 12f - pw * 0.5f : tr.x + 12f + pw * 0.5f;
+                y = Mathf.Clamp((bl.y + tr.y) * 0.5f - ArtPreviewH * 0.5f, -halfH + 10f, halfH - ArtPreviewH - 40f);
+            }
+            x = Mathf.Clamp(x, -halfW + pw * 0.5f + 10f, halfW - pw * 0.5f - 10f);
+            prt.anchoredPosition = new Vector2(x + halfW, y + halfH);
+            _cardArtPreview.SetActive(true);
+            _cardArtPreview.transform.SetAsLastSibling();
+        }
+
         private void ShowPreviewText(string text, RectTransform anchor)
         {
+            if (_cardArtPreview != null) _cardArtPreview.SetActive(false);
             if (_cardPreview == null)
             {
                 var rt = CreatePanel(_canvas.transform, "CardPreview", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0f),
@@ -1006,6 +1067,7 @@ namespace CrittersOfCalamity.UI
         private void HideCardPreview()
         {
             if (_cardPreview != null) _cardPreview.SetActive(false);
+            if (_cardArtPreview != null) _cardArtPreview.SetActive(false);
         }
 
         /// <summary>Crafted cards a player keeps on their Table (facedown relics, plus the Squirrels' Acorn Firestarters).</summary>
