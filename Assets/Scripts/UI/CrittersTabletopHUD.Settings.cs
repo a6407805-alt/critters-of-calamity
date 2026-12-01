@@ -24,6 +24,8 @@ namespace CrittersOfCalamity.UI
         private int _settingsResIndex;
         private int _settingsMode;           // 0 = Fullscreen (borderless), 1 = Exclusive fullscreen, 2 = Windowed
         private Coroutine _settingsRevert;
+        private GameObject _settingsPlayersPanel;
+        private Text _settingsPlayersText;
 
         private static readonly string[] DisplayModeNames = { "Fullscreen", "Exclusive fullscreen", "Windowed" };
         private static readonly string[] DisplayModeKeys = { "borderless", "exclusive", "windowed" };
@@ -59,7 +61,22 @@ namespace CrittersOfCalamity.UI
             var shade = CreatePanel(canvasGo.transform, "Shade", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.75f));
 
-            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.30f, 0.17f), new Vector2(0.70f, 0.83f), new Vector2(0.5f, 0.5f),
+            // In a game: who is playing which faction, and the Leave Game button
+            var players = CreatePanel(shade, "PlayersInGame", new Vector2(0.30f, 0.76f), new Vector2(0.70f, 0.97f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
+            _settingsPlayersPanel = players.gameObject;
+            _settingsPlayersText = CreateText(players, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0.04f, 0.06f), new Vector2(0.72f, 0.95f),
+                Vector2.zero, Vector2.zero, Color.white);
+            CreateButton(players, "BtnLeaveGame", "Leave Game", new Vector2(0.75f, 0.30f), new Vector2(0.96f, 0.70f), Palette.FromHex("#7A2828"),
+                () =>
+                {
+                    _settingsRoot.SetActive(false);   // the confirm box lives on the game's canvas, under this window
+                    ShowConfirm("Leave the game?",
+                        _mpManager.IsOnline ? "You'll drop out of this online match." : "This game will end and you'll go back to the main menu.",
+                        async () => await _mpManager.LeaveAsync());
+                });
+
+            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.30f, 0.06f), new Vector2(0.70f, 0.74f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
             // Music volume (bottom strip of the window)
             CreateText(win, "MusicLabel", "Music volume", 18, TextAnchor.MiddleLeft,
@@ -139,6 +156,21 @@ namespace CrittersOfCalamity.UI
             _settingsResolutions = _settingsResolutions.OrderBy(r => r.x * r.y).ThenBy(r => r.x).ToList();
             _settingsResIndex = _settingsResolutions.IndexOf(current);
             _settingsMode = FromUnityMode(Screen.fullScreenMode);
+            bool inGame = _engine != null && _engine.Players.Count > 0;
+            _settingsPlayersPanel.SetActive(inGame);
+            if (inGame)
+            {
+                var sb = new System.Text.StringBuilder("<b><color=#F2B83B>PLAYERS IN THIS GAME</color></b>\n");
+                for (int i = 0; i < _engine.Players.Count; i++)
+                {
+                    var pl = _engine.Players[i];
+                    string you = _mpManager.IsOnline && i == _mpManager.LocalSeat ? " (you)" : "";
+                    string fac = pl.Faction != null ? $"<color=#{ColorUtility.ToHtmlStringRGB(pl.Faction.UiColor * 0.6f + Color.white * 0.4f)}>{pl.Faction.Name}</color>" : "no faction yet";
+                    string auth = pl.Faction != null && !_engine.IsPreGame ? $"  ·  {pl.Authority}/30 Authority" : "";
+                    sb.AppendLine($"<b>{pl.DisplayName}</b>{you}: {fac}{auth}");
+                }
+                _settingsPlayersText.text = sb.ToString();
+            }
             _settingsRoot.SetActive(true);
             RefreshSettingsWindow();
         }

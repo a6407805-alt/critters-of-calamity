@@ -148,6 +148,7 @@ namespace CrittersOfCalamity.UI
             _engine = new CrittersGameEngine(); // empty until a match starts
             _boardRenderer.OnHexClicked += HandleHexClicked;
             _boardRenderer.OnPieceClicked += HandlePieceClicked;
+            _boardRenderer.OnTableObjectClicked += HandleTableObjectClicked;
             _mpManager.OnSessionUpdated += HandleSessionUpdated;
             _mpManager.OnMatchStarted += HandleMatchStarted;
             _mpManager.OnCommandApplied += HandleCommandApplied;
@@ -216,6 +217,13 @@ namespace CrittersOfCalamity.UI
             if (_announcePopup != null) _announcePopup.SetActive(false);
             if (_choicePopup != null) _choicePopup.SetActive(false);
             if (_diceOverlay != null) _diceOverlay.SetActive(false);
+            _goalIntroShown = false;
+            _revealStart = -1f;
+            if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; }
+            if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; }
+            if (_trackerRoot != null) _trackerRoot.SetActive(false);
+            if (_handCardsRoot != null) _handCardsRoot.gameObject.SetActive(false);
+            if (_craftedRowRoot != null) _craftedRowRoot.gameObject.SetActive(false);
             _afterDice.Clear();
             _diceRolling = false;
             ShowMainMenu();
@@ -315,9 +323,9 @@ namespace CrittersOfCalamity.UI
             // 1. TOP BAR: turn and phase, the players' Authority, camera and menu buttons
             var topBar = CreatePanel(canvasGo.transform, "TopBar",
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, 0f), new Vector2(0f, 64f), Palette.UIPanelDark);
+                new Vector2(0f, 0f), new Vector2(0f, 74f), Palette.UIPanelDark);
 
-            _topStatusText = CreateText(topBar, "TopStatusText", "CRITTERS OF CALAMITY", 14, TextAnchor.MiddleLeft,
+            _topStatusText = CreateText(topBar, "TopStatusText", "CRITTERS OF CALAMITY", 17, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0f), new Vector2(0.24f, 1f), new Vector2(14f, 0f), new Vector2(-6f, 0f), Palette.AuthorityGold);
 
             for (int i = 0; i < 4; i++)
@@ -326,8 +334,9 @@ namespace CrittersOfCalamity.UI
                 float xMin = 0.245f + i * 0.116f;
                 float xMax = xMin + 0.112f;
                 var badgeBtn = CreateButton(topBar, $"PlayerBadge_{i}", $"P{i + 1}",
-                    new Vector2(xMin, 0.10f), new Vector2(xMax, 0.90f), Palette.UIPanelMid, () => FocusCameraOnPlayer(capturedIdx));
+                    new Vector2(xMin, 0.06f), new Vector2(xMax, 0.94f), Palette.UIPanelMid, () => FocusCameraOnPlayer(capturedIdx));
                 _playerScoreBadges[i] = badgeBtn.GetComponentInChildren<Text>();
+                SetFontSize(_playerScoreBadges[i], 17);
             }
 
             CreateButton(topBar, "BtnResetCam", "Overview [Space]",
@@ -345,13 +354,13 @@ namespace CrittersOfCalamity.UI
 
             // 2. LEFT DRAWER TABS (just under the top bar)
             CreateButton(canvasGo.transform, "TabMyFaction", "My Faction",
-                new Vector2(0.005f, 0.895f), new Vector2(0.075f, 0.932f), Palette.UIPanelMid, () => ToggleDrawer(_rightPanelRt));
-            CreateButton(canvasGo.transform, "TabTable", "Table & Decks",
-                new Vector2(0.078f, 0.895f), new Vector2(0.148f, 0.932f), Palette.UIPanelMid, () => ToggleDrawer(_leftPanelRt));
+                new Vector2(0.005f, 0.882f), new Vector2(0.090f, 0.925f), Palette.UIPanelMid, () => ToggleDrawer(_rightPanelRt));
+            CreateButton(canvasGo.transform, "TabTable", "Selected Tile",
+                new Vector2(0.093f, 0.882f), new Vector2(0.178f, 0.925f), Palette.UIPanelMid, () => ToggleDrawer(_leftPanelRt));
 
-            // 2a. Table drawer: Excavation Area, decks and the selected tile
+            // 2a. Selected Tile drawer (the Excavation Area is on the table around the board now)
             _leftPanelRt = CreatePanel(canvasGo.transform, "TableDrawer",
-                new Vector2(0.005f, 0.36f), new Vector2(0.215f, 0.89f), new Vector2(0f, 0.5f),
+                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
                 Vector2.zero, Vector2.zero, Palette.UIPanelDark);
 
             CreateText(_leftPanelRt, "ExcavationHeader", "EXCAVATION AREA  (Unearth: pay the cost to craft)", 14, TextAnchor.MiddleCenter,
@@ -372,22 +381,21 @@ namespace CrittersOfCalamity.UI
             excLayout.childForceExpandHeight = true;
             excLayout.childForceExpandWidth = true;
             _excavationButtonsRoot = excRootGo.transform;
+            excRootGo.SetActive(false);   // replaced by the physical Excavation Area on the table
 
             _excavationRt = excRt;
-            _selectedHexText = CreateText(_leftPanelRt, "SelectedHexInspector", "", 13, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.01f), new Vector2(0.80f, 0.26f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            _selectedHexText.resizeTextMinSize = 9;
-            // The selected-tile box can be minimized to give the Excavation cards the whole drawer
-            _hexToggle = CreateButton(_leftPanelRt, "BtnToggleHex", "Hide tile", new Vector2(0.81f, 0.215f), new Vector2(0.98f, 0.26f),
-                Palette.UIPanelMid, () => { _hexMinimized = !_hexMinimized; ApplyDrawerLayouts(); });
+            _selectedHexText = CreateText(_leftPanelRt, "SelectedHexInspector", "", 15, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            _selectedHexText.resizeTextMinSize = 11;
+            _hexToggle = null;
 
             // 2b. My Faction drawer: meters, Table relics, supply, and the full log
             _rightPanelRt = CreatePanel(canvasGo.transform, "FactionDrawer",
-                new Vector2(0.005f, 0.36f), new Vector2(0.215f, 0.89f), new Vector2(0f, 0.5f),
+                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
                 Vector2.zero, Vector2.zero, Palette.UIPanelDark);
 
             // The faction board scrolls at a readable size instead of shrinking its font to fit
-            _factionBoardText = CreateScrollingText(_rightPanelRt, "FactionBoard", new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.985f), 15, Palette.ParchmentMap);
+            _factionBoardText = CreateScrollingText(_rightPanelRt, "FactionBoard", new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.985f), 16, Palette.ParchmentMap);
             _gameLogText = CreateText(_rightPanelRt, "GameLogText", "", 12, TextAnchor.LowerLeft,
                 new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.34f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
             _gameLogText.lineSpacing = 1.1f;
@@ -398,9 +406,9 @@ namespace CrittersOfCalamity.UI
 
             // 2c. Burned Area drawer (only shown when the Firestarting Squirrels are in the game)
             _burnedTab = CreateButton(canvasGo.transform, "TabBurned", "Burned Area",
-                new Vector2(0.151f, 0.895f), new Vector2(0.215f, 0.932f), Palette.FromHex("#6B2E1E"), () => ToggleDrawer(_burnedPanelRt)).gameObject;
+                new Vector2(0.181f, 0.882f), new Vector2(0.250f, 0.925f), Palette.FromHex("#6B2E1E"), () => ToggleDrawer(_burnedPanelRt)).gameObject;
             _burnedPanelRt = CreatePanel(canvasGo.transform, "BurnedDrawer",
-                new Vector2(0.005f, 0.36f), new Vector2(0.215f, 0.89f), new Vector2(0f, 0.5f),
+                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
                 Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             CreateText(_burnedPanelRt, "BurnedHeader", "BURNED AREA  (cards burned by the Squirrels leave the game)", 13, TextAnchor.MiddleCenter,
                 new Vector2(0f, 0.93f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
@@ -413,10 +421,10 @@ namespace CrittersOfCalamity.UI
 
             // 3. ACTIVITY FEED: what everyone is doing (always visible, small, bottom-left)
             var activity = CreatePanel(canvasGo.transform, "ActivityFeed",
-                new Vector2(0.005f, 0.115f), new Vector2(0.255f, 0.345f), new Vector2(0f, 0f),
+                new Vector2(0.005f, 0.075f), new Vector2(0.255f, 0.32f), new Vector2(0f, 0f),
                 Vector2.zero, Vector2.zero, Palette.UIScrim);
             _activityPanel = activity.gameObject;
-            _activityText = CreateText(activity, "ActivityText", "<b>ACTIVITY</b>", 12, TextAnchor.LowerLeft,
+            _activityText = CreateText(activity, "ActivityText", "<b>ACTIVITY</b>", 14, TextAnchor.LowerLeft,
                 new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _activityText.verticalOverflow = VerticalWrapMode.Truncate;
             _activityToggle = CreateButton(activity, "BtnToggleActivity", "Hide", new Vector2(0.74f, 0.88f), new Vector2(0.99f, 0.99f),
@@ -425,27 +433,13 @@ namespace CrittersOfCalamity.UI
 
             // 4. BOTTOM STRIP: the viewing player's resources and relic hand (actions live in the Turn Guide)
             var bottomBar = CreatePanel(canvasGo.transform, "BottomBar",
-                new Vector2(0f, 0f), new Vector2(0.79f, 0.108f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 0f), new Vector2(0.79f, 0.068f), new Vector2(0.5f, 0f),
                 Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             _bottomBar = bottomBar.gameObject;
 
-            _handAndResourcesText = CreateText(bottomBar, "HandAndResourcesText", "", 13, TextAnchor.MiddleLeft,
-                new Vector2(0.008f, 0.64f), new Vector2(0.99f, 0.97f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-
-            var handRootGo = new GameObject("HandRow");
-            handRootGo.transform.SetParent(bottomBar, false);
-            var handRt = handRootGo.AddComponent<RectTransform>();
-            handRt.anchorMin = new Vector2(0.008f, 0.06f);
-            handRt.anchorMax = new Vector2(0.99f, 0.62f);
-            handRt.offsetMin = Vector2.zero;
-            handRt.offsetMax = Vector2.zero;
-            var handLayout = handRootGo.AddComponent<HorizontalLayoutGroup>();
-            handLayout.spacing = 6f;
-            handLayout.childControlHeight = true;
-            handLayout.childControlWidth = false;
-            handLayout.childForceExpandHeight = true;
-            handLayout.childForceExpandWidth = false;
-            _handButtonsRoot = handRootGo.transform;
+            _handAndResourcesText = CreateText(bottomBar, "HandAndResourcesText", "", 19, TextAnchor.MiddleLeft,
+                new Vector2(0.008f, 0.05f), new Vector2(0.33f, 0.95f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            BuildCardRows(canvasGo.transform);
 
             // 5. MODALS
             BuildLobbyCodexModal(canvasGo.transform);
@@ -455,6 +449,7 @@ namespace CrittersOfCalamity.UI
             BuildDiceOverlay(canvasGo.transform);
             BuildTutorialPanel(canvasGo.transform);
             BuildTurnGuide(canvasGo.transform);
+            BuildTurnTracker(canvasGo.transform);
             BuildInfoScreens(canvasGo.transform);
             BuildChoicePopup(canvasGo.transform);
             BuildPopups(canvasGo.transform);
@@ -753,10 +748,14 @@ namespace CrittersOfCalamity.UI
             RefreshGuideHighlights();
             RefreshCrusadePanel();
             RefreshBurnedDrawer();
+            RefreshTurnTracker();
+            MaybeShowGoalIntro();
             if (_infoModal != null && _infoModal.activeSelf && !_infoShowingRulebook) RefreshInfoModal();
 
             if (_activityPanel != null) _activityPanel.SetActive(!_engine.IsPreGame);
             if (_bottomBar != null) _bottomBar.SetActive(!_engine.IsPreGame);
+            if (_handCardsRoot != null) _handCardsRoot.gameObject.SetActive(!_engine.IsPreGame);
+            if (_craftedRowRoot != null) _craftedRowRoot.gameObject.SetActive(!_engine.IsPreGame);
             if (_engine.IsPreGame)
             {
                 _topStatusText.text = $"<b>CRITTERS OF CALAMITY</b>\nSetting up: {(_engine.CurrentPhase == TurnPhase.PreGame_ReverseFactionSetup ? "Placing starting pieces" : PhaseName(_engine.CurrentPhase))}";
@@ -798,8 +797,8 @@ namespace CrittersOfCalamity.UI
                 var fc = p.Faction.UiColor;
                 if (Mathf.Max(fc.r, Mathf.Max(fc.g, fc.b)) < 0.45f) fc = Color.Lerp(fc, Color.white, 0.45f);   // only greys, so reds stay red
                 string facColor = ColorUtility.ToHtmlStringRGB(fc);
-                _playerScoreBadges[i].text = $"{turnMark}<b>{p.DisplayName}</b> <color=#{facColor}>{p.Faction.Name}</color>\n" +
-                                             $"<size=16><b>{p.Authority}</b>/30 Authority</size>  <size=12>Res {p.ResourcePile.Count} · Hand {p.RelicHand.Count} · <color=#F2B83B>Crafted {CraftedCardCount(p)}</color></size>";
+                _playerScoreBadges[i].text = $"{turnMark}<b>{p.DisplayName}</b>  <color=#{facColor}>{p.Faction.Name}</color>\n" +
+                                             $"<size=21><b>{p.Authority}</b>/30 Authority</size>   <size=15>Resources {p.ResourcePile.Count} · Hand {p.RelicHand.Count} · <color=#F2B83B>Crafted {CraftedCardCount(p)}</color></size>";
                 _playerScoreBadges[i].color = isTurn ? Palette.AuthorityGold : Color.white;
             }
 
@@ -858,8 +857,14 @@ namespace CrittersOfCalamity.UI
 
             // 3. Right Panel: YOUR faction board (meters, traits, Table relics, supply) + Activity + Log
             var sbFac = new StringBuilder();
-            sbFac.AppendLine($"<size=18><b><color=#F2B83B>{(_mpManager.IsOnline ? "YOUR FACTION" : viewer.DisplayName.ToUpperInvariant())}: {viewer.Faction.Name.ToUpperInvariant()}</color></b></size>");
+            sbFac.AppendLine($"<size=20><b><color=#F2B83B>{(_mpManager.IsOnline ? "YOUR FACTION" : viewer.DisplayName.ToUpperInvariant())}: {viewer.Faction.Name.ToUpperInvariant()}</color></b></size>");
             sbFac.AppendLine();
+            sbFac.AppendLine($"<b><color=#9BE07A>OBJECTIVE:</color></b> be the first to reach <b>30 Authority</b>. You have <b>{viewer.Authority}</b>, so you need <b>{Mathf.Max(0, 30 - viewer.Authority)}</b> more.");
+            var guide = FactionGuides.For(viewer.Faction.Id);
+            if (guide != null) sbFac.AppendLine($"<b>How {viewer.Faction.Name} gets there:</b> {guide.Plan}");
+            sbFac.AppendLine("<i>(Rulebook & Factions has the full turn-by-turn guide for your faction.)</i>");
+            sbFac.AppendLine();
+            sbFac.AppendLine("<b><color=#F2B83B>METERS AND COUNTERS</color></b>");
             // one meter per line instead of a run of " | " separated values
             sbFac.AppendLine(GetFactionMeterSummary(viewer).Replace(" | ", "\n"));
             if (viewer.TableRelics.Count > 0)
@@ -883,28 +888,14 @@ namespace CrittersOfCalamity.UI
             int gCount = viewer.ResourcePile.Count(r => r == ResourceType.Gold);
             int cCount = viewer.ResourcePile.Count(r => r == ResourceType.Charcoal);
             _handAndResourcesText.text =
-                $"<b>{(_mpManager.IsOnline ? "You" : viewer.DisplayName)}</b>   " +
-                $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.WoodPlank)}>Wood</color> <b>{wCount}</b>    " +
-                $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>    " +
+                $"<b>{(_mpManager.IsOnline ? "Your resources" : viewer.DisplayName + "'s resources")}:</b>  " +
+                $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.WoodPlank)}>Wood</color> <b>{wCount}</b>   " +
+                $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Gold</color> <b>{gCount}</b>" +
-                (cCount > 0 || viewer.Faction.Id == FactionId.FirestartingSquirrels ? $"    <color=#{ColorUtility.ToHtmlStringRGB(Palette.FireTile)}>Charcoal</color> <b>{cCount}</b>" : "") +
-                $"      <size=14>Hand: {viewer.RelicHand.Count} card(s)" + (viewer.PurchasedTradedGoods.Count > 0 ? $"   Traded Goods: {string.Join(", ", viewer.PurchasedTradedGoods.Select(g => g.Title))}" : "") + "</size>";
+                (cCount > 0 || viewer.Faction.Id == FactionId.FirestartingSquirrels ? $"   <color=#{ColorUtility.ToHtmlStringRGB(Palette.FireTile)}>Charcoal</color> <b>{cCount}</b>" : "") +
+                (viewer.PurchasedTradedGoods.Count > 0 ? $"\n<size=15>Traded Goods: {string.Join(", ", viewer.PurchasedTradedGoods.Select(g => g.Title))}</size>" : "");
 
-            foreach (Transform child in _handButtonsRoot)
-                Destroy(child.gameObject);
-            HideCardPreview();
-
-            for (int hIdx = 0; hIdx < viewer.RelicHand.Count; hIdx++)
-            {
-                int capturedIdx = hIdx;
-                var card = viewer.RelicHand[hIdx];
-                CreateRelicHandCardWidget(_handButtonsRoot, card, capturedIdx);
-            }
-            // Crafted cards sit on your Table: they show here next to your Hand, marked CRAFTED.
-            for (int tIdx = 0; tIdx < viewer.TableRelics.Count; tIdx++)
-                CreateRelicHandCardWidget(_handButtonsRoot, viewer.TableRelics[tIdx], 100 + tIdx, crafted: true);
-            for (int fIdx = 0; fIdx < viewer.SquirrelsCraftedFirestarters; fIdx++)
-                CreateRelicHandCardWidget(_handButtonsRoot, AcornFirestarterCard, 200 + fIdx, crafted: true);
+            RefreshCardRows(viewer);
         }
 
         /// <summary>The Firestarting Squirrels' Acorn Firestarter, shown as a crafted card.</summary>
@@ -1095,7 +1086,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_activityPanel == null || _activityText == null || _activityToggle == null) return;
             var pr = (RectTransform)_activityPanel.transform;
-            pr.anchorMax = new Vector2(0.255f, _activityMinimized ? 0.15f : 0.345f);
+            pr.anchorMax = new Vector2(0.255f, _activityMinimized ? 0.11f : 0.32f);
             _activityText.gameObject.SetActive(!_activityMinimized);
             var tr = (RectTransform)_activityToggle.transform;
             tr.anchorMin = _activityMinimized ? new Vector2(0.03f, 0.08f) : new Vector2(0.74f, 0.88f);
@@ -1203,7 +1194,7 @@ namespace CrittersOfCalamity.UI
             return txt;
         }
 
-        private const int FontBump = 2;
+        private const int FontBump = 3;
 
         /// <summary>Sets a text's size (plus the same bump CreateText gives) and keeps its shrink-to-fit range in step.</summary>
         private static void SetFontSize(Text t, int size)
@@ -1231,7 +1222,7 @@ namespace CrittersOfCalamity.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
 
-            var txt = CreateText(go.transform, "Label", label, 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(3f, 2f), new Vector2(-3f, -2f), Color.white);
+            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(3f, 2f), new Vector2(-3f, -2f), Color.white);
             txt.raycastTarget = false;
             return btn;
         }
@@ -1249,7 +1240,7 @@ namespace CrittersOfCalamity.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
 
-            var txt = CreateText(go.transform, "Label", label, 11, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f), Color.white);
+            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f), Color.white);
             txt.raycastTarget = false;
             return btn;
         }

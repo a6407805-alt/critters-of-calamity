@@ -29,7 +29,10 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Seats that still need to roll in the current round (everyone at first, then only tied players).</summary>
         public List<int> PreGameSeatsToRoll = new List<int>();
 
-        /// <summary>Faction pick order (seat indexes, highest roll first) and how many have picked.</summary>
+        /// <summary>Turn order drawn at random when the game starts: seat of the 1st player, then the 2nd, and so on (clockwise from the 1st).</summary>
+        public List<int> TurnOrder = new List<int>();
+
+        /// <summary>Faction pick order (reverse turn order: whoever goes last picks first) and how many have picked.</summary>
         public List<int> FactionPickOrder = new List<int>();
         public int FactionPickCursor;
 
@@ -95,9 +98,16 @@ namespace CrittersOfCalamity.Engine
         public void StartPreGame(List<string> playerNames)
         {
             PrepareTableAndPlayers(playerNames);
-            CurrentPhase = TurnPhase.PreGame_DraftRoll;
-            StartRollOff();
-            Log("Roll for faction pick order: everyone rolls a six-sided die. Highest roll picks first.");
+            StartRollOff();   // keeps the roll lists sized (nobody rolls any more)
+            PreGameSeatsToRoll.Clear();
+            // Turn order is drawn at random: a random first player, then clockwise. Factions are picked in reverse turn order.
+            int first = _rng.Next(Players.Count);
+            TurnOrder = Enumerable.Range(0, Players.Count).Select(i => (first + i) % Players.Count).ToList();
+            FirstPlayerIndex = first;
+            FactionPickOrder = Enumerable.Reverse(TurnOrder).ToList();
+            FactionPickCursor = 0;
+            CurrentPhase = TurnPhase.PreGame_FactionPick;
+            Log($"Turn order: {string.Join(", ", TurnOrder.Select((sx, i) => $"{Ordinal(i + 1)} {Players[sx].DisplayName}"))}. Factions are picked in reverse order, so {Players[FactionPickOrder[0]].DisplayName} picks first.");
             OnStateChanged?.Invoke();
         }
 
@@ -144,9 +154,10 @@ namespace CrittersOfCalamity.Engine
 
             if (FactionPickCursor >= FactionPickOrder.Count)
             {
-                CurrentPhase = TurnPhase.PreGame_TurnOrderRoll;
-                StartRollOff();
-                Log("Roll for turn order: everyone rolls a six-sided die. Highest roll takes the first turn.");
+                int first = TurnOrder.Count > 0 ? TurnOrder[0] : 0;
+                Log($"Every faction is picked. {Players[first].DisplayName} takes the first turn. Setup now runs in reverse turn order.");
+                FinishSetupAndBeginFirstTurn(first, manualSetup: true); // shuffle and deal
+                BeginSetupPlacement();
             }
 
             OnStateChanged?.Invoke();
@@ -540,6 +551,8 @@ namespace CrittersOfCalamity.Engine
 
             BeginFirstTurn();
         }
+
+        public static string Ordinal(int n) => n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th";
 
         void ResetPreGameRolls()
         {

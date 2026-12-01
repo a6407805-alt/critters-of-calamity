@@ -113,10 +113,6 @@ namespace CrittersOfCalamity.UI
                 Palette.FromHex("#8C5328"), () => { _infoShowingRulebook = true; RefreshInfoModal(); });
             CreateButton(modal, "TabFactions", "Factions in this game", new Vector2(0.14f, 0.935f), new Vector2(0.30f, 0.99f),
                 Palette.FromHex("#2E7D5B"), () => { _infoShowingRulebook = false; RefreshInfoModal(); });
-            CreateButton(modal, "BtnLeave", "Leave Game", new Vector2(0.74f, 0.935f), new Vector2(0.86f, 0.99f),
-                Palette.FromHex("#5A2A2A"), () => ShowConfirm("Leave the game?",
-                    _mpManager.IsOnline ? "You'll drop out of this online match." : "This game will end and you'll go back to the main menu.",
-                    async () => { _infoModal.SetActive(false); await _mpManager.LeaveAsync(); }));
             CreateButton(modal, "BtnClose", "Close", new Vector2(0.87f, 0.935f), new Vector2(0.99f, 0.99f),
                 Palette.FromHex("#3E4A59"), () => _infoModal.SetActive(false));
 
@@ -125,7 +121,7 @@ namespace CrittersOfCalamity.UI
             tabsGo.transform.SetParent(modal, false);
             var tabsRt = tabsGo.AddComponent<RectTransform>();
             tabsRt.anchorMin = new Vector2(0.31f, 0.935f);
-            tabsRt.anchorMax = new Vector2(0.73f, 0.99f);
+            tabsRt.anchorMax = new Vector2(0.86f, 0.99f);
             tabsRt.offsetMin = Vector2.zero;
             tabsRt.offsetMax = Vector2.zero;
             var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
@@ -219,6 +215,13 @@ namespace CrittersOfCalamity.UI
             bool show = !_infoModal.activeSelf;
             Debug.Log($"[HUD] Rulebook & Factions window {(show ? "opened" : "closed")}.");
             _infoModal.SetActive(show);
+            if (show && _engine != null && _engine.Players.Count > 0 && _engine.Players.Any(pl => pl.Faction != null))
+            {
+                // In a game, open straight to your own faction's page
+                _infoShowingRulebook = false;
+                int seat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
+                _infoSelectedPlayer = _engine.Players[seat].Faction != null ? seat : _engine.Players.FindIndex(pl => pl.Faction != null);
+            }
             if (show)
             {
                 _infoModal.transform.SetAsLastSibling();
@@ -301,6 +304,8 @@ namespace CrittersOfCalamity.UI
             sb.AppendLine($"<b>Authority:</b> {p.Authority} of 30");
             sb.AppendLine($"<b>Crafted cards on their Table:</b> {CraftedCardCount(p)}   <b>Relic cards in Hand:</b> {p.RelicHand.Count}   <b>Traded Goods:</b> {p.PurchasedTradedGoods.Count}");
             sb.AppendLine();
+            sb.AppendLine("<b><color=#9BE07A>HOW TO PLAY THIS FACTION</color></b>");
+            sb.AppendLine(FactionGuides.Describe(f, includeTitle: false));
             sb.AppendLine("<b><color=#F2B83B>STRATEGY</color></b>");
             sb.AppendLine(f.ShortSummary);
             sb.AppendLine($"<i>{f.LoreDescription}</i>");
@@ -485,6 +490,14 @@ namespace CrittersOfCalamity.UI
             if (_boardRenderer == null || _tooltipRoot == null) return;
             var hovered = _boardRenderer.HoveredPiece;
             bool inGame = _engine != null && _engine.Players.Count > 0;
+            var tableObj = _boardRenderer.HoveredTableObject;
+            if (inGame && hovered == null && tableObj != null && !_engine.IsPreGame)
+            {
+                _tooltipText.text = TableObjectTooltip(tableObj);
+                _lastHovered = null;
+                if (!_tooltipRoot.activeSelf) { _tooltipRoot.SetActive(true); _tooltipRoot.transform.SetAsLastSibling(); }
+                return;
+            }
             if (!inGame || hovered == null)
             {
                 if (_tooltipRoot.activeSelf) _tooltipRoot.SetActive(false);
@@ -551,6 +564,8 @@ namespace CrittersOfCalamity.UI
                     if (full)
                     {
                         sb.AppendLine();
+                        sb.AppendLine("<size=15><color=#A8B0BC>In a battle, each side adds up its fighting units' points: the attacker adds Attack to their die roll, the defender adds Defense. " +
+                                      "The winner deals damage equal to its Attack minus the loser's Defense (at least 1, at most 1 per winning unit). HP is how much damage a unit can take before it is removed.</color></size>");
                         sb.AppendLine($"<b>Type:</b> {(def.IsSpecialUnit ? "Special unit" : "Basic unit")}   <b>Tile:</b> {piece.Coord}");
                         if (!string.IsNullOrEmpty(def.SummoningCondition)) sb.AppendLine($"<b>How it enters play:</b> {def.SummoningCondition}");
                         string current = CurrentAbilitiesText(u);
@@ -571,8 +586,7 @@ namespace CrittersOfCalamity.UI
                     if (b == null) break;
                     var owner = _engine.Players[b.OwnerPlayerIndex];
                     sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b> (building, {OwnerLabel(b.OwnerPlayerIndex)})");
-                    bool isolated = !_engine.Board[piece.Coord].Units.Any(x => x.OwnerPlayerIndex == b.OwnerPlayerIndex);
-                    sb.AppendLine(isolated ? "Isolated: an enemy on this tile can remove it with a Battle action (1 Authority)." : "Protected: its owner has units here.");
+                    sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building"));
                     if (full && owner.Faction != null) sb.AppendLine($"\n{owner.Faction.BuildingRules}");
                     break;
                 }
@@ -582,8 +596,10 @@ namespace CrittersOfCalamity.UI
                     if (t == null) break;
                     sb.AppendLine($"<b>{SplitWords(t.Type.ToString())} Token</b> ({OwnerLabel(t.OwnerPlayerIndex)})");
                     if (t.Type == TokenType.Catapult) sb.AppendLine($"Uses left: {t.RemainingUses}");
-                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can't be removed; Tanukis carry them to a Shrine for 3 Authority.");
+                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can never be removed or destroyed. Tanukis pick them up and carry them to a Shrine for 3 Authority each.");
                     sb.AppendLine(TokenRulesText(t.Type));
+                    if (t.Type != TokenType.Coin && t.OwnerPlayerIndex >= 0)
+                        sb.AppendLine(ProtectionText(piece.Coord, t.OwnerPlayerIndex, SplitWords(t.Type.ToString()) + " Token", "token"));
                     break;
                 }
                 case PieceKind.FactionTile:
@@ -608,6 +624,30 @@ namespace CrittersOfCalamity.UI
             }
             if (!full) sb.Append("<size=13><color=#8899AA>Click for full details</color></size>");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Why a building or token can or can't be attacked right now, and what removing it is worth, in full sentences.
+        /// </summary>
+        private string ProtectionText(HexCoord coord, int ownerSeat, string pieceName, string kind)
+        {
+            if (ownerSeat < 0 || ownerSeat >= _engine.Players.Count) return "";
+            var owner = _engine.Players[ownerSeat];
+            int guards = _engine.Board[coord].Units.Count(x => x.OwnerPlayerIndex == ownerSeat);
+            string reward = "1 Authority";
+            var line = owner.Faction?.EnemyAuthorityScoring.FirstOrDefault(w => w.IndexOf(pieceName.Replace(" Token", ""), System.StringComparison.OrdinalIgnoreCase) >= 0);
+            if (line != null)
+            {
+                var m = Regex.Match(line, @"(\d+) Authority");
+                if (m.Success) reward = $"{m.Groups[1].Value} Authority";
+            }
+            if (guards > 0)
+                return $"<b><color=#7CC0E0>PROTECTED</color></b>: {owner.DisplayName} has {guards} unit{(guards == 1 ? "" : "s")} on this tile. " +
+                       $"A {kind} can't be attacked while its owner has units on its tile. If those units leave or are removed, the {kind} becomes " +
+                       $"<b>isolated</b>, and then any enemy with units here can spend a Battle action to remove it (no dice roll) and score <b>{reward}</b>.";
+            return $"<b><color=#E0A060>ISOLATED</color></b>: none of {owner.DisplayName}'s units are on this tile, so it is open to attack. " +
+                   $"An enemy with units on this tile can spend a Battle action to remove it without rolling dice (one piece removed for each unit they have here), " +
+                   $"scoring <b>{reward}</b>.";
         }
 
         /// <summary>Only the abilities this unit has at its current level, stage or Thorn count, each with its effect.</summary>

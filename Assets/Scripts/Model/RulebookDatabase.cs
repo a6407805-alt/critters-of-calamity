@@ -473,7 +473,7 @@ namespace CrittersOfCalamity.Model
                     SecondaryColor = Palette.FromHex("#F2C94C"),
                     PrimaryBuilding = BuildingType.Shrine,
                     PrimaryBuildingCost = new ResourceCost(wood: 2),
-                    BuildingRules = "Shrine: Craft (2 Wood) on a forest or Fallen Leaves tile with a Tanuki or Band. Scoring Coins: Whenever a Coin Token is moved or placed onto a tile with a Shrine, return the Coin Token to supply and gain 2 Authority!",
+                    BuildingRules = "Shrine: Craft (2 Wood) on a forest or Fallen Leaves tile with a Tanuki or Band. Scoring Coins: Whenever a Coin Token is moved or placed onto a tile with a Shrine, return the Coin Token to supply and gain 3 Authority!",
                     SpeciesTraits = new List<string>
                     {
                         "The Coin Hunt (compulsory): A Coin Token on the same tile as your Tanukis/Band is held and always moves with them; they can carry up to 2 Coins (a tile still holds at most 2 tokens).",
@@ -574,7 +574,6 @@ namespace CrittersOfCalamity.Model
                         "Unquenchable Spirit: Once per Main phase, a Squirrel or the Pyromaniac on a Fire Tile can use a Main Phase action to loot the Fire Tile for 1 Charcoal card. Only the Squirrels can loot Fire Tiles, and only for Charcoal.",
                         "Flames of War: End of Fire Tile resolutions -> +1 Authority per 2HP damage dealt to enemies, +1 Authority per 2 enemies moved by Fire (max 4/turn).",
                         "Forest Fire: During End phase -> +1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2).",
-                        "Ignite: During End phase, before your Fire Tiles resolve -> Burn 1 card from Hand to relocate 1 Fire Tile to a forest tile adjacent to an enemy unit (or a stream or ruin tile with an Oil Token).",
                         "Disruption: Once per Main phase -> Burn 2 cards of your choice in your Resource Pile to burn 1 Excavation card and 1 card from each player's Resource Pile (+1 Authority if Gold or Gold-disassemble relic burned)."
                     },
                     EnemyAuthorityScoring = new List<string>

@@ -91,21 +91,22 @@ namespace CrittersOfCalamity.Engine
                 "Click <b>Exit tutorial</b> at any time to go back to the menu.\n\n" +
                 "Camera: arrow keys or WASD to move, scroll wheel to zoom, right mouse button to orbit."));
             s.Add(Page("Your screen",
-                "<b>Top bar:</b> every player's name, faction and Authority, plus the round, turn and phase.\n" +
+                "<b>Top bar:</b> every player's name, faction and Authority (out of 30).\n" +
+                "<b>Turn tracker (under the top bar):</b> whose turn it is, their faction, the four phases with the current one lit up, and how many Main phase actions are left.\n" +
                 "<b>Turn Guide (right):</b> everything you can do right now. Click an action, then click a green tile.\n" +
-                "<b>Bottom strip:</b> your resource cards and the relic cards in your Hand.\n" +
-                "<b>My Faction / Table & Decks (top left):</b> your meters and supply, the battle log, the Excavation Area and the selected tile.\n" +
-                "<b>Activity box:</b> a log of what just happened. Use its Hide button to minimize it.\n" +
-                "<b>Rulebook & Factions:</b> the full rules and every faction's tab. <b>Settings:</b> screen and music.\n\n" +
-                "Click any unit or building to see what it can do right now."));
+                "<b>Bottom of the screen:</b> your resources, the relic cards in your Hand, and above them your crafted cards (sideways, gold frame).\n" +
+                "<b>The table around the board:</b> the Excavation Area (5 faceup relic cards), the Relic Deck, and the Burned Area when the Squirrels play. Click a card to read it or Unearth it.\n" +
+                "<b>My Faction / Selected Tile (top left):</b> your objective, meters and supply, and the details of the tile you clicked.\n" +
+                "<b>Rulebook & Factions:</b> opens on your faction's how-to-play page. <b>Settings:</b> the players in the game, Leave Game, screen and music.\n\n" +
+                "Click any unit, building or token to see what it does right now."));
             s.Add(Page("The board",
                 "The Continent is a map of hex tiles. Each tile is a <b>Forest</b>, <b>Stream</b> or <b>Ruin</b>, and some are special tiles such as Glacier Tiles.\n\n" +
                 "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and <b>12 units</b>, from up to <b>4 factions</b> with at most <b>6 units from each</b>. " +
                 "Units that would not fit are overflow and go back to your supply.\n\n" +
                 "Green tiles are where the action you picked can legally happen."));
             s.Add(Page("Picking factions and turn order",
-                "Everyone rolls a six-sided die. The highest roll picks a faction first, then the next highest, and so on. " +
-                "Then everyone rolls again for turn order: the highest roll goes first.\n\n" +
+                "The game draws the turn order at random and reveals it card by card: 1st, 2nd, 3rd, 4th. " +
+                "Factions are then picked in reverse turn order, so whoever goes last gets the first pick.\n\n" +
                 "In this tutorial you are <b>Curly Tail's Warband</b>, with the <b>Trouble Making Tanukis</b> and the <b>Horde of the Millions</b> at the table."));
             s.Add(Page("Setup",
                 "Setup happens in <b>reverse turn order</b>: the player who goes last sets up first. On your setup step the game highlights the legal tiles in green and you click one.\n\n" +
@@ -121,7 +122,7 @@ namespace CrittersOfCalamity.Engine
                 "Resources and relics are separate decks. Resource cards are Wood, Stone and Gold and pay for almost everything. Relic cards are powerful items and effects."));
             s.Add(Page("2. Excavation phase",
                 "You may take each of these once:\n" +
-                "<b>Unearth:</b> pay a relic card's cost in the Excavation Area to craft it right away.\n" +
+                "<b>Unearth:</b> pay the cost of one of the 5 faceup cards in the Excavation Area (on the table around the board) to craft it right away.\n" +
                 "<b>Craft:</b> build one of your faction's buildings, tokens or tiles by paying its cost.\n" +
                 "<b>Assemble:</b> pay to craft a relic card from your Hand.\n" +
                 "<b>Disassemble:</b> discard a relic card from your Hand for the resources printed on it.\n\n" +

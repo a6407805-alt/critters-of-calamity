@@ -12,8 +12,8 @@ using CrittersOfCalamity.Visuals;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// The screen before the first turn: roll dice for faction pick order (Part 3), pick factions from cards,
-    /// then roll dice for turn order (Part 5). Dice tumble on screen before showing the real roll.
+    /// The screen before the first turn: the game draws the turn order at random and reveals it as a row of cards
+    /// flipping over (1st to 4th); then players pick factions in reverse turn order (whoever goes last picks first).
     /// </summary>
     public partial class CrittersTabletopHUD
     {
@@ -37,6 +37,9 @@ namespace CrittersOfCalamity.UI
         private bool _rollHoldWasDraft;
         private bool _prevPhaseWasRoll;
         private bool _prevPhaseWasDraft;
+        private float _revealStart = -1f;
+        private const float RevealStep = 0.8f;   // seconds between card flips
+        private bool RevealDone => _revealStart >= 0f && Time.unscaledTime >= _revealStart + RevealStep * (_engine.TurnOrder.Count + 1);
 
         private void BuildPreGamePanel(Transform canvasParent)
         {
@@ -134,6 +137,16 @@ namespace CrittersOfCalamity.UI
 
             bool picking = !holding && _engine.CurrentPhase == TurnPhase.PreGame_FactionPick;
             bool draftRoll = _engine.CurrentPhase == TurnPhase.PreGame_DraftRoll;
+            if (picking && _revealStart < 0f) { _revealStart = Time.unscaledTime; StartCoroutine(AnimateTurnOrderReveal()); }
+            if (!_engine.IsPreGame) _revealStart = -1f;
+            if (picking && !RevealDone)
+            {
+                _preGameTitle.text = "DRAWING THE TURN ORDER";
+                _preGameSubtitle.text = "The game shuffles the players and deals the turn order. Whoever goes last gets the first pick of faction.";
+                BuildTurnOrderCards();
+                _factionPickArea.SetActive(false);
+                return;
+            }
 
             if (holding)
             {
@@ -158,7 +171,7 @@ namespace CrittersOfCalamity.UI
                 _preGameTitle.text = ControlsSeat(picker)
                     ? $"{_engine.Players[picker].DisplayName.ToUpperInvariant()}, PICK YOUR FACTION"
                     : $"{_engine.Players[picker].DisplayName.ToUpperInvariant()} IS PICKING A FACTION";
-                _preGameSubtitle.text = $"Pick order: {order}";
+                _preGameSubtitle.text = $"Factions are picked in reverse turn order: {order}";
             }
             else
             {
@@ -166,9 +179,63 @@ namespace CrittersOfCalamity.UI
                 _preGameSubtitle.text = "Everyone rolls a six-sided die (1 to 6) again. The highest roll takes the first turn, then play goes clockwise. Ties roll again.";
             }
 
-            BuildDiceCards(showDice: !picking);
+            if (picking) BuildTurnOrderCards(); else BuildDiceCards(showDice: true);
             _factionPickArea.SetActive(picking);
             if (picking) RefreshFactionPick();
+        }
+
+        /// <summary>Refreshes the screen while the turn-order cards flip over one by one.</summary>
+        private IEnumerator AnimateTurnOrderReveal()
+        {
+            float end = _revealStart + RevealStep * (_engine.TurnOrder.Count + 1) + 0.1f;
+            while (Time.unscaledTime < end && _revealStart >= 0f)
+            {
+                RefreshPreGame();
+                yield return new WaitForSecondsRealtime(0.05f);
+            }
+            RefreshPreGame();
+            RefreshHUD();
+        }
+
+        /// <summary>One card per turn position (1st, 2nd...). Each starts facedown and flips to show the player.</summary>
+        private void BuildTurnOrderCards()
+        {
+            foreach (Transform child in _preGameDiceRow) Destroy(child.gameObject);
+            _diceFaces.Clear();
+            var order = _engine.TurnOrder;
+            for (int pos = 0; pos < order.Count; pos++)
+            {
+                int seat = order[pos];
+                var player = _engine.Players[seat];
+                float flipAt = _revealStart + RevealStep * (pos + 1);
+                float t = Mathf.Clamp01((Time.unscaledTime - flipAt) / 0.35f);   // 0 = facedown, 1 = faceup
+                bool faceUp = t >= 0.5f;
+                float squash = Mathf.Abs(Mathf.Cos(t * Mathf.PI));               // card narrows to an edge, then widens again
+                var slot = new GameObject($"Slot_{pos}", typeof(RectTransform));
+                slot.transform.SetParent(_preGameDiceRow, false);
+                Color back = new Color(0.36f, 0.20f, 0.12f, 1f);
+                Color front = player.Faction != null ? player.Faction.UiColor * 0.5f + new Color(0.10f, 0.10f, 0.10f, 1f) : new Color(0.20f, 0.26f, 0.34f, 1f);
+                var card = CreatePanel(slot.transform, "Card", new Vector2(0.06f, 0f), new Vector2(0.94f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
+                    faceUp ? front : back);
+                card.localScale = new Vector3(Mathf.Max(0.02f, squash), 1f, 1f);
+                var ol = card.gameObject.AddComponent<Outline>();
+                ol.effectColor = Palette.AuthorityGold; ol.effectDistance = new Vector2(3f, -3f);
+                CreateText(card, "Pos", $"<b>{CrittersGameEngine.Ordinal(pos + 1).ToUpperInvariant()}</b>", 30, TextAnchor.UpperCenter,
+                    new Vector2(0f, 0.62f), new Vector2(1f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+                if (!faceUp)
+                {
+                    CreateText(card, "Back", "?", 40, TextAnchor.MiddleCenter, new Vector2(0f, 0.05f), new Vector2(1f, 0.62f), Vector2.zero, Vector2.zero, new Color(0.95f, 0.85f, 0.6f));
+                    continue;
+                }
+                string you = _mpManager.IsOnline && seat == _mpManager.LocalSeat ? " (you)" : "";
+                int pickNo = _engine.FactionPickOrder.IndexOf(seat) + 1;
+                string status = player.Faction != null ? $"<b>{player.Faction.Name}</b>"
+                              : _engine.CurrentFactionPicker == seat ? "<color=#F2B83B>Picking a faction...</color>"
+                              : $"Picks {CrittersGameEngine.Ordinal(pickNo)}";
+                CreateText(card, "Name", $"<size=24><b>{player.DisplayName}</b></size>{you}
+{status}", 18, TextAnchor.MiddleCenter,
+                    new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.62f), Vector2.zero, Vector2.zero, Color.white);
+            }
         }
 
         private IEnumerator EndRollHoldLater()

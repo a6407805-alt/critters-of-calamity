@@ -27,6 +27,10 @@ namespace CrittersOfCalamity.Visuals
         public event Action<PieceRef> OnPieceClicked;
         /// <summary>The piece under the mouse right now (null if none or the mouse is over the HUD).</summary>
         public PieceRef HoveredPiece { get; private set; }
+        /// <summary>The Excavation card, Relic Deck or Burned Area under the mouse, if any.</summary>
+        public TableObjectRef HoveredTableObject { get; private set; }
+        public event Action<TableObjectRef> OnTableObjectClicked;
+        private TableZones3D _tableZones;
 
         private Transform _highlightRoot;
 
@@ -94,13 +98,17 @@ namespace CrittersOfCalamity.Visuals
         private void UpdateHover()
         {
             HoveredPiece = null;
+            HoveredTableObject = null;
             var mouse = Mouse.current;
             var cam = Camera.main;
             if (mouse == null || cam == null) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
             if (Physics.Raycast(ray, out RaycastHit hit, 150f))
+            {
                 HoveredPiece = hit.collider.GetComponentInParent<PieceRef>();
+                HoveredTableObject = hit.collider.GetComponentInParent<TableObjectRef>();
+            }
         }
 
         /// <summary>Marks tiles on the board (for example, legal setup tiles). Pass null to clear.</summary>
@@ -222,6 +230,8 @@ namespace CrittersOfCalamity.Visuals
             Ray ray = cam.ScreenPointToRay(mPos);
             if (Physics.Raycast(ray, out RaycastHit hit, 150f))
             {
+                var tableObj = hit.collider.GetComponentInParent<TableObjectRef>();
+                if (tableObj != null) { OnTableObjectClicked?.Invoke(tableObj); return; }
                 // A click on a piece counts as a click on its tile, then reports the piece.
                 var piece = hit.collider.GetComponentInParent<PieceRef>();
                 if (piece != null)
@@ -340,6 +350,12 @@ namespace CrittersOfCalamity.Visuals
             oceanWater.transform.localPosition = new Vector3(0f, -0.04f, 0f);
             oceanWater.transform.localScale = new Vector3(26.2f * K, 0.05f, 26.2f * K);
             oceanWater.GetComponent<Renderer>().sharedMaterial = GetMaterial(Palette.OceanDeep, 0.8f);
+
+            // 1b. The Excavation Area, Relic Deck and Burned Area on the wooden ring (rebuilt with the pieces)
+            var zonesRoot = new GameObject("TableZonesRoot").transform;
+            zonesRoot.SetParent(_boardRoot, false);
+            zonesRoot.localPosition = new Vector3(0f, -0.13f, 0f);   // the oak tabletop's surface
+            _tableZones = new TableZones3D(zonesRoot, GetMaterial, K);
 
             // 2. Selection ring
             _selectionRing = new GameObject("HexSelectionRing");
@@ -500,6 +516,7 @@ namespace CrittersOfCalamity.Visuals
             _piecesRoot = new GameObject("TabletopPieces3D").transform;
             _piecesRoot.SetParent(transform, false);
             CritterModels.Mat = GetMaterial;
+            _tableZones?.Rebuild(_engine);
 
             foreach (var kvp in _engine.Board)
             {

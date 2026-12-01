@@ -69,7 +69,7 @@ Firestarting Squirrels: aggressive early game faction that burns down the forest
 Capybara Caravan: peaceful economic faction that expands the stream network and profits from enemy movements through hospitality and trade. (Difficulty 5/10)
 Briared Flower: explosive special unit faction that scores Authority by hurling thorns across the board and scattering seeds in its wake. (Difficulty 4/10)
 The Goat Cabal: occult faction that sacrifices its own flock, its treasure and even its Authority to summon demons that reshape the Continent, so long as it keeps paying. (Difficulty 9/10)
-Each player rolls one six-sided die (1 to 6). The highest roll chooses a faction first, then the second highest, then third, then fourth. Reroll ties. (In the game, the results stay on screen for about 3 seconds so everyone can see them.)
+Before anyone picks, the game draws the turn order at random: it picks a first player, and play then goes clockwise. The order is revealed as a row of cards flipping over, 1st to 4th. Players then choose factions in reverse turn order: the player who goes last picks first, and the first player picks last.
 Part 4: Your Faction
 Every faction is built from the same kinds of parts: units and special units, buildings, tokens, unique faction tiles, meters, and sometimes its own deck. Each faction's full rules are in Part 15 and on its tab in the Rulebook & Factions window.
 Faction Tab
@@ -121,7 +121,7 @@ Part 5: Starting the Game and Turn Order
 Starting Cards
 Once every player has picked a faction, the game deals each player 2 resource cards and 1 relic card, then turns the top 5 relic cards faceup in the Excavation Area.
 Turn Order
-Each player clicks to roll a six-sided die (1 to 6). The highest roll takes the first turn. Turns then go in the order shown in the top bar. Ties are rerolled automatically.
+The first player in the turn order drawn before faction picks takes the first turn. Turns then go in that order, shown in the top bar and the turn tracker.
 Setup
 Setup happens in reverse turn order to reduce first player advantage: the player who will go last sets up first, and the player who will go first sets up last.
 On your setup step, the game tells you what to place and highlights the tiles you may use in green. Click a tile to place your pieces. Each faction's Setup is on its faction tab and in Part 15.
@@ -680,7 +680,6 @@ Bunker Effect: Squirrel units on a tile with a Bunker cannot take damage from or
 Species Trait - Unquenchable Spirit: Once during your main phase, a Squirrel unit or the Pyromaniac on a Fire Tile can use a main phase action to loot the Fire Tile for 1 Charcoal resource card; add that card to your resource pile instead of gaining a card from the resource deck. Fire Tiles can only be looted by the Squirrels, and only for Charcoal; other factions cannot loot Fire Tiles.
 Species Trait - Flames of War: At the end of each of your Fire Tile end phase resolutions, gain 1 Authority for every 2HP damage your Fire Tiles dealt to enemy units (rounded down), and 1 Authority for every 2 enemy units a Fire Tile moved this end phase. You can only gain a maximum of 4 Authority from Flames of War per end phase.
 Species Trait - Forest Fire: During your end phase, gain 1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2).
-Species Trait - Ignite: During your end phase, before your Fire Tiles resolve, you may burn 1 card from your hand to remove 1 Fire Tile from the board, then place a Fire Tile on a forest tile that is adjacent to an enemy unit or special unit. It does not need to be near a Squirrel unit. Ignite can also place the Fire Tile on a stream or ruin tile adjacent to an enemy unit if that tile has an Oil Token.
 Species Trait - Disruption: Once during your main phase, you can burn 2 cards of your choice in your resource pile to burn 1 card from the excavation area and 1 card from each player's resource pile. If you burn a Gold resource card or a relic deck card that gives Gold when disassembled, gain 1 Authority.
 Unit - Squirrel:
 Unit Stats: 1/0/1

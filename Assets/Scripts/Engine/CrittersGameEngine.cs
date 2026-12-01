@@ -1143,12 +1143,7 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.FirestartingSquirrels:
                 {
-                    // Ignite comes first, so the new Fire Tile resolves with the others this End phase.
-                    if (!_endPhaseIgniteAsked)
-                    {
-                        _endPhaseIgniteAsked = true;
-                        if (OfferIgnite(p)) { OnStateChanged?.Invoke(); return; }
-                    }
+                    // (Ignite was removed: Fire Tiles spread on their own every End phase.)
                     int fires = Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Fire && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
                     if (!_endPhaseFiresResolved)
                     {
