@@ -45,7 +45,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_burnedTab == null || _engine == null) return;
             bool squirrels = !_engine.IsPreGame && _engine.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels);
-            _burnedTab.SetActive(squirrels);
+            _burnedTab.SetActive(false);   // the Burned Area now lives on the table; click it there to open this list
             if (!squirrels) { _burnedPanelRt.gameObject.SetActive(false); return; }
             if (!_burnedPanelRt.gameObject.activeSelf) return;
             string key = string.Join(",", _engine.BurnedResources.Select(x => (int)x)) + "|" + string.Join(",", _engine.BurnedRelics.Select(c => c.Id));

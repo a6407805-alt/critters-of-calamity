@@ -37,8 +37,8 @@ namespace CrittersOfCalamity.Visuals
         }
 
         // Card size on the table (world units, lying flat)
-        float CardW => 1.25f * _k;
-        float CardL => 1.75f * _k;
+        float CardW => 1.4f * _k;
+        float CardL => 1.95f * _k;
         float RowZ => 15.4f * _k;
 
         public void Rebuild(CrittersGameEngine e)
@@ -83,7 +83,7 @@ namespace CrittersOfCalamity.Visuals
             // BURNED AREA (only with the Firestarting Squirrels): piles of burned resource and relic cards
             if (e.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels))
             {
-                float bx = deckX - CardW - 1.6f * _k;
+                float bx = deckX - CardW - 1.2f * _k;
                 var area = new GameObject("BurnedArea").transform;
                 area.SetParent(_root, false);
                 Mat(new Vector3(bx, 0f, RowZ), new Vector3(2f * CardW + 0.6f * _k, 0.02f, CardL + 0.9f * _k), new Color(0.22f, 0.10f, 0.07f), area);

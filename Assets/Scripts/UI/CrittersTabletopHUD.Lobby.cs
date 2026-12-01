@@ -262,7 +262,7 @@ namespace CrittersOfCalamity.UI
             _lobbyStartButton.gameObject.SetActive(_mpManager.Mode != SessionMode.Client);
             _lobbyStartButton.interactable = canStart;
             _lobbyStartHintText.text = (canStart ? "Everyone's here." : reason) +
-                "\nOnce the game starts, everyone rolls dice to decide who picks a faction first.";
+                "\nOnce the game starts, the game deals a random turn order. The last player picks a faction first.";
         }
 
         /// <summary>Shows one option of the Play menu on the right and highlights its button.</summary>

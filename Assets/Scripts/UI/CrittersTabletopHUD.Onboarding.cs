@@ -97,14 +97,17 @@ namespace CrittersOfCalamity.UI
             if (_goalIntro != null) Destroy(_goalIntro);
             var shade = CreatePanel(_canvas.transform, "GoalIntro", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.7f));
             _goalIntro = shade.gameObject;
-            var win = CreatePanel(shade, "Window", new Vector2(0.24f, 0.14f), new Vector2(0.76f, 0.86f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.15f, 1f));
+            // Own sorting layer so setup hints and other panels never draw on top of it
+            var ownCanvas = _goalIntro.AddComponent<Canvas>();
+            ownCanvas.overrideSorting = true; ownCanvas.sortingOrder = 500;
+            _goalIntro.AddComponent<GraphicRaycaster>();
+            var win = CreatePanel(shade, "Window", new Vector2(0.22f, 0.1f), new Vector2(0.78f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.15f, 1f));
             var outline = win.gameObject.AddComponent<Outline>();
             outline.effectColor = Palette.AuthorityGold; outline.effectDistance = new Vector2(3f, -3f);
-            int seat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
-            var me = _engine.Players[seat];
+            var title = CreateText(win, "Title", "THE GOAL: FIRST TO 30 AUTHORITY", 30, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.89f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            title.fontStyle = FontStyle.Bold;
             var sb = new StringBuilder();
-            sb.AppendLine("<size=34><b><color=#F2B83B>THE GOAL</color></b></size>");
-            sb.AppendLine("<size=24>Be the <b>first player to reach 30 Authority</b>. The game ends the moment someone gets there.</size>");
+            sb.AppendLine("Authority is the score. Every faction earns it in a different way (battles, buildings, cards, special abilities). The game ends the moment any player reaches <b>30 Authority</b>, and that player wins.");
             sb.AppendLine();
             sb.AppendLine("<b>Turn order</b> (setup runs in reverse, so the last player places pieces first):");
             for (int i = 0; i < _engine.TurnOrder.Count; i++)
@@ -113,15 +116,32 @@ namespace CrittersOfCalamity.UI
                 sb.AppendLine($"   {CrittersGameEngine.Ordinal(i + 1)}:  <b>{pl.DisplayName}</b>  playing  {pl.Faction.Name}");
             }
             sb.AppendLine();
-            var guide = FactionGuides.For(me.Faction.Id);
-            sb.AppendLine($"<b><color=#9BE07A>{(_mpManager.IsOnline ? "YOUR" : me.DisplayName.ToUpperInvariant() + "'S")} FACTION: {me.Faction.Name.ToUpperInvariant()}</color></b>");
-            if (guide != null) sb.AppendLine(guide.Plan);
+            if (_mpManager.IsOnline)
+            {
+                int seat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
+                var me = _engine.Players[seat];
+                var guide = FactionGuides.For(me.Faction.Id);
+                sb.AppendLine($"<b><color=#9BE07A>YOUR FACTION: {me.Faction.Name.ToUpperInvariant()}</color></b>");
+                if (guide != null) sb.AppendLine(guide.Plan);
+            }
+            else
+            {
+                // Everyone shares this screen, so give each player the headline of their plan
+                sb.AppendLine("<b><color=#9BE07A>HOW EACH FACTION SCORES</color></b>");
+                foreach (int idx in _engine.TurnOrder)
+                {
+                    var pl = _engine.Players[idx];
+                    var guide = FactionGuides.For(pl.Faction.Id);
+                    string plan = guide != null ? guide.Plan : "";
+                    sb.AppendLine($"<b>{pl.DisplayName} ({pl.Faction.Name}):</b> {plan}");
+                }
+            }
             sb.AppendLine();
             sb.AppendLine("<b>Each turn has 4 phases</b>, shown in the tracker at the top of the screen: <b>Draw</b> (take a relic card), <b>Excavation</b> (craft and build), <b>Main</b> (3 actions: Move, Battle, Loot, Recruit) and <b>End</b> (scoring and cleanup).");
-            sb.AppendLine("The <b>Turn Guide</b> on the right always lists what you can do right now. Green tiles show where an action can go.");
-            var t = CreateText(win, "Text", sb.ToString(), 19, TextAnchor.UpperLeft, new Vector2(0.05f, 0.14f), new Vector2(0.95f, 0.96f), Vector2.zero, Vector2.zero, Color.white);
-            t.resizeTextMinSize = 13;
-            CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.03f), new Vector2(0.67f, 0.11f), Palette.FromHex("#2F7A3E"),
+            sb.AppendLine("The <b>Turn Guide</b> on the right always lists what you can do right now, and green tiles show where an action can go. <b>My Faction</b> has your full plan, and <b>Rulebook & Factions</b> explains everything else.");
+            var t = CreateText(win, "Text", sb.ToString(), 19, TextAnchor.UpperLeft, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
+            t.resizeTextMinSize = 12;
+            CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.025f), new Vector2(0.67f, 0.105f), Palette.FromHex("#2F7A3E"),
                 () => { Destroy(_goalIntro); _goalIntro = null; });
             _goalIntro.transform.SetAsLastSibling();
         }
@@ -280,12 +300,17 @@ namespace CrittersOfCalamity.UI
             var card = _engine.ExcavationArea[index];
             int seat = _engine.CurrentTurnPlayerIndex;
             bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == seat;
-            bool canTry = mine && _engine.CurrentPhase == TurnPhase.ExcavationPhase && !_engine.UsedUnearthThisTurn;
+            var p = _engine.Players[seat];
+            var ucost = _engine.RelicCostFor(p, card);
+            bool usedUp = _engine.UsedUnearthThisTurn && !_engine.HarborExtraFree(p);
+            bool afford = _engine.CanAfford(p, ucost);
+            bool canTry = mine && _engine.CurrentPhase == TurnPhase.ExcavationPhase && !usedUp && afford;
             string why = !mine ? "It isn't your turn." : _engine.CurrentPhase != TurnPhase.ExcavationPhase ? "You can only Unearth in your Excavation phase."
-                       : _engine.UsedUnearthThisTurn ? "You already Unearthed a card this turn." : null;
+                       : usedUp ? "You already Unearthed a card this turn."
+                       : !afford ? $"You can't afford it yet: it costs {ucost} and you have {p.ResourcePile.Count(r => r == ResourceType.Wood)} Wood, {p.ResourcePile.Count(r => r == ResourceType.Stone)} Stone and {p.ResourcePile.Count(r => r == ResourceType.Gold)} Gold." : null;
             var sb = new StringBuilder();
             sb.AppendLine($"<size=28><b>{card.Name}</b></size>");
-            sb.AppendLine($"<color=#F2B83B><b>Unearth cost: {card.Cost}</b></color>   (pay this to craft it straight from the Excavation Area)");
+            sb.AppendLine($"<color=#F2B83B><b>Unearth cost: {ucost}</b></color>   (pay this to craft it straight from the Excavation Area onto your Table)");
             sb.AppendLine();
             sb.AppendLine(card.EffectText);
             sb.AppendLine();
