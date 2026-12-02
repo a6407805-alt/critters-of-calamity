@@ -25,6 +25,7 @@ namespace CrittersOfCalamity.UI
         private int _settingsMode;           // 0 = Fullscreen (borderless), 1 = Exclusive fullscreen, 2 = Windowed
         private Coroutine _settingsRevert;
         private GameObject _settingsPlayersPanel;
+        private Button _settingsSaveButton;
         private Text _settingsPlayersText;
 
         private static readonly string[] DisplayModeNames = { "Fullscreen", "Exclusive fullscreen", "Windowed" };
@@ -67,7 +68,14 @@ namespace CrittersOfCalamity.UI
             _settingsPlayersPanel = players.gameObject;
             _settingsPlayersText = CreateText(players, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0.04f, 0.06f), new Vector2(0.72f, 0.95f),
                 Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(players, "BtnLeaveGame", "Leave Game", new Vector2(0.75f, 0.30f), new Vector2(0.96f, 0.70f), Palette.FromHex("#7A2828"),
+            _settingsSaveButton = CreateButton(players, "BtnSaveGame", "Save Game", new Vector2(0.75f, 0.54f), new Vector2(0.96f, 0.90f), RuinTheme.DeepForest,
+                () =>
+                {
+                    string msg = _mpManager.SaveCurrentGame();
+                    _settingsRoot.SetActive(false);
+                    OnEngineAnnouncement("Save game", msg);
+                });
+            CreateButton(players, "BtnLeaveGame", "Leave Game", new Vector2(0.75f, 0.10f), new Vector2(0.96f, 0.46f), RuinTheme.Ember,
                 () =>
                 {
                     _settingsRoot.SetActive(false);   // the confirm box lives on the game's canvas, under this window
@@ -91,7 +99,7 @@ namespace CrittersOfCalamity.UI
             CreateText(win, "Title", "SETTINGS", 26, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.871f), new Vector2(0.70f, 0.972f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             CreateButton(win, "BtnCloseSettings", "Close", new Vector2(0.78f, 0.880f), new Vector2(0.95f, 0.963f),
-                Palette.FromHex("#7A2828"), () => _settingsRoot.SetActive(false));
+                RuinTheme.Ember, () => _settingsRoot.SetActive(false));
 
             // Display mode
             CreateText(win, "ModeLabel", "Display mode", 18, TextAnchor.MiddleLeft,
@@ -158,6 +166,7 @@ namespace CrittersOfCalamity.UI
             _settingsMode = FromUnityMode(Screen.fullScreenMode);
             bool inGame = _engine != null && _engine.Players.Count > 0;
             _settingsPlayersPanel.SetActive(inGame);
+            if (_settingsSaveButton != null) _settingsSaveButton.gameObject.SetActive(inGame && _mpManager.CanSave(out _));
             if (inGame)
             {
                 var sb = new System.Text.StringBuilder("<b><color=#F2B83B>PLAYERS IN THIS GAME</color></b>\n");
@@ -179,7 +188,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_settingsRoot == null) return;
             for (int i = 0; i < 3; i++)
-                _settingsModeButtons[i].GetComponent<Image>().color = i == _settingsMode ? Palette.FromHex("#B86B28") : Palette.UIPanelMid;
+                _settingsModeButtons[i].GetComponent<Image>().color = i == _settingsMode ? Palette.UIButtonWarm : Palette.UIPanelMid;
             var r = _settingsResolutions.Count > 0 ? _settingsResolutions[Mathf.Clamp(_settingsResIndex, 0, _settingsResolutions.Count - 1)] : NativeResolution();
             var native = NativeResolution();
             _settingsResText.text = $"{r.x} x {r.y}" + (r == native ? "  (your screen)" : "");
@@ -204,7 +213,7 @@ namespace CrittersOfCalamity.UI
         {
             bool kept = false;
             var keep = CreateButton(_settingsInfoText.transform.parent, "BtnKeepSettings", "Keep these settings",
-                new Vector2(0.55f, 0.236f), new Vector2(0.95f, 0.356f), Palette.FromHex("#B86B28"), () => kept = true);
+                new Vector2(0.55f, 0.236f), new Vector2(0.95f, 0.356f), Palette.UIButtonWarm, () => kept = true);
             for (float t = 15f; t > 0f && !kept; t -= Time.unscaledDeltaTime)
             {
                 _settingsInfoText.text = $"Keep {r.x} x {r.y}, {DisplayModeNames[mode]}?\nGoing back in {Mathf.CeilToInt(t)} s.";

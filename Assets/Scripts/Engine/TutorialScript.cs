@@ -91,14 +91,15 @@ namespace CrittersOfCalamity.Engine
                 "Click <b>Exit tutorial</b> at any time to go back to the menu.\n\n" +
                 "Camera: arrow keys or WASD to move, scroll wheel to zoom, right mouse button to orbit."));
             s.Add(Page("Your screen",
-                "<b>Top bar:</b> every player's name, faction and Authority (out of 30).\n" +
-                "<b>Turn tracker (under the top bar):</b> whose turn it is, their faction, the four phases with the current one lit up, and how many Main phase actions are left.\n" +
-                "<b>Turn Guide (right):</b> everything you can do right now. Click an action, then click a green tile.\n" +
-                "<b>Bottom of the screen:</b> your resources, the relic cards in your Hand, and above them your crafted cards (sideways, gold frame).\n" +
-                "<b>The table around the board:</b> the Excavation Area (5 faceup relic cards), the Relic Deck, and the Burned Area when the Squirrels play. Click a card to read it or Unearth it.\n" +
-                "<b>My Faction / Selected Tile (top left):</b> your objective, meters and supply, and the details of the tile you clicked.\n" +
-                "<b>Rulebook & Factions:</b> opens on your faction's how-to-play page. <b>Settings:</b> the players in the game, Leave Game, screen and music.\n\n" +
-                "Click any unit, building or token to see what it does right now."));
+                "<b>Top bar:</b> every player's name, faction and Authority (out of 30), plus Factions and Settings.\n" +
+                "<b>Turn tracker (under the top bar):</b> whose turn it is, their faction, the four phases with the current one lit up, and how many actions are left.\n" +
+                "<b>Turn Guide (left):</b> everything you can do right now. Click an action, then click a green tile. End Phase moves to the next phase.\n" +
+                "<b>Objective (right):</b> how your faction wins, in a few lines. Its Meters page shows your meters and supply.\n" +
+                "<b>Activity (right, below):</b> everything that has happened, battles included, and the tile you last clicked.\n" +
+                "<b>Bottom:</b> your resources and your relic cards. Crafted cards stand a little higher with a bronze frame and a Crafted band.\n" +
+                "<b>End Turn (bottom right, red):</b> finishes your whole turn. It asks first if you still have actions left.\n" +
+                "<b>The table around the board:</b> the Excavation Area, the Relic Deck, the Discarded relics pile and, when the Squirrels play, the Burned Area. Click any of them.\n\n" +
+                "When something isn't allowed, a short red line above the bottom-left corner says why. Click any unit, building or token to see what it does."));
             s.Add(Page("The board",
                 "The Continent is a map of hex tiles. Each tile is a <b>Forest</b>, <b>Stream</b> or <b>Ruin</b>, and some are special tiles such as Glacier Tiles.\n\n" +
                 "A tile holds at most <b>1 building</b>, <b>2 tokens</b> and <b>12 units</b>, from up to <b>4 factions</b> with at most <b>6 units from each</b>. " +
@@ -143,7 +144,7 @@ namespace CrittersOfCalamity.Engine
                 "Pick a tile where you have units and no enemy pieces. Each tile can be looted once per turn.\n" +
                 "<b>Forest:</b> draw the top resource card. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
                 "<b>Glacier Tile:</b> roll a die; 1 to 3 gives 1 Stone, 4 to 6 gives 1 Gold (no dice popup).\n\n" +
-                "At the end of your turn you keep at most 5 relic cards and 6 resource cards (some factions keep more)."));
+                "At the end of your turn you keep at most 6 relic cards (crafted ones count) and 6 resource cards (some factions keep more resources). You choose which relic cards to discard."));
             s.Add(Page("Action: Recruit",
                 "Place 1 basic unit at each of your recruitment buildings (for example each War Party or Burrow). " +
                 "Your faction's unit supply is limited; if you have no room, you simply don't get the unit.\n\n" +
@@ -172,18 +173,18 @@ namespace CrittersOfCalamity.Engine
                 "The first player to reach <b>30 Authority</b> wins immediately."));
             s.Add(Page("4. End phase",
                 "At the end of your turn: meters tick (such as Hunger and Thirst for Glory), faction end-of-turn effects resolve, you draw any resource cards you are owed, " +
-                "discard down to your Hand and Resource Pile limits (5 relics, 6 resources by default), and the Excavation Area refills to 5 cards.\n\n" +
+                "discard down to 6 relic cards (crafted ones count, you choose) and 6 resource cards, and the Excavation Area refills to 5 cards.\n\n" +
                 "An End phase summary popup lists everything that happened. Close it and play passes to the next player."));
             s.Add(Page("Special units and abilities",
                 "Unit abilities and species traits are listed on the unit's card. Click any unit to see the abilities it has <b>right now</b> and what each does.\n\n" +
                 "When an ability needs a target, the Turn Guide asks you to pick it and the legal tiles light up green. Many abilities can be used once per turn; the Turn Guide tells you which are used up."));
             s.Add(Page("If a deck runs out, and comebacks",
                 "If a deck is empty, shuffle its discard pile to make a new one.\n\n" +
-                "If you lose every unit and building, the <b>comeback</b> rule lets you rebuild for free so you are never out of the game for good (rulebook Part 8)."));
+                "If you lose every unit and building, the <b>comeback</b> rule lets you rebuild so you are never out of the game for good."));
             s.Add(Page("Every faction plays differently",
                 "There are 11 factions, each with its own scoring, species traits and units. For example the Horde swarms with cheap Millions, the Penguins build Glacier Tiles and Iceberg Walls, " +
                 "and the Carnivorous Queen grows Larvae into Chrysalises and evolves, spending Voracity on her powers.\n\n" +
-                "Open <b>Rulebook & Factions</b> and the Factions tab for how each one scores and how to score off them.\n\n" +
+                "Open <b>Factions</b> in the top bar for how each one at the table plays, phase by phase, and how to score off them.\n\n" +
                 "That's everything. Click <b>Finish</b> to return to the menu and start a game. Good luck!"));
             return s;
         }

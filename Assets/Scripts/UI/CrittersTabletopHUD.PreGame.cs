@@ -97,7 +97,7 @@ namespace CrittersOfCalamity.UI
             _factionDetailText.horizontalOverflow = HorizontalWrapMode.Wrap;
             gridGo.AddComponent<RectMask2D>();
             _factionPickButton = CreateButton(pick, "BtnPick", "Pick", new Vector2(0.62f, 0.02f), new Vector2(0.88f, 0.13f),
-                Palette.FromHex("#B86B28"), () =>
+                Palette.UIButtonWarm, () =>
                 {
                     int picker = _engine.CurrentFactionPicker;
                     if (picker >= 0) _mpManager.Submit(GameCommand.PickFaction(_inspectedFaction), picker);
@@ -291,7 +291,7 @@ namespace CrittersOfCalamity.UI
                 {
                     int captured = seat;
                     var rollBtn = CreateButton(card, "BtnRoll", tied ? "Roll Again" : "Roll Dice", new Vector2(0.15f, 0.04f), new Vector2(0.85f, 0.26f),
-                        Palette.FromHex("#B86B28"), () => _mpManager.Submit(GameCommand.RollDice(), captured));
+                        Palette.UIButtonWarm, () => _mpManager.Submit(GameCommand.RollDice(), captured));
                     SetFontSize(rollBtn.GetComponentInChildren<Text>(), 16);
                 }
                 else

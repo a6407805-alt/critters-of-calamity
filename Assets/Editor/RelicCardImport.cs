@@ -11,7 +11,22 @@ namespace CrittersOfCalamity.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Replace('\\', '/').Contains("Resources/RelicCards/")) return;
+            string path = assetPath.Replace('\\', '/');
+            if (path.Contains("Resources/UI/"))
+            {
+                // Interface textures (stone, parchment, bronze frame, moss): exact size, crisp, sliced at runtime
+                var ui = (TextureImporter)assetImporter;
+                ui.textureType = TextureImporterType.Default;
+                ui.npotScale = TextureImporterNPOTScale.None;
+                ui.alphaIsTransparency = true;
+                bool stone = path.EndsWith("ui_stone.png");
+                ui.mipmapEnabled = stone;   // the stone also covers the slabs on the 3D table
+                ui.wrapMode = stone ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                ui.textureCompression = TextureImporterCompression.Uncompressed;
+                ui.filterMode = FilterMode.Bilinear;
+                return;
+            }
+            if (!path.Contains("Resources/RelicCards/")) return;
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Default;
             ti.npotScale = TextureImporterNPOTScale.None;

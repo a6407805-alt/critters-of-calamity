@@ -33,6 +33,8 @@ namespace CrittersOfCalamity.UI
         private int _infoSelectedSection;
         private int _infoSelectedPlayer;
         private List<RulebookSection> _rulebook;
+        private Button _infoBasicsTab;
+        private Text _infoTitle;
 
         private GameObject _tooltipRoot;
         private Text _tooltipText;
@@ -109,19 +111,20 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.07f, 0.09f, 0.12f, 0.98f));
             _infoModal = modal.gameObject;
 
-            CreateButton(modal, "TabRulebook", "Rulebook", new Vector2(0.01f, 0.935f), new Vector2(0.13f, 0.99f),
-                Palette.FromHex("#8C5328"), () => { _infoShowingRulebook = true; RefreshInfoModal(); });
-            CreateButton(modal, "TabFactions", "Factions in this game", new Vector2(0.14f, 0.935f), new Vector2(0.30f, 0.99f),
-                Palette.FromHex("#2E7D5B"), () => { _infoShowingRulebook = false; RefreshInfoModal(); });
+            _infoBasicsTab = CreateButton(modal, "TabBasics", "Basics", new Vector2(0.73f, 0.935f), new Vector2(0.86f, 0.99f),
+                Palette.UIButtonWarm, () => { _infoShowingRulebook = true; RefreshInfoModal(); });
             CreateButton(modal, "BtnClose", "Close", new Vector2(0.87f, 0.935f), new Vector2(0.99f, 0.99f),
-                Palette.FromHex("#3E4A59"), () => _infoModal.SetActive(false));
+                Palette.UIPanelMid, () => _infoModal.SetActive(false));
+            _infoTitle = CreateText(modal, "Title", "Rulebook", 20, TextAnchor.MiddleLeft, new Vector2(0.015f, 0.935f), new Vector2(0.30f, 0.99f),
+                Vector2.zero, Vector2.zero, RuinTheme.Bronze);
+            _infoTitle.font = RuinTheme.Heading;
 
             // Player tabs for the factions view
             var tabsGo = new GameObject("PlayerTabs");
             tabsGo.transform.SetParent(modal, false);
             var tabsRt = tabsGo.AddComponent<RectTransform>();
-            tabsRt.anchorMin = new Vector2(0.31f, 0.935f);
-            tabsRt.anchorMax = new Vector2(0.86f, 0.99f);
+            tabsRt.anchorMin = new Vector2(0.01f, 0.935f);
+            tabsRt.anchorMax = new Vector2(0.72f, 0.99f);
             tabsRt.offsetMin = Vector2.zero;
             tabsRt.offsetMax = Vector2.zero;
             var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
@@ -142,7 +145,8 @@ namespace CrittersOfCalamity.UI
             viewRt.anchorMax = new Vector2(0.99f, 0.925f);
             viewRt.offsetMin = Vector2.zero;
             viewRt.offsetMax = Vector2.zero;
-            viewGo.AddComponent<Image>().color = new Color(0.10f, 0.12f, 0.16f, 1f);
+            var bodyBack = viewGo.AddComponent<Image>();
+            bodyBack.sprite = RuinTheme.ParchmentSprite; bodyBack.type = Image.Type.Sliced;   // rules read on parchment, like the cards' text plates
             viewGo.AddComponent<RectMask2D>();
             _infoBodyScroll = viewGo.AddComponent<ScrollRect>();
             _infoBodyScroll.horizontal = false;
@@ -161,7 +165,7 @@ namespace CrittersOfCalamity.UI
             SetFontSize(_infoBodyText, 16);
             _infoBodyText.resizeTextForBestFit = false;   // long text scrolls instead of shrinking
             _infoBodyText.lineSpacing = 1.15f;
-            _infoBodyText.color = new Color(0.92f, 0.90f, 0.85f);
+            _infoBodyText.color = RuinTheme.Ink;
             _infoBodyText.supportRichText = true;
             _infoBodyText.alignment = TextAnchor.UpperLeft;
             _infoBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -172,7 +176,7 @@ namespace CrittersOfCalamity.UI
             _infoModal.SetActive(false);
 
             // Hover tooltip (bottom-left corner of the board, out of the way)
-            var tip = CreatePanel(canvasParent, "PieceTooltip", new Vector2(0.18f, 0.195f), new Vector2(0.575f, 0.30f),
+            var tip = CreatePanel(canvasParent, "PieceTooltip", new Vector2(0.215f, 0.27f), new Vector2(0.60f, 0.37f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.05f, 0.06f, 0.08f, 0.88f));
             _tooltipRoot = tip.gameObject;
             _tooltipText = CreateText(tip, "Text", "", 14, TextAnchor.UpperLeft, Vector2.zero, Vector2.one,
@@ -234,134 +238,101 @@ namespace CrittersOfCalamity.UI
         // RULEBOOK & FACTIONS WINDOW
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// In a game this window is "Factions": a tab for each faction being played (description, objective, a full turn,
+        /// its own words) plus a short Basics tab. From the main menu it is the Rulebook: the basics, then every faction.
+        /// </summary>
         private void RefreshInfoModal()
         {
             if (_infoModal == null || !_infoModal.activeSelf) return;
             foreach (Transform c in _infoListRoot) Destroy(c.gameObject);
             foreach (Transform c in _infoTabsRoot) Destroy(c.gameObject);
+            bool inGame = _engine != null && _engine.Players.Count > 0 && _engine.Players.Any(pl => pl.Faction != null);
+            if (!inGame) _infoShowingRulebook = true;
+            _infoBasicsTab.gameObject.SetActive(inGame);
+            _infoTitle.gameObject.SetActive(!inGame);
+            _infoTitle.text = "Rulebook";
+            var listView = (RectTransform)_infoListRoot.parent;
+            var bodyView = (RectTransform)_infoBodyScroll.transform;
+            bool showList = _infoShowingRulebook;
+            listView.gameObject.SetActive(showList);
+            bodyView.anchorMin = new Vector2(showList ? 0.25f : 0.01f, 0.01f);
 
             if (_infoShowingRulebook)
             {
                 var sections = LoadRulebook();
+                if (inGame) sections = sections.Where(sx => !sx.Title.StartsWith("Faction: ")).ToList();   // factions have their own tabs in a game
                 _infoSelectedSection = Mathf.Clamp(_infoSelectedSection, 0, Mathf.Max(0, sections.Count - 1));
+                bool headerShown = false;
                 for (int i = 0; i < sections.Count; i++)
                 {
                     int idx = i;
-                    bool faction = sections[i].Title.StartsWith("Faction");
-                    var btn = CreateLayoutButton(_infoListRoot, $"Sec_{i}", (faction ? "    " : "") + sections[i].Title,
-                        i == _infoSelectedSection ? Palette.FromHex("#8C5328") : new Color(0.16f, 0.19f, 0.25f, 1f),
+                    bool faction = sections[i].Title.StartsWith("Faction: ");
+                    if (faction && !headerShown)
+                    {
+                        headerShown = true;
+                        var h = CreateText(_infoListRoot, "FactionsHeader", "Factions", 15, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(8f, 0f), Vector2.zero, RuinTheme.Bronze);
+                        h.font = RuinTheme.Heading;
+                        h.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+                    }
+                    string label = faction ? sections[i].Title.Substring(9) : sections[i].Title;
+                    var btn = CreateLayoutButton(_infoListRoot, $"Sec_{i}", label,
+                        i == _infoSelectedSection ? RuinTheme.DeepForest : Palette.UIPanelMid,
                         () => { _infoSelectedSection = idx; RefreshInfoModal(); _infoBodyScroll.verticalNormalizedPosition = 1f; });
-                    btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+                    btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
                     SetFontSize(btn.GetComponentInChildren<Text>(), 14);
                 }
-                _infoBodyText.text = sections.Count > 0 ? FormatRulebookSection(sections[_infoSelectedSection]) : "The rulebook couldn't be loaded.";
-                return;
+                _infoBodyText.text = sections.Count > 0 ? FormatRulebookSection(sections[_infoSelectedSection]) : "";
+                if (!inGame) return;
             }
 
-            // Factions in this game: one tab per player
-            if (_engine == null || _engine.Players.Count == 0)
-            {
-                _infoBodyText.text = "Start a game to see the factions being played. The full faction rules are in the Rulebook tab (Part 15).";
-                return;
-            }
+            // Factions in this game: one tab per player, then Basics
             _infoSelectedPlayer = Mathf.Clamp(_infoSelectedPlayer, 0, _engine.Players.Count - 1);
             for (int i = 0; i < _engine.Players.Count; i++)
             {
                 int idx = i;
                 var pl = _engine.Players[i];
-                string label = pl.Faction != null ? $"{pl.DisplayName}: {pl.Faction.Name}" : pl.DisplayName;
-                Color col = pl.Faction != null ? pl.Faction.UiColor * 0.7f + new Color(0.05f, 0.05f, 0.05f, 1f) : new Color(0.2f, 0.2f, 0.25f, 1f);
-                if (i == _infoSelectedPlayer) col += new Color(0.15f, 0.15f, 0.15f, 0f);
-                var tab = CreateLayoutButton(_infoTabsRoot, $"PTab_{i}", label, col, () => { _infoSelectedPlayer = idx; RefreshInfoModal(); });
+                string label = pl.Faction != null ? $"{pl.Faction.Name}\n<size=12>{pl.DisplayName}</size>" : pl.DisplayName;
+                bool selected = !_infoShowingRulebook && i == _infoSelectedPlayer;
+                Color col = selected ? RuinTheme.DeepForest : Palette.UIPanelMid;
+                var tab = CreateLayoutButton(_infoTabsRoot, $"PTab_{i}", label, col, () => { _infoSelectedPlayer = idx; _infoShowingRulebook = false; RefreshInfoModal(); _infoBodyScroll.verticalNormalizedPosition = 1f; });
                 SetFontSize(tab.GetComponentInChildren<Text>(), 13);
                 tab.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleCenter;
             }
+            _infoBasicsTab.GetComponent<Image>().color = _infoShowingRulebook ? new Color(0.75f, 1.1f, 0.75f, 1f) : Color.white;
+            if (_infoShowingRulebook) return;
             var p = _engine.Players[_infoSelectedPlayer];
             _infoBodyText.text = p.Faction == null ? $"{p.DisplayName} hasn't picked a faction yet." : FactionOverview(p);
-
-            // Left list: quick jump to each faction's full rules in the rulebook
-            foreach (var pl in _engine.Players.Where(x => x.Faction != null))
-            {
-                var fac = pl.Faction;
-                var btn = CreateLayoutButton(_infoListRoot, $"Rules_{fac.Id}", $"Full rules: {fac.Name}", new Color(0.16f, 0.19f, 0.25f, 1f), () =>
-                {
-                    var sections = LoadRulebook();
-                    int idx = sections.FindIndex(sx => sx.Title.Contains(fac.Name.Replace("The ", "").Split(' ')[0]));
-                    _infoShowingRulebook = true;
-                    if (idx >= 0) _infoSelectedSection = idx;
-                    RefreshInfoModal();
-                });
-                btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
-                SetFontSize(btn.GetComponentInChildren<Text>(), 13);
-            }
         }
 
-        private string FactionOverview(PlayerState p)
-        {
-            var f = p.Faction;
-            var sb = new StringBuilder();
-            sb.AppendLine($"<size=26><b>{f.Name}</b></size>   played by <b>{p.DisplayName}</b>   (difficulty {f.DifficultyRatingOutOf10}/10)");
-            sb.AppendLine($"<b>Authority:</b> {p.Authority} of 30");
-            sb.AppendLine($"<b>Crafted cards on their Table:</b> {CraftedCardCount(p)}   <b>Relic cards in Hand:</b> {p.RelicHand.Count}   <b>Traded Goods:</b> {p.PurchasedTradedGoods.Count}");
-            sb.AppendLine();
-            sb.AppendLine("<b><color=#9BE07A>HOW TO PLAY THIS FACTION</color></b>");
-            sb.AppendLine(FactionGuides.Describe(f, includeTitle: false));
-            sb.AppendLine("<b><color=#F2B83B>STRATEGY</color></b>");
-            sb.AppendLine(f.ShortSummary);
-            sb.AppendLine($"<i>{f.LoreDescription}</i>");
-            sb.AppendLine();
-            sb.AppendLine("<b><color=#F2B83B>HOW THEY SCORE AUTHORITY</color></b>");
-            sb.AppendLine(f.HowToScoreAuthority);
-            sb.AppendLine();
-            int num = (int)f.Id + 1;
-            var section = LoadRulebook().FirstOrDefault(sx => FactionNumber(sx.Title) == num);
-            if (section == null)   // the full rules below cover units, traits, buildings and equipment; this is the fallback
-            {
-                sb.AppendLine("<b><color=#F2B83B>UNITS</color></b>  (Attack / Defense / HP)");
-                foreach (var u in f.Units)
-                {
-                    sb.AppendLine($"<b>{u.Name}</b> {(u.IsSpecialUnit ? "(special unit)" : "(basic unit)")}  {u.BaseAttack}/{u.BaseDefense}/{u.BaseMaxHP}");
-                    if (!string.IsNullOrEmpty(u.SummoningCondition)) sb.AppendLine($"   How it enters play: {u.SummoningCondition}");
-                    if (!string.IsNullOrEmpty(u.AbilitiesText)) sb.AppendLine($"   {u.AbilitiesText}");
-                }
-                sb.AppendLine();
-                sb.AppendLine("<b><color=#F2B83B>SPECIES TRAITS</color></b>");
-                foreach (var t in f.SpeciesTraits)
-                {
-                    int cut = t.IndexOf(':');
-                    sb.AppendLine(cut > 0 && cut < 50 ? $"   •  <b><color=#F2A33B>{t.Substring(0, cut + 1)}</color></b>{t.Substring(cut + 1)}" : $"   •  {t}");
-                }
-                sb.AppendLine();
-                sb.AppendLine($"<b><color=#F2B83B>BUILDING</color></b>\n<color=#F2A33B><b>{f.PrimaryBuilding}</b></color>: {f.BuildingRules}");
-                if (f.Equipment.Count > 0)
-                {
-                    sb.AppendLine();
-                    sb.AppendLine("<b><color=#F2B83B>EQUIPMENT</color></b>");
-                    foreach (var e in f.Equipment) sb.AppendLine($"   •  <b>{e.Name}</b> (cost {e.Cost}): {e.EffectText}");
-                }
-                sb.AppendLine();
-                sb.AppendLine("<b><color=#F2B83B>PIECES</color></b>");
-                sb.AppendLine(string.Join(" · ", f.MaterialsManifest));
-                sb.AppendLine();
-            }
-            else
-            {
-                sb.AppendLine("<b><color=#F2B83B>UNITS</color></b>  (Attack / Defense / HP)");
-                foreach (var u in f.Units)
-                    sb.AppendLine($"<b>{u.Name}</b> {(u.IsSpecialUnit ? "(special unit)" : "(basic unit)")}  {u.BaseAttack}/{u.BaseDefense}/{u.BaseMaxHP}");
-                sb.AppendLine();
-            }
-            sb.AppendLine("<b><color=#F2B83B>HOW OPPONENTS SCORE AUTHORITY FROM THEM</color></b>");
-            foreach (var w in f.EnemyAuthorityScoring) sb.AppendLine($"   •  {w}");
-            sb.AppendLine();
-            sb.AppendLine("<b><color=#F2B83B>THEIR SUPPLY RIGHT NOW</color></b>");
-            sb.AppendLine(SupplySummary(p));
+        private string FactionOverview(PlayerState p) => FactionPage(p.Faction, p);
 
-            // The full faction rules from the rulebook (every trait, meter, Crusade, ability and card), so the tab is complete.
-            string top = AddBreathingRoom(sb.ToString());
-            if (section != null)
-                top += "\n<b><color=#F2B83B>FULL FACTION RULES</color></b>\n" + FormatRulebookSection(section);
-            return top;
+        /// <summary>
+        /// One faction's page: description, objective, how its abilities fit together, a full turn phase by phase, its own
+        /// words, its units, and how other players score against it. With a player: their current Authority and supply too.
+        /// </summary>
+        private string FactionPage(FactionDef f, PlayerState p)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"<size=26><b>{f.Name}</b></size>" + (p != null ? $"   played by <b>{p.DisplayName}</b>, {p.Authority} of 30 Authority" : "") +
+                          $"   <size=14>difficulty {f.DifficultyRatingOutOf10} of 10</size>");
+            sb.AppendLine();
+            sb.Append(FactionGuides.Describe(f, includeTitle: false));
+            sb.AppendLine();
+            sb.AppendLine("<b><color=#8A6A2E>Units</color></b>  <size=13>(Attack / Defense / HP)</size>");
+            foreach (var u in f.Units)
+                sb.AppendLine($" • <b>{u.Name}</b> {u.BaseAttack}/{u.BaseDefense}/{u.BaseMaxHP}{(u.IsSpecialUnit ? ", special" : "")}" +
+                              (!string.IsNullOrEmpty(u.AbilitiesText) && u.AbilitiesText.Length < 220 ? $"<size=14>: {u.AbilitiesText}</size>" : ""));
+            sb.AppendLine();
+            sb.AppendLine("<b><color=#8A6A2E>How other players score against them</color></b>");
+            foreach (var w in f.EnemyAuthorityScoring) sb.AppendLine($" • {w}");
+            if (p != null)
+            {
+                sb.AppendLine();
+                sb.AppendLine("<b><color=#8A6A2E>Their supply right now</color></b>");
+                sb.AppendLine(SupplySummary(p));
+            }
+            return AddBreathingRoom(sb.ToString().Replace("#C9A85C", "#8A6A2E").Replace("#C8B89A", "#6B5A44"));   // darker inks on parchment
         }
 
         /// <summary>
@@ -386,45 +357,15 @@ namespace CrittersOfCalamity.UI
         }
 
         /// <summary>Splits the bundled rulebook into its Parts, with one entry per faction (Part 15).</summary>
+        /// <summary>The Basics pages, then one page per faction.</summary>
         private List<RulebookSection> LoadRulebook()
         {
             if (_rulebook != null) return _rulebook;
             _rulebook = new List<RulebookSection>();
-            var asset = Resources.Load<TextAsset>("Rulebook/CoreRulebook");
-            if (asset == null) return _rulebook;
-
-            var current = new RulebookSection { Title = "Introduction" };
-            var body = new StringBuilder();
-            bool skipping = false;
-            var header = new Regex(@"^(Part \d+:.*|Faction \d+:.*|Appendix [A-Z]:.*)$");
-            foreach (var raw in asset.text.Replace("\r", "").Split('\n'))
-            {
-                string line = raw.TrimEnd();
-                if (header.IsMatch(line))
-                {
-                    if (!skipping) { current.Body = body.ToString(); _rulebook.Add(current); }
-                    body.Clear();
-                    // Appendix content is kept for a later edition, and Part 9 (empty decks) is handled by the game itself,
-                    // so neither is shown in the game (both stay in the Word rulebook).
-                    skipping = line.StartsWith("Appendix") || line.StartsWith("Part 9:");
-                    string title = line;
-                    if (title.StartsWith("Faction") && title.Contains(":")) title = title.Split(':')[0] + ": " + title.Substring(title.IndexOf(':') + 1).Trim().Split(':')[0];
-                    current = new RulebookSection { Title = title.Length > 60 ? title.Substring(0, 60) : title };
-                    continue;
-                }
-                if (skipping) continue;
-                // Drop the note that points at the appendix.
-                if (line.Contains("(see Appendix A)")) line = Regex.Replace(line, @"\s*Three factions not included.*?\(see Appendix A\)\.", "");
-                body.AppendLine(line);
-            }
-            if (!skipping) { current.Body = body.ToString(); _rulebook.Add(current); }
-
-            // Keep factions in faction order (the file lists Faction 5 after Faction 4's appendix note).
-            var parts = _rulebook.Where(s => !s.Title.StartsWith("Faction")).ToList();
-            var factions = _rulebook.Where(s => s.Title.StartsWith("Faction")).OrderBy(s => FactionNumber(s.Title)).ToList();
-            int part17 = parts.FindIndex(s => s.Title.StartsWith("Part 15"));
-            if (part17 >= 0) parts.InsertRange(part17 + 1, factions); else parts.AddRange(factions);
-            _rulebook = parts;
+            foreach (var sec in CoreRules.Sections)
+                _rulebook.Add(new RulebookSection { Title = sec.Title, Body = sec.Body });
+            foreach (var f in RulebookDatabase.GetAllFactions())
+                _rulebook.Add(new RulebookSection { Title = "Faction: " + f.Name, Body = FactionPage(f, null) });
             return _rulebook;
         }
 
@@ -436,42 +377,8 @@ namespace CrittersOfCalamity.UI
 
         private static string FormatRulebookSection(RulebookSection s)
         {
-            var sb = new StringBuilder();
-            sb.AppendLine($"<size=24><b>{s.Title}</b></size>");
-            sb.AppendLine();
-            string section = "";   // the sub-heading we're under (to colour trait and building names)
-            foreach (var raw in s.Body.Split('\n'))
-            {
-                string line = raw.TrimEnd();
-                if (line.Length == 0) { sb.AppendLine(); continue; }
-                // Short lines without a full stop are sub-headings in the rulebook.
-                bool heading = line.Length < 48 && !line.EndsWith(".") && !line.StartsWith("•") && !char.IsDigit(line[0]) &&
-                               !line.StartsWith("Cost:") && !line.StartsWith("Stats:");   // these belong with the line above
-                if (heading) { section = line; sb.AppendLine($"\n<b><color=#F2B83B>{line}</color></b>"); continue; }
-                // Species traits and building rules: their names are highlighted in orange
-                bool traitOrBuilding = line.StartsWith("Species Trait") || section.StartsWith("Species Trait") || section.StartsWith("Building");
-                if (traitOrBuilding)
-                {
-                    var name = Regex.Match(line, @"^((?:Species Trait - )?[A-Z][^.:<>]{1,45})([.:])\s");
-                    if (name.Success)
-                    {
-                        sb.AppendLine($"<b><color=#F2A33B>{name.Groups[1].Value}{name.Groups[2].Value}</color></b>{line.Substring(name.Length - 1)}".Replace("\t", "    "));
-                        continue;
-                    }
-                }
-                // Unity's text can't draw tabs, so "•\tText" and "1.\tText" ran together: indent them with spaces instead.
-                var bullet = Regex.Match(line, @"^(•|\d+\.|[a-z]\.)\t(.*)$");
-                if (bullet.Success)
-                    line = bullet.Groups[1].Value == "•" ? $"   •  {bullet.Groups[2].Value}" : $"   <b>{bullet.Groups[1].Value}</b>  {bullet.Groups[2].Value}";
-                else
-                {
-                    // Bold the short label that starts a rule ("Pilgrim Ability: Martyrdom." / "Recruit: ...") so each rule is easy to find
-                    var label = Regex.Match(line, @"^([A-Z][^:.<>]{1,45}):\s");
-                    if (label.Success) line = $"<b>{label.Groups[1].Value}:</b>{line.Substring(label.Length - 1)}";
-                }
-                sb.AppendLine(line.Replace("\t", "    "));
-            }
-            return AddBreathingRoom(sb.ToString());
+            if (s.Title.StartsWith("Faction: ")) return s.Body;   // a faction page carries its own title
+            return $"<size=26><b>{s.Title}</b></size>\n\n" + s.Body.Replace("#C9A85C", "#8A6A2E");
         }
 
         // ------------------------------------------------------------------

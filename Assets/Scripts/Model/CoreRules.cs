@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+
+namespace CrittersOfCalamity.Model
+{
+    /// <summary>
+    /// The basic rules, short. The game handles setup, turn order, battle math and every faction's bookkeeping, so these
+    /// pages only cover what a player decides: what to do on a turn and what each action does. Each faction's own rules
+    /// are on its faction page (FactionGuides).
+    /// </summary>
+    public static class CoreRules
+    {
+        public class Section
+        {
+            public string Title;
+            public string Body;
+            public Section(string t, string b) { Title = t; Body = b; }
+        }
+
+        public static readonly List<Section> Sections = new List<Section>
+        {
+            new Section("How to win",
+                "Be the first player to reach <b>30 Authority</b>. The game ends the moment anyone gets there.\n\n" +
+                "Every faction earns Authority its own way (its faction page explains how). Every faction can also score by removing other " +
+                "players' pieces: 1 Authority for a building or token, and more for special units (each faction page lists them).\n\n" +
+                "Authority never goes below 0. If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order."),
+
+            new Section("Your turn",
+                "Every turn has four phases, always in this order. The tracker at the top shows where you are, and the Turn Guide on the left lists what you can do right now.\n\n" +
+                "<b>1. Draw.</b> Draw 1 relic card. Some factions have Draw phase abilities too.\n\n" +
+                "<b>2. Excavation.</b> You may do each of these once, in any order:\n" +
+                " • <b>Unearth:</b> pay a card's cost to craft it straight from the Excavation Area on the table.\n" +
+                " • <b>Craft:</b> pay for your faction's building and place it on a legal tile (the Turn Guide says where).\n" +
+                " • <b>Assemble:</b> pay a card's cost to craft it from your hand.\n" +
+                " • <b>Disassemble:</b> scrap a relic card for the resources printed on it.\n\n" +
+                "<b>3. Main.</b> Take 3 actions, any mix, repeats allowed: <b>Move</b>, <b>Battle</b>, <b>Loot</b>, <b>Recruit</b>. Abilities called free don't use an action.\n\n" +
+                "<b>4. End.</b> Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 relic cards " +
+                "(crafted cards count) and 6 resource cards, and the Excavation Area refills to 5.\n\n" +
+                "Press <b>End Phase</b> to move on to the next phase, or the red <b>End Turn</b> button to finish the whole turn."),
+
+            new Section("Moving",
+                "A Move picks one tile with your units and moves any of them together to one adjacent tile (some abilities move further).\n\n" +
+                "Stacking: a tile holds at most 6 of one faction's units, 12 units in all, from at most 4 factions, plus 1 building and 2 tokens. " +
+                "If only some of your units fit, only that many move.\n\n" +
+                "Some tiles and tokens slow units down: an Oil Token costs 2 actions to leave, a Gluttony Token stops enemies leaving, and " +
+                "an Iceberg Wall can't be crossed. When something blocks you, the warning above the bottom-left corner says why."),
+
+            new Section("Battles",
+                "A Battle is a fight with one other faction's units on a tile you share. It uses 1 Main phase action. You attack; they defend.\n\n" +
+                "<b>Each side rolls a die from 1 to 3.</b> Attacker: die + total Attack. Defender: die + total Defense. Higher total wins; a tie " +
+                "costs each side 1 HP.\n\n" +
+                "<b>Damage.</b> The winner deals its Attack minus the loser's Defense: at least 1, at most 1 per winning unit, and each unit takes " +
+                "at most 1 HP. The loser always deals 1 HP back (the Horde and a side of only Pilgrims don't).\n\n" +
+                "Units at 0 HP are removed. Relic cards like Iron Halberd or Brass Shield are offered at the right moment. The game shows every step."),
+
+            new Section("Looting",
+                "Loot a tile that has your units and no enemy pieces, once per tile per turn:\n" +
+                " • <b>Forest:</b> draw a resource card (Wood, Stone or Gold).\n" +
+                " • <b>Stream:</b> 50% Stone, 50% Gold.\n" +
+                " • <b>Ruin:</b> 50% a relic card, 50% Gold.\n" +
+                " • <b>Fallen Leaves:</b> 1 Wood.\n" +
+                "Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles)."),
+
+            new Section("Relic cards and resources",
+                "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). You keep at most 6 at the end of your turn.\n\n" +
+                "<b>Relic cards</b> are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:\n" +
+                " • <b>When Crafted</b> cards do their effect once and are discarded.\n" +
+                " • <b>Effect</b> cards stay with you as crafted cards (bronze frame, Crafted band) until you use them.\n\n" +
+                "You hold at most <b>6 relic cards</b> at the end of your turn, crafted and uncrafted together, and you choose which to discard.\n\n" +
+                "<b>On the table:</b> the Excavation Area (5 faceup cards you can Unearth), the Relic Deck, the Discarded Relics pile (click it to see " +
+                "every discarded card) and, when the Squirrels play, the Burned Area."),
+
+            new Section("Removing buildings and tokens",
+                "A building, token or faction tile can only be attacked while it is <b>isolated</b>: none of its owner's units are on its tile. " +
+                "Click a building to see whether it's protected.\n\n" +
+                "As a Battle action on a tile where you have units, remove up to one isolated enemy building, token or tile for each of your units " +
+                "there. No dice are rolled. Each building or token gives 1 Authority.\n\n" +
+                "Coin Tokens and unflipped Fallen Leaves can't be removed."),
+
+            new Section("Pieces and words",
+                " • <b>Unit:</b> a piece that moves and fights. Stats are Attack / Defense / HP. Hover any piece to see them.\n" +
+                " • <b>Basic unit:</b> placed by Recruit at your buildings. <b>Special unit:</b> summoned by an ability, one at a time.\n" +
+                " • <b>Building:</b> where Recruit places your basic units. One per tile.\n" +
+                " • <b>Token:</b> a marker with an effect on its tile. Two per tile.\n" +
+                " • <b>Faction tile:</b> replaces a tile's terrain (Fire, Glacier, Miasma, Fallen Leaves, Capybara streams).\n" +
+                " • <b>Supply:</b> your pieces not on the board. Removed pieces go back to it.\n" +
+                " • <b>Free:</b> doesn't use one of your phase actions.\n" +
+                " • <b>Remove:</b> take a piece off the board, back to its owner's supply."),
+
+            new Section("If you're wiped out",
+                "If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a " +
+                "forest tile with no enemy units for its normal cost (the Papacy rebuilds its Citadel instead, and the Necro-mouser has no building).\n\n" +
+                "When a deck runs out, its discards are shuffled into a new deck.")
+        };
+    }
+}

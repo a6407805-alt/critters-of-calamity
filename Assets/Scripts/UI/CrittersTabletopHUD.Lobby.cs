@@ -68,7 +68,7 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.88f));
             _titleView = title.gameObject;
             CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.90f),
-                Palette.FromHex("#B86B28"), () => { _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu(); });
+                Palette.UIButtonWarm, () => { _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu(); });
             SetFontSize(title.Find("BtnPlay").GetComponentInChildren<Text>(), 30);
             CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.36f), new Vector2(0.90f, 0.56f),
                 Palette.FromHex("#3A4B63"), () => OpenSettings());
@@ -86,13 +86,13 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.14f, 0.89f), new Vector2(0.34f, 0.97f));
             _playerNameInput.characterLimit = 20;
 
-            string[] keys = { "local", "host", "join", "notes", "tutorial" };
-            string[] labels = { "Play on this computer", "Host an online game", "Join a friend's game", "Patch notes", "Tutorial" };
+            string[] keys = { "local", "host", "join", "load", "rules", "notes", "tutorial" };
+            string[] labels = { "Play on this computer", "Host an online game", "Join a friend's game", "Load a saved game", "Rulebook", "Patch notes", "Tutorial" };
             for (int i = 0; i < keys.Length; i++)
             {
                 string key = keys[i];
-                float top = 0.84f - i * 0.13f;
-                var b = CreateButton(menu, $"BtnPlay_{key}", labels[i], new Vector2(0.03f, top - 0.11f), new Vector2(0.34f, top),
+                float top = 0.86f - i * 0.105f;
+                var b = CreateButton(menu, $"BtnPlay_{key}", labels[i], new Vector2(0.03f, top - 0.09f), new Vector2(0.34f, top),
                     Palette.FromHex("#3A4B63"), () => ShowPlayPanel(key));
                 SetFontSize(b.GetComponentInChildren<Text>(), 18);
                 _playMenuButtons[key] = b;
@@ -165,6 +165,27 @@ namespace CrittersOfCalamity.UI
             var notesAsset = Resources.Load<TextAsset>("PatchNotes");
             notesText.text = notesAsset == null ? "No patch notes found." : FormatPatchNotes(notesAsset.text);
 
+            // Saved games: play one here, or host it online so everyone rejoins their old seat
+            var load = Panel("load");
+            CreateText(load, "LoadTitle", "Load a saved game", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(load, "LoadBody", "The host saves from Settings during a game. Online, players get their old seat back by joining with the same name.", 14, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.78f), new Vector2(0.95f, 0.87f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            _savesListRoot = BuildScrollList(load, new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.77f));
+
+            // The rulebook: the basics on a few short pages, then a page for every faction
+            var rules = Panel("rules");
+            CreateText(rules, "RulesTitle", "Rulebook", 22, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(rules, "RulesBody",
+                "The game sets up the board, deals the turn order and works out every battle for you, so the rulebook is short: " +
+                "how to win, what you do on a turn, moving, battles, looting, cards, and removing pieces. Then one page per faction: " +
+                "what it's like, how it wins, and a whole turn walked through phase by phase.\n\n" +
+                "In a game, the Factions button in the top bar shows just the factions at the table.", 16, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            CreateButton(rules, "BtnOpenRulebook", "Open the rulebook", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
+                Palette.UIButtonWarm, () => { if (!_infoModal.activeSelf) ToggleInfoModal(); });
+
             var tut = Panel("tutorial");
             CreateText(tut, "TutTitle", "TUTORIAL", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
@@ -174,7 +195,7 @@ namespace CrittersOfCalamity.UI
                 "A popup explains each step. Read it, then click Next whenever you're ready. You can leave at any time.", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             CreateButton(tut, "BtnStartTutorial", "Start the tutorial", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
-                Palette.FromHex("#B86B28"), () => _mpManager.StartTutorial());
+                Palette.UIButtonWarm, () => _mpManager.StartTutorial());
 
             ShowPlayPanel("local");
 
@@ -206,9 +227,9 @@ namespace CrittersOfCalamity.UI
             _lobbyStartHintText = CreateText(lobby, "StartHint", "", 15, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.04f), new Vector2(0.50f, 0.16f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _lobbyStartButton = CreateButton(lobby, "BtnStart", "Start Game", new Vector2(0.52f, 0.04f), new Vector2(0.76f, 0.16f),
-                Palette.FromHex("#B86B28"), () => _mpManager.StartMatch());
+                Palette.UIButtonWarm, () => _mpManager.StartMatch());
             CreateButton(lobby, "BtnLeaveLobby", "Back", new Vector2(0.78f, 0.04f), new Vector2(0.96f, 0.16f),
-                Palette.FromHex("#7A2828"), async () => await _mpManager.LeaveAsync());
+                RuinTheme.Ember, async () => await _mpManager.LeaveAsync());
 
             _lobbyView.SetActive(false);
         }
@@ -266,11 +287,49 @@ namespace CrittersOfCalamity.UI
         }
 
         /// <summary>Shows one option of the Play menu on the right and highlights its button.</summary>
+        private Transform _savesListRoot;
+
         private void ShowPlayPanel(string key)
         {
             foreach (var kv in _playPanels) kv.Value.SetActive(kv.Key == key);
+            if (key == "load") RefreshSavesList();
             foreach (var kv in _playMenuButtons)
-                kv.Value.GetComponent<Image>().color = kv.Key == key ? Palette.FromHex("#B86B28") : Palette.FromHex("#3A4B63");
+                kv.Value.GetComponent<Image>().color = kv.Key == key ? Palette.UIButtonWarm : Palette.UIPanelMid;
+        }
+
+        /// <summary>Lists every save on this computer with Play here, Host online and Delete.</summary>
+        private void RefreshSavesList()
+        {
+            if (_savesListRoot == null) return;
+            foreach (Transform c in _savesListRoot) Destroy(c.gameObject);
+            var saves = CrittersMultiplayerSessionManager.ListSaves();
+            if (saves.Count == 0)
+            {
+                var t = CreateText(_savesListRoot, "None", "No saved games yet.", 15, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(10f, 0f), Vector2.zero, Palette.ParchmentMap);
+                t.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+                return;
+            }
+            foreach (var entry in saves)
+            {
+                var e = entry;
+                var row = CreatePanel(_savesListRoot, "Save", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.UIPanelMid);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 92f;
+                string when = e.SavedAt.ToLocalTime().ToString("ddd d MMM, h:mm tt");
+                CreateText(row, "Info", $"<b>{when}</b>  ({(e.Data.Online ? "online" : "this computer")})\n<size=13>{e.Data.Summary}</size>", 14, TextAnchor.UpperLeft,
+                    new Vector2(0.02f, 0.05f), new Vector2(0.60f, 0.95f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+                CreateButton(row, "BtnHere", "Play here", new Vector2(0.62f, 0.52f), new Vector2(0.80f, 0.92f), RuinTheme.DeepForest, () =>
+                {
+                    _mpManager.SetLocalName(_playerNameInput.text);
+                    _mpManager.LoadLocalGame(e.Data);
+                });
+                CreateButton(row, "BtnHost", "Host online", new Vector2(0.81f, 0.52f), new Vector2(0.98f, 0.92f), Palette.UIButtonWarm, async () =>
+                {
+                    _mpManager.SetLocalName(_playerNameInput.text);
+                    await _mpManager.HostSavedGameAsync(e.Data);
+                });
+                CreateButton(row, "BtnDelete", "Delete", new Vector2(0.81f, 0.08f), new Vector2(0.98f, 0.46f), RuinTheme.Ember, () =>
+                    ShowConfirm("Delete this save?", "It can't be brought back.", () => { CrittersMultiplayerSessionManager.DeleteSave(e.Path); RefreshSavesList(); }));
+            }
         }
 
         /// <summary>"Version x" lines become gold headers and every other line a bullet.</summary>

@@ -24,12 +24,13 @@ namespace CrittersOfCalamity.UI
         private readonly Image[] _trackerPhaseBoxes = new Image[4];
         private readonly Text[] _trackerPhaseTexts = new Text[4];
         private static readonly TurnPhase[] TrackerPhases = { TurnPhase.DrawPhase, TurnPhase.ExcavationPhase, TurnPhase.MainPhase, TurnPhase.EndPhase };
-        private static readonly string[] TrackerPhaseNames = { "1. DRAW", "2. EXCAVATION", "3. MAIN", "4. END" };
+        private static readonly string[] TrackerPhaseNames = { "1. Draw", "2. Excavation", "3. Main", "4. End" };
 
         private void BuildTurnTracker(Transform canvasParent)
         {
-            var root = CreatePanel(canvasParent, "TurnTracker", new Vector2(0.255f, 1f), new Vector2(0.79f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -78f), new Vector2(0f, 92f), new Color(0.06f, 0.08f, 0.11f, 0.93f));
+            var root = CreatePanel(canvasParent, "TurnTracker", new Vector2(0.215f, 1f), new Vector2(0.785f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -78f), new Vector2(0f, 92f), Palette.UIPanelDark);
+            RuinTheme.MakeWindow(root, moss: false, draggable: false);
             // sizeDelta.y is the height; anchors stretch horizontally
             root.offsetMin = new Vector2(0f, -170f);
             root.offsetMax = new Vector2(0f, -78f);
@@ -40,10 +41,10 @@ namespace CrittersOfCalamity.UI
             {
                 float x0 = 0.01f + i * 0.2475f;
                 var box = CreatePanel(root, $"Phase{i}", new Vector2(x0, 0.06f), new Vector2(x0 + 0.24f, 0.54f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, Vector2.zero, new Color(0.18f, 0.20f, 0.24f, 1f));
+                    Vector2.zero, Vector2.zero, RuinTheme.Stone);
                 _trackerPhaseBoxes[i] = box.GetComponent<Image>();
                 _trackerPhaseTexts[i] = CreateText(box, "Label", TrackerPhaseNames[i], 17, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one,
-                    new Vector2(4f, 2f), new Vector2(-4f, -2f), Color.white);
+                    new Vector2(4f, 2f), new Vector2(-4f, -2f), RuinTheme.Parchment);
             }
             _trackerRoot.SetActive(false);
         }
@@ -59,8 +60,8 @@ namespace CrittersOfCalamity.UI
             bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
             var fc = p.Faction.UiColor;
             if (Mathf.Max(fc.r, Mathf.Max(fc.g, fc.b)) < 0.45f) fc = Color.Lerp(fc, Color.white, 0.45f);
-            string who = _mpManager.IsOnline && mine ? "<color=#9BE07A>YOUR TURN</color>" : $"<b>{p.DisplayName}</b>'s turn";
-            _trackerHeadline.text = $"{who}  ·  <color=#{ColorUtility.ToHtmlStringRGB(fc)}>{p.Faction.Name}</color>   <size=16><color=#A8B0BC>Round {_engine.RoundNumber}, turn {_engine.TurnNumber}  ·  first to 30 Authority wins</color></size>";
+            string who = _mpManager.IsOnline && mine ? "<color=#9BC46A>Your turn</color>" : $"<b>{p.DisplayName}</b>'s turn";
+            _trackerHeadline.text = $"{who}  ·  <color=#{ColorUtility.ToHtmlStringRGB(fc)}>{p.Faction.Name}</color>   <size=16><color=#C8B89A>Round {_engine.RoundNumber}, turn {_engine.TurnNumber}  ·  first to 30 Authority wins</color></size>";
 
             int current = System.Array.IndexOf(TrackerPhases, _engine.CurrentPhase);
             int excLeft = (_engine.UsedUnearthThisTurn ? 0 : 1) + (_engine.UsedFactionCraftThisTurn ? 0 : 1) +
@@ -68,19 +69,19 @@ namespace CrittersOfCalamity.UI
             for (int i = 0; i < 4; i++)
             {
                 bool now = i == current, done = current >= 0 && i < current;
-                _trackerPhaseBoxes[i].color = now ? new Color(0.78f, 0.55f, 0.16f, 1f) : done ? new Color(0.16f, 0.30f, 0.20f, 1f) : new Color(0.18f, 0.20f, 0.24f, 1f);
+                // now: moss green (you are here); done: dark walnut; still to come: weathered stone
+                _trackerPhaseBoxes[i].color = now ? new Color(0.52f, 0.74f, 0.34f, 1f) : done ? new Color(0.30f, 0.22f, 0.14f, 1f) : new Color(0.62f, 0.57f, 0.50f, 1f);
                 string label = TrackerPhaseNames[i] + (done ? "  (done)" : "");
                 if (now && TrackerPhases[i] == TurnPhase.MainPhase)
                 {
                     int left = Mathf.Max(0, _engine.MainPhaseActionsRemaining);
-                    string pips = string.Concat(Enumerable.Range(0, Mathf.Max(3, left)).Select(k => k < left ? "●" : "○"));
-                    label = $"<b>3. MAIN</b>   {pips}  <b>{left}</b> action{(left == 1 ? "" : "s")} left";
+                    label = $"<b>3. Main</b>   <b>{left}</b> of 3 action{(left == 1 ? "" : "s")} left";
                 }
                 else if (now && TrackerPhases[i] == TurnPhase.ExcavationPhase)
-                    label = $"<b>2. EXCAVATION</b>   {excLeft} of 4 left";
+                    label = $"<b>2. Excavation</b>   {excLeft} of 4 left";
                 else if (now) label = $"<b>{TrackerPhaseNames[i]}</b>  (now)";
                 _trackerPhaseTexts[i].text = label;
-                _trackerPhaseTexts[i].color = now ? Color.black : done ? new Color(0.75f, 0.9f, 0.75f) : new Color(0.75f, 0.78f, 0.82f);
+                _trackerPhaseTexts[i].color = now ? RuinTheme.Ink : done ? new Color(0.62f, 0.56f, 0.46f) : RuinTheme.Parchment;
             }
         }
 
@@ -138,7 +139,7 @@ namespace CrittersOfCalamity.UI
             }
             sb.AppendLine();
             sb.AppendLine("<b>Each turn has 4 phases</b>, shown in the tracker at the top of the screen: <b>Draw</b> (take a relic card), <b>Excavation</b> (craft and build), <b>Main</b> (3 actions: Move, Battle, Loot, Recruit) and <b>End</b> (scoring and cleanup).");
-            sb.AppendLine("The <b>Turn Guide</b> on the right always lists what you can do right now, and green tiles show where an action can go. <b>My Faction</b> has your full plan, and <b>Rulebook & Factions</b> explains everything else.");
+            sb.AppendLine("The <b>Turn Guide</b> on the left always lists what you can do right now, and green tiles show where an action can go. The <b>Objective</b> box on the right sums up how you win, <b>Factions</b> in the top bar walks through every faction at the table turn by turn, and the red <b>End Turn</b> button finishes your turn.");
             var t = CreateText(win, "Text", sb.ToString(), 19, TextAnchor.UpperLeft, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
             t.resizeTextMinSize = 12;
             CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.025f), new Vector2(0.67f, 0.105f), Palette.FromHex("#2F7A3E"),
@@ -154,55 +155,46 @@ namespace CrittersOfCalamity.UI
         private const float CraftedCardW = 170f, CraftedCardH = 78f;
         private const float CraftedArtW = 109f;   // an illustrated crafted card: the 750x1050 art turned sideways at 78 tall
 
+        private const float CraftedRaise = 16f;   // crafted cards sit a little higher than uncrafted ones
+
         private void BuildCardRows(Transform canvasParent)
         {
-            // The hand: cards standing along the bottom of the screen, right of the resources
+            // The hand: every relic card you hold, uncrafted first, then crafted (raised, bronze-framed, with a moss
+            // "Crafted" band). It stands on top of the resource bar, between the two side columns.
             var hand = new GameObject("HandCards", typeof(RectTransform));
             hand.transform.SetParent(canvasParent, false);
             var hrt = hand.GetComponent<RectTransform>();
-            hrt.anchorMin = new Vector2(0.27f, 0f); hrt.anchorMax = new Vector2(0.785f, 0f); hrt.pivot = new Vector2(0.5f, 0f);
-            hrt.offsetMin = new Vector2(0f, 6f); hrt.offsetMax = new Vector2(0f, 6f + HandCardH);
+            hrt.anchorMin = new Vector2(0.215f, 0f); hrt.anchorMax = new Vector2(0.785f, 0f); hrt.pivot = new Vector2(0.5f, 0f);
+            hrt.offsetMin = new Vector2(0f, 70f); hrt.offsetMax = new Vector2(0f, 70f + HandCardH + CraftedRaise);
             var hl = hand.AddComponent<HorizontalLayoutGroup>();
             hl.childAlignment = TextAnchor.LowerCenter; hl.spacing = 8f;
             hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
             _handCardsRoot = hand.transform;
             _handButtonsRoot = _handCardsRoot;   // older code still clears this root
 
-            // Crafted cards: their own row above the hand, turned sideways, gold-framed
+            // (kept so older code that hides it still works; crafted cards now live in the hand)
             var crafted = new GameObject("CraftedCards", typeof(RectTransform));
             crafted.transform.SetParent(canvasParent, false);
-            var crt = crafted.GetComponent<RectTransform>();
-            crt.anchorMin = new Vector2(0.27f, 0f); crt.anchorMax = new Vector2(0.785f, 0f); crt.pivot = new Vector2(0.5f, 0f);
-            crt.offsetMin = new Vector2(0f, 14f + HandCardH); crt.offsetMax = new Vector2(0f, 14f + HandCardH + CraftedCardH);
-            var cl = crafted.AddComponent<HorizontalLayoutGroup>();
-            cl.childAlignment = TextAnchor.LowerCenter; cl.spacing = 8f;
-            cl.childControlWidth = false; cl.childControlHeight = false; cl.childForceExpandWidth = false; cl.childForceExpandHeight = false;
             _craftedRowRoot = crafted.transform;
+            crafted.SetActive(false);
         }
 
         private void RefreshCardRows(PlayerState viewer)
         {
             if (_handCardsRoot == null) return;
             foreach (Transform c in _handCardsRoot) Destroy(c.gameObject);
-            foreach (Transform c in _craftedRowRoot) Destroy(c.gameObject);
             HideCardPreview();
+            var crafted = viewer.TableRelics.ToList();
+            for (int f = 0; f < viewer.SquirrelsCraftedFirestarters; f++) crafted.Add(AcornFirestarterCard);
             // Overlap the cards a little when the hand is big, so they always fit
             var hl = _handCardsRoot.GetComponent<HorizontalLayoutGroup>();
             float width = ((RectTransform)_handCardsRoot).rect.width;
-            int n = viewer.RelicHand.Count;
+            int n = viewer.RelicHand.Count + crafted.Count;
             hl.spacing = n <= 1 || width <= 0f ? 8f : Mathf.Min(8f, (width - n * HandCardW) / (n - 1));
-            for (int i = 0; i < n; i++) MakeHandCard(viewer.RelicHand[i]);
-
-            var crafted = viewer.TableRelics.ToList();
-            for (int f = 0; f < viewer.SquirrelsCraftedFirestarters; f++) crafted.Add(AcornFirestarterCard);
-            var cl = _craftedRowRoot.GetComponent<HorizontalLayoutGroup>();
-            int m = crafted.Count;
-            float rowW = crafted.Sum(c => RelicArt.Get(c.Id) != null ? CraftedArtW : CraftedCardW);
-            cl.spacing = m <= 1 || width <= 0f ? 8f : Mathf.Min(8f, (width - rowW) / (m - 1));
-            foreach (var card in crafted) MakeCraftedCard(card);
+            foreach (var card in viewer.RelicHand) MakeHandCard(card, false);
+            foreach (var card in crafted) MakeHandCard(card, true);
         }
 
-        /// <summary>A relic card in your hand: header with the name, the cost, the effect; hover to enlarge it.</summary>
         /// <summary>A RawImage showing a card's illustrated art, filling its parent (null when the card has no art).</summary>
         private RawImage AddCardArt(Transform parent, RelicCardDef card, string name = "Art")
         {
@@ -217,72 +209,57 @@ namespace CrittersOfCalamity.UI
             return img;
         }
 
-        private void MakeHandCard(RelicCardDef card)
+        /// <summary>
+        /// One card in the hand. Uncrafted: the card art standing at the bottom. Crafted: the same art raised a little, in a
+        /// thick bronze frame with a moss "Crafted" band across the bottom, so the two can't be mixed up at a glance.
+        /// </summary>
+        private void MakeHandCard(RelicCardDef card, bool crafted)
         {
-            if (RelicArt.Get(card.Id) != null)
-            {
-                // The illustrated card, standing in the hand
-                var art = CreatePanel(_handCardsRoot, $"Hand_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
-                    new Vector2(HandCardW, HandCardH), new Color(0.16f, 0.10f, 0.05f, 1f));   // dark backing behind the rounded corners
-                var aol = art.gameObject.AddComponent<Outline>(); aol.effectColor = new Color(0f, 0f, 0f, 0.6f); aol.effectDistance = new Vector2(2f, -2f);
-                AddCardArt(art, card);
-                AddCardHoverLift(art.gameObject, card, crafted: false, lift: 26f);
-                return;
-            }
-            var go = CreatePanel(_handCardsRoot, $"Hand_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
-                new Vector2(HandCardW, HandCardH), new Color(0.92f, 0.85f, 0.68f, 1f));
-            var ol = go.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.30f, 0.18f, 0.08f, 1f); ol.effectDistance = new Vector2(2f, -2f);
-            var head = CreatePanel(go, "Header", new Vector2(0f, 0.74f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.42f, 0.22f, 0.12f, 1f));
-            head.GetComponent<Image>().raycastTarget = false;
-            var name = CreateText(head, "Name", $"<b>{card.Name}</b>", 14, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(4f, 2f), new Vector2(-4f, -2f), new Color(1f, 0.95f, 0.82f));
-            name.raycastTarget = false;
-            var cost = CreateText(go, "Cost", $"<b>Cost: {card.Cost}</b>", 12, TextAnchor.MiddleCenter, new Vector2(0f, 0.62f), new Vector2(1f, 0.74f), new Vector2(4f, 0f), new Vector2(-4f, 0f), new Color(0.48f, 0.23f, 0.07f));
-            cost.raycastTarget = false;
-            var eff = CreateText(go, "Effect", card.EffectText, 10, TextAnchor.UpperLeft, new Vector2(0f, 0.12f), new Vector2(1f, 0.62f), new Vector2(7f, 0f), new Vector2(-7f, -2f), new Color(0.17f, 0.11f, 0.07f));
-            eff.resizeTextMinSize = 8; eff.verticalOverflow = VerticalWrapMode.Truncate; eff.raycastTarget = false;
-            var foot = CreateText(go, "Foot", "IN HAND · hover to read", 9, TextAnchor.MiddleCenter, new Vector2(0f, 0.01f), new Vector2(1f, 0.12f), Vector2.zero, Vector2.zero, new Color(0.40f, 0.30f, 0.20f));
-            foot.raycastTarget = false;
-            AddCardHoverLift(go.gameObject, card, crafted: false, lift: 26f);
-        }
+            var slot = new GameObject($"Slot_{card.Id}", typeof(RectTransform));
+            slot.transform.SetParent(_handCardsRoot, false);
+            ((RectTransform)slot.transform).sizeDelta = new Vector2(HandCardW, HandCardH + CraftedRaise);
 
-        /// <summary>A crafted card lying on your table: turned sideways, gold frame and a CRAFTED ribbon.</summary>
-        private void MakeCraftedCard(RelicCardDef card)
-        {
-            if (RelicArt.Get(card.Id) != null)
+            bool hasArt = RelicArt.Get(card.Id) != null;
+            var go = CreatePanel(slot.transform, $"Hand_{card.Id}", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, crafted ? CraftedRaise : 0f), new Vector2(0f, HandCardH),
+                hasArt ? new Color(0.16f, 0.10f, 0.05f, 1f) : new Color(0.92f, 0.85f, 0.68f, 1f));
+            go.offsetMin = new Vector2(0f, crafted ? CraftedRaise : 0f);
+            go.offsetMax = new Vector2(0f, (crafted ? CraftedRaise : 0f) + HandCardH);
+            var ol = go.gameObject.AddComponent<Outline>();
+            ol.effectColor = crafted ? RuinTheme.Bronze : new Color(0f, 0f, 0f, 0.6f);
+            ol.effectDistance = crafted ? new Vector2(4f, -4f) : new Vector2(2f, -2f);
+            if (crafted)
             {
-                // The illustrated card turned sideways on your table, in a gold frame with a CRAFTED ribbon
-                var frame = CreatePanel(_craftedRowRoot, $"Crafted_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
-                    new Vector2(CraftedArtW, CraftedCardH), new Color(0.78f, 0.58f, 0.15f, 1f));
-                var fol = frame.gameObject.AddComponent<Outline>(); fol.effectColor = new Color(0f, 0f, 0f, 0.6f); fol.effectDistance = new Vector2(2f, -2f);
-                var mask = new GameObject("Clip", typeof(RectTransform), typeof(RectMask2D));
-                mask.transform.SetParent(frame, false);
-                var mrt = mask.GetComponent<RectTransform>();
-                mrt.anchorMin = Vector2.zero; mrt.anchorMax = Vector2.one; mrt.offsetMin = new Vector2(3f, 3f); mrt.offsetMax = new Vector2(-3f, -3f);
-                var art = AddCardArt(mask.transform, card);
-                var art_rt = art.rectTransform;
-                // a portrait card rotated a quarter turn so its top points left, sized to fill the landscape frame
-                art_rt.anchorMin = art_rt.anchorMax = new Vector2(0.5f, 0.5f);
-                float h = CraftedArtW - 6f, w = h * RelicArt.Aspect;
-                art_rt.sizeDelta = new Vector2(w, h);
-                art_rt.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                var band = CreatePanel(frame, "Ribbon", new Vector2(0f, 0f), new Vector2(1f, 0.22f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.78f, 0.58f, 0.15f, 0.95f));
-                band.GetComponent<Image>().raycastTarget = false;
-                var bandText = CreateText(band, "R", "<b>CRAFTED</b>", 9, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.black);
-                bandText.raycastTarget = false;
-                AddCardHoverLift(frame.gameObject, card, crafted: true, lift: 10f);
-                return;
+                var ol2 = go.gameObject.AddComponent<Outline>();
+                ol2.effectColor = RuinTheme.Bronze; ol2.effectDistance = new Vector2(-4f, 4f);
             }
-            var go = CreatePanel(_craftedRowRoot, $"Crafted_{card.Id}", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero,
-                new Vector2(CraftedCardW, CraftedCardH), new Color(0.20f, 0.16f, 0.10f, 1f));
-            var ol = go.gameObject.AddComponent<Outline>(); ol.effectColor = Palette.AuthorityGold; ol.effectDistance = new Vector2(3f, -3f);
-            var ribbon = CreatePanel(go, "Ribbon", new Vector2(0f, 0f), new Vector2(0.24f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.78f, 0.58f, 0.15f, 1f));
-            ribbon.GetComponent<Image>().raycastTarget = false;
-            var rtext = CreateText(ribbon, "R", "<b>C\nR\nA\nF\nT\nE\nD</b>", 7, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.black);
-            rtext.lineSpacing = 0.75f; rtext.raycastTarget = false;
-            var t = CreateText(go, "Text", $"<b>{card.Name}</b>\n<size=11><color=#E8D8B0>on your table · hover for its effect</color></size>", 13, TextAnchor.MiddleLeft,
-                new Vector2(0.26f, 0f), new Vector2(1f, 1f), new Vector2(4f, 3f), new Vector2(-4f, -3f), new Color(1f, 0.92f, 0.70f));
-            t.raycastTarget = false;
-            AddCardHoverLift(go.gameObject, card, crafted: true, lift: 10f);
+
+            if (hasArt) AddCardArt(go, card);
+            else
+            {
+                var head = CreatePanel(go, "Header", new Vector2(0f, 0.74f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.Walnut);
+                head.GetComponent<Image>().raycastTarget = false;
+                var name = CreateText(head, "Name", $"<b>{card.Name}</b>", 14, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(4f, 2f), new Vector2(-4f, -2f), RuinTheme.Parchment);
+                name.raycastTarget = false;
+                var cost = CreateText(go, "Cost", $"<b>Cost: {card.Cost}</b>", 12, TextAnchor.MiddleCenter, new Vector2(0f, 0.62f), new Vector2(1f, 0.74f), new Vector2(4f, 0f), new Vector2(-4f, 0f), new Color(0.48f, 0.23f, 0.07f));
+                cost.raycastTarget = false;
+                var eff = CreateText(go, "Effect", card.EffectText, 10, TextAnchor.UpperLeft, new Vector2(0f, 0.14f), new Vector2(1f, 0.62f), new Vector2(7f, 0f), new Vector2(-7f, -2f), RuinTheme.Ink);
+                eff.resizeTextMinSize = 8; eff.verticalOverflow = VerticalWrapMode.Truncate; eff.raycastTarget = false;
+            }
+
+            if (crafted)
+            {
+                var band = CreatePanel(go, "CraftedBand", new Vector2(0f, 0f), new Vector2(1f, 0.15f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.DeepForest);
+                band.GetComponent<Image>().raycastTarget = false;
+                var bt = CreateText(band, "T", "Crafted", 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Parchment);
+                bt.font = RuinTheme.Heading; bt.raycastTarget = false;
+            }
+            else if (!hasArt)
+            {
+                var foot = CreateText(go, "Foot", "In hand, not crafted", 9, TextAnchor.MiddleCenter, new Vector2(0f, 0.01f), new Vector2(1f, 0.13f), Vector2.zero, Vector2.zero, new Color(0.40f, 0.30f, 0.20f));
+                foot.raycastTarget = false;
+            }
+            AddCardHoverLift(go.gameObject, card, crafted, lift: crafted ? 18f : 26f);
         }
 
         /// <summary>Hovering a card lifts it and shows the full card text.</summary>
@@ -323,10 +300,40 @@ namespace CrittersOfCalamity.UI
                         "The 5 cards faceup next to the deck are the <b>Excavation Area</b>. In your Excavation phase you can <b>Unearth</b> one of them: pay its cost and it is crafted right away. The empty slot refills at the end of the turn.");
                     break;
                 case TableZoneKind.BurnedArea:
-                    _burnedShownKey = null;
-                    ToggleDrawer(_burnedPanelRt);
+                {
+                    var sb = new StringBuilder();
+                    sb.AppendLine("Cards burned by the Firestarting Squirrels leave the game for good.\n");
+                    sb.AppendLine($"<b>Burned resource cards ({_engine.BurnedResources.Count})</b>");
+                    foreach (var g in _engine.BurnedResources.GroupBy(r => r).OrderBy(g => g.Key.ToString()))
+                        sb.AppendLine($" • {g.Key}: {g.Count()}");
+                    sb.AppendLine();
+                    sb.AppendLine($"<b>Burned relic cards ({_engine.BurnedRelics.Count})</b>");
+                    foreach (var g in _engine.BurnedRelics.GroupBy(r => r.Name).OrderBy(g => g.Key))
+                        sb.AppendLine($" • {g.Key}" + (g.Count() > 1 ? $" x{g.Count()}" : ""));
+                    ShowInfoCard("Burned Area", sb.ToString());
+                    break;
+                }
+                case TableZoneKind.DiscardPile:
+                    ShowInfoCard("Discarded relics", DiscardPileText());
                     break;
             }
+        }
+
+        /// <summary>Every discarded relic card, grouped, with how many copies exist, so players can count cards.</summary>
+        private string DiscardPileText()
+        {
+            var sb = new StringBuilder();
+            var pile = _engine.RelicDiscardPile;
+            if (pile.Count == 0) return "No relic cards have been discarded yet.\n\nUsed When Crafted cards, used Effect cards and hand-limit discards all land here. When the Relic Deck runs out, this pile is shuffled into a new deck.";
+            sb.AppendLine($"<b>{pile.Count}</b> cards are in the discard pile and <b>{_engine.RelicDeck.Count}</b> are still in the deck.\n");
+            var copies = RulebookDatabase.GetAllRelicCardDefs().GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().CopiesInDeck);
+            foreach (var g in pile.GroupBy(c => c.Id).OrderByDescending(g => g.Count()).ThenBy(g => g.First().Name))
+            {
+                int of = copies.TryGetValue(g.Key, out var n) ? n : 0;
+                sb.AppendLine($" • <b>{g.First().Name}</b>: {g.Count()}" + (of > 0 ? $" of {of}" : ""));
+            }
+            sb.AppendLine($"\nLast discarded: <b>{pile[pile.Count - 1].Name}</b>.");
+            return sb.ToString();
         }
 
         private string TableObjectTooltip(TableObjectRef obj)
@@ -341,6 +348,8 @@ namespace CrittersOfCalamity.UI
                     return $"<b>Relic Deck</b>: {_engine.RelicDeck.Count} cards left ({_engine.RelicDiscardPile.Count} in the discard pile). Click for how it works.";
                 case TableZoneKind.BurnedArea:
                     return $"<b>Burned Area</b>: {_engine.BurnedResources.Count} resource cards and {_engine.BurnedRelics.Count} relic cards burned by the Squirrels. Burned cards leave the game. Click for the list.";
+                case TableZoneKind.DiscardPile:
+                    return $"<b>Discarded relics</b>: {_engine.RelicDiscardPile.Count} cards" + (_engine.RelicDiscardPile.Count > 0 ? $", last: {_engine.RelicDiscardPile[_engine.RelicDiscardPile.Count - 1].Name}" : "") + ". Click for the full list.";
             }
             return "";
         }

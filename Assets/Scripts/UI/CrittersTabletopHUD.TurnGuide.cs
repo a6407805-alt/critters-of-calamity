@@ -58,27 +58,28 @@ namespace CrittersOfCalamity.UI
 
         private void BuildTurnGuide(Transform canvasParent)
         {
-            // The Turn Guide owns the right-hand column, top bar to bottom edge
-            var root = CreatePanel(canvasParent, "TurnGuide", new Vector2(0.795f, 0.012f), new Vector2(0.995f, 0.928f),
+            // The Turn Guide owns the left-hand column, from the top bar down to just above the warning line
+            var root = CreatePanel(canvasParent, "TurnGuide", new Vector2(0.005f, 0.11f), new Vector2(0.205f, 0.928f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             _guideRoot = root.gameObject;
+            RuinTheme.MakeWindow(root, moss: false, draggable: false);
 
-            CreateText(root, "Title", "TURN GUIDE", 14, TextAnchor.MiddleLeft,
+            CreateText(root, "Title", "Turn Guide", 15, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.94f), new Vector2(0.80f, 0.99f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             CreateButton(root, "BtnMinimize", "Hide", new Vector2(0.80f, 0.945f), new Vector2(0.97f, 0.99f),
-                Palette.FromHex("#3E4A59"), () => { _guideMinimized = true; RefreshTurnGuide(); });
+                Palette.UIPanelMid, () => { _guideMinimized = true; RefreshTurnGuide(); });
 
             _guideHeader = CreateText(root, "Header", "", 17, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.875f), new Vector2(0.97f, 0.94f), Vector2.zero, Vector2.zero, Color.white);
             _guidePhaseBar = CreateText(root, "Phases", "", 14, TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.83f), new Vector2(0.97f, 0.875f), Vector2.zero, Vector2.zero, new Color(0.65f, 0.70f, 0.78f));
+                new Vector2(0.04f, 0.83f), new Vector2(0.97f, 0.875f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
             _guideHint = CreateText(root, "Hint", "", 13, TextAnchor.UpperLeft,
                 new Vector2(0.04f, 0.75f), new Vector2(0.97f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
 
             _guideBody = BuildScrollList(root, new Vector2(0.03f, 0.095f), new Vector2(0.97f, 0.745f));
 
             _guideEndButton = CreateButton(root, "BtnEndPhase", "End Phase", new Vector2(0.05f, 0.015f), new Vector2(0.95f, 0.08f),
-                Palette.FromHex("#C87A28"), () =>
+                Palette.UIButtonWarm, () =>
                 {
                     CancelTileAction();
                     _guideExpanded = null;
@@ -87,8 +88,8 @@ namespace CrittersOfCalamity.UI
             _guideEndLabel = _guideEndButton.GetComponentInChildren<Text>();
             SetFontSize(_guideEndLabel, 16);
 
-            var tab = CreateButton(canvasParent, "TurnGuideTab", "Show Turn Guide", new Vector2(0.895f, 0.012f), new Vector2(0.995f, 0.057f),
-                Palette.FromHex("#C87A28"), () => { _guideMinimized = false; RefreshTurnGuide(); });
+            var tab = CreateButton(canvasParent, "TurnGuideTab", "Show Turn Guide", new Vector2(0.005f, 0.012f), new Vector2(0.13f, 0.057f),
+                Palette.UIButtonWarm, () => { _guideMinimized = false; RefreshTurnGuide(); });
             _guideTab = tab.gameObject;
 
             _guideRoot.SetActive(false);
@@ -103,7 +104,7 @@ namespace CrittersOfCalamity.UI
             CreateButton(win, "BtnLook", "Look at the board", new Vector2(0.08f, 0.06f), new Vector2(0.46f, 0.24f),
                 Palette.FromHex("#3E4A59"), () => _winModal.SetActive(false));
             CreateButton(win, "BtnMenu", "Back to Main Menu", new Vector2(0.54f, 0.06f), new Vector2(0.92f, 0.24f),
-                Palette.FromHex("#B86B28"), async () =>
+                Palette.UIButtonWarm, async () =>
                 {
                     _winModal.SetActive(false);
                     await _mpManager.LeaveAsync();
@@ -314,8 +315,10 @@ namespace CrittersOfCalamity.UI
                 string label = comeback
                     ? $"<b>Comeback (free craft)</b>: place a {p.Faction.PrimaryBuilding} and 2 basic units"
                     : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "2 Stone, 2 Wood" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn && !extra)}";
-                GuideButton(label + (canCraft ? " - then click a green tile" : $"<size=14>\n   {craftWhy}</size>"), Palette.FromHex("#4A6B48"),
-                    () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, 46f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
+                var where = FactionGuides.For(p.Faction.Id)?.BuildWhere;
+                string hint = string.IsNullOrEmpty(where) ? "" : $"\n<size=12><color=#C8B89A>   {where}</color></size>";
+                GuideButton(label + (canCraft ? " - then click a green tile" : $"<size=14>\n   {craftWhy}</size>") + hint, RuinTheme.DeepForest,
+                    () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, string.IsNullOrEmpty(hint) ? 46f : 64f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
 
             bool noAssemble = p.Faction.Id == FactionId.CarnivorousQueen;   // Lack of Humanity
@@ -373,9 +376,9 @@ namespace CrittersOfCalamity.UI
             _guideHint.text = $"<b>{left} of 3 actions left.</b>" + (extra > 0 ? $" Plus <b>{extra} extra Battle</b> from Rally." : "") +
                               " Pick any mix, including the same one more than once. Faction abilities are free.";
 
-            GuideButton("<b>Move</b>: move units from one tile to an adjacent tile", Palette.FromHex("#35688C"),
+            GuideButton("<b>Move</b>: move units from one tile to an adjacent tile", RuinTheme.DeepForest,
                 () => { _tileAction = TileAction.MoveFrom; RefreshTurnGuide(); }, 44f, left > 0);
-            GuideButton("<b>Battle</b>: fight another faction on a tile you share" + (extra > 0 ? " (uses your extra Battle first)" : ""), Palette.FromHex("#9C2F2F"),
+            GuideButton("<b>Battle</b>: fight another faction on a tile you share" + (extra > 0 ? " (uses your extra Battle first)" : ""), RuinTheme.Ember,
                 () => { _tileAction = TileAction.Battle; RefreshTurnGuide(); }, 44f, left > 0 || extra > 0);
             GuideButton("<b>Loot</b>: gather from a tile with your units and no enemies", Palette.FromHex("#8A6E2F"),
                 () => { _tileAction = TileAction.Loot; RefreshTurnGuide(); }, 44f, left > 0);
@@ -521,7 +524,7 @@ namespace CrittersOfCalamity.UI
                 foreach (var seat in _battleDefenderChoices)
                 {
                     int s2 = seat;
-                    GuideButton($"Attack {_engine.Players[seat].DisplayName} ({_engine.Players[seat].Faction.Name})", Palette.FromHex("#9C2F2F"),
+                    GuideButton($"Attack {_engine.Players[seat].DisplayName} ({_engine.Players[seat].Faction.Name})", RuinTheme.Ember,
                         () => { var t = _battleTile; ClearTileState(); _mpManager.Submit(GameCommand.BattleAgainst(t, s2)); RefreshTurnGuide(); });
                 }
             }
@@ -560,7 +563,7 @@ namespace CrittersOfCalamity.UI
                         _guideHint.text = $"<b>{_ability.Name}:</b> {(_abilityHasFirst ? _ability.Prompt2 : _ability.Prompt1)} (Green tiles are legal.)";
                     break;
             }
-            GuideButton("Cancel", Palette.FromHex("#7A2828"), () => { ClearTileState(); RefreshTurnGuide(); });
+            GuideButton("Cancel", RuinTheme.Ember, () => { ClearTileState(); RefreshTurnGuide(); });
         }
 
         private void ToggleMoveUnit(UnitInstance u, HexTileState tile, PlayerState p)

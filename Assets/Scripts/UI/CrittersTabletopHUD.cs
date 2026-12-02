@@ -138,7 +138,7 @@ namespace CrittersOfCalamity.UI
 
             _boardRenderer = boardRenderer;
             _mpManager = mpManager;
-            _uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _uiFont = RuinTheme.Body;   // Libre Baskerville, matching the relic cards (falls back to the built-in font)
             if (_uiFont == null)
                 _uiFont = Font.CreateDynamicFontFromOSFont("Arial", 14);
 
@@ -224,6 +224,11 @@ namespace CrittersOfCalamity.UI
             if (_trackerRoot != null) _trackerRoot.SetActive(false);
             if (_handCardsRoot != null) _handCardsRoot.gameObject.SetActive(false);
             if (_craftedRowRoot != null) _craftedRowRoot.gameObject.SetActive(false);
+            if (_objectivePanel != null) _objectivePanel.gameObject.SetActive(false);
+            if (_activityPanel != null) _activityPanel.SetActive(false);
+            if (_endTurnButton != null) _endTurnButton.gameObject.SetActive(false);
+            if (_toastText != null) _toastText.gameObject.SetActive(false);
+            _shownLogTotal = -1;
             _afterDice.Clear();
             _diceRolling = false;
             ShowMainMenu();
@@ -236,7 +241,7 @@ namespace CrittersOfCalamity.UI
             if (_engine != null && _engine.Players.Count > 0)
             {
                 _engine.Log($"[You] {message}");
-                AddActivity($"<color=#E07070>{message}</color>");
+                ShowToast(message);
                 RefreshHUD();
             }
             else
@@ -249,7 +254,12 @@ namespace CrittersOfCalamity.UI
         private void HandleCommandApplied(GameCommand cmd, bool ok)
         {
             bool mine = !_mpManager.IsOnline || cmd.Seat == _mpManager.LocalSeat;
-            if (!ok && mine)
+            if (!ok && mine && !string.IsNullOrEmpty(_engine.LastRejectReason))
+            {
+                // the rules said exactly why (it's already in the log as "Not allowed: ...")
+                ShowToast(Sentence(_engine.LastRejectReason));
+            }
+            else if (!ok && mine)
             {
                 string why;
                 switch (cmd.Type)
@@ -267,7 +277,7 @@ namespace CrittersOfCalamity.UI
                     default: why = "That action isn't allowed right now."; break;
                 }
                 _engine.Log($"[You] {why}");
-                AddActivity($"<color=#E07070>{why}</color>");
+                ShowToast(why);
             }
             RecordActivity(cmd, ok);
             if (cmd.Type == GameCommandType.RollDice && ok) PlayDiceRollAnimation(cmd.Seat);
@@ -347,99 +357,25 @@ namespace CrittersOfCalamity.UI
                     ToggleModal(_stallModal);
                     RefreshStallModal();
                 }).gameObject;
-            CreateButton(topBar, "BtnRulebook", "Rulebook & Factions",
+            CreateButton(topBar, "BtnRulebook", "Factions",
                 new Vector2(0.865f, 0.15f), new Vector2(0.945f, 0.85f), Palette.UIButtonWarm, () => ToggleInfoModal());
             CreateButton(topBar, "BtnSettings", "Settings",
                 new Vector2(0.948f, 0.15f), new Vector2(0.997f, 0.85f), Palette.UIPanelMid, () => OpenSettings());
 
-            // 2. LEFT DRAWER TABS (just under the top bar)
-            CreateButton(canvasGo.transform, "TabMyFaction", "My Faction",
-                new Vector2(0.005f, 0.882f), new Vector2(0.090f, 0.925f), Palette.UIPanelMid, () => ToggleDrawer(_rightPanelRt));
-            CreateButton(canvasGo.transform, "TabTable", "Selected Tile",
-                new Vector2(0.093f, 0.882f), new Vector2(0.178f, 0.925f), Palette.UIPanelMid, () => ToggleDrawer(_leftPanelRt));
+            // 2. RIGHT COLUMN: your Objective (top) and the Activity panel (the log and the selected tile), with the red
+            //    End Turn button in the bottom-right corner. The Turn Guide owns the left column.
+            BuildRightColumn(canvasGo.transform);
 
-            // 2a. Selected Tile drawer (the Excavation Area is on the table around the board now)
-            _leftPanelRt = CreatePanel(canvasGo.transform, "TableDrawer",
-                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
-                Vector2.zero, Vector2.zero, Palette.UIPanelDark);
-
-            CreateText(_leftPanelRt, "ExcavationHeader", "EXCAVATION AREA  (Unearth: pay the cost to craft)", 14, TextAnchor.MiddleCenter,
-                new Vector2(0f, 0.945f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-
-            var excRootGo = new GameObject("ExcavationSlots");
-            excRootGo.transform.SetParent(_leftPanelRt, false);
-            var excRt = excRootGo.AddComponent<RectTransform>();
-            // the card boxes take most of the drawer; the selected-tile text below gets the rest
-            excRt.anchorMin = new Vector2(0.02f, 0.27f);
-            excRt.anchorMax = new Vector2(0.98f, 0.94f);
-            excRt.offsetMin = Vector2.zero;
-            excRt.offsetMax = Vector2.zero;
-            var excLayout = excRootGo.AddComponent<VerticalLayoutGroup>();
-            excLayout.spacing = 3f;
-            excLayout.childControlHeight = true;
-            excLayout.childControlWidth = true;
-            excLayout.childForceExpandHeight = true;
-            excLayout.childForceExpandWidth = true;
-            _excavationButtonsRoot = excRootGo.transform;
-            excRootGo.SetActive(false);   // replaced by the physical Excavation Area on the table
-
-            _excavationRt = excRt;
-            _selectedHexText = CreateText(_leftPanelRt, "SelectedHexInspector", "", 15, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            _selectedHexText.resizeTextMinSize = 11;
-            _hexToggle = null;
-
-            // 2b. My Faction drawer: meters, Table relics, supply, and the full log
-            _rightPanelRt = CreatePanel(canvasGo.transform, "FactionDrawer",
-                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
-                Vector2.zero, Vector2.zero, Palette.UIPanelDark);
-
-            // The faction board scrolls at a readable size instead of shrinking its font to fit
-            _factionBoardText = CreateScrollingText(_rightPanelRt, "FactionBoard", new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.985f), 16, Palette.ParchmentMap);
-            _gameLogText = CreateText(_rightPanelRt, "GameLogText", "", 12, TextAnchor.LowerLeft,
-                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.34f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
-            _gameLogText.lineSpacing = 1.1f;
-            // The Tabletop and battle log can be minimized to give the faction board the whole drawer
-            _logToggle = CreateButton(_rightPanelRt, "BtnToggleLog", "Hide log", new Vector2(0.78f, 0.345f), new Vector2(0.97f, 0.385f),
-                Palette.UIPanelMid, () => { _logMinimized = !_logMinimized; ApplyDrawerLayouts(); });
-            ApplyDrawerLayouts();
-
-            // 2c. Burned Area drawer (only shown when the Firestarting Squirrels are in the game)
-            _burnedTab = CreateButton(canvasGo.transform, "TabBurned", "Burned Area",
-                new Vector2(0.181f, 0.882f), new Vector2(0.250f, 0.925f), Palette.FromHex("#6B2E1E"), () => ToggleDrawer(_burnedPanelRt)).gameObject;
-            _burnedPanelRt = CreatePanel(canvasGo.transform, "BurnedDrawer",
-                new Vector2(0.005f, 0.33f), new Vector2(0.235f, 0.877f), new Vector2(0f, 0.5f),
-                Vector2.zero, Vector2.zero, Palette.UIPanelDark);
-            CreateText(_burnedPanelRt, "BurnedHeader", "BURNED AREA  (cards burned by the Squirrels leave the game)", 13, TextAnchor.MiddleCenter,
-                new Vector2(0f, 0.93f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            _burnedList = BuildScrollList(_burnedPanelRt, new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.92f));
-            _burnedTab.SetActive(false);
-
-            _leftPanelRt.gameObject.SetActive(false);
-            _rightPanelRt.gameObject.SetActive(false);
-            _burnedPanelRt.gameObject.SetActive(false);
-
-            // 3. ACTIVITY FEED: what everyone is doing (always visible, small, bottom-left)
-            var activity = CreatePanel(canvasGo.transform, "ActivityFeed",
-                new Vector2(0.005f, 0.075f), new Vector2(0.255f, 0.32f), new Vector2(0f, 0f),
-                Vector2.zero, Vector2.zero, Palette.UIScrim);
-            _activityPanel = activity.gameObject;
-            _activityText = CreateText(activity, "ActivityText", "<b>ACTIVITY</b>", 14, TextAnchor.LowerLeft,
-                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            _activityText.verticalOverflow = VerticalWrapMode.Truncate;
-            _activityToggle = CreateButton(activity, "BtnToggleActivity", "Hide", new Vector2(0.74f, 0.88f), new Vector2(0.99f, 0.99f),
-                Palette.UIPanelMid, () => { _activityMinimized = !_activityMinimized; ApplyActivityLayout(); });
-            _activityPanel.SetActive(false);
-
-            // 4. BOTTOM STRIP: the viewing player's resources and relic hand (actions live in the Turn Guide)
+            // 3. BOTTOM STRIP: the viewing player's resources; the hand (crafted cards included) stands above it
             var bottomBar = CreatePanel(canvasGo.transform, "BottomBar",
-                new Vector2(0f, 0f), new Vector2(0.79f, 0.068f), new Vector2(0.5f, 0f),
+                new Vector2(0.21f, 0f), new Vector2(0.79f, 0.062f), new Vector2(0.5f, 0f),
                 Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             _bottomBar = bottomBar.gameObject;
 
-            _handAndResourcesText = CreateText(bottomBar, "HandAndResourcesText", "", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.008f, 0.05f), new Vector2(0.33f, 0.95f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            _handAndResourcesText = CreateText(bottomBar, "HandAndResourcesText", "", 18, TextAnchor.MiddleLeft,
+                new Vector2(0.015f, 0.05f), new Vector2(0.99f, 0.95f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             BuildCardRows(canvasGo.transform);
+            BuildToast(canvasGo.transform);
 
             // 5. MODALS
             BuildLobbyCodexModal(canvasGo.transform);
@@ -460,9 +396,10 @@ namespace CrittersOfCalamity.UI
         /// <summary>Opens one left drawer (closing the other), or closes it if it was open.</summary>
         private void ToggleDrawer(RectTransform drawer)
         {
+            if (drawer == null) return;
             bool open = !drawer.gameObject.activeSelf;
-            _leftPanelRt.gameObject.SetActive(false);
-            _rightPanelRt.gameObject.SetActive(false);
+            if (_leftPanelRt != null) _leftPanelRt.gameObject.SetActive(false);
+            if (_rightPanelRt != null) _rightPanelRt.gameObject.SetActive(false);
             if (_burnedPanelRt != null) _burnedPanelRt.gameObject.SetActive(false);
             drawer.gameObject.SetActive(open);
             _burnedShownKey = null;
@@ -503,7 +440,7 @@ namespace CrittersOfCalamity.UI
                 16, TextAnchor.MiddleLeft, new Vector2(0.02f, 0.92f), new Vector2(0.55f, 0.99f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
 
             CreateButton(modalRt, "BtnCloseModal", "Close [X]",
-                new Vector2(0.92f, 0.925f), new Vector2(0.985f, 0.985f), Palette.FromHex("#7A2828"), () =>
+                new Vector2(0.92f, 0.925f), new Vector2(0.985f, 0.985f), RuinTheme.Ember, () =>
                 {
                     _lobbyCodexModal.SetActive(false);
                 });
@@ -541,7 +478,7 @@ namespace CrittersOfCalamity.UI
                 20, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.87f), new Vector2(0.85f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
 
             CreateButton(modalRt, "BtnClose", "Close [X]",
-                new Vector2(0.87f, 0.88f), new Vector2(0.97f, 0.96f), Palette.FromHex("#7A2828"), () =>
+                new Vector2(0.87f, 0.88f), new Vector2(0.97f, 0.96f), RuinTheme.Ember, () =>
                 {
                     _stallModal.SetActive(false);
                 });
@@ -622,7 +559,7 @@ namespace CrittersOfCalamity.UI
             _battleDecisionUse = CreateButton(modalRt, "BtnUse", "Use It",
                 new Vector2(0.12f, 0.05f), new Vector2(0.46f, 0.20f), Palette.FromHex("#2F7A3E"), () => AnswerBattleDecision(true)).gameObject;
             _battleDecisionPass = CreateButton(modalRt, "BtnPass", "Pass",
-                new Vector2(0.54f, 0.05f), new Vector2(0.88f, 0.20f), Palette.FromHex("#7A2828"), () => AnswerBattleDecision(false)).gameObject;
+                new Vector2(0.54f, 0.05f), new Vector2(0.88f, 0.20f), RuinTheme.Ember, () => AnswerBattleDecision(false)).gameObject;
             var optGo = new GameObject("Options");
             optGo.transform.SetParent(modalRt, false);
             var optRt = optGo.AddComponent<RectTransform>();
@@ -749,13 +686,13 @@ namespace CrittersOfCalamity.UI
             RefreshCrusadePanel();
             RefreshBurnedDrawer();
             RefreshTurnTracker();
+            RefreshRightColumn();
             MaybeShowGoalIntro();
             if (_infoModal != null && _infoModal.activeSelf && !_infoShowingRulebook) RefreshInfoModal();
 
-            if (_activityPanel != null) _activityPanel.SetActive(!_engine.IsPreGame);
             if (_bottomBar != null) _bottomBar.SetActive(!_engine.IsPreGame);
             if (_handCardsRoot != null) _handCardsRoot.gameObject.SetActive(!_engine.IsPreGame);
-            if (_craftedRowRoot != null) _craftedRowRoot.gameObject.SetActive(!_engine.IsPreGame);
+            // (crafted cards now stand in the hand)
             if (_engine.IsPreGame)
             {
                 _topStatusText.text = $"<b>CRITTERS OF CALAMITY</b>\nSetting up: {(_engine.CurrentPhase == TurnPhase.PreGame_ReverseFactionSetup ? "Placing starting pieces" : PhaseName(_engine.CurrentPhase))}";
@@ -802,85 +739,43 @@ namespace CrittersOfCalamity.UI
                 _playerScoreBadges[i].color = isTurn ? Palette.AuthorityGold : Color.white;
             }
 
-            // 2. Left Panel: Excavation Area (5 faceup Relic cards)
-            foreach (Transform child in _excavationButtonsRoot)
-                Destroy(child.gameObject);
-
-            for (int i = 0; i < _engine.ExcavationArea.Count; i++)
-            {
-                int slotIdx = i;
-                var card = _engine.ExcavationArea[i];
-                var excBtn = CreateLayoutButton(_excavationButtonsRoot, $"ExcSlot_{i}",
-                    $"<b>{card.Name}</b>  <color=#F2B83B>Craft: {card.Cost}</color>\n{card.EffectText}",
-                    new Color(0.20f, 0.25f, 0.32f, 0.95f), () =>
-                    {
-                        _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slotIdx));
-                        RefreshHUD();
-                    });
-                var excLabel = excBtn.GetComponentInChildren<Text>();
-                SetFontSize(excLabel, 18);
-                excLabel.resizeTextMinSize = 13;
-                excLabel.alignment = TextAnchor.UpperLeft;
-                AttachCardHover(excBtn.gameObject, card);   // hovering shows the full card
-            }
-
-            // Selected Hex Inspector
+            // Selected tile (shown above the log in the Activity panel)
             if (_boardRenderer.SelectedCoord.HasValue && _engine.Board.TryGetValue(_boardRenderer.SelectedCoord.Value, out var tile))
             {
                 var sbHex = new StringBuilder();
-                sbHex.AppendLine($"<b>SELECTED HEX {tile.Coord}</b> — Terrain: <b>{tile.EffectiveTerrain}</b>{(tile.IsBoardEdge ? " (Edge)" : "")}");
+                string terrain = tile.EffectiveTerrain.ToString() + (tile.IsBoardEdge ? ", on the coast" : "");
+                sbHex.AppendLine($"<b>{terrain}</b>" + (tile.LootedThisTurn ? "  (already looted this turn)" : ""));
                 if (tile.Overlay != FactionOverlayTileType.None)
-                    sbHex.AppendLine($"Unique Faction Tile: <b>{tile.Overlay}</b>");
+                    sbHex.AppendLine($"Faction tile: <b>{tile.Overlay}</b>");
                 if (tile.Building != null)
-                    sbHex.AppendLine($"Building (1/1): <b>{tile.Building.Type}</b> ({_engine.Players[tile.Building.OwnerPlayerIndex].Faction.Name})");
+                    sbHex.AppendLine($"Building: <b>{tile.Building.Type}</b> ({_engine.Players[tile.Building.OwnerPlayerIndex].DisplayName}, {_engine.Players[tile.Building.OwnerPlayerIndex].Faction.Name})");
                 if (tile.Tokens.Count > 0)
-                    sbHex.AppendLine($"Tokens ({tile.Tokens.Count}/2): {string.Join(", ", tile.Tokens.Select(t => t.Type.ToString()))}");
-                sbHex.AppendLine($"Looted This Turn: {(tile.LootedThisTurn ? "Yes" : "No")}");
-                sbHex.AppendLine($"<b>Units on Tile ({tile.Units.Count}/12 | Max 6 per faction, 4 factions):</b>");
-                foreach (var u in tile.Units)
+                    sbHex.AppendLine($"Tokens: {string.Join(", ", tile.Tokens.Select(t => t.Type.ToString()))}");
+                if (tile.Units.Count == 0) sbHex.AppendLine("No units.");
+                foreach (var grp in tile.Units.GroupBy(u => u.OwnerPlayerIndex))
                 {
-                    var uOwner = _engine.Players[u.OwnerPlayerIndex];
-                    string tags = (u.TrapLeafTurnsRemaining > 0 ? " [TRAP LEAF]" : "") + (u.IsGuest ? " <color=#68B5D6>[GUEST]</color>" : "");
-                    sbHex.AppendLine($" • [{uOwner.Faction.Name}] <b>{u.Definition.Name}</b> ({u.EffectiveAttack}/{u.EffectiveDefense}/{u.CurrentHP}HP){tags}");
+                    var owner = _engine.Players[grp.Key];
+                    sbHex.AppendLine($"<b>{owner.DisplayName}</b>: " + string.Join(", ", grp.GroupBy(u => u.Definition.Name).Select(g => (g.Count() > 1 ? $"{g.Count()} " : "") + g.Key)));
                 }
-                _selectedHexText.text = sbHex.ToString();
+                _selectedHexText.text = sbHex.ToString().TrimEnd();
             }
-            else
-            {
-                _selectedHexText.text = $"<b>90-TILE CONTINENT BOARD & DECKS</b>\n" +
-                                        $"Board: 75 Forest (green) · 11 Stream (light blue) · 4 Ruin (gray)\n" +
-                                        $"Relic Deck: {_engine.RelicDeck.Count}/40 (Discard: {_engine.RelicDiscardPile.Count})\n" +
-                                        $"Resource Deck: {_engine.ResourceDeck.Count}/50 (Burned: {_engine.BurnedResources.Count})\n" +
-                                        $"Forage Deck: {_engine.ForageDeck.Count} (discard {_engine.ForageDiscard.Count}) | Traded Goods: {_engine.TradedGoodsDeck.Count}/8\n\n" +
-                                        "Camera: WASD/Arrows or Middle-Mouse Pan, Right-Click Orbit, Scroll Zoom, Space Reset.";
-            }
+            else _selectedHexText.text = "";
 
-            // 3. Right Panel: YOUR faction board (meters, traits, Table relics, supply) + Activity + Log
+            // Meters (the Objective panel's second page): meters, counters and supply
             var sbFac = new StringBuilder();
-            sbFac.AppendLine($"<size=20><b><color=#F2B83B>{(_mpManager.IsOnline ? "YOUR FACTION" : viewer.DisplayName.ToUpperInvariant())}: {viewer.Faction.Name.ToUpperInvariant()}</color></b></size>");
+            sbFac.AppendLine($"<b>{viewer.Faction.Name}</b>  <color=#C9A85C>{viewer.Authority} of 30 Authority</color>");
             sbFac.AppendLine();
-            sbFac.AppendLine($"<b><color=#9BE07A>OBJECTIVE:</color></b> be the first to reach <b>30 Authority</b>. You have <b>{viewer.Authority}</b>, so you need <b>{Mathf.Max(0, 30 - viewer.Authority)}</b> more.");
-            var guide = FactionGuides.For(viewer.Faction.Id);
-            if (guide != null) sbFac.AppendLine($"<b>How {viewer.Faction.Name} gets there:</b> {guide.Plan}");
-            sbFac.AppendLine("<i>(Rulebook & Factions has the full turn-by-turn guide for your faction.)</i>");
-            sbFac.AppendLine();
-            sbFac.AppendLine("<b><color=#F2B83B>METERS AND COUNTERS</color></b>");
-            // one meter per line instead of a run of " | " separated values
             sbFac.AppendLine(GetFactionMeterSummary(viewer).Replace(" | ", "\n"));
-            if (viewer.TableRelics.Count > 0)
-            {
-                sbFac.AppendLine();
-                sbFac.AppendLine("<b>Table relics (facedown):</b>");
-                foreach (var r in viewer.TableRelics) sbFac.AppendLine($"   •  {r.Name}");
-            }
             sbFac.AppendLine();
-            sbFac.AppendLine("<b>Supply:</b>");
+            sbFac.AppendLine("<b>Supply</b> (pieces not on the board yet)");
             foreach (var line in SupplySummary(viewer).Replace("\r", "").Split('\n'))
                 if (line.Trim().Length > 0) sbFac.AppendLine($"   •  {line}");
+            if (viewer.PurchasedTradedGoods.Count > 0)
+            {
+                sbFac.AppendLine();
+                sbFac.AppendLine("<b>Traded Goods</b>: " + string.Join(", ", viewer.PurchasedTradedGoods.Select(g => g.Title)));
+            }
             _factionBoardText.text = sbFac.ToString();
-
-            var recentLogs = _engine.GameLog.Skip(Mathf.Max(0, _engine.GameLog.Count - 10));
-            _gameLogText.text = "<b>TABLETOP EVENT & BATTLE LOG:</b>\n" + string.Join("\n", recentLogs);
 
             // 4. Bottom Bar: Active Player's Resource Pile & Relic Hand
             int wCount = viewer.ResourcePile.Count(r => r == ResourceType.Wood);
@@ -893,7 +788,7 @@ namespace CrittersOfCalamity.UI
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Gold</color> <b>{gCount}</b>" +
                 (cCount > 0 || viewer.Faction.Id == FactionId.FirestartingSquirrels ? $"   <color=#{ColorUtility.ToHtmlStringRGB(Palette.FireTile)}>Charcoal</color> <b>{cCount}</b>" : "") +
-                (viewer.PurchasedTradedGoods.Count > 0 ? $"\n<size=15>Traded Goods: {string.Join(", ", viewer.PurchasedTradedGoods.Select(g => g.Title))}</size>" : "");
+                $"      <color=#C8B89A>Relic cards {CrittersGameEngine.RelicCardsHeld(viewer)} of {CrittersGameEngine.RelicHandLimit} (crafted ones count)</color>";
 
             RefreshCardRows(viewer);
         }
@@ -1229,9 +1124,24 @@ namespace CrittersOfCalamity.UI
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = sizeDelta;
             var img = go.AddComponent<Image>();
-            img.color = color;
+            RuinTheme.StylePanel(img, color);
+            if (RuinWindows.Contains(name) || (parent != null && (parent.name == "CardModal" || parent.name == "GoalIntro") && (name == "Card" || name == "Window")))
+                RuinTheme.MakeWindow(rt, moss: !NoMossWindows.Contains(name), draggable: true);
             return rt;
         }
+
+        /// <summary>Popups and windows that get the ruin frame and can be dragged around.</summary>
+        private static readonly HashSet<string> RuinWindows = new HashSet<string>
+        {
+            "ChoicePopup", "InfoModal", "PieceDetails", "AnnouncementPopup", "ConfirmPopup", "SettingsWindow", "WinnerPopup",
+            "LobbyCodexModal", "CapybaraStallModal", "BattleResultToast", "BattleDecisionModal", "CrusadePanel", "PlayersInGame",
+            "BurnedWindow", "DiscardWindow", "TutorialPanel", "PreGamePanel"
+        };
+        /// <summary>Smaller windows keep the frame but skip the moss.</summary>
+        private static readonly HashSet<string> NoMossWindows = new HashSet<string>
+        {
+            "ConfirmPopup", "BattleResultToast", "CrusadePanel", "PlayersInGame"
+        };
 
         private Text CreateText(Transform parent, string name, string content, int fontSize, TextAnchor align, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color color)
         {
@@ -1253,10 +1163,20 @@ namespace CrittersOfCalamity.UI
             txt.alignment = align;
             txt.color = color;
             txt.supportRichText = true;
+            // Short gold titles are inscriptions: carved Cinzel capitals, like the cards' title bands
+            if (IsInscription(content, color)) txt.font = RuinTheme.Heading;
             return txt;
         }
 
         private const int FontBump = 3;
+
+        private static bool IsInscription(string content, Color color)
+        {
+            if (string.IsNullOrEmpty(content) || content.Length > 40 || content.Contains("\n")) return false;
+            bool gold = Mathf.Abs(color.r - Palette.AuthorityGold.r) < 0.08f && Mathf.Abs(color.g - Palette.AuthorityGold.g) < 0.08f && Mathf.Abs(color.b - Palette.AuthorityGold.b) < 0.12f;
+            bool bronze = Mathf.Abs(color.r - RuinTheme.Bronze.r) < 0.05f && Mathf.Abs(color.g - RuinTheme.Bronze.g) < 0.05f;
+            return gold || bronze;
+        }
 
         /// <summary>Sets a text's size (plus the same bump CreateText gives) and keeps its shrink-to-fit range in step.</summary>
         private static void SetFontSize(Text t, int size)
@@ -1278,13 +1198,13 @@ namespace CrittersOfCalamity.UI
             rt.offsetMax = Vector2.zero;
 
             var img = go.AddComponent<Image>();
-            img.color = bgColor;
-
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
+            RuinTheme.StyleButton(btn, img, bgColor);
             btn.onClick.AddListener(onClick);
 
-            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(3f, 2f), new Vector2(-3f, -2f), Color.white);
+            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(5f, 2f), new Vector2(-5f, -2f), RuinTheme.Parchment);
+            txt.font = RuinTheme.Bold;
             txt.raycastTarget = false;
             return btn;
         }
@@ -1296,13 +1216,12 @@ namespace CrittersOfCalamity.UI
             go.AddComponent<RectTransform>();
 
             var img = go.AddComponent<Image>();
-            img.color = bgColor;
-
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
+            RuinTheme.StyleButton(btn, img, bgColor);
             btn.onClick.AddListener(onClick);
 
-            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f), Color.white);
+            var txt = CreateText(go.transform, "Label", label, 13, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(8f, 2f), new Vector2(-8f, -2f), RuinTheme.Parchment);
             txt.raycastTarget = false;
             return btn;
         }

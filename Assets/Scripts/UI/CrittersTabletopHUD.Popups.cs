@@ -51,7 +51,7 @@ namespace CrittersOfCalamity.UI
             _announcePopup.SetActive(false);
 
             // Crusade side panel (right edge, above the Turn Guide area)
-            var cru = CreatePanel(canvasParent, "CrusadePanel", new Vector2(0.585f, 0.70f), new Vector2(0.745f, 0.93f),
+            var cru = CreatePanel(canvasParent, "CrusadePanel", new Vector2(0.62f, 0.62f), new Vector2(0.785f, 0.835f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.16f, 0.30f, 0.34f, 0.95f));
             _crusadePanel = cru.gameObject;
             _crusadeText = CreateText(cru, "Text", "", 14, TextAnchor.UpperLeft, new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.96f),
@@ -77,7 +77,7 @@ namespace CrittersOfCalamity.UI
                 Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             _confirmBody = CreateText(conf, "Body", "", 15, TextAnchor.MiddleCenter, new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.70f),
                 Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            CreateButton(conf, "BtnYes", "Yes, leave", new Vector2(0.08f, 0.07f), new Vector2(0.46f, 0.30f), Palette.FromHex("#7A2828"), () =>
+            CreateButton(conf, "BtnYes", "Yes, leave", new Vector2(0.08f, 0.07f), new Vector2(0.46f, 0.30f), RuinTheme.Ember, () =>
             {
                 _confirmPopup.SetActive(false);
                 var yes = _confirmYes;

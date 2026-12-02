@@ -23,7 +23,7 @@ namespace CrittersOfCalamity.UI
         private void BuildTutorialPanel(Transform canvasParent)
         {
             // Left column (where the drawers open), so the dice, battle results and End phase popups in the middle stay visible
-            var panel = CreatePanel(canvasParent, "TutorialPanel", new Vector2(0.005f, 0.355f), new Vector2(0.265f, 0.935f),
+            var panel = CreatePanel(canvasParent, "TutorialPanel", new Vector2(0.215f, 0.33f), new Vector2(0.475f, 0.835f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.16f, 0.97f));
             _tutorialPanel = panel.gameObject;
             _tutorialCounter = CreateText(panel, "Counter", "", 13, TextAnchor.MiddleLeft,
@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.UI
             CreateButton(panel, "BtnTutorialExit", "Exit tutorial", new Vector2(0.03f, 0.02f), new Vector2(0.40f, 0.095f),
                 Palette.FromHex("#5A2A2A"), async () => { _tutorialPanel.SetActive(false); await _mpManager.LeaveAsync(); });
             _tutorialNext = CreateButton(panel, "BtnTutorialNext", "Next", new Vector2(0.50f, 0.02f), new Vector2(0.97f, 0.095f),
-                Palette.FromHex("#B86B28"), NextTutorialStep);
+                Palette.UIButtonWarm, NextTutorialStep);
             _tutorialPanel.SetActive(false);
         }
 

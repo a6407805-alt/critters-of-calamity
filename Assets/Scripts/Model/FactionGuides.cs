@@ -1,180 +1,419 @@
 using System.Collections.Generic;
+using System.Text;
 
 namespace CrittersOfCalamity.Model
 {
     /// <summary>
-    /// A beginner's guide to each faction: the plan in a sentence or two, and what to do in each phase of a turn.
-    /// Shown on the My Faction drawer, the faction tab of the Rulebook, and the start-of-game popup.
+    /// How to play each faction, written for someone sitting down for the first time. Used by the Objective panel (the
+    /// short version), the Factions pages (the full turn walkthrough), the start-of-game goal screen and the Turn Guide
+    /// (where your building can go).
     /// </summary>
     public static class FactionGuides
     {
+        public class Step
+        {
+            public string Name;   // the ability or action, as the Turn Guide names it
+            public string When;   // when and how to use it, in plain words
+            public Step(string name, string when) { Name = name; When = when; }
+        }
+
         public class Guide
         {
-            public string Plan;            // how this faction gets to 30 Authority, in plain words
-            public string[] TurnSteps;     // Draw, Excavation, Main, End
-            public string Watch;           // the danger to watch out for
+            public string Description;   // what kind of faction this is
+            public string Objective;     // how it reaches 30 Authority
+            public string Engine;        // how the abilities feed each other
+            public Step[] Draw, Excavation, Main, End;
+            public Step[] Mechanics;     // words and pieces only this faction uses
+            public string Watch;         // the mistake to avoid
+            public string BuildWhere;    // where its building can go (Turn Guide hint)
+
+            /// <summary>The older one-line plan (used by the goal screen).</summary>
+            public string Plan => Objective;
         }
 
         public const string Objective = "Be the first player to reach 30 Authority. The game ends the moment anyone gets there.";
+
+        /// <summary>The rule every faction shares at the end of a turn.</summary>
+        public const string EndCleanup = "Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.";
+
+        static Step S(string n, string w) => new Step(n, w);
 
         static readonly Dictionary<FactionId, Guide> Guides = new Dictionary<FactionId, Guide>
         {
             [FactionId.CurlyTail] = new Guide
             {
-                Plan = "Fight. Curly Tail's Warband scores by winning battles and by forging golden gear for Curly Tail. Every golden item is worth 2 Authority the first time you forge it, and once Momentum reaches Level 2 every battle you win is worth 1 more Authority.",
-                TurnSteps = new[]
+                Description = "A warband led by a ferocious boar. Strong early, it wins by attacking and by dressing Curly Tail in golden gear.",
+                Objective = "Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.",
+                Engine = "Battles you start and win raise Momentum and Pillage you resources and relics. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.",
+                Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.") },
+                Excavation = new[]
                 {
-                    "Draw: take your relic card. If Curly Tail was knocked out (Strategic Retreat), he comes back now at a War Party.",
-                    "Excavation: Forge a golden item with Gold when you can (2 Authority each). Build War Parties so you can Recruit more Warbands.",
-                    "Main: Move Curly Tail and Warbands next to enemies and Battle. Wins raise Momentum. Watch Hunger: if it fills, Curly Tail suffers.",
-                    "End: keep at most 5 relic cards and 6 resource cards."
+                    S("Forge", "Once per Excavation phase, pay Gold to forge a golden item onto Curly Tail: Sword (1 Gold, +1 Attack), Chest Plate (1 Gold, +2 Defense), War Axe, Gauntlet, Crown (2 Gold each). Each is worth 2 Authority the first time."),
+                    S("Craft a War Party", "1 Wood and 1 Stone on a tile with a Warband. Recruit places a Warband at every War Party.")
                 },
-                Watch = "If Curly Tail is removed, Hunger, Momentum and Thirst for Glory all drop to 0, so don't throw him into fights you can't win."
+                Main = new[]
+                {
+                    S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
+                    S("Spoils of War and Pillager", "Your first win each turn gives 1 Wood or Stone, and Curly Tail draws a resource (plus a relic at Momentum 1+) after every win he takes part in."),
+                    S("Supply Line", "Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move."),
+                    S("Taunt", "At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
+                    S("Recruit", "1 Warband at every War Party.")
+                },
+                End = new[]
+                {
+                    S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory."),
+                    S("Momentum 0", "With Momentum at 0 you draw 1 resource card in your End phase.")
+                },
+                Mechanics = new[]
+                {
+                    S("Momentum", "Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority."),
+                    S("Hunger", "Rises every turn. Curly Tail eats that many resource cards. Losing a battle resets it."),
+                    S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
+                    S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
+                },
+                Watch = "Losing a battle you started resets Momentum and Hunger. Attack when the numbers are on your side.",
+                BuildWhere = "War Party: on a tile with one of your Warbands."
             },
             [FactionId.HordeOfTheMillions] = new Guide
             {
-                Plan = "Spread. Every 2 Burrows on the board give 1 Authority at the start of each of your End phases, and stacks of 3 Millions on tiles with enemy pieces give more (On the Search for Food, at most 2 a turn). Plague cards steal Authority from players who share tiles with you.",
-                TurnSteps = new[]
+                Description = "An endless swarm of rabbits. Weak one by one, impossible to clear out, and it spreads plague to anyone nearby.",
+                Objective = "Every 2 Burrows on the board give 1 Authority at the start of each of your End phases. Groups of 3 Millions on tiles with enemy pieces give up to 2 more each turn. Plague cards take Authority from players who share tiles with you.",
+                Engine = "Burrows make Millions for free every turn (Out of Hibernation) and through Recruit. Millions crowd onto enemy tiles, where they multiply on their own (Prolific Creatures), score On the Search for Food and make enemies draw Forage cards. More Burrows means more income and more rabbits.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[]
                 {
-                    "Draw: take your relic card.",
-                    "Excavation: build a Burrow wherever you can (each pair of Burrows is 1 Authority every turn).",
-                    "Main: Recruit (1 Millions at every Burrow) and Move groups of 3 or more onto tiles that hold enemy pieces.",
-                    "End: Burrow Effect and On the Search for Food score automatically; the popup says exactly why. Burrows cost upkeep: discard Wood or Stone for every 2 Burrows."
+                    S("Craft a Burrow", "1 Wood, on a tile with a Millions unit, no enemy building and fewer than 3 enemy units. Every pair of Burrows is 1 Authority every turn."),
+                    S("Craft a Catapult", "Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings Millions up to 3 tiles.")
                 },
-                Watch = "Millions are weak in a fight. Keep Burrows away from strong attackers, since each removed Burrow gives the attacker Authority."
+                Main = new[]
+                {
+                    S("Recruit", "1 Millions at every Burrow."),
+                    S("Move", "Send groups of 3 or more onto tiles with enemy pieces."),
+                    S("Other People's Gluttony", "Discard 1 Gold to put a Gluttony Token on a Millions tile: enemy units there can't Move away while a Millions unit is on it."),
+                    S("Summon the King", "1 Gold, 1 Stone, 1 Wood: the King appears at a Burrow and every other player draws a Forage card. With the King on the board, Multiply places 1 Millions anywhere once per turn.")
+                },
+                End = new[]
+                {
+                    S("Burrow Effect", "1 Authority for every 2 Burrows."),
+                    S("Burrow Upkeep", "Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows."),
+                    S("Out of Hibernation", "Every Burrow with fewer than 3 Millions gets 1 more."),
+                    S("On the Search for Food", "1 Authority for every 3 Millions on a tile with enemy pieces, at most 2.")
+                },
+                Mechanics = new[]
+                {
+                    S("Forage", "Another player who ends their turn sharing a tile with Millions draws a Forage card. Plague cards move 1 Authority from them to you."),
+                    S("Prolific Creatures", "At the start of the next player's Main phase, every tile with your Millions and an enemy piece gets 1 more Millions (up to 3)."),
+                    S("Oblivious to Danger", "When the Horde loses a battle it doesn't take the loser's 1 HP of damage.")
+                },
+                Watch = "Upkeep grows with your Burrows. Keep enough Wood and Stone, or you lose Burrows two at a time.",
+                BuildWhere = "Burrow: on a tile with your Millions, no enemy building, and fewer than 3 enemy units."
             },
             [FactionId.PlatypusPapacy] = new Guide
             {
-                Plan = "Build Faith and level up the Platy-Pope. Pilgrims martyr themselves on enemy tiles (1 Authority and 1 Faith each). At 5 Faith, Alms raises the Platy-Pope's level for 1 Authority, and every level-up starts a Crusade that makes your Crusaders stronger and pays extra for removing enemy pieces.",
-                TurnSteps = new[]
+                Description = "A holy order whose Pilgrims die for the cause, building Faith until the Platy-Pope calls a Crusade that only gets stronger.",
+                Objective = "Pilgrims that end a move on an enemy tile martyr themselves for 1 Authority and 1 Faith. At 5 Faith, Alms levels up the Platy-Pope for 1 Authority and starts a Crusade. Higher levels unlock more ways to score.",
+                Engine = "Faith is the fuel: Martyrdom, Indulgences (Gold), Holy Relics and Crusade victories fill it, and Alms spends it to level the Platy-Pope. Each level adds Crusaders to Recruit and new powers (Conversion at 3, Crucifixion at 4, Faith to Authority at 5), and every level-up starts a 2-turn Crusade.",
+                Draw = new[] { S("Prophetic Vision", "Look at the top 3 relic cards, keep 1 and put the others on the bottom.") },
+                Excavation = new[]
                 {
-                    "Draw: Prophetic Vision lets you pick 1 of the top 3 relic cards.",
-                    "Excavation: if the Platy-Pope is off the board, he returns at the Citadel. Rebuild the Citadel if it was destroyed.",
-                    "Main: Recruit at the Citadel, walk Pilgrims onto enemy tiles (Martyrdom), use Alms at 5 Faith, and attack with Crusaders during a Crusade.",
-                    "End: keep at most 5 relic cards and 6 resource cards."
+                    S("Platy-Pope returns", "If he was removed and the Citadel stands, he comes back at the Citadel (Level 1, Faith 0)."),
+                    S("Rebuild the Citadel", "If it was destroyed: 2 Stone and 2 Wood, with 1 Pilgrim and 1 Crusader.")
                 },
-                Watch = "If the Platy-Pope is removed, his level and Faith reset. Keep him away from the front line."
+                Main = new[]
+                {
+                    S("Recruit", "At the Citadel: 1 Pilgrim, plus 1 Crusader from Level 1 and 2 more from Level 3."),
+                    S("Martyrdom", "Move Pilgrims onto tiles with enemy units. Each one there can be removed for 1 Authority and 1 Faith."),
+                    S("Indulgences", "Discard 1 Gold for 2 Faith."),
+                    S("Alms", "At 5 Faith: the Platy-Pope goes up 1 level, you gain 1 Authority and a Crusade starts."),
+                    S("Holy Relic Token", "With a Crusader on the board: 1 Wood, 1 Stone, 1 Gold for 1 Authority now and 1 Faith every End phase."),
+                    S("Conversion, Crucifixion, Faith to Authority", "Level 3: turn an enemy basic unit into a Pilgrim for 2 Faith. Level 4: remove a Pilgrim for 1 Faith. Level 5: spend 5 Faith for 1 Authority.")
+                },
+                End = new[] { S("Holy Relics", "Each Holy Relic Token gives 1 Faith (5 at most).") },
+                Mechanics = new[]
+                {
+                    S("Faith", "A meter from 0 to 5. Anything above 5 is lost, so spend it."),
+                    S("Crusade", "Lasts your next 2 turns: Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith."),
+                    S("Unyielding", "The Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.")
+                },
+                Watch = "Keep the Citadel safe. Without it the Platy-Pope can't come back and you can't Recruit.",
+                BuildWhere = "The Citadel: rebuild it on a forest or stream tile if it was destroyed."
             },
             [FactionId.TroubleMakingTanukis] = new Guide
             {
-                Plan = "Collect Coins. 12 Coin Tokens are scattered across the forest. Tanukis pick up Coins they share a tile with (up to 2) and carry them. Every Coin brought onto a tile with your Shrine is worth 3 Authority.",
-                TurnSteps = new[]
+                Description = "Mischievous coin collectors who scamper around the forest hiding pranks and traps under fallen leaves.",
+                Objective = "Carry Coin Tokens to your Shrines. Each Coin that reaches a Shrine is worth 3 Authority, and there are 12 on the board.",
+                Engine = "Fallen Leaves let Tanukis move an extra tile, so laying leaves toward Coins makes every trip faster. Shrines built close to Coins shorten the trip again, and a Shrine built right on a Coin scores it at once. Leaves also hide Prank and Trap tiles that slow down anyone chasing you.",
+                Draw = new[]
                 {
-                    "Draw: Rustling in the Trees places a Fallen Leaves tile next to a Shrine. Leaves speed up your moves and can hide Prank and Trap Leaves.",
-                    "Excavation: build Shrines close to clusters of Coins, so each trip is short.",
-                    "Main: Move Tanukis onto Coins, then carry them home to a Shrine. Moves that end on Fallen Leaves go 1 tile further.",
-                    "End: keep at most 5 relic cards and 6 resource cards."
+                    S("Rustling in the Trees", "Place a Fallen Leaves tile on or next to a Shrine."),
+                    S("Belly Drums", "With the Band on the board: place Fallen Leaves on up to 2 tiles that hold Coins.")
                 },
-                Watch = "Enemies can remove your Shrines for Authority when no Tanuki is guarding them. Coins can never be destroyed, so a lost Coin can always be picked up again."
+                Excavation = new[] { S("Craft a Shrine", "2 Wood on a forest or Fallen Leaves tile with a Tanuki or the Band. A Shrine on a Coin scores it right away.") },
+                Main = new[]
+                {
+                    S("Move", "Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further."),
+                    S("Running Amok", "Once per turn: a Fallen Leaves tile on a tile with a Tanuki."),
+                    S("Summon the Band", "3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3)."),
+                    S("Recruit", "1 Tanuki at every Shrine.")
+                },
+                End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
+                Mechanics = new[]
+                {
+                    S("Coin Tokens", "Can't be destroyed. A Coin on a tile with your Tanukis always travels with them."),
+                    S("Fallen Leaves", "Face down they are Prank or Trap. An enemy ending a move on one flips it: Prank drops a Coin, Trap freezes their units for a turn."),
+                    S("Quick Feet", "When Tanukis are hit on a crowded tile, the survivors scatter and leave leaves behind.")
+                },
+                Watch = "An unguarded Shrine is easy Authority for enemies. Keep a Tanuki on it or nearby.",
+                BuildWhere = "Shrine: on a forest or Fallen Leaves tile with a Tanuki or the Band."
             },
             [FactionId.Necromouser] = new Guide
             {
-                Plan = "Harvest the dead. Units removed on or next to a Miasma Tile go into your Cauldron as Dead. In each End phase, every 2 Dead give 1 Authority (at most 2). Spend Dead to summon undead: Skeletons with Arise, and special units (The Bloat 1, The Vanguard 3, The Brute 4 Authority).",
-                TurnSteps = new[]
+                Description = "A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.",
+                Objective = "Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1, 3 or 4 Authority when summoned.",
+                Engine = "Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).",
+                Draw = new[] { S("Necrosis", "Explode a Bloat: 2 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).") },
+                Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
+                Main = new[]
                 {
-                    "Draw: take your relic card.",
-                    "Excavation: you have no building and can't Recruit. Spend Gold on equipment to spread Miasma.",
-                    "Main: start fights near Miasma Tiles to fill the Cauldron, Arise Skeletons, and summon specials when the Authority is worth more than the Dead you'd keep.",
-                    "End: Undead Shackles scores from the Dead you still hold. You can keep 8 resource cards."
+                    S("Arise", "Any number of times: 1 Dead becomes a Skeleton on a Miasma Tile."),
+                    S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
+                    S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (4 Dead, 4 Authority)."),
+                    S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
+                    S("Battle", "Fight near Miasma, where every removal fills the Cauldron.")
                 },
-                Watch = "Every Dead you spend lowers your End phase income, so balance summoning against hoarding."
+                End = new[] { S("Undead Shackles", "1 Authority for every 2 Dead in the Cauldron, at most 2.") },
+                Mechanics = new[]
+                {
+                    S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
+                    S("Miasma Tiles", "Start face down. The first removal near one brings out the Necromouser himself."),
+                    S("Cowardice", "The Necromouser can't be attacked while your units share his tile.")
+                },
+                Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
+                BuildWhere = "The Necromouser has no building."
             },
             [FactionId.FirestartingSquirrels] = new Guide
             {
-                Plan = "Burn the forest. Fire Tiles hurt enemies, drive them out and spread every End phase. You score for fire damage (Flames of War), for Fire Tiles next to other factions (Forest Fire), and for every Gold card you burn.",
-                TurnSteps = new[]
+                Description = "Arsonists who burn the forest down and profit from the chaos.",
+                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Fire Tile next to other factions (Forest Fire, up to 2), and 1 per Gold card you burn.",
+                Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, so each fire you light keeps scoring.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[]
                 {
-                    "Draw: take your relic card.",
-                    "Excavation: build a Bunker to protect Squirrels, and craft Acorn Firestarters.",
-                    "Main: use Firestarters and Pyromancy to put Fire Tiles next to enemies. Disruption burns 2 of your resource cards to burn a card from the Excavation Area or an enemy's pile.",
-                    "End: each Fire Tile burns, drives units out, spreads to a random adjacent forest (or Oil) tile, and burns the top resource card. Then Flames of War and Forest Fire score."
+                    S("Craft an Acorn Firestarter", "Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it."),
+                    S("Craft a Bunker", "2 Stone on a tile with a Squirrel. Squirrels in a Bunker ignore fire.")
                 },
-                Watch = "Other players can put out a Fire Tile with 2 Stone and score for it. Fire hurts your own units too unless they are immune."
+                Main = new[]
+                {
+                    S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
+                    S("Oil Token", "1 Charcoal: on or next to a Squirrel. Fire there deals 1 extra HP, and enemies need 2 actions to leave."),
+                    S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
+                    S("Disruption", "Burn 2 of your resource cards to burn 1 Excavation card and 1 card from every other player."),
+                    S("Pyromaniac", "Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil anywhere.")
+                },
+                End = new[]
+                {
+                    S("Fire Tiles burn", "Each one burns a building or token, damages and drives out enemy units, spreads to an adjacent forest or Oil tile, and burns the top resource card."),
+                    S("Flames of War and Forest Fire", "Score from what the fire did and where it stands.")
+                },
+                Mechanics = new[]
+                {
+                    S("Fire Tile", "Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 2 Stone for 1 Authority."),
+                    S("Burned Area", "Cards burned by Squirrel effects leave the game. See them on the table."),
+                    S("Charcoal", "A resource only Squirrels use.")
+                },
+                Watch = "Fire hurts your own units too unless they're in a Bunker or are the Pyromaniac.",
+                BuildWhere = "Bunker: on a tile with one of your Squirrels."
             },
             [FactionId.CapybaraCaravan] = new Guide
             {
-                Plan = "Be the host. Enemy units at your Wallows become Guests, and in each End phase you score 1 Authority for every player who has a Guest. Your Capybara Trader sells Traded Goods: every sale gives you and the buyer 1 Authority.",
-                TurnSteps = new[]
+                Description = "Peaceful hosts and traders who grow the river network and profit from everyone passing through.",
+                Objective = "Score 1 Authority each End phase for every player with a Guest at your Wallows (Customary Greeting), 1 for every Traded Good sold by your Trader, and 1 when a Guest on the Riverkeeper's tile takes Hospitality.",
+                Engine = "Wallows on busy streams turn visitors into Guests, and Guests pay you every turn. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[]
                 {
-                    "Draw: take your relic card.",
-                    "Excavation: build Wallows on or beside streams, where other players will pass through.",
-                    "Main: move the Trader next to other players so they can buy, use Dredge to put better goods in the stall, and keep the Riverkeeper with your Capybaras (Don't Wallow gives them +1 Attack).",
-                    "End: Customary Greeting scores for each player with a Guest."
+                    S("Craft a Wallow", "1 Wood and 1 Stone on a stream with a Capybara, or a forest tile next to such a stream."),
+                    S("Bring Back the Trader", "If he was removed: discard 2 relic cards to place him at a Wallow.")
                 },
-                Watch = "You are weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives your enemies Authority."
+                Main = new[]
+                {
+                    S("Peddling", "Once per turn, free: move the Trader 2 land tiles or 3 stream tiles, toward other players."),
+                    S("Dredge", "Discard a relic card to swap a card in the Trader's stall for any Traded Good."),
+                    S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
+                    S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack, and Hospitality scores once per turn."),
+                    S("Recruit", "1 Capybara at every Wallow.")
+                },
+                End = new[] { S("Customary Greeting", "1 Authority for each player who has a Guest.") },
+                Mechanics = new[]
+                {
+                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it."),
+                    S("Traded Goods Stall", "3 cards the Trader sells. Buyer and you each gain 1 Authority."),
+                    S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
+                },
+                Watch = "You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives enemies Authority.",
+                BuildWhere = "Wallow: on a stream tile with your Capybara, or a forest tile next to such a stream."
             },
             [FactionId.BriaredFlower] = new Guide
             {
-                Plan = "Plant and pierce. Spread Thorned Seeds across many tiles (Pollination: 1 Authority at 4+ tiles, 2 at 7+). Grow the Blooming Briar and spend Thorns on Thistle Barrage to hit enemies from range (1 Authority per 2 HP of damage).",
-                TurnSteps = new[]
+                Description = "A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.",
+                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Seeds across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).",
+                Engine = "Every Barrage plants new Seeds next to its target, so attacking also spreads you for Pollination. Seeds and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). When the Thorns run out, the Briar turns frenzied and still fights.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Seed or the Briar. Standing on one gives Barrage +1 range.") },
+                Main = new[]
                 {
-                    "Draw: take your relic card.",
-                    "Excavation: build Prickly Thickets on forest tiles with your Seeds; they power up the Briar.",
-                    "Main: spread Seeds, fire Thistle Barrage up to twice a turn, and if the Briar was removed, bring it back with In Half Bloom.",
-                    "End: Pollination counts your Seed tiles."
+                    S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Seeds appear next to it."),
+                    S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn."),
+                    S("Sun Eater", "Remove 2 Seeds near the Briar and 3 resources for 2 Thorns."),
+                    S("Bursting Into Bloom", "Remove a Seed to deal 1 HP to an enemy on its tile."),
+                    S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy within 2 tiles."),
+                    S("In Half Bloom", "If the Briar was removed: 2 resources and 3 Seeds bring it back at a Thicket."),
+                    S("Recruit", "1 Seed at every Prickly Thicket.")
                 },
-                Watch = "The Briar moves only 1 tile per turn and never onto streams. Plan its position ahead."
+                End = new[] { S("Pollination", "Count the tiles with your Seeds.") },
+                Mechanics = new[]
+                {
+                    S("Thorns", "The Briar's ammunition (it starts with 6). Each Thorn can also block 1 HP of damage."),
+                    S("Frenzied Bloom", "At 0 Thorns the Briar gets +3 Attack and Furious Lashing."),
+                    S("Rooted in Place", "The Briar moves only 1 tile per turn and never onto streams.")
+                },
+                Watch = "Plan the Briar's position a turn ahead; it can't run.",
+                BuildWhere = "Prickly Thicket: on a forest tile with your Thorned Seed or the Briar."
             },
             [FactionId.GoatCabal] = new Guide
             {
-                Plan = "Make pacts. You start with 5 Authority. Each Draw phase you mill a Grimoire card (some give Authority, some take it). Purge your own Goats to fuel Invocation and summon five demons, each with a powerful effect, and score with the Effigy Token.",
-                TurnSteps = new[]
+                Description = "An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.",
+                Objective = "You start with 5 Authority. Grimoire cards milled every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.",
+                Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
+                Draw = new[]
                 {
-                    "Draw: the Grimoire card resolves. Effigy Offering can Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.",
-                    "Excavation: build Summoning Circles on tiles with 5+ Goats.",
-                    "Main: Invocation on a Summoning Circle puts down an Initiation Rite Token, then Canto Inferno summons a demon there. The Turn Guide lists every demon's requirements.",
-                    "End: you can keep up to 10 Gold."
+                    S("Secrets of the Ancients", "After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles."),
+                    S("Effigy Offering", "Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.")
                 },
-                Watch = "Some Grimoire cards cost Authority. Keep a cushion so a bad card doesn't set you back too far."
+                Excavation = new[]
+                {
+                    S("Effigy", "Return 1 Purged to place the Effigy Token on a Summoning Circle."),
+                    S("Craft a Summoning Circle", "On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.")
+                },
+                Main = new[]
+                {
+                    S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
+                    S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Initiation Rite Token on a Summoning Circle."),
+                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5)."),
+                    S("Recruit", "1 Goat at every Summoning Circle.")
+                },
+                End = new[] { S("Bindings", "Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.") },
+                Mechanics = new[]
+                {
+                    S("Purgatory", "An off-board card where Purged Goats wait. Demons are paid for by returning Purged Goats to your supply."),
+                    S("Grimoire", "Your own deck, milled one card per Draw phase."),
+                    S("Suspicion", "Enemies need at least as many units as there are Goats to move onto a Summoning Circle.")
+                },
+                Watch = "Some Grimoire cards and Bindings cost Authority. Keep a cushion.",
+                BuildWhere = "Summoning Circle: on a tile with 5 or more of your Goats (Purge 1)."
             },
             [FactionId.CarnivorousQueen] = new Guide
             {
-                Plan = "Hunt and evolve. The Queen Ensnares enemy units on her tile (2 Authority each), which also fills Feeding. Enough Feeding lets her evolve (2 Authority and 5 Voracity each time) and draft a Mutation. Law of Nature turns your own Larvae into Authority.",
-                TurnSteps = new[]
+                Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.",
+                Objective = "Ensnare enemy basic units on the Queen's tile (2 Authority each) and evolve (2 Authority each time). Law of Nature can turn your own Larvae into 2 Authority.",
+                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Ensnared units hatch into Larvae, and Larvae feed Law of Nature, Verdant Voracity and Darwinism.",
+                Draw = new[]
                 {
-                    "Draw: Ensnared units hatch into Larvae. Evolve if Feeding is high enough. Swarm turns an Egg Token into a Larvae.",
-                    "Excavation: place Chrysalises on forest tiles (you can't Unearth or Assemble relics).",
-                    "Main: move the Queen onto tiles with lone enemy units and Ensnare them (1 Voracity and 1 action each). Recruit adds Larvae at every Chrysalis.",
-                    "End: keep at most 5 relic cards and 6 resource cards."
+                    S("Hatching", "Every Ensnared becomes one of your Larvae."),
+                    S("Survival of the Fittest", "At 2, 4 or 7 Feeding: evolve, gain 2 Authority and 5 Voracity, and draft a Mutation."),
+                    S("Swarm", "Once: an Egg Token becomes a Larvae.")
                 },
-                Watch = "Voracity only comes back when she evolves, so spend it on Ensnare first. An enemy who attacks its own Ensnared unit gets it back."
+                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on any forest tile. You can't Unearth or Assemble relics.") },
+                Main = new[]
+                {
+                    S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 2 Authority and 1 Feeding."),
+                    S("Verdant Voracity", "2 Voracity: jump to a tile with your Chrysalis or Larvae, no action used."),
+                    S("Law of Nature", "1 Voracity: eat a Larvae or Chrysalis on her tile to heal, gain +1 Attack, or gain 2 Authority."),
+                    S("Nesting", "Discard a relic card for an Egg Token on a Chrysalis tile."),
+                    S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
+                    S("Recruit", "1 Larvae at every Chrysalis.")
+                },
+                End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
+                Mechanics = new[]
+                {
+                    S("Voracity", "Up to 15. Spent on abilities; only evolving refills it."),
+                    S("Feeding", "Rises when she removes or Ensnares units. It decides when she evolves."),
+                    S("Ensnared", "A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.")
+                },
+                Watch = "Voracity runs out fast. Spend it on Ensnare first.",
+                BuildWhere = "Chrysalis: on any forest tile."
             },
             [FactionId.GlacierKingdom] = new Guide
             {
-                Plan = "Freeze and shove. Glacier Tiles spread every Draw phase, and every time one of your effects pushes other factions' units off a tile you score 1 Authority (Cold Shoulder). Avalanches push units far and score the same way.",
-                TurnSteps = new[]
+                Description = "Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.",
+                Objective = "Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
+                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles. The more ice, the further you reach.",
+                Draw = new[]
                 {
-                    "Draw: Ice Age places a new Glacier Tile next to your ice (pushing enemies off it), and Avalanche builds up Snowfall or Cascades it.",
-                    "Excavation: build Igloos to Recruit more Penguins, and a Frozen Harbor for an extra Excavation action.",
-                    "Main: Slip and Slide Penguins across the ice to shove enemies, and loot Glacier Tiles with Ice Fishing (only you can).",
-                    "End: keep at most 5 relic cards and 6 resource cards."
+                    S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
+                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (a Level 3 token pushes everything within 2 tiles).")
                 },
-                Watch = "Penguins are fragile (0/1/1). Stay on the ice, where Huddle makes groups of 3 or more tougher."
+                Excavation = new[]
+                {
+                    S("Craft an Igloo", "1 Wood and 1 Stone on a Glacier Tile with a Penguin."),
+                    S("Frozen Harbor", "2 Wood on a coastal or stream-side Glacier Tile: 1 extra Excavation action every turn."),
+                    S("Iceberg Wall", "Free, twice: 2 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
+                },
+                Main = new[]
+                {
+                    S("Slip and Slide", "1 Move action: Penguins slide up to 2 Glacier Tiles in a line, shoving enemies they land on."),
+                    S("Ice Fishing", "Loot a Glacier Tile (only you can) for Stone or Gold."),
+                    S("Emperor Penguin", "Once per game, 2 Gold: Ice Age places 1 extra tile."),
+                    S("Recruit", "1 Penguin at every Igloo and the Frozen Harbor.")
+                },
+                End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
+                Mechanics = new[]
+                {
+                    S("Glacier Tiles", "Enemies can't loot, build or place faction tiles on them, and can't remove them."),
+                    S("Huddle", "3 or more Penguins defending together get +1 Defense."),
+                    S("Frozen", "Units pushed into walls or melting ice are frozen for a turn.")
+                },
+                Watch = "Penguins are fragile (0/1/1). Fight on the ice, in groups.",
+                BuildWhere = "Igloo: on one of your Glacier Tiles with a Penguin."
             }
         };
 
         public static Guide For(FactionId id) => Guides.TryGetValue(id, out var g) ? g : null;
 
-        /// <summary>The whole guide as rich text (for the My Faction drawer and the Rulebook faction tab).</summary>
+        /// <summary>The faction page: description, objective, how it fits together, a full turn, its own words, and a warning.</summary>
         public static string Describe(FactionDef f, bool includeTitle = true)
         {
             var g = For(f.Id);
-            var sb = new System.Text.StringBuilder();
-            if (includeTitle) sb.AppendLine($"<b>HOW TO PLAY {f.Name.ToUpperInvariant()}</b>");
-            sb.AppendLine($"<b>Objective:</b> {Objective}");
+            var sb = new StringBuilder();
+            if (includeTitle) sb.AppendLine($"<size=22><b>{f.Name}</b></size>");
             if (g == null) { sb.AppendLine(f.HowToScoreAuthority); return sb.ToString(); }
+            sb.AppendLine(g.Description);
             sb.AppendLine();
-            sb.AppendLine($"<b>Your path to 30:</b> {g.Plan}");
+            sb.AppendLine("<b><color=#C9A85C>Objective</color></b>");
+            sb.AppendLine($"Reach 30 Authority first. {g.Objective}");
             sb.AppendLine();
-            sb.AppendLine("<b>On your turn:</b>");
-            foreach (var s in g.TurnSteps)
-            {
-                int c = s.IndexOf(':');
-                sb.AppendLine(c > 0 ? $" • <b>{s.Substring(0, c)}:</b>{s.Substring(c + 1)}" : $" • {s}");
-            }
+            sb.AppendLine("<b><color=#C9A85C>How it fits together</color></b>");
+            sb.AppendLine(g.Engine);
             sb.AppendLine();
-            sb.AppendLine($"<b>Watch out:</b> {g.Watch}");
+            sb.AppendLine("<b><color=#C9A85C>A turn, phase by phase</color></b>");
+            AppendPhase(sb, "1. Draw phase", "You always draw 1 relic card first.", g.Draw);
+            AppendPhase(sb, "2. Excavation phase", "You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).", g.Excavation);
+            AppendPhase(sb, "3. Main phase", "You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.", g.Main);
+            AppendPhase(sb, "4. End phase", EndCleanup, g.End);
+            sb.AppendLine();
+            sb.AppendLine("<b><color=#C9A85C>Words to know</color></b>");
+            foreach (var m in g.Mechanics) sb.AppendLine($" • <b>{m.Name}:</b> {m.When}");
+            sb.AppendLine();
+            sb.AppendLine($"<b><color=#C9A85C>Watch out</color></b>\n{g.Watch}");
             return sb.ToString();
+        }
+
+        static void AppendPhase(StringBuilder sb, string title, string common, Step[] steps)
+        {
+            sb.AppendLine($"<b>{title}</b>  <size=13><color=#C8B89A>{common}</color></size>");
+            if (steps != null)
+                foreach (var s in steps) sb.AppendLine($" • <b>{s.Name}:</b> {s.When}");
+            sb.AppendLine();
         }
     }
 }
