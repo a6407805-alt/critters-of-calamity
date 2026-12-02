@@ -94,14 +94,14 @@ namespace CrittersOfCalamity.UI
             var w = Warm(requested);
             img.sprite = ButtonSprite;
             img.type = Image.Type.Sliced;
-            img.color = new Color(Mathf.Clamp01(w.r * 1.18f), Mathf.Clamp01(w.g * 1.18f), Mathf.Clamp01(w.b * 1.18f), w.a);
+            img.color = Darkest(w, 0.40f);   // parchment labels need a dark enough tablet behind them
             var cb = btn.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.18f, 1.15f, 1.08f, 1f);
+            cb.highlightedColor = new Color(1.25f, 1.2f, 1.1f, 1f);
             cb.selectedColor = Color.white;
             cb.pressedColor = new Color(0.78f, 0.75f, 0.70f, 1f);
             cb.disabledColor = new Color(0.55f, 0.53f, 0.50f, 0.75f);
-            cb.colorMultiplier = 1.15f;
+            cb.colorMultiplier = 1f;
             btn.colors = cb;
         }
 
@@ -131,6 +131,15 @@ namespace CrittersOfCalamity.UI
                 mimg.sprite = MossSprite; mimg.raycastTarget = false;
             }
             if (draggable && win.GetComponent<DragWindow>() == null) win.gameObject.AddComponent<DragWindow>();
+        }
+
+        /// <summary>Scales a color down so its brightness is at most maxLum (hue kept).</summary>
+        public static Color Darkest(Color c, float maxLum)
+        {
+            float l = Lum(c);
+            if (l <= maxLum || l <= 0f) return c;
+            float k = maxLum / l;
+            return new Color(c.r * k, c.g * k, c.b * k, c.a);
         }
 
         static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }

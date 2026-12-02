@@ -77,14 +77,14 @@ namespace CrittersOfCalamity.UI
                 Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             _confirmBody = CreateText(conf, "Body", "", 15, TextAnchor.MiddleCenter, new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.70f),
                 Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            CreateButton(conf, "BtnYes", "Yes, leave", new Vector2(0.08f, 0.07f), new Vector2(0.46f, 0.30f), RuinTheme.Ember, () =>
+            _confirmYesLabel = CreateButton(conf, "BtnYes", "Yes, leave", new Vector2(0.08f, 0.07f), new Vector2(0.46f, 0.30f), RuinTheme.Ember, () =>
             {
                 _confirmPopup.SetActive(false);
                 var yes = _confirmYes;
                 _confirmYes = null;
                 yes?.Invoke();
             });
-            CreateButton(conf, "BtnNo", "Stay", new Vector2(0.54f, 0.07f), new Vector2(0.92f, 0.30f), Palette.UIPanelMid, () =>
+            _confirmNoLabel = CreateButton(conf, "BtnNo", "Stay", new Vector2(0.54f, 0.07f), new Vector2(0.92f, 0.30f), Palette.UIPanelMid, () =>
             {
                 _confirmPopup.SetActive(false);
                 _confirmYes = null;
@@ -92,9 +92,13 @@ namespace CrittersOfCalamity.UI
             _confirmPopup.SetActive(false);
         }
 
-        private void ShowConfirm(string title, string body, System.Action onYes)
+        private Button _confirmYesLabel, _confirmNoLabel;
+
+        private void ShowConfirm(string title, string body, System.Action onYes, string yesLabel = "Yes, leave", string noLabel = "Stay")
         {
             if (_confirmPopup == null) { onYes?.Invoke(); return; }
+            if (_confirmYesLabel != null) _confirmYesLabel.GetComponentInChildren<Text>().text = yesLabel;
+            if (_confirmNoLabel != null) _confirmNoLabel.GetComponentInChildren<Text>().text = noLabel;
             _confirmTitle.text = title;
             _confirmBody.text = body;
             _confirmYes = onYes;

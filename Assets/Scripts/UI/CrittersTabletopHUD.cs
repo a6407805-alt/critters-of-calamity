@@ -169,6 +169,7 @@ namespace CrittersOfCalamity.UI
             var waiting = _mpManager.Engine.PendingBattle?.CurrentDecision;
             if (waiting != null && _mpManager.Engine.Players.Count > 0) ShowBattleDecisionModal(waiting);
             HideMainMenu();
+            if (_infoModal != null) _infoModal.SetActive(false);   // the menu's Rulebook reopens as Factions in the game
             if (_tutorialPanel != null) _tutorialPanel.SetActive(false);
             if (_mpManager.IsTutorial) StartTutorialUI();
         }
@@ -732,7 +733,7 @@ namespace CrittersOfCalamity.UI
                 string turnMark = isTurn ? "> " : "";
                 // dark faction colors (Curly Tail's grey) are lifted so the name stays readable on the dark badge
                 var fc = p.Faction.UiColor;
-                if (Mathf.Max(fc.r, Mathf.Max(fc.g, fc.b)) < 0.45f) fc = Color.Lerp(fc, Color.white, 0.45f);   // only greys, so reds stay red
+                fc = Color.Lerp(fc, RuinTheme.Parchment, 0.45f);   // lifted toward parchment so every faction color reads on the walnut bar
                 string facColor = ColorUtility.ToHtmlStringRGB(fc);
                 _playerScoreBadges[i].text = $"{turnMark}<b>{p.DisplayName}</b>  <color=#{facColor}>{p.Faction.Name}</color>\n" +
                                              $"<size=21><b>{p.Authority}</b>/30 Authority</size>   <size=15>Resources {p.ResourcePile.Count} · Hand {p.RelicHand.Count} · <color=#F2B83B>Crafted {CraftedCardCount(p)}</color></size>";

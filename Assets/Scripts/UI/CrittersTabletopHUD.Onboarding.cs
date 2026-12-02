@@ -59,7 +59,7 @@ namespace CrittersOfCalamity.UI
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
             var fc = p.Faction.UiColor;
-            if (Mathf.Max(fc.r, Mathf.Max(fc.g, fc.b)) < 0.45f) fc = Color.Lerp(fc, Color.white, 0.45f);
+            fc = Color.Lerp(fc, RuinTheme.Parchment, 0.40f);
             string who = _mpManager.IsOnline && mine ? "<color=#9BC46A>Your turn</color>" : $"<b>{p.DisplayName}</b>'s turn";
             _trackerHeadline.text = $"{who}  ·  <color=#{ColorUtility.ToHtmlStringRGB(fc)}>{p.Faction.Name}</color>   <size=16><color=#C8B89A>Round {_engine.RoundNumber}, turn {_engine.TurnNumber}  ·  first to 30 Authority wins</color></size>";
 

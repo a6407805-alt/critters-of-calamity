@@ -50,7 +50,7 @@ namespace CrittersOfCalamity.Visuals
         private float _camDistance = 34f;
         private Vector3 _camPivot = new Vector3(6f, 0f, 0f);
         /// <summary>The overview looks a little right of center so the board sits in the space left of the Turn Guide column.</summary>
-        private Vector3 OverviewPivot => new Vector3(3.0f * K, 0f, 4.6f * K);   // nudged toward the far side so the Excavation Area shows below the turn tracker
+        private Vector3 OverviewPivot => new Vector3(0.5f * K, 0f, 5.4f * K);   // nudged toward the far side so the Excavation Area shows below the turn tracker
 
         public void BindEngine(CrittersGameEngine engine)
         {
@@ -85,7 +85,7 @@ namespace CrittersOfCalamity.Visuals
         {
             _camPivot = OverviewPivot;
             _camPitch = 55f;
-            _camDistance = 23f * K;   // sized for the 90-tile board plus the table zones
+            _camDistance = 24.5f * K;   // sized for the 90-tile board plus the table zones
         }
 
         void Update()

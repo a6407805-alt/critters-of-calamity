@@ -328,7 +328,7 @@ namespace CrittersOfCalamity.UI
                     await _mpManager.HostSavedGameAsync(e.Data);
                 });
                 CreateButton(row, "BtnDelete", "Delete", new Vector2(0.81f, 0.08f), new Vector2(0.98f, 0.46f), RuinTheme.Ember, () =>
-                    ShowConfirm("Delete this save?", "It can't be brought back.", () => { CrittersMultiplayerSessionManager.DeleteSave(e.Path); RefreshSavesList(); }));
+                    ShowConfirm("Delete this save?", "It can't be brought back.", () => { CrittersMultiplayerSessionManager.DeleteSave(e.Path); RefreshSavesList(); }, "Delete", "Keep it"));
             }
         }
 

@@ -214,6 +214,16 @@ namespace CrittersOfCalamity.UI
             _setupBanner.SetActive(false);
         }
 
+        /// <summary>Escape closes the window on top: a card or confirm box, the Factions window, a piece's details, then a popup.</summary>
+        private void CloseTopWindow()
+        {
+            if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
+            if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
+            if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
+            if (_pieceModal != null && _pieceModal.activeSelf) { _pieceModal.SetActive(false); ClearPiecePortrait(); return; }
+            if (_announcePopup != null && _announcePopup.activeSelf) { NextAnnouncement(); return; }
+        }
+
         private void ToggleInfoModal()
         {
             bool show = !_infoModal.activeSelf;
@@ -332,7 +342,7 @@ namespace CrittersOfCalamity.UI
                 sb.AppendLine("<b><color=#8A6A2E>Their supply right now</color></b>");
                 sb.AppendLine(SupplySummary(p));
             }
-            return AddBreathingRoom(sb.ToString().Replace("#C9A85C", "#8A6A2E").Replace("#C8B89A", "#6B5A44"));   // darker inks on parchment
+            return sb.ToString().Replace("#C9A85C", "#8A6A2E").Replace("#C8B89A", "#5E4E3A").Replace("<size=13>", "<size=15>");   // darker inks on parchment
         }
 
         /// <summary>
@@ -394,6 +404,8 @@ namespace CrittersOfCalamity.UI
 #if UNITY_EDITOR || DEBUG
             DebugHotkeys();
 #endif
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) CloseTopWindow();
             if (_boardRenderer == null || _tooltipRoot == null) return;
             var hovered = _boardRenderer.HoveredPiece;
             bool inGame = _engine != null && _engine.Players.Count > 0;

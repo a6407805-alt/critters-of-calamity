@@ -215,7 +215,7 @@ namespace CrittersOfCalamity.UI
                 _guideExpanded = null;
                 _mpManager.Submit(GameCommand.Make(GameCommandType.EndTurn));
             };
-            if (left != null) ShowConfirm("End your turn?", left + "\n\nEnd the turn anyway?", go);
+            if (left != null) ShowConfirm("End your turn?", left + "\n\nEnd the turn anyway?", go, "End turn", "Keep playing");
             else go();
         }
 

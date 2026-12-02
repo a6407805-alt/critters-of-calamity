@@ -1106,6 +1106,8 @@ namespace CrittersOfCalamity.Engine
                 int burrows = Board.Values.Count(t => t.Building != null && t.Building.Type == BuildingType.Burrow && t.Building.OwnerPlayerIndex == p.PlayerIndex);
                 if (burrows >= 2)
                     AwardAuthority(p.PlayerIndex, burrows / 2, $"Burrow Effect: the Horde has {burrows} Burrows on the board, and every 2 Burrows give 1 Authority at the start of its End phase");
+                else
+                    Log($"Burrow Effect: {p.DisplayName} has {burrows} Burrow{(burrows == 1 ? "" : "s")} on the board (2 are needed for 1 Authority), so nothing was scored.");
             }
 
             // Step 2: Resolve other "during your end phase" effects (Part 6 Line 153)
@@ -1175,6 +1177,8 @@ namespace CrittersOfCalamity.Engine
                     if (foodAuth > 0)
                         AwardAuthority(p.PlayerIndex, Mathf.Min(2, foodAuth),
                             $"On the Search for Food: {foodMillions} Millions share {foodTiles} tile(s) with other factions' pieces, and every 3 Millions on such a tile give 1 Authority (at most 2 a turn)");
+                    else
+                        Log("On the Search for Food: no tile has 3 or more Millions together with another faction's pieces, so nothing was scored.");
                     break;
 
                 case FactionId.PlatypusPapacy:
@@ -1183,12 +1187,15 @@ namespace CrittersOfCalamity.Engine
                     p.PlatypusFaith = Mathf.Min(5, p.PlatypusFaith + holyRelics);
                     if (holyRelics > 0)
                         Log($"Holy Relics: {p.DisplayName}'s {holyRelics} Holy Relic token(s) gave {p.PlatypusFaith - faithBefore} Faith (now {p.PlatypusFaith} of 5).");
+                    else
+                        Log("Holy Relics: no Holy Relic Tokens on the board, so no Faith was gained.");
                     break;
 
                 case FactionId.Necromouser:
                     // Undead Shackles: +1 Authority per 2 Dead in Cauldron (cap 2)
                     int shackleAuth = Mathf.Min(2, p.NecromouserCauldronDeadCount / 2);
-                    if (shackleAuth > 0) AwardAuthority(p.PlayerIndex, shackleAuth, "Undead Shackles");
+                    if (shackleAuth > 0) AwardAuthority(p.PlayerIndex, shackleAuth, $"Undead Shackles: {p.NecromouserCauldronDeadCount} Dead in the Cauldron, 1 Authority per 2 (at most 2)");
+                    else Log($"Undead Shackles: the Cauldron holds {p.NecromouserCauldronDeadCount} Dead (2 are needed for 1 Authority), so nothing was scored.");
                     break;
 
                 case FactionId.FirestartingSquirrels:
@@ -1220,12 +1227,14 @@ namespace CrittersOfCalamity.Engine
                              (Board[n].Building != null && Board[n].Building.OwnerPlayerIndex != p.PlayerIndex)));
                         if (adjEnemy) fireScore++;
                     }
-                    if (fireScore > 0) AwardAuthority(p.PlayerIndex, Mathf.Min(2, fireScore), "Forest Fire");
+                    if (fireScore > 0) AwardAuthority(p.PlayerIndex, Mathf.Min(2, fireScore), $"Forest Fire: {fireScore} Fire Tile(s) next to other factions' pieces (at most 2)");
+                    else Log("Forest Fire: no Fire Tile is next to another faction's pieces, so nothing was scored.");
                     break;
 
                 case FactionId.CapybaraCaravan:
                     int guestOwners = Players.Count(pl => pl.PlayerIndex != p.PlayerIndex && Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == pl.PlayerIndex && u.IsGuest));
-                    if (guestOwners > 0) AwardAuthority(p.PlayerIndex, guestOwners, "Customary Greeting");
+                    if (guestOwners > 0) AwardAuthority(p.PlayerIndex, guestOwners, $"Customary Greeting: {guestOwners} player(s) have a Guest unit");
+                    else Log("Customary Greeting: no other player has a Guest unit, so nothing was scored.");
                     break;
 
                 case FactionId.GoatCabal:
@@ -1243,8 +1252,9 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.BriaredFlower:
                     // Pollination: 4+ different tiles with Thorned Seeds -> +1 Auth (7+ tiles -> +2 Auth)
                     int seedTiles = Board.Values.Count(t => t.Units.Any(u => u.Definition.Id == "thorned_seed"));
-                    if (seedTiles >= 7) AwardAuthority(p.PlayerIndex, 2, "Pollination (7+ tiles)");
-                    else if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, "Pollination (4+ tiles)");
+                    if (seedTiles >= 7) AwardAuthority(p.PlayerIndex, 2, $"Pollination: Thorned Seeds on {seedTiles} tiles (7 or more)");
+                    else if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Seeds on {seedTiles} tiles (4 or more)");
+                    else Log($"Pollination: Thorned Seeds are on {seedTiles} tile{(seedTiles == 1 ? "" : "s")} (4 are needed for 1 Authority), so nothing was scored.");
                     break;
             }
 
