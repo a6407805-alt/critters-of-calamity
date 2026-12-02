@@ -217,6 +217,7 @@ namespace CrittersOfCalamity.UI
         /// <summary>Escape closes the window on top: a card or confirm box, the Factions window, a piece's details, then a popup.</summary>
         private void CloseTopWindow()
         {
+            if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return; }
             if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
             if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
             if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
