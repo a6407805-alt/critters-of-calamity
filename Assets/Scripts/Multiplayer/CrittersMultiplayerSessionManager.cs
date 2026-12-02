@@ -55,7 +55,7 @@ namespace CrittersOfCalamity.Multiplayer
     ///   applies it, and sends it to everyone else in order, with a checksum to catch any drift.
     /// - Battle decisions (relic cards, Quick Feet) are commands from the player being asked.
     /// </summary>
-    public class CrittersMultiplayerSessionManager : MonoBehaviour
+    public partial class CrittersMultiplayerSessionManager : MonoBehaviour
     {
         const string MsgToHost = "COC_C2H";
         const string MsgToClients = "COC_H2C";
@@ -242,6 +242,7 @@ namespace CrittersOfCalamity.Multiplayer
         public void StartMatch()
         {
             if (!CanStartMatch(out var why)) { SetStatus(why); return; }
+            if (_resume != null) { StartResumedMatch(); return; }
             var info = new MatchStartInfo { Seed = NewSeed() };
             foreach (var s in Lobby.Seats.OrderBy(x => x.Seat))
             {
@@ -296,6 +297,12 @@ namespace CrittersOfCalamity.Multiplayer
             {
                 case SessionMode.Local:
                     ApplyCommand(cmd, -1);
+                    if (!IsTutorial)
+                    {
+                        // kept so the game can be saved and picked up later
+                        _commandSequence++;
+                        _commandLog.Add($"{_commandSequence};{GameCommandExecutor.Checksum(Engine)};{cmd.Encode()}");
+                    }
                     break;
                 case SessionMode.Host:
                     HostAcceptCommand(cmd);
@@ -356,8 +363,11 @@ namespace CrittersOfCalamity.Multiplayer
             {
                 // Coming back after a dropped connection: replay the host's history before the screen is built
                 // (nothing is listening to the engine yet, so no popups fire for old events).
-                if (GameCommandExecutor.Replay(Engine, catchUp, out int last, out var problem)) _commandSequence = last;
+                var history = catchUp.Where(l => !string.IsNullOrEmpty(l)).ToList();
+                if (GameCommandExecutor.Replay(Engine, history, out int last, out var problem)) _commandSequence = last;
                 else { OutOfSync = true; _commandSequence = last; OnLocalNotice?.Invoke("Couldn't fully catch up with the game: " + problem); }
+                // the host (or a local game) keeps the history, so it can be saved again and so dropped players can catch up
+                if (Mode != SessionMode.Client) _commandLog.AddRange(history.Take(Mathf.Max(0, last)));
             }
             InMatch = true;
             SetStatus(IsOnline ? $"{(catchUp != null ? "You're back in the match" : "Match started")}. You are {info.Names[Mathf.Max(0, LocalSeat)]}." : "Local match started.");
@@ -480,6 +490,7 @@ namespace CrittersOfCalamity.Multiplayer
                         int seat = Enumerable.Range(0, Lobby.MaxSeats).First(i => Lobby.Seats.All(s => s.Seat != i));
                         string name = string.IsNullOrWhiteSpace(body) ? $"Player {seat + 1}" : body.Trim();
                         if (name.Length > 20) name = name.Substring(0, 20);
+                        if (_resume != null) ResumeSeatFor(ref seat, ref name);
                         Lobby.Seats.Add(new LobbySeat { Seat = seat, Name = name, ClientId = senderClientId });
                         Lobby.Seats = Lobby.Seats.OrderBy(s => s.Seat).ToList();
                     }
@@ -672,6 +683,7 @@ namespace CrittersOfCalamity.Multiplayer
             Mode = SessionMode.Menu;
             InMatch = false;
             IsTutorial = false;
+            _resume = null;
             Engine = null;
             LocalSeat = -1;
             ActiveJoinCode = "";

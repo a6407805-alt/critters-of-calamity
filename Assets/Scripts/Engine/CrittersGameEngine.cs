@@ -355,13 +355,35 @@ namespace CrittersOfCalamity.Engine
             if (_endPhaseLogMark < 0) return;
             int added = Mathf.Min(GameLog.Count, _logTotal - _endPhaseLogMark);
             _endPhaseLogMark = -1;
-            var lines = GameLog.Skip(GameLog.Count - added)
+            var raw = GameLog.Skip(GameLog.Count - added)
                 .Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"^\[T\d+\] ", ""))
-                .Where(l => !l.EndsWith("entered 4. End Phase."))
-                .Select(l => " • " + l).ToList();
-            if (lines.Count == 0) lines.Add(" • Nothing happened this End phase.");
-            if (lines.Count > 18) lines = lines.Take(17).Concat(new[] { $" • ...and {lines.Count - 17} more (see the log)." }).ToList();
-            Announce($"{p.DisplayName}'s End phase ({p.Faction.Name})", string.Join("\n", lines));
+                .Where(l => !l.EndsWith("entered 4. End Phase.") && !l.StartsWith("[You]") && !l.StartsWith("Not allowed:"))
+                .ToList();
+            var effects = new List<string>();
+            var cleanup = new List<string>();
+            foreach (var line in raw)
+            {
+                string l = line;
+                // "X gained +2 Authority (Reason) -> Total: 12/30." reads as "Reason: +2 Authority for X (now 12 of 30)."
+                var m = System.Text.RegularExpressions.Regex.Match(l, @"^(.+?) gained \+(\d+) Authority \((.+)\) -> Total: (\d+)/(\d+)\.$");
+                if (m.Success)
+                    l = $"{m.Groups[3].Value}: +{m.Groups[2].Value} Authority for {m.Groups[1].Value} (now {m.Groups[4].Value} of {m.Groups[5].Value}).";
+                bool isCleanup = l.StartsWith("Resource limit") || l.StartsWith("Hand limit") || l.StartsWith("Kleptomancy limit") || l.StartsWith("Excavation Area refilled");
+                (isCleanup ? cleanup : effects).Add(" • " + l);
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("<b>Effects that triggered</b>");
+            if (effects.Count == 0) sb.AppendLine(" • None of this faction's End phase effects applied this turn.");
+            foreach (var l in effects.Take(16)) sb.AppendLine(l);
+            if (effects.Count > 16) sb.AppendLine($" • ...and {effects.Count - 16} more (see the Activity log).");
+            if (cleanup.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("<b>Cleanup</b>");
+                foreach (var l in cleanup.Take(8)) sb.AppendLine(l);
+                if (cleanup.Count > 8) sb.AppendLine($" • ...and {cleanup.Count - 8} more.");
+            }
+            Announce($"{p.DisplayName}'s End phase ({p.Faction.Name})", sb.ToString().TrimEnd());
         }
         public void Log(string message)
         {
@@ -503,22 +525,21 @@ namespace CrittersOfCalamity.Engine
         /// and 1 coastal inlet trimmed (127 - 19 = 108 tiles).
         /// </summary>
         public const int BoardRadius = 5;
-        /// <summary>The outer ring of the map: tiles 5 steps from the center.</summary>
-        public bool IsOuterRing(HexCoord c) => HexCoord.Distance(c, new HexCoord(0, 0)) >= BoardRadius;
+        /// <summary>The outer ring of the map: the coastal tiles (any tile with water on at least one side).</summary>
+        public bool IsOuterRing(HexCoord c) => Board.TryGetValue(c, out var t) && t.IsBoardEdge;
 
         private void GenerateCanonical108TileBoard()
         {
-            const int radius = BoardRadius;   // the outer forest ring of the old 108-tile board was removed: 90 tiles
+            const int radius = BoardRadius;   // 77 tiles (was 90)
+            // A radius-5 hex (91 tiles) with its 6 corners and one ring tile beside each corner trimmed (turning the same
+            // way, so the coast keeps a six-fold swirl), plus two small bays where the stream meets the sea: 77 tiles.
             var excluded = new HashSet<HexCoord>
             {
-                // Trim the 6 sharp outer corners (3 tiles each = 18 tiles) + 1 coastal bay = 19 trimmed -> 108 tiles
-                new HexCoord(6, 0), new HexCoord(6, -1), new HexCoord(5, 1),
-                new HexCoord(-6, 0), new HexCoord(-6, 1), new HexCoord(-5, -1),
-                new HexCoord(0, 6), new HexCoord(-1, 6), new HexCoord(1, 5),
-                new HexCoord(0, -6), new HexCoord(1, -6), new HexCoord(-1, -5),
-                new HexCoord(6, -6), new HexCoord(5, -6), new HexCoord(6, -5),
-                new HexCoord(-6, 6), new HexCoord(-5, 6), new HexCoord(-6, 5),
-                new HexCoord(0, -5)
+                new HexCoord(5, 0), new HexCoord(0, 5), new HexCoord(-5, 5),
+                new HexCoord(-5, 0), new HexCoord(0, -5), new HexCoord(5, -5),
+                new HexCoord(5, -1), new HexCoord(1, 4), new HexCoord(-4, 5),
+                new HexCoord(-5, 1), new HexCoord(-1, -4), new HexCoord(4, -5),
+                new HexCoord(5, -3), new HexCoord(-5, 3)
             };
 
             // 11 Stream tiles winding across the Continent (the branches at (0,2), (-1,3) and (1,-2) became forest)
@@ -576,10 +597,10 @@ namespace CrittersOfCalamity.Engine
         // Well-separated quadrant start hexes used when setup is done automatically (tests and quick starts).
         private static readonly HexCoord[] AutoSetupAnchors = new HexCoord[]
         {
-            new HexCoord(-4, 0),
-            new HexCoord(4, 0),
-            new HexCoord(0, -4),
-            new HexCoord(0, 4)
+            new HexCoord(-3, 0),
+            new HexCoord(3, 0),
+            new HexCoord(2, -4),
+            new HexCoord(-2, 4)
         };
 
         /// <summary>Automatic setup: Capybara streams, every faction at a fixed anchor in reverse turn order, then Tanuki coins.</summary>
@@ -928,6 +949,22 @@ namespace CrittersOfCalamity.Engine
                 EnterExcavationPhase(p);
         }
 
+        /// <summary>
+        /// Ends every phase left in this turn, one after another, as if End Phase were pressed each time. Stops early when
+        /// a choice or a battle needs an answer (the player answers it, then can end the turn again).
+        /// </summary>
+        public void EndTurn()
+        {
+            int turn = TurnNumber;
+            for (int guard = 0; guard < 8; guard++)
+            {
+                if (CurrentPhase == TurnPhase.GameOver || PendingBattle != null || PendingChoice != null || TurnNumber != turn) return;
+                var before = CurrentPhase;
+                AdvancePhase();
+                if (CurrentPhase == before && TurnNumber == turn && PendingChoice == null && PendingBattle == null) return;   // nothing moved on
+            }
+        }
+
         public void AdvancePhase()
         {
             if (CurrentPhase == TurnPhase.GameOver) return;
@@ -1050,6 +1087,7 @@ namespace CrittersOfCalamity.Engine
             _endPhaseIgniteAsked = false;
             _endPhaseFiresResolved = false;
             _hordeUpkeepLeft = -1;
+            _endPhaseEffectsDone = false;
             _bindingsHandled.Clear();
             ContinueEndPhase();
         }
@@ -1058,6 +1096,7 @@ namespace CrittersOfCalamity.Engine
         private void ContinueEndPhase()
         {
             var p = Players[CurrentTurnPlayerIndex];
+            if (_endPhaseEffectsDone) { FinishEndPhase(p); return; }   // resuming after a hand-limit discard
             bool resumingAfterIgnite = _endPhaseIgniteAsked;
 
             // Step 1: Resolve "start of your end phase" effects (Part 6 Line 152)
@@ -1074,7 +1113,12 @@ namespace CrittersOfCalamity.Engine
             {
                 case FactionId.CurlyTail:
                     // Momentum Level 0: during your End phase, draw 1 card from the resource deck (Line 420)
-                    p.ResourcePile.Add(DrawRandomResourceCard());
+                    if (!resumingAfterIgnite)
+                    {
+                        var momentumCard = DrawRandomResourceCard();
+                        p.ResourcePile.Add(momentumCard);
+                        Log($"Momentum: {p.DisplayName} drew 1 resource card ({momentumCard}) in the End phase.");
+                    }
                     break;
 
                 case FactionId.HordeOfTheMillions:
@@ -1096,8 +1140,8 @@ namespace CrittersOfCalamity.Engine
                             return;
                         }
                         _hordeUpkeepLeft--;
-                        if (hasWood) RemoveResources(p, ResourceType.Wood, 1);
-                        else if (hasStone) RemoveResources(p, ResourceType.Stone, 1);
+                        if (hasWood) { RemoveResources(p, ResourceType.Wood, 1); Log($"Burrow Upkeep: {p.DisplayName} paid 1 Wood."); }
+                        else if (hasStone) { RemoveResources(p, ResourceType.Stone, 1); Log($"Burrow Upkeep: {p.DisplayName} paid 1 Stone."); }
                         else
                         {
                             for (int rem = 0; rem < 2 && burrowTiles.Count > 0; rem++)
@@ -1112,7 +1156,10 @@ namespace CrittersOfCalamity.Engine
                     foreach (var bt in Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Burrow && t.Building.OwnerPlayerIndex == p.PlayerIndex))
                     {
                         if (bt.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex) < 3)
+                        {
                             SpawnUnit(bt.Coord, "millions", p, 1);
+                            Log($"Out of Hibernation: 1 Millions came out of the Burrow at {bt.Coord}.");
+                        }
                     }
                     // On the Search for Food: +1 Authority per 3 Millions on tiles with enemy pieces (max 2/turn) (Line 485)
                     int foodAuth = 0, foodTiles = 0, foodMillions = 0;
@@ -1132,7 +1179,10 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.PlatypusPapacy:
                     int holyRelics = Board.Values.Sum(t => t.Tokens.Count(tk => tk.Type == TokenType.HolyRelic && tk.OwnerPlayerIndex == p.PlayerIndex));
+                    int faithBefore = p.PlatypusFaith;
                     p.PlatypusFaith = Mathf.Min(5, p.PlatypusFaith + holyRelics);
+                    if (holyRelics > 0)
+                        Log($"Holy Relics: {p.DisplayName}'s {holyRelics} Holy Relic token(s) gave {p.PlatypusFaith - faithBefore} Faith (now {p.PlatypusFaith} of 5).");
                     break;
 
                 case FactionId.Necromouser:
@@ -1222,29 +1272,52 @@ namespace CrittersOfCalamity.Engine
             RefillTradedGoodsStall();
 
             if (CurrentPhase == TurnPhase.GameOver) return;
+            _endPhaseEffectsDone = true;
+            FinishEndPhase(p);
+        }
 
-            // Step 3: Discard down to 5 cards in Hand and 5 cards in Resource Pile (Necro-mouser Hoarder keeps 8) (Part 6 Line 154)
+        /// <summary>Relic cards a player may hold at the end of their turn, crafted and uncrafted together.</summary>
+        public const int RelicHandLimit = 6;
+        private bool _endPhaseEffectsDone;
+
+        /// <summary>Total relic cards held: the hand plus crafted cards.</summary>
+        public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count;
+
+        /// <summary>The End phase after its effects: hand limits, refilling the Excavation Area, and passing the turn.</summary>
+        private void FinishEndPhase(PlayerState p)
+        {
+            // Step 3: Discard down to the resource limit (Necro-mouser Hoarder keeps 8) and to 6 relic cards
             int maxResources = p.Faction.Id == FactionId.Necromouser ? 8 : 6;
             if (p.Faction.Id == FactionId.GoatCabal)
             {
                 // Kleptomancy: keep up to 10 Gold and 5 other resources
-                while (p.ResourcePile.Count(r => r == ResourceType.Gold) > 10) ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.LastIndexOf(ResourceType.Gold));
-                while (p.ResourcePile.Count(r => r != ResourceType.Gold) > 6) ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold));
+                while (p.ResourcePile.Count(r => r == ResourceType.Gold) > 10) { Log($"Kleptomancy limit: {p.DisplayName} returned 1 Gold to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.LastIndexOf(ResourceType.Gold)); }
+                while (p.ResourcePile.Count(r => r != ResourceType.Gold) > 6) { Log($"Resource limit: {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)]} to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)); }
             }
             else
             while (p.ResourcePile.Count > maxResources)
             {
+                Log($"Resource limit ({maxResources}): {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.Count - 1]} to the resource deck.");
                 ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.Count - 1);
             }
-            while (p.RelicHand.Count > 5)
+            if (RelicCardsHeld(p) > RelicHandLimit)
             {
-                var discarded = p.RelicHand[p.RelicHand.Count - 1];
-                p.RelicHand.RemoveAt(p.RelicHand.Count - 1);
-                RelicDiscardPile.Add(discarded);
+                // The player picks which card goes, crafted or not, one at a time
+                int over = RelicCardsHeld(p) - RelicHandLimit;
+                var hc = NewChoice("hand_limit", p.PlayerIndex, "Hand limit: 6 relic cards",
+                    $"You hold {RelicCardsHeld(p)} relic cards (crafted and uncrafted together). Discard {over} so you end your turn with 6. Pick one to discard.");
+                foreach (var card in p.RelicHand) AddOption(hc, $"Discard {card.Name} (uncrafted, in hand)", true);
+                foreach (var card in p.TableRelics) AddOption(hc, $"Discard {card.Name} (crafted)", true);
+                hc.CanSkip = false;
+                OnStateChanged?.Invoke();
+                return;
             }
 
             // Step 4: Refill the Excavation Area to 5 faceup cards (Part 6 Line 155)
+            int before = ExcavationArea.Count;
             RefillExcavationArea();
+            if (ExcavationArea.Count > before)
+                Log($"Excavation Area refilled: {string.Join(", ", ExcavationArea.Skip(before).Select(c => c.Name))} turned faceup.");
 
             // Subservience restrictions last for the restricted player's next two turns
             if (p.SubservienceTurnsLeft > 0) p.SubservienceTurnsLeft--;
@@ -1575,8 +1648,10 @@ namespace CrittersOfCalamity.Engine
         public void Announce(string title, string body) => OnAnnouncement?.Invoke(title, body);
 
         /// <summary>Writes why a play isn't legal to the activity feed, then fails.</summary>
-        private bool Nope(string why) { Log("Not allowed: " + why); return false; }
-        private BattleReport NopeBattle(string why) { Log("Not allowed: " + why); return null; }
+        private bool Nope(string why) { LastRejectReason = why; Log("Not allowed: " + why); return false; }
+        /// <summary>Why the last rejected action wasn't allowed (set by the rules when they refuse something; cleared before each command).</summary>
+        public string LastRejectReason;
+        private BattleReport NopeBattle(string why) { LastRejectReason = why; Log("Not allowed: " + why); return null; }
 
         /// <summary>Why the turn player can't do a Main phase action right now (null when they can).</summary>
         private string MainActionProblem()
@@ -1660,7 +1735,7 @@ namespace CrittersOfCalamity.Engine
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
             if (UsedUnearthThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already unearthed a relic this turn.");
-            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no unearthing this turn."); return false; }
+            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) return Nope("Subservience: no unearthing this turn.");
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
 
             var p = Players[CurrentTurnPlayerIndex];
@@ -1685,7 +1760,7 @@ namespace CrittersOfCalamity.Engine
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only assemble in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("Lack of Humanity: the Carnivorous Queen can't assemble.");
             if (UsedAssembleThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already assembled a relic this turn.");
-            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no assembling this turn."); return false; }
+            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) return Nope("Subservience: no assembling this turn.");
             var p = Players[CurrentTurnPlayerIndex];
             if (handIndex < 0 || handIndex >= p.RelicHand.Count) return false;
 
@@ -1712,7 +1787,7 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only disassemble in your Excavation phase.");
             if (UsedDisassembleThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already disassembled a relic this turn.");
-            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) { Log("Subservience: no disassembling this turn."); return false; }
+            if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) return Nope("Subservience: no disassembling this turn.");
             var p = Players[CurrentTurnPlayerIndex];
             var pile = fromTable ? p.TableRelics : p.RelicHand;
             if (handIndex < 0 || handIndex >= pile.Count) return false;
@@ -1854,7 +1929,7 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (!Board.TryGetValue(targetCoord, out var tile)) return false;
             var p = Players[CurrentTurnPlayerIndex];
-            if (!CanCraftBuildingNow(p, out var why) || !IsLegalBuildingTile(p, tile, out why)) { Log(why); return false; }
+            if (!CanCraftBuildingNow(p, out var why) || !IsLegalBuildingTile(p, tile, out why)) return Nope(why);
 
             bool comeback = QualifiesForComeback(p);
             var cost = p.Faction.Id == FactionId.PlatypusPapacy ? new ResourceCost(wood: 2, stone: 2) : p.Faction.PrimaryBuildingCost;
@@ -2032,13 +2107,13 @@ namespace CrittersOfCalamity.Engine
             int maxMovable = MaxUnitsPerFactionPerTile - existingFriendly;
             if (maxMovable <= 0)
             {
-                if (log) Log($"Stacking Limit (Part 10): Cannot move onto {toCoord} because you already have 6 units there!");
+                if (log) Nope($"Stacking Limit (Part 10): Cannot move onto {toCoord} because you already have 6 units there!");
                 return false;
             }
             maxMovable = Math.Min(maxMovable, MaxUnitsPerTile - toTile.Units.Count);
             if (maxMovable <= 0)
             {
-                if (log) Log($"Stacking Limit (Part 10): {toCoord} already holds {MaxUnitsPerTile} units, the most any tile can hold.");
+                if (log) Nope($"Stacking Limit (Part 10): {toCoord} already holds {MaxUnitsPerTile} units, the most any tile can hold.");
                 return false;
             }
             if (movableUnits.Count > maxMovable)
@@ -2046,7 +2121,7 @@ namespace CrittersOfCalamity.Engine
             // Part 10: at most 4 factions' units on a tile
             if (existingFriendly == 0 && toTile.Units.Select(u => u.OwnerPlayerIndex).Distinct().Count() >= MaxFactionsPerTile)
             {
-                if (log) Log($"Stacking Limit (Part 10): {MaxFactionsPerTile} other factions already have units on {toCoord}, the most that can share a tile.");
+                if (log) Nope($"Stacking Limit (Part 10): {MaxFactionsPerTile} other factions already have units on {toCoord}, the most that can share a tile.");
                 return false;
             }
 
@@ -2060,7 +2135,7 @@ namespace CrittersOfCalamity.Engine
                 int goats = toTile.Units.Count(u => u.OwnerPlayerIndex == toTile.Building.OwnerPlayerIndex && u.Definition.Id == "goat");
                 if (movableUnits.Count < goats)
                 {
-                    if (log) Log($"Suspicion: you need at least {goats} units to move onto that Summoning Circle.");
+                    if (log) Nope($"Suspicion: you need at least {goats} units to move onto that Summoning Circle.");
                     return false;
                 }
             }
@@ -2070,7 +2145,7 @@ namespace CrittersOfCalamity.Engine
             {
                 if (MainPhaseActionsRemaining < 2)
                 {
-                    if (log) Log("Oil Token requires 2 Main Phase actions to move off this tile!");
+                    if (log) Nope("Oil Token requires 2 Main Phase actions to move off this tile!");
                     return false;
                 }
                 actionCost = 2;
@@ -2082,7 +2157,7 @@ namespace CrittersOfCalamity.Engine
                 p.Faction.Id != FactionId.HordeOfTheMillions &&
                 !movableUnits.All(u => u.CleansedThisTurn))
             {
-                if (log) Log("Gluttony Token debuff: Cannot use a Move action to leave this tile while a Millions unit is present!");
+                if (log) Nope("Gluttony Token debuff: Cannot use a Move action to leave this tile while a Millions unit is present!");
                 return false;
             }
 
@@ -2117,7 +2192,7 @@ namespace CrittersOfCalamity.Engine
             // The Blooming Briar never goes onto stream tiles
             if (movableUnits.Any(u => u.Definition.Id == "blooming_briar") && toTile.EffectiveTerrain == TileTerrainType.Stream)
             {
-                if (log) Log("The Blooming Briar can't move onto stream tiles.");
+                if (log) Nope("The Blooming Briar can't move onto stream tiles.");
                 return false;
             }
 
@@ -2138,7 +2213,7 @@ namespace CrittersOfCalamity.Engine
                 actionCost++;
                 if (MainPhaseActionsRemaining < actionCost)
                 {
-                    if (log) Log($"Subservience: moving costs {actionCost} actions this turn.");
+                    if (log) Nope($"Subservience: moving costs {actionCost} actions this turn.");
                     return false;
                 }
             }

@@ -27,7 +27,8 @@ namespace CrittersOfCalamity.Multiplayer
         PickFaction = 14,    // A = FactionId
         SetupPlace = 15,     // A,B = tile (q,r) for your starting pieces (click again to un-pick)
         UseTableRelic = 16,  // S = relic id, A = target player, B = target Table card index
-        ResolveChoice = 17   // A = option (-1 tile, -2 skip), B,C = tile (q,r)
+        ResolveChoice = 17,  // A = option (-1 tile, -2 skip), B,C = tile (q,r)
+        EndTurn = 18         // ends every phase left this turn (stops early for a choice or battle)
     }
 
     /// <summary>
@@ -189,6 +190,7 @@ namespace CrittersOfCalamity.Multiplayer
         /// </summary>
         public static bool Apply(CrittersGameEngine engine, GameCommand cmd)
         {
+            engine.LastRejectReason = null;
             try { return ApplyUnchecked(engine, cmd); }
             catch (Exception ex)
             {
@@ -225,12 +227,15 @@ namespace CrittersOfCalamity.Multiplayer
                 case GameCommandType.AdvancePhase:
                     engine.AdvancePhase();
                     return true;
+                case GameCommandType.EndTurn:
+                    engine.EndTurn();
+                    return true;
                 case GameCommandType.Move:
                     return engine.TryMoveUnits(new HexCoord(cmd.A, cmd.B), new HexCoord(cmd.C, cmd.D),
                         string.IsNullOrEmpty(cmd.S) ? null : cmd.S.Split(','));
                 case GameCommandType.Battle:
                     engine.TryBattleOnTile(new HexCoord(cmd.A, cmd.B), cmd.C - 1); // C = defender seat + 1 (0 = first enemy found)
-                    return true; // results (or the pause for a decision) show up through engine events
+                    return engine.LastRejectReason == null; // results (or the pause for a decision) show up through engine events
                 case GameCommandType.Loot:
                     return engine.TryLootTile(new HexCoord(cmd.A, cmd.B));
                 case GameCommandType.Recruit:

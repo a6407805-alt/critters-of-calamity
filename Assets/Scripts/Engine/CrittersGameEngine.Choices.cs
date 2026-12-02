@@ -255,6 +255,17 @@ namespace CrittersOfCalamity.Engine
                     Log($"Plague: Sickness: {p.DisplayName} summoned 1 Millions at {tile}.");
                     break;
 
+                case "hand_limit":
+                {
+                    bool fromHand = option < p.RelicHand.Count;
+                    var gone = fromHand ? p.RelicHand[option] : p.TableRelics[option - p.RelicHand.Count];
+                    if (fromHand) p.RelicHand.RemoveAt(option); else p.TableRelics.RemoveAt(option - p.RelicHand.Count);
+                    RelicDiscardPile.Add(gone);
+                    Log($"Hand limit: {p.DisplayName} discarded {gone.Name} ({(fromHand ? "uncrafted" : "crafted")}).");
+                    ContinueEndPhase();
+                    break;
+                }
+
                 case "horde_upkeep":
                 {
                     var pay = option == 1 ? ResourceType.Stone : ResourceType.Wood;

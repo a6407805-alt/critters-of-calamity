@@ -112,23 +112,23 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Runs an ability for the turn player. Returns false (and changes nothing) when it isn't legal.</summary>
         public bool UseFactionAbility(string id, HexCoord t1, HexCoord t2, int option)
         {
-            if (PendingBattle != null || PendingChoice != null || WinnerPlayerIndex >= 0) return false;
+            if (PendingBattle != null || PendingChoice != null || WinnerPlayerIndex >= 0) return Nope("finish the battle or choice in progress first.");
             var p = Players[CurrentTurnPlayerIndex];
             var s = FindSpec(p, id);
-            if (s == null) return false;
+            if (s == null) return Nope("your faction doesn't have that ability.");
             string blocked = AbilityBlockedReason(p, s);
-            if (blocked != null) { Log($"{s.Name}: {blocked}"); return false; }
+            if (blocked != null) return Nope($"{s.Name}: {blocked}");
 
             if (s.Target != AbilityTarget.None)
             {
-                if (!Board.TryGetValue(t1, out var tile1) || !s.Legal1(p, tile1)) { Log($"{s.Name}: that tile isn't a legal target."); return false; }
+                if (!Board.TryGetValue(t1, out var tile1) || !s.Legal1(p, tile1)) return Nope($"{s.Name}: that tile isn't a legal target for it.");
                 if (s.Target == AbilityTarget.TwoTiles &&
-                    (!Board.TryGetValue(t2, out var tile2) || !s.Legal2(p, tile1, tile2))) { Log($"{s.Name}: that second tile isn't legal."); return false; }
+                    (!Board.TryGetValue(t2, out var tile2) || !s.Legal2(p, tile1, tile2))) return Nope($"{s.Name}: that second tile isn't a legal target for it.");
             }
             if (s.Choices != null)
             {
                 var opts = s.Choices(p, t1, t2);
-                if (opts == null || opts.Count == 0) { Log($"{s.Name}: nothing to choose."); return false; }
+                if (opts == null || opts.Count == 0) return Nope($"{s.Name}: there's nothing it can be used on right now.");
                 if (option < 0 || option >= opts.Count) option = 0;
             }
 
