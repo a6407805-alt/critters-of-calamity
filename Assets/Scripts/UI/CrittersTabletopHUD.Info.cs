@@ -785,7 +785,7 @@ namespace CrittersOfCalamity.UI
                     return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. The Emperor Penguin can be summoned on its tile.";
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
-                           "While it stands: 1 extra Excavation action each turn, a Penguin here can Set Sail (once per Main phase, 1 action) for 1 or 2 Authority at random, and Recruit places 1 Penguin here.";
+                           "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 or 2 Authority at random, and Recruit places 1 Penguin here.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
             }

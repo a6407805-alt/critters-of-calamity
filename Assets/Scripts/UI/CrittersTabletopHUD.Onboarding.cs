@@ -363,9 +363,11 @@ namespace CrittersOfCalamity.UI
             var ucost = _engine.RelicCostFor(p, card);
             bool usedUp = _engine.UsedUnearthThisTurn && !_engine.HarborExtraFree(p);
             bool afford = _engine.CanAfford(p, ucost);
-            bool canTry = mine && _engine.CurrentPhase == TurnPhase.ExcavationPhase && !usedUp && afford;
+            string effectWhy = _engine.CraftEffectProblem(p, card, false);
+            bool canTry = mine && _engine.CurrentPhase == TurnPhase.ExcavationPhase && !usedUp && afford && effectWhy == null;
             string why = !mine ? "It isn't your turn." : _engine.CurrentPhase != TurnPhase.ExcavationPhase ? "You can only Unearth in your Excavation phase."
                        : usedUp ? "You already Unearthed a card this turn."
+                       : effectWhy != null ? char.ToUpper(effectWhy[0]) + effectWhy.Substring(1)
                        : !afford ? $"You can't afford it yet: it costs {ucost} and you have {p.ResourcePile.Count(r => r == ResourceType.Wood)} Wood, {p.ResourcePile.Count(r => r == ResourceType.Stone)} Stone and {p.ResourcePile.Count(r => r == ResourceType.Gold)} Gold." : null;
             var sb = new StringBuilder();
             sb.AppendLine($"<size=28><b>{card.Name}</b></size>");

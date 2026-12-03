@@ -301,7 +301,7 @@ namespace CrittersOfCalamity.UI
                     var card = _engine.ExcavationArea[i];
                     var ucost = _engine.RelicCostFor(p, card);
                     var ub = GuideButton($"   Unearth <b>{card.Name}</b> (pay {ucost} to craft it now)", new Color(0.18f, 0.24f, 0.32f, 1f),
-                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot)), 40f, _engine.CanAfford(p, ucost));
+                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot)), 40f, _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
                     AttachCardHover(ub.gameObject, card);
                 }
             }
@@ -334,7 +334,7 @@ namespace CrittersOfCalamity.UI
                     var card = p.RelicHand[i];
                     var acost = _engine.RelicCostFor(p, card);
                     var ab = GuideButton($"   Assemble <b>{card.Name}</b> (cost {acost})", new Color(0.22f, 0.18f, 0.30f, 1f),
-                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx)), 40f, _engine.CanAfford(p, acost));
+                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx)), 40f, _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
                     AttachCardHover(ab.gameObject, card);
                 }
             }

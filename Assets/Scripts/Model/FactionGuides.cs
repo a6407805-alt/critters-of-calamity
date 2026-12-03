@@ -317,17 +317,17 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.",
                 Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing and Feeding, so you evolve sooner.",
-                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. Your units move 2 forest tiles per Move action.",
+                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
                 Draw = new[]
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
                     S("Survival of the Fittest", "At 2, 4 or 7 Feeding: evolve, gain 2 Authority and 5 Voracity, and draft a Mutation."),
                     S("Swarm", "Once: an Egg Token becomes a Larvae.")
                 },
-                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile within 2 tiles of your units. You can't Unearth or Assemble relics.") },
+                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile at least 2 tiles away from every enemy unit. You can't Unearth or Assemble relics.") },
                 Main = new[]
                 {
-                    S("Move", "1 action: your units can move 2 tiles if both are forest."),
+                    S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
                     S("Law of Nature", "1 Voracity: eat a Larvae or Chrysalis on her tile to heal 1 HP and gain 1 Feeding."),
@@ -343,7 +343,7 @@ namespace CrittersOfCalamity.Model
                     S("Ensnared", "A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
-                BuildWhere = "Chrysalis: on a forest tile within 2 tiles of one of your units."
+                BuildWhere = "Chrysalis: on a forest tile at least 2 tiles away from every enemy unit."
             },
             [FactionId.GlacierKingdom] = new Guide
             {
@@ -365,7 +365,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Slip and Slide", "1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile 1 or 2 tiles away in a straight line. They can shove enemies they land on."),
                     S("Ice Fishing", "Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random."),
-                    S("Set Sail", "Once, 1 action: a Penguin at the Frozen Harbor brings back 1 or 2 Authority at random."),
+                    S("Deep Sea Fishing", "Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 or 2 Authority at random."),
                     S("Emperor Penguin", "Once per game, 2 Gold: Ice Age places 1 extra tile."),
                     S("Recruit", "1 Penguin at every Igloo and the Frozen Harbor.")
                 },

@@ -1758,6 +1758,22 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>
+        /// A relic whose When Crafted effect can't be carried out can't be crafted. Marble Aqueduct needs a card left in
+        /// your Hand to discard (effect A) or burned resource cards to take back (effect B). Null when it can be crafted.
+        /// </summary>
+        public string CraftEffectProblem(PlayerState p, RelicCardDef card, bool fromHand)
+        {
+            if (card == null) return null;
+            if (card.Id == "marble_aqueduct")
+            {
+                int handAfter = p.RelicHand.Count - (fromHand ? 1 : 0);
+                if (handAfter <= 0 && BurnedResources.Count == 0)
+                    return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resource cards to take back).";
+            }
+            return null;
+        }
+
         public bool TryUnearthRelic(int excavationIndex)
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
@@ -1771,6 +1787,8 @@ namespace CrittersOfCalamity.Engine
             var card = ExcavationArea[excavationIndex];
             var cost = RelicCostFor(p, card);
             if (!CanAfford(p, cost)) return Nope($"{card.Name} costs {cost} and you can't pay it.");
+            var effectProblem = CraftEffectProblem(p, card, false);
+            if (effectProblem != null) return Nope(effectProblem);
 
             // Unearth: pay the card's cost to craft it immediately.
             SpendResources(p, cost);
@@ -1796,6 +1814,8 @@ namespace CrittersOfCalamity.Engine
             var card = p.RelicHand[handIndex];
             var cost = RelicCostFor(p, card);
             if (!CanAfford(p, cost)) return Nope($"{card.Name} costs {cost} and you can't pay it.");
+            var effectProblem = CraftEffectProblem(p, card, true);
+            if (effectProblem != null) return Nope(effectProblem);
 
             SpendResources(p, cost);
             UseHorseHairBrushIfDiscounted(p, card);
@@ -1916,8 +1936,8 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.Chrysalis:
                     if (!forest) { reason = "A Chrysalis goes on a forest tile."; return false; }
-                    if (!Board.Values.Any(x => HexCoord.Distance(x.Coord, t.Coord) <= 2 && x.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id != "chrysalis")))
-                    { reason = "A Chrysalis goes on a forest tile within 2 tiles of one of your units."; return false; }
+                    if (Board.Values.Any(x => HexCoord.Distance(x.Coord, t.Coord) < 2 && x.Units.Any(u => u.OwnerPlayerIndex != me)))
+                    { reason = "A Chrysalis goes on a forest tile at least 2 tiles away from every enemy unit."; return false; }
                     if (!CanAddUnitToTile(t, me)) { reason = "No room for the Chrysalis on that tile."; return false; }
                     return true;
                 case BuildingType.Igloo:
@@ -2196,8 +2216,8 @@ namespace CrittersOfCalamity.Engine
             // Capybara Semiaquatic: 2 Stream Tiles
             if (p.Faction.Id == FactionId.CapybaraCaravan && fromTile.EffectiveTerrain == TileTerrainType.Stream && toTile.EffectiveTerrain == TileTerrainType.Stream)
                 maxDist = 2;
-            // The Carnivorous Queen: one Move action can cover 2 forest tiles (the tile between must be forest too)
-            if (p.Faction.Id == FactionId.CarnivorousQueen && fromTile.EffectiveTerrain == TileTerrainType.Forest && toTile.EffectiveTerrain == TileTerrainType.Forest &&
+            // The Carnivorous Queen herself (moving alone, not her Larvae): one Move action can cover 2 forest tiles (the tile between must be forest too)
+            if (p.Faction.Id == FactionId.CarnivorousQueen && movableUnits.All(IsQueen) && fromTile.EffectiveTerrain == TileTerrainType.Forest && toTile.EffectiveTerrain == TileTerrainType.Forest &&
                 fromCoord.GetNeighbors().Any(m => Board.TryGetValue(m, out var mt) && mt.EffectiveTerrain == TileTerrainType.Forest &&
                                                   HexCoord.Distance(m, toCoord) == 1 && WallBetween(fromCoord, m) == null && WallBetween(m, toCoord) == null))
                 maxDist = 2;

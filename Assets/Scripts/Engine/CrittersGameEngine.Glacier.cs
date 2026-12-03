@@ -308,7 +308,7 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "frozen_harbor", Name = "Craft the Frozen Harbor", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
                 Summary = "Once per Excavation phase: discard 1 Wood and 1 Stone to place the Frozen Harbor on a tile on the outer ring of the map (the sea) that has your Penguin on it or is one of your Glacier Tiles, " +
-                          "or on one of your Glacier Tiles next to a stream. While it stands: 1 extra Excavation action each turn, a Penguin there can Set Sail, and Recruit places a Penguin there.",
+                          "or on one of your Glacier Tiles next to a stream. While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing, and Recruit places a Penguin there.",
                 Prompt1 = "Click an outer-ring tile with your Penguin (or one of your Glacier Tiles), or a Glacier Tile next to a stream.",
                 Check = pl => Uses("frozen_harbor") > 0 ? "Already used this Excavation phase." : BuildingSupplyLeft(pl, BuildingType.FrozenHarbor) <= 0 ? "The Frozen Harbor is already on the board." :
                               Count(pl, ResourceType.Wood) < 1 || Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Wood and 1 Stone." : null,
@@ -327,19 +327,19 @@ namespace CrittersOfCalamity.Engine
             // ---- Main phase ----
             L.Add(new AbilitySpec
             {
-                Id = "set_sail", Name = "Set Sail", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase, uses 1 Main phase action: a Penguin at the Frozen Harbor sets out to sea and comes back with 1 or 2 Authority (a random 50/50).",
+                Id = "deep_sea_fishing", Name = "Deep Sea Fishing", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per Main phase, uses 1 Main phase action: a Penguin standing on the Frozen Harbor's tile fishes the open sea and brings back 1 or 2 Authority (a random 50/50).",
                 Prompt1 = "Click the Frozen Harbor tile with your Penguin.",
-                Check = pl => Uses("set_sail") > 0 ? "Already used this Main phase." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
+                Check = pl => Uses("deep_sea_fishing") > 0 ? "Already used this Main phase." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                               !HarborOnBoard(pl) ? "The Frozen Harbor isn't on the board." : null,
                 Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.FrozenHarbor && t.Building.OwnerPlayerIndex == me && Has(t, pl, "penguin"),
                 Run = (pl, a, b, o) =>
                 {
-                    MarkUsed("set_sail");
+                    MarkUsed("deep_sea_fishing");
                     MainPhaseActionsRemaining--;
                     int gain = _rng.Next(1, 3);
-                    AwardAuthority(me, gain, $"Set Sail: a Penguin sailed out from the Frozen Harbor at {a}");
-                    Announce("Set Sail", $"{pl.DisplayName}'s Penguin sailed out from the Frozen Harbor and came back with {gain} Authority.");
+                    AwardAuthority(me, gain, $"Deep Sea Fishing: a Penguin fished from the Frozen Harbor at {a}");
+                    Announce("Deep Sea Fishing", $"{pl.DisplayName}'s Penguin fished the deep sea from the Frozen Harbor and brought back {gain} Authority.");
                     return true;
                 }
             });

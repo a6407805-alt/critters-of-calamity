@@ -243,7 +243,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Choose one: (A) discard 1 card of your choice from Hand to draw 2 resources; or (B) return any 2 burned resource cards to your Resource Pile."
+                    EffectText = "When Crafted: Choose one: (A) discard 1 card of your choice from Hand to draw 2 resources; or (B) return any 2 burned resource cards to your Resource Pile. You can't craft it if you have no other card in your Hand to discard and nothing is burned."
                 },
                 new RelicCardDef
                 {
@@ -739,14 +739,14 @@ namespace CrittersOfCalamity.Model
                     SecondaryColor = Palette.FromHex("#C9B23A"),
                     PrimaryBuilding = BuildingType.Chrysalis,
                     PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 1),
-                    BuildingRules = "Chrysalis (a 0/2/2 unit that works like a building): Once during your Excavation phase, discard 2 Wood and 1 Stone to place a Chrysalis on a forest tile within 2 tiles of one of your units. It can't move, be moved or attack, but it defends in battles and can be attacked. Recruit lays 1 Egg Token at each Chrysalis.",
+                    BuildingRules = "Chrysalis (a 0/2/2 unit that works like a building): Once during your Excavation phase, discard 2 Wood and 1 Stone to place a Chrysalis on a forest tile at least 2 tiles away from every enemy unit. It can't move, be moved or attack, but it defends in battles and can be attacked. Recruit lays 1 Egg Token at each Chrysalis.",
                     SpeciesTraits = new List<string>
                     {
                         "Darwinism: In your Main phase, if the Queen is off the board, remove 1 Egg Token and 1 Larvae to place her on a Chrysalis tile at her current Stage, with half her maximum HP (rounded up).",
                         "Nesting: In your Main phase, discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
                         "Swarm: Once per turn, in your Draw phase, remove 1 Egg Token and place 1 Larvae where it was.",
                         "Lack of Humanity: You cannot use the Assemble action or unearth relics.",
-                        "Stalker: a Move action of the Queen's units can cover 2 forest tiles (the tile in between must be forest too).",
+                        "Stalker: when the Queen moves on her own (not with her Larvae), one Move action can cover 2 forest tiles (the tile in between must be forest too).",
                         "Voracity Meter (max 15): +5 every time the Queen evolves. It is spent on her abilities (Ensnare 1, Verdant Voracity 2, Law of Nature 1, Mandibles 1, Membranous Wings 1, Scaphism 2). She starts with 6. Every evolution also gives the Queen 2 Authority.",
                         "Feeding (evolution meter, 0 to 7): +1 when the Queen removes or ensnares a basic unit, +2 when she removes a special unit. Evolve at 2 (Stage 2), 4 (Stage 3) and 7 (Stage 4)."
                     },
@@ -802,7 +802,7 @@ namespace CrittersOfCalamity.Model
                         "Cold Shoulder: Each time a Glacier Kingdom effect (a new Glacier Tile, an Avalanche, Slip and Slide) moves another faction's units off a tile, gain 1 Authority.",
                         "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level) or Cascade (remove a Level 3 token and push every unit within 2 tiles 1 tile).",
                         "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",
-                        "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn, and a Penguin there can Set Sail (once per Main phase, 1 Main phase action) for 1 or 2 Authority at random.",
+                        "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn, and a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 Main phase action) for 1 or 2 Authority at random.",
                         "Huddle: each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -818,7 +818,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (slide up to 2 Glacier Tiles in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (each Penguin on a tile with 3 or more of your Penguins has +1 Defense). Ice Fishing (only Penguins can loot Glacier Tiles: 1 Stone or 1 Gold, picked at random). Set Sail (a Penguin at the Frozen Harbor: 1 or 2 Authority at random). Iceberg Wall (twice per Excavation phase, free: 2 Stone for a wall on a Glacier Tile edge)." },
+                        new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (slide up to 2 Glacier Tiles in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (each Penguin on a tile with 3 or more of your Penguins has +1 Defense). Ice Fishing (only Penguins can loot Glacier Tiles: 1 Stone or 1 Gold, picked at random). Deep Sea Fishing (a Penguin on the Frozen Harbor's tile: 1 or 2 Authority at random). Iceberg Wall (twice per Excavation phase, free: 2 Stone for a wall on a Glacier Tile edge)." },
                         new UnitDef { Id = "emperor_penguin", Name = "The Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 3, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Once per game, Main phase: discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
                     }
                 }
