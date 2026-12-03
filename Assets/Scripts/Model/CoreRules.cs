@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Model
                 " • <b>Disassemble:</b> scrap a relic card for the resources printed on it.\n\n" +
                 "<b>3. Main.</b> Take 3 actions, any mix, repeats allowed: <b>Move</b>, <b>Battle</b>, <b>Loot</b>, <b>Recruit</b>. Abilities called free don't use an action.\n\n" +
                 "<b>4. End.</b> Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 relic cards " +
-                "(crafted cards count) and 6 resource cards, and the Excavation Area refills to 5.\n\n" +
+                "(crafted cards count), and the Excavation Area refills to 5.\n\n" +
                 "Press <b>End Phase</b> to move on to the next phase, or the red <b>End Turn</b> button to finish the whole turn."),
 
             new Section("Moving",
@@ -61,7 +61,7 @@ namespace CrittersOfCalamity.Model
                 "Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles)."),
 
             new Section("Relic cards and resources",
-                "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). You keep at most 6 at the end of your turn.\n\n" +
+                "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than <b>6 resource cards</b> (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.\n\n" +
                 "<b>Relic cards</b> are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:\n" +
                 " • <b>When Crafted</b> cards do their effect once and are discarded.\n" +
                 " • <b>Effect</b> cards stay with you as crafted cards (bronze frame, Crafted band) until you use them.\n\n" +

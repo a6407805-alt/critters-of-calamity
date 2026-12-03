@@ -191,7 +191,12 @@ namespace CrittersOfCalamity.Multiplayer
         public static bool Apply(CrittersGameEngine engine, GameCommand cmd)
         {
             engine.LastRejectReason = null;
-            try { return ApplyUnchecked(engine, cmd); }
+            try
+            {
+                bool ok = ApplyUnchecked(engine, cmd);
+                engine.EnforceResourceCaps();   // nobody holds more than their resource cap at any moment
+                return ok;
+            }
             catch (Exception ex)
             {
                 UnityEngine.Debug.LogError($"[GameCommand] {cmd} threw {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");

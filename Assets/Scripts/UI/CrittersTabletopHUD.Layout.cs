@@ -24,7 +24,7 @@ namespace CrittersOfCalamity.UI
         private RectTransform _objectivePanel, _activityPanelRt;
         private Text _objectiveTitle, _objectiveText, _activityTitle, _selectedHexHeader;
         private Button _objectiveDetailsBtn, _objectiveMinBtn, _activityMinBtn, _endTurnButton;
-        private bool _objectiveMinimized, _objectiveDetails, _activityMin;
+        private bool _objectiveMinimized, _objectiveDetails, _activityMin = true;   // the Activity panel starts minimized
         private Text _toastText;
         private Coroutine _toastRoutine;
         private int _shownLogTotal = -1;

@@ -246,7 +246,7 @@ namespace CrittersOfCalamity.Engine
         {
             switch (id)
             {
-                case "faust": return purged >= 2;
+                case "faust": return gold >= 1;
                 case "the_midian":
                 case "serpentine_sovereign": return auth >= 2;
                 case "lord_of_war":
@@ -265,6 +265,10 @@ namespace CrittersOfCalamity.Engine
         {
             switch (id)
             {
+                case "faust":
+                    RemoveResources(p, ResourceType.Gold, 1);
+                    Log($"Binding Faust: {p.DisplayName} lost 1 Gold.");
+                    break;
                 case "the_midian":
                 case "serpentine_sovereign":
                     LoseAuthority(p, 2, $"binding {DemonName(p, id)}");
@@ -296,9 +300,10 @@ namespace CrittersOfCalamity.Engine
             // Can every remaining binding be met, paid in order?
             int auth = p.Authority, gold = Count(p, ResourceType.Gold), hand = p.RelicHand.Count, purged = p.GoatPurged;
             bool all = true;
-            foreach (var id in left.OrderBy(id => id == "horned_beast" ? 1 : 0))   // Faust checks Purged before the Beast spends one
+            foreach (var id in left.OrderBy(id => id == "horned_beast" ? 1 : 0))
             {
                 if (!CanMeetBinding(p, id, auth, gold, hand, purged)) { all = false; break; }
+                if (id == "faust") gold -= 1;
                 if (id == "the_midian" || id == "serpentine_sovereign") auth -= 2;
                 if (id == "horned_beast") { gold -= 2; hand -= 1; auth -= 1; purged -= 1; }
             }
@@ -588,10 +593,10 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "effigy_offering", Name = "Effigy Offering", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Once in your Draw phase: Purge 1 Goat on a tile with your Effigy Token to gain 1 Gold or 1 Authority.",
+                Id = "effigy_offering", Name = "Effigy Offering", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                Summary = "Once in your Excavation phase: Purge 1 Goat on a tile with your Effigy Token to gain 1 Gold or 1 Authority.",
                 Prompt1 = "Click a tile with your Effigy Token and a Goat.",
-                Check = pl => Uses("effigy_offering") > 0 ? "Already used this Draw phase." :
+                Check = pl => Uses("effigy_offering") > 0 ? "Already used this Excavation phase." :
                               TokensOnBoard(TokenType.Effigy, me) == 0 ? "No Effigy Token on the board." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Effigy && k.OwnerPlayerIndex == me) && Has(t, pl, "goat"),
                 Choices = (pl, a, b) => new List<string> { "Gain 1 Gold", "Gain 1 Authority" },
@@ -625,7 +630,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
-                    Summary = "Once per turn: discard 1 relic card from your Hand to gain 1 Gold.",
+                    Summary = "Once per turn: discard 1 relic card from your Hand to gain 2 Gold.",
                     Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." : null,
                     Choices = (pl, a, b) => pl.RelicHand.Select(c => $"Discard {c.Name}").ToList(),
                     Run = (pl, a, b, o) =>
@@ -635,8 +640,9 @@ namespace CrittersOfCalamity.Engine
                         pl.RelicHand.Remove(card);
                         RelicDiscardPile.Add(card);
                         GainSpecificResourceFromDeck(pl, ResourceType.Gold);
+                        GainSpecificResourceFromDeck(pl, ResourceType.Gold);
                         MarkUsed("all_turns_to_gold");
-                        Log($"All Turns to Gold: {pl.DisplayName} discarded {card.Name} and gained 1 Gold.");
+                        Log($"All Turns to Gold: {pl.DisplayName} discarded {card.Name} and gained 2 Gold.");
                         return true;
                     }
                 });

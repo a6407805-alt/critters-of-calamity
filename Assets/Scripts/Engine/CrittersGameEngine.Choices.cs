@@ -347,6 +347,13 @@ namespace CrittersOfCalamity.Engine
                     Log($"Spoils of War: {p.DisplayName} gained 1 {(option == 1 ? "Stone" : "Wood")}.");
                     break;
 
+                case "flameweaver_burn":
+                {
+                    var card = c.Cards[Mathf.Clamp(option, 0, c.Cards.Count - 1)];
+                    if (p.RelicHand.Remove(card)) BurnedRelics.Add(card);
+                    Log($"Flameweaver: {p.DisplayName} burned {card.Name}.");
+                    break;
+                }
                 case "dredge_relic":
                 {
                     var card = c.Cards[Mathf.Clamp(option, 0, c.Cards.Count - 1)];
@@ -520,10 +527,16 @@ namespace CrittersOfCalamity.Engine
                 }
                 case "marble_aqueduct":
                 {
+                    // Crafting it never depends on being able to discard: with an empty Hand and nothing burned it is simply crafted with no effect
+                    if (p.RelicHand.Count == 0 && BurnedResources.Count == 0)
+                    {
+                        Log("Marble Aqueduct was crafted, but it had no effect: your Hand is empty (nothing to discard for A) and no resource cards are burned (nothing for B).");
+                        Announce("Marble Aqueduct", $"{p.DisplayName} crafted the Marble Aqueduct. With no card in Hand to discard and no burned resource cards, it had no effect.");
+                        return false;
+                    }
                     var c = NewChoice("aqueduct", p.PlayerIndex, "Marble Aqueduct", "Choose one effect.");
-                    AddOption(c, "A: discard 1 card from your Hand to draw 2 resource cards", p.RelicHand.Count > 0);
+                    AddOption(c, p.RelicHand.Count > 0 ? "A: discard 1 card from your Hand to draw 2 resource cards" : "A: discard 1 card from your Hand to draw 2 resource cards (your Hand is empty)", p.RelicHand.Count > 0);
                     AddOption(c, $"B: return 2 burned resource cards to your Resource Pile ({BurnedResources.Count} burned)", BurnedResources.Count > 0);
-                    if (!c.OptionEnabled.Any(e => e)) { PendingChoice = null; Log("Marble Aqueduct had no effect (empty Hand, nothing burned)."); return false; }
                     return true;
                 }
                 case "underground_passage":

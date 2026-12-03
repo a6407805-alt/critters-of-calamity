@@ -504,7 +504,8 @@ namespace CrittersOfCalamity.Visuals
                 }
                 n++;
             }
-            TagPiece(root.gameObject, PieceKind.FactionTile, tile.Coord, new Vector3(0f, 0.03f, 0.45f * K), new Vector3(1.6f * K, 0.06f, 0.6f * K));
+            // the whole tile is clickable, so clicking anywhere on a faction tile shows what it does
+            TagPiece(root.gameObject, PieceKind.FactionTile, tile.Coord, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f * K, 0.06f, 1.6f * K));
         }
 
         public void RebuildPieces()

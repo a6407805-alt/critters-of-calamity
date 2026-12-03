@@ -17,7 +17,7 @@ namespace CrittersOfCalamity.Engine
         public const int QueenFeedingMax = 7;
         public const int QueenVoracityPerEvolution = 5;
         // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
-        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 2, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
+        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
                           MandiblesCost = 1, WingsCost = 1, ScaphismCost = 2;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
@@ -342,17 +342,21 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "verdant_voracity", Name = "Verdant Voracity", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = $"Once per turn, spend {VerdantCost} Voracity: move the Queen to any tile with your Chrysalis or a Larvae, without using an action.",
-                Prompt1 = "Click a tile with your Chrysalis or a Larvae.",
+                Summary = $"Once per turn, spend {VerdantCost} Voracity: move the Queen to any tile with one of your Larvae, without using an action. That Larvae is removed (she takes its place).",
+                Prompt1 = "Click a tile with one of your Larvae.",
                 Check = pl => needQueen() ?? (Uses("verdant_voracity") > 0 ? "Already used this turn." : pl.QueenVoracity < VerdantCost ? $"Needs {VerdantCost} Voracity." : null),
-                Legal1 = (pl, t) => t != qTile() && (Has(t, pl, "chrysalis") || Has(t, pl, "larvae")) && CanAddUnitToTile(t, me),
+                Legal1 = (pl, t) => t != qTile() && Has(t, pl, "larvae"),
                 Run = (pl, a, b, o) =>
                 {
                     var from = qTile();
+                    var to = Board[a];
+                    var larva = to.Units.FirstOrDefault(x => x.OwnerPlayerIndex == me && x.Definition.Id == "larvae");
+                    if (larva == null) return false;
+                    to.Units.Remove(larva);
                     pl.QueenVoracity -= VerdantCost;
                     MarkUsed("verdant_voracity");
-                    RelocateUnits(from, Board[a], new List<UnitInstance> { QueenUnit(pl) });
-                    Log($"{pl.DisplayName}'s Queen crept through the undergrowth to {a} (Verdant Voracity).");
+                    RelocateUnits(from, to, new List<UnitInstance> { QueenUnit(pl) });
+                    Log($"{pl.DisplayName}'s Queen crept through the undergrowth to {a} and took the place of a Larvae (Verdant Voracity).");
                     return true;
                 }
             });
@@ -360,7 +364,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "law_of_nature", Name = "Law of Nature", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Chrysalis or Larvae on the Queen's tile and heal her 1 HP, give her +1 Attack until your End phase, or gain {LawAuthority} Authority.",
+                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Chrysalis or Larvae on the Queen's tile. She heals 1 HP and gains 1 Feeding.",
                 Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." : pl.QueenVoracity < LawCost ? $"Needs {LawCost} Voracity." :
                               !Has(qTile(), pl, "larvae") && !Has(qTile(), pl, "chrysalis") ? "No Chrysalis or Larvae on the Queen's tile." : null),
                 Choices = (pl, a, b) =>
@@ -369,8 +373,7 @@ namespace CrittersOfCalamity.Engine
                     var t = qTile(); if (t == null) return o;
                     foreach (var food in new[] { "larvae", "chrysalis" })
                         if (Has(t, pl, food))
-                            foreach (var eff in new[] { "heal the Queen 1 HP", "+1 Attack until your End phase", $"gain {LawAuthority} Authority" })
-                                o.Add($"Consume a {(food == "larvae" ? "Larvae" : "Chrysalis")}: {eff}");
+                            o.Add($"Consume a {(food == "larvae" ? "Larvae" : "Chrysalis")}: heal 1 HP and gain 1 Feeding");
                     return o;
                 },
                 Run = (pl, a, b, o) =>
@@ -378,18 +381,15 @@ namespace CrittersOfCalamity.Engine
                     var t = qTile();
                     var foods = new[] { "larvae", "chrysalis" }.Where(f => Has(t, pl, f)).ToList();
                     if (foods.Count == 0) return false;
-                    int pick = Mathf.Clamp(o, 0, foods.Count * 3 - 1);
-                    string food = foods[pick / 3];
-                    int eff = pick % 3;
+                    string food = foods[Mathf.Clamp(o, 0, foods.Count - 1)];
                     var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == food);
                     pl.QueenVoracity -= LawCost;
                     MarkUsed("law_of_nature");
                     t.Units.Remove(u);
                     if (food == "chrysalis" && t.Building != null && t.Building.Type == BuildingType.Chrysalis) t.Building = null;
-                    if (eff == 0) HealQueen(pl, 1);
-                    else if (eff == 1) pl.QueenTempAttack += 1;
-                    else AwardAuthority(me, LawAuthority, "Law of Nature");
-                    Log($"{pl.DisplayName}'s Queen consumed her own {u.Definition.Name} (Law of Nature).");
+                    HealQueen(pl, 1);
+                    pl.QueenFeeding = Mathf.Min(QueenFeedingMax, pl.QueenFeeding + 1);
+                    Log($"{pl.DisplayName}'s Queen consumed her own {u.Definition.Name} (Law of Nature): healed 1 HP, Feeding {pl.QueenFeeding}/{QueenFeedingMax}.");
                     return true;
                 }
             });

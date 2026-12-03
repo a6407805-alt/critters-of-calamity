@@ -291,8 +291,9 @@ namespace CrittersOfCalamity.UI
             bool extra = _engine.HarborExtraFree(p);   // the Frozen Harbor gives one more Excavation action
             if (extra) _guideHint.text += " The Frozen Harbor lets you take one of them a second time.";
 
-            OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
-            if (_guideExpanded == "unearth")
+            bool queen = p.Faction.Id == FactionId.CarnivorousQueen;   // Lack of Humanity: no Unearth, no Assemble
+            if (!queen) OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
+            if (_guideExpanded == "unearth" && !queen)
             {
                 for (int i = 0; i < _engine.ExcavationArea.Count; i++)
                 {
@@ -321,9 +322,9 @@ namespace CrittersOfCalamity.UI
                     () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, string.IsNullOrEmpty(hint) ? 46f : 64f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
 
-            bool noAssemble = p.Faction.Id == FactionId.CarnivorousQueen;   // Lack of Humanity
-            OptionHeader("assemble", noAssemble ? "Assemble (the Queen can't: Lack of Humanity)" : $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn && !extra)}", "#6B4E8C",
-                         !noAssemble && (!_engine.UsedAssembleThisTurn || extra));
+            bool noAssemble = queen;
+            if (!noAssemble)
+                OptionHeader("assemble", $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn && !extra)}", "#6B4E8C", !_engine.UsedAssembleThisTurn || extra);
             if (_guideExpanded == "assemble" && !noAssemble)
             {
                 if (p.RelicHand.Count == 0) GuideNote("   Your hand is empty.");
@@ -353,14 +354,19 @@ namespace CrittersOfCalamity.UI
                         string where = table ? " <size=14>(from your Table)</size>" : "";
                         if (card.DisassembleChoiceWoodOrStone)
                         {
-                            GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Wood{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                            var d1 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Wood{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
-                            GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Stone{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                            AttachCardHover(d1.gameObject, card);
+                            var d2 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Stone{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1)));
+                            AttachCardHover(d2.gameObject, card);
                         }
                         else
-                            GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                        {
+                            var d3 = GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
                                 () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
+                            AttachCardHover(d3.gameObject, card);
+                        }
                     }
                 }
             }

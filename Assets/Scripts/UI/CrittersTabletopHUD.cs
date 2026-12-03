@@ -164,6 +164,8 @@ namespace CrittersOfCalamity.UI
         {
             ResetActivity();
             _guideMinimized = false;
+            _activityMin = true;   // the Activity panel starts minimized; "Show" opens it
+            if (_activityPanelRt != null) ApplyRightColumnLayout();
             BindToEngine(_mpManager.Engine);
             // Coming back mid-game: if a battle is waiting on this player, the "decision needed" event already fired, so ask again
             var waiting = _mpManager.Engine.PendingBattle?.CurrentDecision;
@@ -789,6 +791,7 @@ namespace CrittersOfCalamity.UI
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Gold</color> <b>{gCount}</b>" +
                 (cCount > 0 || viewer.Faction.Id == FactionId.FirestartingSquirrels ? $"   <color=#{ColorUtility.ToHtmlStringRGB(Palette.FireTile)}>Charcoal</color> <b>{cCount}</b>" : "") +
+                (viewer.Faction.Id == FactionId.GoatCabal ? "" : $"   <color=#C8B89A>({viewer.ResourcePile.Count} of {CrittersGameEngine.ResourceCap(viewer)})</color>") +
                 $"      <color=#C8B89A>Relic cards {CrittersGameEngine.RelicCardsHeld(viewer)} of {CrittersGameEngine.RelicHandLimit} (crafted ones count)</color>";
 
             RefreshCardRows(viewer);

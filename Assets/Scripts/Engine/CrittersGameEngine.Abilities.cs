@@ -853,9 +853,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "arise", Name = "Arise", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Any number of times per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile.",
+                Summary = "Twice per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile.",
                 Prompt1 = "Click a Miasma Tile.",
-                Check = pl => pl.NecromouserCauldronDeadCount < 1 ? "The Cauldron is empty." :
+                Check = pl => Uses("arise") >= 2 ? "Already used twice this turn." : pl.NecromouserCauldronDeadCount < 1 ? "The Cauldron is empty." :
                               UnitSupplyLeft(pl, "skeleton") <= 0 ? "No Skeletons left in your supply." : null,
                 Legal1 = (pl, t) => IsMiasma(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
@@ -1057,7 +1057,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "flameweaver", Name = "Flameweaver", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Pyromaniac, once per Main phase: burn 1 card from your Hand to move 1 Fire Tile to an adjacent tile that can take one (not counted as units entering it).",
+                Summary = "Pyromaniac, once per Main phase: burn 1 relic card of your choice from your Hand to move 1 Fire Tile to an adjacent tile that can take one (not counted as units entering it).",
                 Prompt1 = "Click the Fire Tile to move.", Prompt2 = "Click the adjacent tile it moves to.",
                 Check = pl => !OnBoard(pl, "pyromaniac") ? "The Pyromaniac isn't on the board." : Uses("flameweaver") > 0 ? "Already used this Main phase." :
                               pl.RelicHand.Count < 1 ? "Needs 1 card in your Hand." : null,
@@ -1065,11 +1065,13 @@ namespace CrittersOfCalamity.Engine
                 Legal2 = (pl, t1, t2) => HexCoord.Distance(t1.Coord, t2.Coord) == 1 && CanTakeFireTile(t2),
                 Run = (pl, a, b, o) =>
                 {
-                    BurnedRelics.Add(pl.RelicHand[0]); pl.RelicHand.RemoveAt(0);
                     RemoveFireTile(Board[a]);
                     PlaceFireTile(Board[b], me);
                     MarkUsed("flameweaver");
                     Log($"Flameweaver moved the Fire Tile from {a} to {b}.");
+                    var c = NewChoice("flameweaver_burn", me, "Flameweaver", "Choose the relic card from your Hand to burn.");
+                    c.Cards = pl.RelicHand.ToList();
+                    foreach (var card in c.Cards) AddOption(c, card.Name);
                     return true;
                 }
             });
@@ -1626,13 +1628,13 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "extinguish", Name = "Put out a Fire Tile", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
-                    Summary = "With your unit on a Fire Tile: discard 2 Stone to remove that Fire Tile and gain 1 Authority.",
+                    Summary = "With your unit on a Fire Tile: discard 1 Stone to remove that Fire Tile and gain 1 Authority.",
                     Prompt1 = "Click a Fire Tile with your unit on it.",
-                    Check = pl => Count(pl, ResourceType.Stone) < 2 ? "Needs 2 Stone." : null,
+                    Check = pl => Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." : null,
                     Legal1 = (pl, t) => t.Overlay == FactionOverlayTileType.Fire && t.Units.Any(u => u.OwnerPlayerIndex == me),
                     Run = (pl, a, b, o) =>
                     {
-                        RemoveResources(pl, ResourceType.Stone, 2);
+                        RemoveResources(pl, ResourceType.Stone, 1);
                         RemoveFireTile(Board[a]);
                         AwardAuthority(me, 1, "Put out a Fire Tile");
                         return true;
@@ -1776,6 +1778,7 @@ namespace CrittersOfCalamity.Engine
             }
             t.Overlay = FactionOverlayTileType.Fire;
             t.OverlayOwnerPlayerIndex = ownerSeat;
+            t.FireBurns = 0;
         }
 
         /// <summary>Puts out a Fire Tile: the tile goes back to what it was before the fire.</summary>
@@ -1786,6 +1789,7 @@ namespace CrittersOfCalamity.Engine
             t.OverlayOwnerPlayerIndex = t.UnderFireOverlay == FactionOverlayTileType.None ? -1 : t.UnderFireOwner;
             t.UnderFireOverlay = FactionOverlayTileType.None;
             t.UnderFireOwner = -1;
+            t.FireBurns = 0;
         }
     }
 }

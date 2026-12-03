@@ -234,7 +234,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units, at least 3 tiles from every enemy building. Each gets a Burrow and 2 Millions units.";
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile with no enemy units for 3 Tanukis and a Shrine. Your 12 Coin Tokens are placed after everyone else sets up.";
-                case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles (any tiles, ignoring other factions' setup limits) for your facedown Miasma Tiles. They can't be next to each other.";
+                case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your facedown Miasma Tiles.";
                 case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
@@ -280,7 +280,7 @@ namespace CrittersOfCalamity.Engine
             if (p.Faction.Id == FactionId.Necromouser)
             {
                 if (tile.Overlay != FactionOverlayTileType.None) { reason = "A unique faction tile is already there."; return false; }
-                if (picksSoFar.Any(o => HexCoord.Distance(o, c) <= 1)) { reason = "Miasma Tiles can't be next to each other."; return false; }
+                if (picksSoFar.Contains(c)) { reason = "You already picked that tile."; return false; }
                 return true;
             }
 
@@ -363,7 +363,7 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.Necromouser:
                     if (tile.Overlay != FactionOverlayTileType.None) { reason = "A unique faction tile is already there."; return false; }
-                    if (picksSoFar.Any(o => HexCoord.Distance(o, c) <= 1)) { reason = "Miasma Tiles can't be next to each other."; return false; }
+                    if (picksSoFar.Contains(c)) { reason = "You already picked that tile."; return false; }
                     return true;
 
                 case FactionId.FirestartingSquirrels:

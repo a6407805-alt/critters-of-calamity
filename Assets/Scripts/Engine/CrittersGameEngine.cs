@@ -68,6 +68,8 @@ namespace CrittersOfCalamity.Engine
         /// <summary>A Fire Tile can burn on top of a Fallen Leaves tile: the leaves come back when the fire is put out.</summary>
         public FactionOverlayTileType UnderFireOverlay = FactionOverlayTileType.None;
         public int UnderFireOwner = -1;
+        /// <summary>How many of the Squirrels' End phases this Fire Tile has burned in. It burns out after 2.</summary>
+        public int FireBurns = 0;
 
         public TileTerrainType EffectiveTerrain
         {
@@ -616,10 +618,10 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Part 15 Faction 7: the Capybara Caravan places its 6 Stream Tiles before any other player sets up.
+        /// Part 15 Faction 7: the Capybara Caravan places its 4 Stream Tiles before any other player sets up.
         /// Each Stream Tile goes on a forest tile next to another stream tile.
         /// </summary>
-        public const int CapybaraStreamTiles = 6;    // Faction 7 Special Setup
+        public const int CapybaraStreamTiles = 4;    // Faction 7 Special Setup
 
         private void RunCapybaraSpecialSetup()
         {
@@ -725,8 +727,8 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.Necromouser:
-                    // 3 Miasma Tiles facedown (not adjacent to each other), 3 Skeletons start on the Cauldron
-                    p.NecromouserCauldronDeadCount = 4;
+                    // 3 Miasma Tiles facedown anywhere, 3 Dead start in the Cauldron
+                    p.NecromouserCauldronDeadCount = 3;
                     foreach (var c in picks.Take(3))
                         PlaceOverlayTile(c, FactionOverlayTileType.Miasma_Hidden, p.PlayerIndex);
                     break;
@@ -1213,22 +1215,12 @@ namespace CrittersOfCalamity.Engine
                         var lines = GameLog.Skip(GameLog.Count - added).Select(l => " • " + System.Text.RegularExpressions.Regex.Replace(l, @"^\[T\d+\] ", ""));
                         Announce($"{p.DisplayName}'s {fires} Fire Tile(s) burn",
                             "Each Fire Tile resolves in order: 1. Squirrels on it clear out for Charcoal. 2. One building or token burns. " +
-                            "3. Enemy units are driven to an adjacent tile (forest costs 1 HP). 4. On a 1 or 6 the fire spreads. 5. The top resource card burns (Gold gives 1 Authority).\n\n" +
+                            "3. Enemy units are driven to an adjacent tile (forest costs 1 HP). 4. The fire spreads to a random adjacent tile. 5. The top resource card burns (Gold gives 1 Authority). " +
+                            "A Fire Tile that has now burned in 2 of your End phases burns out and leaves the board.\n\n" +
                             "What happened at each Fire Tile is listed in the End phase popup that follows.");
                     }
                     }
                 }
-                    // Forest Fire: +1 Authority for every Fire Tile adjacent to another faction's pieces (cap 2)
-                    int fireScore = 0;
-                    foreach (var ft in Board.Values.Where(t => t.Overlay == FactionOverlayTileType.Fire))
-                    {
-                        bool adjEnemy = ft.Coord.GetNeighbors().Any(n => Board.ContainsKey(n) &&
-                            (Board[n].Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) ||
-                             (Board[n].Building != null && Board[n].Building.OwnerPlayerIndex != p.PlayerIndex)));
-                        if (adjEnemy) fireScore++;
-                    }
-                    if (fireScore > 0) AwardAuthority(p.PlayerIndex, Mathf.Min(2, fireScore), $"Forest Fire: {fireScore} Fire Tile(s) next to other factions' pieces (at most 2)");
-                    else Log("Forest Fire: no Fire Tile is next to another faction's pieces, so nothing was scored.");
                     break;
 
                 case FactionId.CapybaraCaravan:
@@ -1293,23 +1285,39 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Total relic cards held: the hand plus crafted cards.</summary>
         public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count;
 
+        /// <summary>The most resource cards a player can hold at any moment: 6 (the Necromouser's Hoarder keeps 8, the Goat Cabal's Kleptomancy 10 Gold and 6 others).</summary>
+        public static int ResourceCap(PlayerState p) => p.Faction != null && p.Faction.Id == FactionId.Necromouser ? 8 : 6;
+
+        /// <summary>Resource cap: cards over the limit go back to the resource deck, newest first.</summary>
+        public void EnforceResourceCap(PlayerState p)
+        {
+            if (p == null || p.Faction == null) return;
+            if (p.Faction.Id == FactionId.GoatCabal)
+            {
+                // Kleptomancy: keep up to 10 Gold and 6 other resources
+                while (p.ResourcePile.Count(r => r == ResourceType.Gold) > 10) { Log($"Kleptomancy limit: {p.DisplayName} returned 1 Gold to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.LastIndexOf(ResourceType.Gold)); }
+                while (p.ResourcePile.Count(r => r != ResourceType.Gold) > 6) { Log($"Resource limit: {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)]} to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)); }
+                return;
+            }
+            int max = ResourceCap(p);
+            while (p.ResourcePile.Count > max)
+            {
+                Log($"Resource limit ({max}): {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.Count - 1]} to the resource deck.");
+                ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.Count - 1);
+            }
+        }
+
+        /// <summary>Applies the resource cap to every player (after each action).</summary>
+        public void EnforceResourceCaps()
+        {
+            foreach (var p in Players) EnforceResourceCap(p);
+        }
+
         /// <summary>The End phase after its effects: hand limits, refilling the Excavation Area, and passing the turn.</summary>
         private void FinishEndPhase(PlayerState p)
         {
-            // Step 3: Discard down to the resource limit (Necro-mouser Hoarder keeps 8) and to 6 relic cards
-            int maxResources = p.Faction.Id == FactionId.Necromouser ? 8 : 6;
-            if (p.Faction.Id == FactionId.GoatCabal)
-            {
-                // Kleptomancy: keep up to 10 Gold and 5 other resources
-                while (p.ResourcePile.Count(r => r == ResourceType.Gold) > 10) { Log($"Kleptomancy limit: {p.DisplayName} returned 1 Gold to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.LastIndexOf(ResourceType.Gold)); }
-                while (p.ResourcePile.Count(r => r != ResourceType.Gold) > 6) { Log($"Resource limit: {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)]} to the resource deck."); ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.FindLastIndex(r => r != ResourceType.Gold)); }
-            }
-            else
-            while (p.ResourcePile.Count > maxResources)
-            {
-                Log($"Resource limit ({maxResources}): {p.DisplayName} returned 1 {p.ResourcePile[p.ResourcePile.Count - 1]} to the resource deck.");
-                ReturnResourceToDeck(p.ResourcePile, p.ResourcePile.Count - 1);
-            }
+            // Step 3: the resource cap (it also holds at every other moment) and 6 relic cards
+            EnforceResourceCap(p);
             if (RelicCardsHeld(p) > RelicHandLimit)
             {
                 // The player picks which card goes, crafted or not, one at a time
@@ -1443,6 +1451,17 @@ namespace CrittersOfCalamity.Engine
                     Log($"The Fire Tile at {ft.Coord} burned 1 {burned} from the top of the resource deck.");
                     if (burned == ResourceType.Gold)
                         AwardAuthority(me, 1, "Burned Gold from the resource deck");
+                }
+
+                // 6. Burn out: a Fire Tile leaves the board after it has burned in 2 End phases
+                if (ft.Overlay == FactionOverlayTileType.Fire)
+                {
+                    ft.FireBurns++;
+                    if (ft.FireBurns >= 2)
+                    {
+                        RemoveFireTile(ft);
+                        Log($"The Fire Tile at {ft.Coord} burned out after 2 rounds and left the board.");
+                    }
                 }
             }
 
@@ -1889,15 +1908,16 @@ namespace CrittersOfCalamity.Engine
                     if (!Has(t, p, "squirrel")) { reason = "A Bunker goes on a tile with a Squirrel."; return false; }
                     return true;
                 case BuildingType.Wallow:
-                    if (stream && Has(t, p, "capybara")) return true;
-                    if (forest && Neighbors(t).Any(n => n.EffectiveTerrain == TileTerrainType.Stream && Has(n, p, "capybara"))) return true;
-                    reason = "A Wallow goes on a stream tile with a Capybara, or a forest tile next to one.";
+                    if ((stream || forest) && Has(t, p, "capybara")) return true;
+                    reason = "A Wallow goes on a tile with one of your Capybaras on it (not next to one).";
                     return false;
                 case BuildingType.SummoningCircle:
                     if (t.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "goat") < 5) { reason = "A Summoning Circle needs 5 or more Goats on the tile."; return false; }
                     return true;
                 case BuildingType.Chrysalis:
                     if (!forest) { reason = "A Chrysalis goes on a forest tile."; return false; }
+                    if (!Board.Values.Any(x => HexCoord.Distance(x.Coord, t.Coord) <= 2 && x.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id != "chrysalis")))
+                    { reason = "A Chrysalis goes on a forest tile within 2 tiles of one of your units."; return false; }
                     if (!CanAddUnitToTile(t, me)) { reason = "No room for the Chrysalis on that tile."; return false; }
                     return true;
                 case BuildingType.Igloo:
@@ -2176,6 +2196,11 @@ namespace CrittersOfCalamity.Engine
             // Capybara Semiaquatic: 2 Stream Tiles
             if (p.Faction.Id == FactionId.CapybaraCaravan && fromTile.EffectiveTerrain == TileTerrainType.Stream && toTile.EffectiveTerrain == TileTerrainType.Stream)
                 maxDist = 2;
+            // The Carnivorous Queen: one Move action can cover 2 forest tiles (the tile between must be forest too)
+            if (p.Faction.Id == FactionId.CarnivorousQueen && fromTile.EffectiveTerrain == TileTerrainType.Forest && toTile.EffectiveTerrain == TileTerrainType.Forest &&
+                fromCoord.GetNeighbors().Any(m => Board.TryGetValue(m, out var mt) && mt.EffectiveTerrain == TileTerrainType.Forest &&
+                                                  HexCoord.Distance(m, toCoord) == 1 && WallBetween(fromCoord, m) == null && WallBetween(m, toCoord) == null))
+                maxDist = 2;
             // Curly Tail Thirst for Glory Lv2+ or Supply Line Network
             if (p.Faction.Id == FactionId.CurlyTail)
             {
@@ -2392,7 +2417,7 @@ namespace CrittersOfCalamity.Engine
                 return true;
             }
 
-            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing rolls for Stone (1-3) or Gold (4-6)
+            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing is a random 50/50 between Stone and Gold
             if (IsGlacier(tile))
             {
                 if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
@@ -2402,10 +2427,9 @@ namespace CrittersOfCalamity.Engine
                 }
                 else
                 {
-                    int roll = RollD6();
-                    var r = roll <= 3 ? ResourceType.Stone : ResourceType.Gold;
+                    var r = _rng.Next(2) == 0 ? ResourceType.Stone : ResourceType.Gold;
                     GainSpecificResourceFromDeck(p, r);
-                    Log($"{p.DisplayName} went Ice Fishing at {coord} (rolled {roll}) -> Gained 1 {r}.");
+                    Log($"{p.DisplayName} went Ice Fishing at {coord} -> Gained 1 {r}.");
                 }
                 tile.LootedThisTurn = true;
                 MainPhaseActionsRemaining--;
@@ -2501,6 +2525,17 @@ namespace CrittersOfCalamity.Engine
                 myBuildingTiles = myBuildingTiles.Where(t => t.Building.Type == BuildingType.Chrysalis).ToList();
 
             int totalSpawned = 0;
+            if (p.Faction.Id == FactionId.CarnivorousQueen)   // the Queen's Recruit lays 1 Egg Token at each Chrysalis
+            {
+                int eggs = 0;
+                foreach (var tile in myBuildingTiles)
+                    if (TokenSupplyLeft(p, TokenType.Egg) > 0 && CanPlaceTokenOn(tile, TokenType.Egg)) { PlaceToken(tile.Coord, TokenType.Egg, p); eggs++; }
+                if (eggs == 0) return Nope("Recruit lays an Egg Token at each Chrysalis, and none of them has room (or all 8 Egg Tokens are on the board).");
+                MainPhaseActionsRemaining--;
+                Log($"{p.DisplayName} used Recruit -> Laid {eggs} Egg Token(s) at their Chrysalis tiles.");
+                OnStateChanged?.Invoke();
+                return true;
+            }
             foreach (var tile in myBuildingTiles)
             {
                 if (p.Faction.Id == FactionId.PlatypusPapacy)
@@ -2900,9 +2935,6 @@ namespace CrittersOfCalamity.Engine
             pb.AttackerDefensePoints = pb.AttackerUnits.Sum(u => GetUnitBattleDefense(pb.Attacker, pb.Tile, u));
             pb.DefenderAttackPoints = pb.DefenderUnits.Sum(u => GetUnitBattleAttack(pb.Defender, pb.Tile, u));
             pb.DefenderDefensePoints = pb.DefenderUnits.Sum(u => GetUnitBattleDefense(pb.Defender, pb.Tile, u));
-            // Huddle: 3 or more Penguins defending add 1 Defense point
-            if (pb.Defender.Faction.Id == FactionId.GlacierKingdom && pb.DefenderUnits.Count(u => u.Definition.Id == "penguin" && !u.Frozen && u.CurrentHP > 0) >= 3)
-                pb.DefenderDefensePoints += 1;
             pb.Report.AttackerUnitAttackSum = pb.AttackerAttackPoints;
             pb.Report.DefenderUnitDefenseSum = pb.DefenderDefensePoints;
         }
@@ -3066,7 +3098,7 @@ namespace CrittersOfCalamity.Engine
                         pb.Stage = PendingBattleStage.BrassDefenderWindow;
                         if (pb.DamageToAttacker > 0 && HasTableRelic(attacker, "brass_shield"))
                             AskBattleDecision(BattleDecisionKind.BrassShield, attacker, "Brass Shield",
-                                $"Battle: {report.AttackerTotal} vs {report.DefenderTotal}.\nYour units are about to take {pb.DamageToAttacker}HP.\n" +
+                                BattleSummaryForPrompt(pb) + $"\n\nYour units are about to take {pb.DamageToAttacker}HP.\n" +
                                 "Discard Brass Shield to reduce the damage your units take by 2 (to a minimum of 0)?");
                         break;
 
@@ -3074,7 +3106,7 @@ namespace CrittersOfCalamity.Engine
                         pb.Stage = PendingBattleStage.AssignDamage;
                         if (pb.DamageToDefender > 0 && HasTableRelic(defender, "brass_shield"))
                             AskBattleDecision(BattleDecisionKind.BrassShield, defender, "Brass Shield",
-                                $"Battle: {report.AttackerTotal} vs {report.DefenderTotal}.\nYour units are about to take {pb.DamageToDefender}HP.\n" +
+                                BattleSummaryForPrompt(pb) + $"\n\nYour units are about to take {pb.DamageToDefender}HP.\n" +
                                 "Discard Brass Shield to reduce the damage your units take by 2 (to a minimum of 0)?");
                         break;
 
@@ -3382,6 +3414,10 @@ namespace CrittersOfCalamity.Engine
             if (u.Frozen) return def;
             if (owner.Faction.Id == FactionId.CurlyTail && u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 3)
                 def += 1;
+            // Huddle: every Penguin on a tile with 3 or more of its Penguins has +1 Defense, attacking or defending
+            if (owner.Faction.Id == FactionId.GlacierKingdom && u.Definition.Id == "penguin" &&
+                tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "penguin" && !x.Frozen) >= 3)
+                def += 1;
             // Anankian Shield on Vanguard buffs all friendly units on the same tile by +1 Defense
             if (owner.Faction.Id == FactionId.Necromouser &&
                 tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.EquippedItems.Any(e => e.Id == "anankian_shield")))
@@ -3389,6 +3425,20 @@ namespace CrittersOfCalamity.Engine
                 def += 1;
             }
             return def;
+        }
+
+        /// <summary>The rolls, the points and the damage each side is about to take, for battle prompts.</summary>
+        private string BattleSummaryForPrompt(PendingBattleState pb)
+        {
+            var r = pb.Report;
+            Func<int, string> Mod = m => m == 0 ? "" : (m > 0 ? $" +{m}" : $" {m}");
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"<b>Attacker</b> ({pb.Attacker.DisplayName}) rolled {r.AttackerDice1}{Mod(r.AttackerDiceBonus)} + {pb.AttackerAttackPoints} Attack = <b>{r.AttackerTotal}</b>\n");
+            sb.Append($"<b>Defender</b> ({pb.Defender.DisplayName}) rolled {r.DefenderDice1}{Mod(r.DefenderDiceBonus)} + {pb.DefenderDefensePoints} Defense = <b>{r.DefenderTotal}</b>\n");
+            if (r.IsTie) sb.Append("<b>Tie:</b> each side takes 1 HP.\n");
+            else sb.Append($"<b>{(pb.AttackerWon ? pb.Attacker.DisplayName + " (attacker)" : pb.Defender.DisplayName + " (defender)")} wins.</b>\n");
+            sb.Append($"Damage about to be taken: {pb.Attacker.DisplayName}'s units {pb.DamageToAttacker} HP, {pb.Defender.DisplayName}'s units {pb.DamageToDefender} HP.");
+            return sb.ToString();
         }
 
         /// <summary>
@@ -3406,7 +3456,7 @@ namespace CrittersOfCalamity.Engine
             var d = new BattleDecision
             {
                 Kind = BattleDecisionKind.AssignDamage, PlayerIndex = player.PlayerIndex, Title = "Assign damage",
-                Prompt = $"Your units take {dmg}HP in this battle. Choose which unit takes the next 1HP ({order.Count + 1} of {dmg})."
+                Prompt = BattleSummaryForPrompt(pb) + $"\n\nYour units take {dmg}HP in this battle. Choose which unit takes the next 1HP ({order.Count + 1} of {dmg})."
             };
             foreach (var u in left)
             {

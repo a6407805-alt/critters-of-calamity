@@ -143,7 +143,7 @@ namespace CrittersOfCalamity.Engine
             s.Add(Page("Action: Loot",
                 "Pick a tile where you have units and no enemy pieces. Each tile can be looted once per turn.\n" +
                 "<b>Forest:</b> draw the top resource card. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
-                "<b>Glacier Tile:</b> roll a die; 1 to 3 gives 1 Stone, 4 to 6 gives 1 Gold (no dice popup).\n\n" +
+                "<b>Glacier Tile:</b> 1 Stone or 1 Gold, picked at random.\n\n" +
                 "At the end of your turn you keep at most 6 relic cards (crafted ones count) and 6 resource cards (some factions keep more resources). You choose which relic cards to discard."));
             s.Add(Page("Action: Recruit",
                 "Place 1 basic unit at each of your recruitment buildings (for example each War Party or Burrow). " +

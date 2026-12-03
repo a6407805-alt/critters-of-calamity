@@ -175,7 +175,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
                 Main = new[]
                 {
-                    S("Arise", "Any number of times: 1 Dead becomes a Skeleton on a Miasma Tile."),
+                    S("Arise", "Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
                     S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (4 Dead, 4 Authority)."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
@@ -194,13 +194,13 @@ namespace CrittersOfCalamity.Model
             [FactionId.FirestartingSquirrels] = new Guide
             {
                 Description = "Arsonists who burn the forest down and profit from the chaos.",
-                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Fire Tile next to other factions (Forest Fire, up to 2), and 1 per Gold card you burn.",
-                Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, so each fire you light keeps scoring.",
+                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), and 1 per Gold card you burn.",
+                Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, and each Fire Tile burns out after 2 of your End phases, so keep lighting new ones.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
                     S("Craft an Acorn Firestarter", "Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it."),
-                    S("Craft a Bunker", "2 Stone on a tile with a Squirrel. Squirrels in a Bunker ignore fire.")
+                    S("Craft a Bunker", "2 Stone on a tile with a Squirrel. Fire never harms the Bunker or the Squirrels on its tile.")
                 },
                 Main = new[]
                 {
@@ -213,11 +213,12 @@ namespace CrittersOfCalamity.Model
                 End = new[]
                 {
                     S("Fire Tiles burn", "Each one burns a building or token, damages and drives out enemy units, spreads to an adjacent forest or Oil tile, and burns the top resource card."),
-                    S("Flames of War and Forest Fire", "Score from what the fire did and where it stands.")
+                    S("Flames of War", "Score from the damage the fire did and the enemies it drove out."),
+                    S("Burn out", "A Fire Tile that has burned in 2 of your End phases leaves the board.")
                 },
                 Mechanics = new[]
                 {
-                    S("Fire Tile", "Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 2 Stone for 1 Authority."),
+                    S("Fire Tile", "Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds."),
                     S("Burned Area", "Cards burned by Squirrel effects leave the game. See them on the table."),
                     S("Charcoal", "A resource only Squirrels use.")
                 },
@@ -232,7 +233,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Craft a Wallow", "1 Wood and 1 Stone on a stream with a Capybara, or a forest tile next to such a stream."),
+                    S("Craft a Wallow", "1 Wood and 1 Stone on a tile with one of your Capybaras on it."),
                     S("Bring Back the Trader", "If he was removed: discard 2 relic cards to place him at a Wallow.")
                 },
                 Main = new[]
@@ -251,7 +252,7 @@ namespace CrittersOfCalamity.Model
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
                 Watch = "You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives enemies Authority.",
-                BuildWhere = "Wallow: on a stream tile with your Capybara, or a forest tile next to such a stream."
+                BuildWhere = "Wallow: on a stream or forest tile with one of your Capybaras on it."
             },
             [FactionId.BriaredFlower] = new Guide
             {
@@ -287,11 +288,11 @@ namespace CrittersOfCalamity.Model
                 Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
                 Draw = new[]
                 {
-                    S("Secrets of the Ancients", "After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles."),
-                    S("Effigy Offering", "Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.")
+                    S("Secrets of the Ancients", "After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles.")
                 },
                 Excavation = new[]
                 {
+                    S("Effigy Offering", "Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority."),
                     S("Effigy", "Return 1 Purged to place the Effigy Token on a Summoning Circle."),
                     S("Craft a Summoning Circle", "On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.")
                 },
@@ -315,23 +316,24 @@ namespace CrittersOfCalamity.Model
             [FactionId.CarnivorousQueen] = new Guide
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.",
-                Objective = "Ensnare enemy basic units on the Queen's tile (2 Authority each) and evolve (2 Authority each time). Law of Nature can turn your own Larvae into 2 Authority.",
-                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Ensnared units hatch into Larvae, and Larvae feed Law of Nature, Verdant Voracity and Darwinism.",
+                Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing and Feeding, so you evolve sooner.",
+                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. Your units move 2 forest tiles per Move action.",
                 Draw = new[]
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
                     S("Survival of the Fittest", "At 2, 4 or 7 Feeding: evolve, gain 2 Authority and 5 Voracity, and draft a Mutation."),
                     S("Swarm", "Once: an Egg Token becomes a Larvae.")
                 },
-                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on any forest tile. You can't Unearth or Assemble relics.") },
+                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile within 2 tiles of your units. You can't Unearth or Assemble relics.") },
                 Main = new[]
                 {
-                    S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 2 Authority and 1 Feeding."),
-                    S("Verdant Voracity", "2 Voracity: jump to a tile with your Chrysalis or Larvae, no action used."),
-                    S("Law of Nature", "1 Voracity: eat a Larvae or Chrysalis on her tile to heal, gain +1 Attack, or gain 2 Authority."),
+                    S("Move", "1 action: your units can move 2 tiles if both are forest."),
+                    S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
+                    S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
+                    S("Law of Nature", "1 Voracity: eat a Larvae or Chrysalis on her tile to heal 1 HP and gain 1 Feeding."),
                     S("Nesting", "Discard a relic card for an Egg Token on a Chrysalis tile."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
-                    S("Recruit", "1 Larvae at every Chrysalis.")
+                    S("Recruit", "1 Egg Token at every Chrysalis.")
                 },
                 End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
                 Mechanics = new[]
@@ -341,28 +343,29 @@ namespace CrittersOfCalamity.Model
                     S("Ensnared", "A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
-                BuildWhere = "Chrysalis: on any forest tile."
+                BuildWhere = "Chrysalis: on a forest tile within 2 tiles of one of your units."
             },
             [FactionId.GlacierKingdom] = new Guide
             {
                 Description = "Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.",
                 Objective = "Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
-                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles. The more ice, the further you reach.",
+                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles 1 tile away. The more ice, the further you reach.",
                 Draw = new[]
                 {
                     S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
-                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (a Level 3 token pushes everything within 2 tiles).")
+                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (remove a Level 3 token: every unit within 2 tiles is pushed 1 tile).")
                 },
                 Excavation = new[]
                 {
                     S("Craft an Igloo", "1 Wood and 1 Stone on a Glacier Tile with a Penguin."),
-                    S("Frozen Harbor", "2 Wood on a coastal or stream-side Glacier Tile: 1 extra Excavation action every turn."),
+                    S("Frozen Harbor", "1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn."),
                     S("Iceberg Wall", "Free, twice: 2 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
                 },
                 Main = new[]
                 {
-                    S("Slip and Slide", "1 Move action: Penguins slide up to 2 Glacier Tiles in a line, shoving enemies they land on."),
-                    S("Ice Fishing", "Loot a Glacier Tile (only you can) for Stone or Gold."),
+                    S("Slip and Slide", "1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile 1 or 2 tiles away in a straight line. They can shove enemies they land on."),
+                    S("Ice Fishing", "Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random."),
+                    S("Set Sail", "Once, 1 action: a Penguin at the Frozen Harbor brings back 1 or 2 Authority at random."),
                     S("Emperor Penguin", "Once per game, 2 Gold: Ice Age places 1 extra tile."),
                     S("Recruit", "1 Penguin at every Igloo and the Frozen Harbor.")
                 },
@@ -370,10 +373,10 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Glacier Tiles", "Enemies can't loot, build or place faction tiles on them, and can't remove them."),
-                    S("Huddle", "3 or more Penguins defending together get +1 Defense."),
+                    S("Huddle", "Each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."),
                     S("Frozen", "Units pushed into walls or melting ice are frozen for a turn.")
                 },
-                Watch = "Penguins are fragile (0/1/1). Fight on the ice, in groups.",
+                Watch = "Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.",
                 BuildWhere = "Igloo: on one of your Glacier Tiles with a Penguin."
             }
         };

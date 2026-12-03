@@ -78,6 +78,8 @@ namespace CrittersOfCalamity.UI
                     () => _mpManager.Submit(GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord))));
                 skip.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
                 SetFontSize(skip.GetComponentInChildren<Text>(), 14);
+                // A long list (the Trader's stall, for one) puts "Don't buy" / Skip at the top so it shows without scrolling
+                if (c.Kind == "trader_visit" || c.Options.Count > 4) skip.transform.SetAsFirstSibling();
             }
         }
 

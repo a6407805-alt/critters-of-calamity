@@ -507,7 +507,7 @@ namespace CrittersOfCalamity.UI
                     var owner = _engine.Players[b.OwnerPlayerIndex];
                     sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b> (building, {OwnerLabel(b.OwnerPlayerIndex)})");
                     sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building"));
-                    if (full && owner.Faction != null) sb.AppendLine($"\n{owner.Faction.BuildingRules}");
+                    if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
                     break;
                 }
                 case PieceKind.Token:
@@ -533,11 +533,22 @@ namespace CrittersOfCalamity.UI
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
                     if (tile.Overlay == FactionOverlayTileType.Glacier)
-                        sb.AppendLine("Glacier Tile: only the Glacier Kingdom can loot it, with Ice Fishing (a Penguin on it rolls a die: 1 to 3 gives 1 Stone, 4 to 6 gives 1 Gold). " +
-                                      "Penguins Slip and Slide across Glacier Tiles. Iceberg Walls stand on its edges. When a new Glacier Tile is placed, other factions' units and tokens on it are pushed off (Cold Shoulder gives the Penguins 1 Authority).");
+                        sb.AppendLine("• Only the Glacier Kingdom can loot it: Ice Fishing gives a Penguin here 1 Stone or 1 Gold, picked at random.\n" +
+                                      "• Other factions can't build, loot or place faction tiles here, and can't remove it.\n" +
+                                      "• Slip and Slide: Penguins slide 1 or 2 Glacier Tiles in a straight line for 1 Move action.\n" +
+                                      "• Iceberg Walls stand on its edges; nothing moves across a wall.\n" +
+                                      "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
                     else if (tile.Overlay == FactionOverlayTileType.Fire)
-                        sb.AppendLine("Fire Tile: entering it costs 1 HP. In the Squirrels' End phase it burns a building or token, drives units out (forest and ruin tiles they land on burn them), " +
-                                      "spreads to a random adjacent tile, and burns the top resource card. Another faction with a unit here can discard 2 Stone to put it out (1 Authority); the tile then goes back to what it was.");
+                    {
+                        sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe).\n" +
+                                      "• In the Squirrels' End phase it burns, in this order: Squirrels on it go back to supply for 1 Charcoal each; 1 building or token on it burns (never a Bunker or a Coin); " +
+                                      "other factions' units are driven to an adjacent tile and take 1 HP unless that tile is a stream; the fire spreads to a random adjacent tile that can take one, dealing 1 HP there; " +
+                                      "the top card of the resource deck burns.\n" +
+                                      "• It burns out and leaves the board after it has burned in 2 of the Squirrels' End phases" +
+                                      (tile.FireBurns > 0 ? $" (it has burned {tile.FireBurns} time{(tile.FireBurns == 1 ? "" : "s")}).\n" : ".\n") +
+                                      "• Only the Squirrels can loot it, for Charcoal.\n" +
+                                      "• Put it out: another faction with a unit here discards 1 Stone in its Main phase for 1 Authority. The tile goes back to what it was.");
+                    }
                     if (full) sb.AppendLine($"\nTile: {piece.Coord}, {tile.EffectiveTerrain}");
                     break;
                 }
@@ -583,8 +594,8 @@ namespace CrittersOfCalamity.UI
                     int st = Mathf.Clamp(p.QueenStage, 1, 4);
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
                     lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
-                    lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with your Chrysalis or a Larvae, free.");
-                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP, gain +1 Attack, or gain {CrittersGameEngine.LawAuthority} Authority.");
+                    lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
+                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP and gain 1 Feeding.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;
@@ -684,7 +695,7 @@ namespace CrittersOfCalamity.UI
                     var wdef = was.Faction?.Units.FirstOrDefault(x => x.Id == u.EnsnaredFromUnitId);
                     return $"<color=#F2B83B>Was {was.DisplayName}'s {wdef?.Name ?? "unit"}</color>";
                 }
-                case "faust": return "<color=#D2462F>Binding: 2 Purged on Purgatory in your End phase · Unbound: lose 3 Gold</color>";
+                case "faust": return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 3 Gold</color>";
                 case "the_midian": return "<color=#D2462F>Binding: lose 2 Authority each End phase · Unbound: roll a die</color>";
                 case "serpentine_sovereign":
                     return "<color=#D2462F>Binding: lose 2 Authority each turn · Unbound: lose 2 Gold or 3 resources" +
@@ -755,12 +766,30 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move.";
                 case TokenType.Oil: return "Any tile with an Oil Token can take a Fire Tile (stream and ruin tiles too), so an Acorn Firestarter or the fire can light it. Fire Tiles here deal 1 extra HP. Enemies need two Main phase actions to leave this tile. Placed by a Squirrel (1 Charcoal) or by the Pyromaniac's Oil Spill (1 Charcoal, any tile, even with other factions' units).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
-                case TokenType.Effigy: return "In the Goat player's Draw phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority.";
-                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). Buildup raises it to Level 2; a Cascade sends it down the slope as an Avalanche.";
-                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). Buildup raises it to Level 3.";
-                case TokenType.Snowfall3: return "Snowfall Level 3 (the tallest, three-tier drift): ready to Cascade.";
+                case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
+                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then Level 3. Only a Level 3 token can Cascade.";
+                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup raises it to Level 3, and a Level 3 token can Cascade.";
+                case TokenType.Snowfall3: return "Snowfall Level 3 (the tallest drift): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every unit within 2 tiles of it, the Penguins' own too, " +
+                                                 "is pushed 1 tile onto an adjacent tile the Glacier player picks. Enemies pushed onto a Glacier Tile melt it; a push through an Iceberg Wall breaks the wall and costs 1 unit 1 HP. " +
+                                                 "Each enemy group pushed off its tile gives the Penguins 1 Authority (Cold Shoulder).";
             }
             return "";
+        }
+
+        /// <summary>The full-details text for one building (only that building, not the faction's other buildings).</summary>
+        private static string BuildingDetails(BuildingType type, PlayerState owner)
+        {
+            switch (type)
+            {
+                case BuildingType.Igloo:
+                    return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. The Emperor Penguin can be summoned on its tile.";
+                case BuildingType.FrozenHarbor:
+                    return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
+                           "While it stands: 1 extra Excavation action each turn, a Penguin here can Set Sail (once per Main phase, 1 action) for 1 or 2 Authority at random, and Recruit places 1 Penguin here.";
+                case BuildingType.Bunker:
+                    return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
+            }
+            return owner.Faction.BuildingRules;
         }
 
         private static string OverlayName(HexTileState t)

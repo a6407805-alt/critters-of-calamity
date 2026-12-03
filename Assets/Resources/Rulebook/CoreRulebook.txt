@@ -22,7 +22,7 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 
 3. Main. Take 3 actions, any mix, repeats allowed: Move, Battle, Loot, Recruit. Abilities called free don't use an action.
 
-4. End. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 relic cards (crafted cards count) and 6 resource cards, and the Excavation Area refills to 5.
+4. End. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 relic cards (crafted cards count), and the Excavation Area refills to 5.
 
 Press End Phase to move on to the next phase, or the red End Turn button to finish the whole turn.
 
@@ -51,7 +51,7 @@ Loot a tile that has your units and no enemy pieces, once per tile per turn:
 Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles).
 
 Relic cards and resources
-Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). You keep at most 6 at the end of your turn.
+Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than 6 resource cards (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.
 
 Relic cards are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:
  • When Crafted cards do their effect once and are discarded.
@@ -279,7 +279,7 @@ A turn, phase by phase
  • No building: You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Arise: Any number of times: 1 Dead becomes a Skeleton on a Miasma Tile.
+ • Arise: Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
  • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (4 Dead, 4 Authority).
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
@@ -310,10 +310,10 @@ Firestarting Squirrels (difficulty 6 of 10)
 Arsonists who burn the forest down and profit from the chaos.
 
 Objective
-Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Fire Tile next to other factions (Forest Fire, up to 2), and 1 per Gold card you burn.
+Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), and 1 per Gold card you burn.
 
 How it fits together
-Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, so each fire you light keeps scoring.
+Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, and each Fire Tile burns out after 2 of your End phases, so keep lighting new ones.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -321,7 +321,7 @@ A turn, phase by phase
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Acorn Firestarter: Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it.
- • Craft a Bunker: 2 Stone on a tile with a Squirrel. Squirrels in a Bunker ignore fire.
+ • Craft a Bunker: 2 Stone on a tile with a Squirrel. Fire never harms the Bunker or the Squirrels on its tile.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
@@ -332,11 +332,12 @@ A turn, phase by phase
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, damages and drives out enemy units, spreads to an adjacent forest or Oil tile, and burns the top resource card.
- • Flames of War and Forest Fire: Score from what the fire did and where it stands.
+ • Flames of War: Score from the damage the fire did and the enemies it drove out.
+ • Burn out: A Fire Tile that has burned in 2 of your End phases leaves the board.
 
 
 Words to know
- • Fire Tile: Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 2 Stone for 1 Authority.
+ • Fire Tile: Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds.
  • Burned Area: Cards burned by Squirrel effects leave the game. See them on the table.
  • Charcoal: A resource only Squirrels use.
 
@@ -347,7 +348,7 @@ Units (Attack / Defense / HP)
  • Pyromaniac 2/0/2, special
 How other players score against them
  • Removing a Bunker or Oil Token: 1 Authority.
- • Removing a Fire Tile (during Main phase with unit on it, discard 2 Stone): 1 Authority.
+ • Removing a Fire Tile (during Main phase with unit on it, discard 1 Stone): 1 Authority.
  • Removing the Pyromaniac: 2 Authority.
 
 The Capybara Caravan (difficulty 5 of 10)
@@ -364,7 +365,7 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Craft a Wallow: 1 Wood and 1 Stone on a stream with a Capybara, or a forest tile next to such a stream.
+ • Craft a Wallow: 1 Wood and 1 Stone on a tile with one of your Capybaras on it.
  • Bring Back the Trader: If he was removed: discard 2 relic cards to place him at a Wallow.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
@@ -449,9 +450,9 @@ Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) f
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Secrets of the Ancients: After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles.
- • Effigy Offering: Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
+ • Effigy Offering: Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.
  • Effigy: Return 1 Purged to place the Effigy Token on a Summoning Circle.
  • Craft a Summoning Circle: On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.
 
@@ -487,10 +488,10 @@ The Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.
 
 Objective
-Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (2 Authority each) and evolve (2 Authority each time). Law of Nature can turn your own Larvae into 2 Authority.
+Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing and Feeding, so you evolve sooner.
 
 How it fits together
-Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Ensnared units hatch into Larvae, and Larvae feed Law of Nature, Verdant Voracity and Darwinism.
+Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. Your units move 2 forest tiles per Move action.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -499,15 +500,16 @@ A turn, phase by phase
  • Swarm: Once: an Egg Token becomes a Larvae.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Place a Chrysalis: 2 Wood and 1 Stone on any forest tile. You can't Unearth or Assemble relics.
+ • Place a Chrysalis: 2 Wood and 1 Stone on a forest tile within 2 tiles of your units. You can't Unearth or Assemble relics.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 2 Authority and 1 Feeding.
- • Verdant Voracity: 2 Voracity: jump to a tile with your Chrysalis or Larvae, no action used.
- • Law of Nature: 1 Voracity: eat a Larvae or Chrysalis on her tile to heal, gain +1 Attack, or gain 2 Authority.
+ • Move: 1 action: your units can move 2 tiles if both are forest.
+ • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding.
+ • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
+ • Law of Nature: 1 Voracity: eat a Larvae or Chrysalis on her tile to heal 1 HP and gain 1 Feeding.
  • Nesting: Discard a relic card for an Egg Token on a Chrysalis tile.
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
- • Recruit: 1 Larvae at every Chrysalis.
+ • Recruit: 1 Egg Token at every Chrysalis.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
@@ -537,21 +539,22 @@ Objective
 Reach 30 Authority first. Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.
 
 How it fits together
-Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles. The more ice, the further you reach.
+Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles 1 tile away. The more ice, the further you reach.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Ice Age: Place a Glacier Tile next to your ice; enemies on it are pushed off.
- • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (a Level 3 token pushes everything within 2 tiles).
+ • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (remove a Level 3 token: every unit within 2 tiles is pushed 1 tile).
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Igloo: 1 Wood and 1 Stone on a Glacier Tile with a Penguin.
- • Frozen Harbor: 2 Wood on a coastal or stream-side Glacier Tile: 1 extra Excavation action every turn.
+ • Frozen Harbor: 1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn.
  • Iceberg Wall: Free, twice: 2 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Slip and Slide: 1 Move action: Penguins slide up to 2 Glacier Tiles in a line, shoving enemies they land on.
- • Ice Fishing: Loot a Glacier Tile (only you can) for Stone or Gold.
+ • Slip and Slide: 1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile 1 or 2 tiles away in a straight line. They can shove enemies they land on.
+ • Ice Fishing: Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random.
+ • Set Sail: Once, 1 action: a Penguin at the Frozen Harbor brings back 1 or 2 Authority at random.
  • Emperor Penguin: Once per game, 2 Gold: Ice Age places 1 extra tile.
  • Recruit: 1 Penguin at every Igloo and the Frozen Harbor.
 
@@ -561,13 +564,13 @@ A turn, phase by phase
 
 Words to know
  • Glacier Tiles: Enemies can't loot, build or place faction tiles on them, and can't remove them.
- • Huddle: 3 or more Penguins defending together get +1 Defense.
+ • Huddle: Each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending.
  • Frozen: Units pushed into walls or melting ice are frozen for a turn.
 
 Watch out
-Penguins are fragile (0/1/1). Fight on the ice, in groups.
+Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.
 Units (Attack / Defense / HP)
- • Penguin 0/1/1
+ • Penguin 0/0/1
  • The Emperor Penguin 1/3/2, special
 How other players score against them
  • Removing an Iceberg Wall: 1 Authority.
