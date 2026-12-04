@@ -69,8 +69,8 @@ namespace CrittersOfCalamity.UI
             for (int i = 0; i < 4; i++)
             {
                 bool now = i == current, done = current >= 0 && i < current;
-                // now: moss green (you are here); done: dark walnut; still to come: weathered stone
-                _trackerPhaseBoxes[i].color = now ? new Color(0.52f, 0.74f, 0.34f, 1f) : done ? new Color(0.30f, 0.22f, 0.14f, 1f) : new Color(0.62f, 0.57f, 0.50f, 1f);
+                // now: moss green (you are here); done: the darkest panel; still to come: a raised panel
+                _trackerPhaseBoxes[i].color = now ? RuinTheme.Moss : done ? new Color(0.09f, 0.11f, 0.07f, 1f) : new Color(0.20f, 0.24f, 0.16f, 1f);
                 string label = TrackerPhaseNames[i] + (done ? "  (done)" : "");
                 if (now && TrackerPhases[i] == TurnPhase.MainPhase)
                 {
@@ -81,7 +81,7 @@ namespace CrittersOfCalamity.UI
                     label = $"<b>2. Excavation</b>   {excLeft} of 4 left";
                 else if (now) label = $"<b>{TrackerPhaseNames[i]}</b>  (now)";
                 _trackerPhaseTexts[i].text = label;
-                _trackerPhaseTexts[i].color = now ? RuinTheme.Ink : done ? new Color(0.62f, 0.56f, 0.46f) : RuinTheme.Parchment;
+                _trackerPhaseTexts[i].color = now ? RuinTheme.Ink : done ? RuinTheme.Muted : RuinTheme.Cream;
             }
         }
 

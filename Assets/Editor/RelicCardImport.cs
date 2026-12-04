@@ -23,7 +23,7 @@ namespace CrittersOfCalamity.EditorTools
                 ui.mipmapEnabled = stone;   // the stone also covers the slabs on the 3D table
                 ui.wrapMode = stone ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ui.textureCompression = TextureImporterCompression.Uncompressed;
-                ui.filterMode = FilterMode.Bilinear;
+                ui.filterMode = stone ? FilterMode.Bilinear : FilterMode.Point;   // the carved frames and moss are pixel art: keep them crisp
                 return;
             }
             if (!path.Contains("Resources/RelicCards/")) return;

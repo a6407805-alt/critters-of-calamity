@@ -146,7 +146,7 @@ namespace CrittersOfCalamity.UI
             viewRt.offsetMin = Vector2.zero;
             viewRt.offsetMax = Vector2.zero;
             var bodyBack = viewGo.AddComponent<Image>();
-            bodyBack.sprite = RuinTheme.ParchmentSprite; bodyBack.type = Image.Type.Sliced;   // rules read on parchment, like the cards' text plates
+            bodyBack.sprite = RuinTheme.PanelSprite; bodyBack.color = RuinTheme.Plate;   // rules read on one flat light plate (no texture), dark ink
             viewGo.AddComponent<RectMask2D>();
             _infoBodyScroll = viewGo.AddComponent<ScrollRect>();
             _infoBodyScroll.horizontal = false;

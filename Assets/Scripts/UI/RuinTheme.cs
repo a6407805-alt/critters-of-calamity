@@ -5,34 +5,53 @@ using UnityEngine.UI;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// The look of the interface, taken from the relic cards (see Docs/RUINS_STYLE_PROMPT.md): carved stone and walnut
-    /// slabs, a bronze inlay, parchment for reading, moss on the biggest windows, ember red for endings and warnings.
+    /// The look of the interface (see Docs/OVERGROWN_RELIC_UI_PROMPT.md): chunky carved sandstone-and-bronze frames with a
+    /// dark outline around flat, almost-black olive panels, cream text, moss on the top corners of the big windows, moss
+    /// green for "you can do this now" and ember red for endings and warnings. No texture ever sits behind text.
     /// </summary>
     public static class RuinTheme
     {
-        public static readonly Color Walnut = Hex("#3B2A1A");
-        public static readonly Color Bark = Hex("#6B4A2B");
-        public static readonly Color Stone = Hex("#5C5448");
-        public static readonly Color Bronze = Hex("#C9A85C");
-        public static readonly Color Parchment = Hex("#E3D4B6");
-        public static readonly Color ParchmentShade = Hex("#D6C4A0");
-        public static readonly Color Ink = Hex("#2B1D12");
-        public static readonly Color Moss = Hex("#6F9A3A");
-        public static readonly Color DeepForest = Hex("#3A5B36");
-        public static readonly Color Ember = Hex("#9A3522");
-        public static readonly Color EmberText = Hex("#E0806A");
+        // The overgrown relic palette
+        public static readonly Color Outline = Hex("#1A140C");
+        public static readonly Color SandShadow = Hex("#7A5A32");
+        public static readonly Color Sandstone = Hex("#B08A52");
+        public static readonly Color Panel = Hex("#1E2418");
+        public static readonly Color PanelRaised = Hex("#2A3222");
+        public static readonly Color Cream = Hex("#F2E8CF");
+        public static readonly Color Muted = Hex("#B9AE92");
+        public static readonly Color Leaf = Hex("#3E6B2A");
+        public static readonly Color SkyTeal = Hex("#6FA9A0");
+        public static readonly Color Plate = Hex("#EDE4CC");   // the one light reading plate (rules text, dark ink on it)
+
+        // Older names, kept so every screen picks up the new palette
+        public static readonly Color Walnut = Panel;
+        public static readonly Color Bark = PanelRaised;
+        public static readonly Color Stone = PanelRaised;
+        public static readonly Color Bronze = Hex("#E2C27E");
+        public static readonly Color Parchment = Cream;
+        public static readonly Color ParchmentShade = Muted;
+        public static readonly Color Ink = Hex("#1A140C");
+        public static readonly Color Moss = Hex("#6FA33A");
+        public static readonly Color DeepForest = Leaf;
+        public static readonly Color Ember = Hex("#B4432A");
+        public static readonly Color EmberText = Hex("#F08C72");
 
         static Font _body, _bold, _heading;
-        static Sprite _stone, _button, _frame, _parchment, _moss;
+        static Sprite _panel, _button, _frame, _moss, _slot;
 
-        public static Font Body => _body != null ? _body : (_body = LoadFont("Fonts/LibreBaskerville-Regular"));
-        public static Font Bold => _bold != null ? _bold : (_bold = LoadFont("Fonts/LibreBaskerville-Bold"));
+        public static Font Body => _body != null ? _body : (_body = LoadFont("Fonts/AlegreyaSans-Medium"));
+        public static Font Bold => _bold != null ? _bold : (_bold = LoadFont("Fonts/AlegreyaSans-Bold"));
         public static Font Heading => _heading != null ? _heading : (_heading = LoadFont("Fonts/Cinzel-Bold"));
 
-        public static Sprite StoneSprite => _stone != null ? _stone : (_stone = LoadSprite("ui_stone", 12f));
+        /// <summary>Flat white: every panel and button interior is one flat color, tinted.</summary>
+        public static Sprite PanelSprite => _panel != null ? _panel : (_panel = LoadSprite("ui_panel", 0f));
+        public static Sprite StoneSprite => PanelSprite;
+        public static Sprite ParchmentSprite => PanelSprite;
+        /// <summary>The thin carved frame drawn over buttons.</summary>
         public static Sprite ButtonSprite => _button != null ? _button : (_button = LoadSprite("ui_button", 10f));
-        public static Sprite FrameSprite => _frame != null ? _frame : (_frame = LoadSprite("ui_frame", 12f));
-        public static Sprite ParchmentSprite => _parchment != null ? _parchment : (_parchment = LoadSprite("ui_parchment", 14f));
+        /// <summary>The thick carved block frame of the big windows (its edges tile, so the blocks never stretch).</summary>
+        public static Sprite FrameSprite => _frame != null ? _frame : (_frame = LoadSprite("ui_frame", 20f));
+        public static Sprite SlotSprite => _slot != null ? _slot : (_slot = LoadSprite("ui_slot", 10f));
         public static Sprite MossSprite => _moss != null ? _moss : (_moss = LoadSprite("ui_moss", 0f));
 
         static Font LoadFont(string path)
@@ -45,6 +64,7 @@ namespace CrittersOfCalamity.UI
         {
             var tex = Resources.Load<Texture2D>("UI/" + name);
             if (tex == null) return null;
+            tex.filterMode = FilterMode.Point;   // pixel-art frames and moss stay crisp
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
                 SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
@@ -61,8 +81,11 @@ namespace CrittersOfCalamity.UI
             float l = Lum(c);
             bool grey = max - min < 0.14f;
             bool slate = c.b >= c.r - 0.01f && max - min < 0.36f && l < 0.6f;
-            if (!grey && !slate) return c;
-            return new Color(Mathf.Clamp01(l * 1.22f), Mathf.Clamp01(l * 0.98f), Mathf.Clamp01(l * 0.70f), c.a);
+            bool brown = c.r > c.b && max - min < 0.40f && l < 0.5f;   // the old walnut and bark panels
+            if (!grey && !slate && !brown) return c;
+            // greys, slates and browns become the dark olive of the panels, keeping their order (lighter stays lighter)
+            float t = 0.10f + Mathf.Clamp01(l) * 0.24f;
+            return new Color(Mathf.Clamp01(t * 0.92f), Mathf.Clamp01(t * 1.10f), Mathf.Clamp01(t * 0.73f), c.a);
         }
 
         /// <summary>A full-screen dimming layer (pure black, see-through): no texture.</summary>
@@ -75,26 +98,30 @@ namespace CrittersOfCalamity.UI
         public static void StylePanel(Image img, Color requested)
         {
             if (IsShade(requested) || requested.a < 0.05f) { img.color = requested; return; }
-            if (IsPaper(requested))
-            {
-                img.sprite = ParchmentSprite;
-                img.type = Image.Type.Sliced;
-                img.color = new Color(1f, 1f, 1f, requested.a);
-                return;
-            }
-            var w = Warm(requested);
-            img.sprite = StoneSprite;
-            img.type = Image.Type.Sliced;
-            // the stone texture is about 80% bright, so lift the tint to land on the requested color
-            img.color = new Color(Mathf.Clamp01(w.r * 1.22f), Mathf.Clamp01(w.g * 1.22f), Mathf.Clamp01(w.b * 1.22f), w.a);
+            img.sprite = PanelSprite;
+            img.type = Image.Type.Simple;
+            if (IsPaper(requested)) { img.color = new Color(Plate.r, Plate.g, Plate.b, requested.a); return; }   // flat reading plate, no texture
+            img.color = Warm(requested);
         }
 
         public static void StyleButton(Button btn, Image img, Color requested)
         {
             var w = Warm(requested);
-            img.sprite = ButtonSprite;
-            img.type = Image.Type.Sliced;
-            img.color = Darkest(w, 0.40f);   // parchment labels need a dark enough tablet behind them
+            img.sprite = PanelSprite;
+            img.type = Image.Type.Simple;
+            img.color = Darkest(w, 0.30f);   // cream labels need a dark enough fill behind them
+            // the carved frame sits over the flat fill, under the label, and isn't tinted by hover or press
+            if (img.transform.Find("BtnFrame") == null && ButtonSprite != null)
+            {
+                var f = new GameObject("BtnFrame", typeof(RectTransform), typeof(Image));
+                f.transform.SetParent(img.transform, false);
+                var frt = f.GetComponent<RectTransform>();
+                frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
+                var fi = f.GetComponent<Image>();
+                fi.sprite = ButtonSprite; fi.type = Image.Type.Sliced; fi.raycastTarget = false;
+                fi.pixelsPerUnitMultiplier = 0.75f;   // drawn a little larger, so the carved band reads at button size
+                f.transform.SetAsFirstSibling();
+            }
             var cb = btn.colors;
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(1.25f, 1.2f, 1.1f, 1f);
@@ -117,18 +144,25 @@ namespace CrittersOfCalamity.UI
             var frt = frame.GetComponent<RectTransform>();
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
             var fimg = frame.GetComponent<Image>();
-            fimg.sprite = FrameSprite; fimg.type = Image.Type.Sliced; fimg.raycastTarget = false;
+            fimg.sprite = FrameSprite; fimg.type = Image.Type.Tiled; fimg.raycastTarget = false; fimg.fillCenter = false;
             frame.transform.SetAsFirstSibling();
 
             if (moss && MossSprite != null)
             {
-                var m = new GameObject("RuinMoss", typeof(RectTransform), typeof(Image), typeof(KeepOnTop));
-                m.transform.SetParent(win, false);
-                var mrt = m.GetComponent<RectTransform>();
-                mrt.anchorMin = new Vector2(0f, 1f); mrt.anchorMax = new Vector2(1f, 1f); mrt.pivot = new Vector2(0.5f, 1f);
-                mrt.offsetMin = new Vector2(-10f, -44f); mrt.offsetMax = new Vector2(10f, 8f);
-                var mimg = m.GetComponent<Image>();
-                mimg.sprite = MossSprite; mimg.raycastTarget = false;
+                // a clump of moss with hanging vines over each top corner (mirrored on the right)
+                for (int side = 0; side < 2; side++)
+                {
+                    var m = new GameObject(side == 0 ? "RuinMoss" : "RuinMossRight", typeof(RectTransform), typeof(Image), typeof(KeepOnTop));
+                    m.transform.SetParent(win, false);
+                    var mrt = m.GetComponent<RectTransform>();
+                    mrt.anchorMin = mrt.anchorMax = new Vector2(side, 1f);
+                    mrt.pivot = new Vector2(0f, 1f);
+                    mrt.sizeDelta = new Vector2(96f, 96f);
+                    mrt.anchoredPosition = side == 0 ? new Vector2(-12f, 10f) : new Vector2(12f, 10f);
+                    if (side == 1) mrt.localScale = new Vector3(-1f, 1f, 1f);
+                    var mimg = m.GetComponent<Image>();
+                    mimg.sprite = MossSprite; mimg.raycastTarget = false;
+                }
             }
             if (draggable && win.GetComponent<DragWindow>() == null) win.gameObject.AddComponent<DragWindow>();
         }

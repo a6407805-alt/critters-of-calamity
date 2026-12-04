@@ -52,18 +52,18 @@ namespace CrittersOfCalamity.Visuals
         public static readonly Color WoodPlank       = FromHex("#8A6440"); // Catapult frame
         public static readonly Color HolyWhite       = FromHex("#F4EEDC"); // Holy Relic, Pope vestments
 
-        // HUD: the ruin look of the relic cards (walnut, weathered stone, bronze, parchment, moss, ember). See Docs/RUINS_STYLE_PROMPT.md
-        public static readonly Color UIPanelDark     = WithAlpha(FromHex("#3B2A1A"), 0.96f); // walnut: bars and columns
-        public static readonly Color UIPanelMid      = FromHex("#6B4A2B");                   // bark: badges, tabs, neutral buttons
-        public static readonly Color UIScrim         = WithAlpha(FromHex("#2A1E12"), 0.78f); // translucent walnut over the board
-        public static readonly Color UICard          = FromHex("#4A3220");                   // card backs and plates
-        public static readonly Color UIBattle        = WithAlpha(FromHex("#4A1E16"), 0.96f); // battle result toast
-        public static readonly Color UIButtonBlue    = FromHex("#5C5448");                   // weathered stone
-        public static readonly Color UIButtonTeal    = FromHex("#3A5B36");                   // deep forest
-        public static readonly Color UIButtonWarm    = FromHex("#8A5A2B");                   // bronze-brown
-        public static readonly Color UITextMuted     = FromHex("#C8B89A");                   // faded parchment
-        public static readonly Color UIMoss          = FromHex("#6F9A3A");                   // "you can do this now"
-        public static readonly Color UIEmber         = FromHex("#9A3522");                   // End Turn, Leave Game, warnings
+        // HUD: the overgrown relic look (flat dark olive panels in carved sandstone frames, cream text, moss, ember). See Docs/OVERGROWN_RELIC_UI_PROMPT.md
+        public static readonly Color UIPanelDark     = WithAlpha(FromHex("#1E2418"), 0.97f); // panel: bars and columns
+        public static readonly Color UIPanelMid      = FromHex("#2A3222");                   // panel raised: badges, tabs, neutral buttons
+        public static readonly Color UIScrim         = WithAlpha(FromHex("#10140C"), 0.78f); // translucent dark over the board
+        public static readonly Color UICard          = FromHex("#242B1D");                   // card backs and plates
+        public static readonly Color UIBattle        = WithAlpha(FromHex("#3A1A12"), 0.97f); // battle result toast
+        public static readonly Color UIButtonBlue    = FromHex("#343D2A");                   // neutral button
+        public static readonly Color UIButtonTeal    = FromHex("#3E6B2A");                   // leaf
+        public static readonly Color UIButtonWarm    = FromHex("#5E4A2A");                   // dark sandstone
+        public static readonly Color UITextMuted     = FromHex("#B9AE92");                   // muted text
+        public static readonly Color UIMoss          = FromHex("#6FA33A");                   // "you can do this now"
+        public static readonly Color UIEmber         = FromHex("#B4432A");                   // End Turn, Leave Game, warnings
         public static readonly Color GlacierTile     = FromHex("#CFE8F3"); // The Glacier Kingdom's Glacier Tile
         public static readonly Color IceBlue         = FromHex("#BFE3F2"); // icebergs, ice crowns, frozen units
         public static readonly Color SnowWhite       = FromHex("#F6FAFC");

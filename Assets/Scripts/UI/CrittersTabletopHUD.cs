@@ -1131,6 +1131,10 @@ namespace CrittersOfCalamity.UI
             RuinTheme.StylePanel(img, color);
             if (RuinWindows.Contains(name) || (parent != null && (parent.name == "CardModal" || parent.name == "GoalIntro") && (name == "Card" || name == "Window")))
                 RuinTheme.MakeWindow(rt, moss: !NoMossWindows.Contains(name), draggable: true);
+            else if (MenuWindows.Contains(name))
+                RuinTheme.MakeWindow(rt, moss: true, draggable: false);   // the menu's big panels: framed, but they stay put
+            else if (FramedBars.Contains(name))
+                RuinTheme.MakeWindow(rt, moss: false, draggable: false);  // the top and bottom bars: carved band like an inventory bar
             return rt;
         }
 
@@ -1141,6 +1145,8 @@ namespace CrittersOfCalamity.UI
             "LobbyCodexModal", "CapybaraStallModal", "BattleResultToast", "BattleDecisionModal", "CrusadePanel", "PlayersInGame",
             "BurnedWindow", "DiscardWindow", "TutorialPanel", "PreGamePanel"
         };
+        private static readonly HashSet<string> MenuWindows = new HashSet<string> { "TitleView", "MenuView", "LobbyView" };
+        private static readonly HashSet<string> FramedBars = new HashSet<string> { "TopBar", "BottomBar" };
         /// <summary>Smaller windows keep the frame but skip the moss.</summary>
         private static readonly HashSet<string> NoMossWindows = new HashSet<string>
         {
@@ -1163,12 +1169,12 @@ namespace CrittersOfCalamity.UI
             txt.fontSize = fontSize + FontBump;
             txt.resizeTextForBestFit = true;
             txt.resizeTextMaxSize = fontSize + FontBump;
-            txt.resizeTextMinSize = Mathf.Max(8, fontSize - 2);
+            txt.resizeTextMinSize = Mathf.Max(12, fontSize);   // shrink-to-fit never goes below the size the box was designed for (or 12)
             txt.alignment = align;
             txt.color = color;
             txt.supportRichText = true;
             // Short gold titles are inscriptions: carved Cinzel capitals, like the cards' title bands
-            if (IsInscription(content, color)) txt.font = RuinTheme.Heading;
+            if (fontSize >= 14 && IsInscription(content, color)) txt.font = RuinTheme.Heading;   // Cinzel only when it's big enough to read
             return txt;
         }
 
@@ -1188,7 +1194,7 @@ namespace CrittersOfCalamity.UI
             if (t == null) return;
             t.fontSize = size + FontBump;
             t.resizeTextMaxSize = size + FontBump;
-            t.resizeTextMinSize = Mathf.Max(8, size - 2);
+            t.resizeTextMinSize = Mathf.Max(12, size);
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchorMin, Vector2 anchorMax, Color bgColor, UnityEngine.Events.UnityAction onClick)

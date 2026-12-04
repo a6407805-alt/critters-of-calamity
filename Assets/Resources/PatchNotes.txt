@@ -1,3 +1,6 @@
+Version 0.5.3
+New look, "overgrown relic": every window, bar and button now sits in a carved sandstone-and-bronze frame with a dark outline, like a jungle temple inventory bar, around a flat dark olive panel. The grainy stone and parchment textures behind text are gone. Big windows have moss and vines on their top corners. Body text uses Alegreya Sans, a sturdier font that stays readable at small sizes, in cream on dark panels; Cinzel is kept only for big headings. Text no longer shrinks below its intended size to fit a box. The rules text sits on one flat light plate.
+
 Version 0.5.2
 Glacier Kingdom: Set Sail is now Deep Sea Fishing. A Penguin standing on the Frozen Harbor's tile fishes the open sea for 1 or 2 Authority (50/50), once per Main phase for 1 action.
 Carnivorous Queen: a Chrysalis goes on a forest tile at least 2 tiles away from every enemy unit. Only the Queen herself, moving on her own, can cover 2 forest tiles with one Move action; Larvae move 1 tile.
