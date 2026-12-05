@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="board-screen" class="ccu-root screen" picking-mode="Ignore">
+        <ui:VisualElement name="faction-board" class="faction-board">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="faction-board__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tr" picking-mode="Ignore" />
+                <ui:VisualElement class="faction-board__head">
+                    <ui:VisualElement name="board-crest" class="faction-board__crest" />
+                    <ui:VisualElement class="faction-board__names">
+                        <ui:Label name="board-faction" class="faction-board__title t-display-heavy" text="Faction" />
+                        <ui:Label name="board-authority" class="faction-board__authority t-number" text="0 / 30 Authority" />
+                    </ui:VisualElement>
+                    <ui:Button name="board-close" class="btn btn--small btn--icon" text="×" />
+                </ui:VisualElement>
+                <ui:ScrollView name="board-scroll" class="faction-board__scroll">
+                    <ui:Label class="section-title t-strong" text="Tracks" />
+                    <ui:VisualElement name="board-tracks" class="faction-board__tracks" />
+                    <ui:Label class="section-title t-strong" text="Faction actions" />
+                    <ui:VisualElement name="board-actions" class="faction-board__actions" />
+                    <ui:Label class="section-title t-strong" text="Supply" />
+                    <ui:VisualElement name="board-supply" class="faction-board__supply" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

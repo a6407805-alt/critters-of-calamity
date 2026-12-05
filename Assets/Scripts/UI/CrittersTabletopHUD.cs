@@ -144,6 +144,7 @@ namespace CrittersOfCalamity.UI
 
             EnsureEventSystem();
             BuildCanvasHierarchy();
+            StartToolkitUI();
 
             _engine = new CrittersGameEngine(); // empty until a match starts
             _boardRenderer.OnHexClicked += HandleHexClicked;
@@ -627,6 +628,7 @@ namespace CrittersOfCalamity.UI
         private void ShowBattleReportPopup(BattleReport r)
         {
             if (r == null || _battlePopupModal == null) return;
+            if (ToolkitOn) return;   // the toolkit's combat result popup shows it
             if (_diceRolling) { _afterDice.Add(() => ShowBattleReportPopup(r)); return; }
             var atk = _engine.Players[r.AttackerPlayerIndex];
             var def = _engine.Players[r.DefenderPlayerIndex];

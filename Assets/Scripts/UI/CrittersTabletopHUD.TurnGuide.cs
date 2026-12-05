@@ -847,8 +847,11 @@ namespace CrittersOfCalamity.UI
             _winShown = true;
             var w = _engine.Players[_engine.WinnerPlayerIndex];
             _winText.text = $"<size=40><b>{w.DisplayName} wins!</b></size>\n\n{w.Faction.Name} reached {w.Authority} Authority.";
-            _winModal.SetActive(true);
-            _winModal.transform.SetAsLastSibling();
+            if (!ToolkitOn)   // the toolkit shows its scoreboard instead
+            {
+                _winModal.SetActive(true);
+                _winModal.transform.SetAsLastSibling();
+            }
             AddActivity($"<color=#F2B83B><b>{w.DisplayName} wins with {w.Authority} Authority!</b></color>");
         }
     }

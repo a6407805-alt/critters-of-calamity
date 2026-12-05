@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="pick-screen" class="ccu-root screen modal-scrim">
+        <ui:VisualElement class="window window--wide">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="window__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tl" picking-mode="Ignore" />
+                <ui:Label name="pick-title" class="window__title t-display" text="Pick a faction" />
+                <ui:Label name="pick-sub" class="section-sub" text="" />
+                <ui:ScrollView class="faction-grid-scroll">
+                    <ui:VisualElement name="pick-grid" class="faction-grid faction-grid--wide" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

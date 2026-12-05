@@ -1,0 +1,19 @@
+/* Relic card art: one class per card that has illustrated art (Resources/RelicCards). */
+.relic--abandoned_road { background-image: url("../RelicCards/abandoned_road.png"); }
+.relic--abandoned_well { background-image: url("../RelicCards/abandoned_well.png"); }
+.relic--bejeweled_chalice { background-image: url("../RelicCards/bejeweled_chalice.png"); }
+.relic--brass_shield { background-image: url("../RelicCards/brass_shield.png"); }
+.relic--ceremonial_bow_and_arrow { background-image: url("../RelicCards/ceremonial_bow_and_arrow.png"); }
+.relic--damaged_anankian_chariot { background-image: url("../RelicCards/damaged_anankian_chariot.png"); }
+.relic--dilapidated_bridge { background-image: url("../RelicCards/dilapidated_bridge.png"); }
+.relic--forest_clearing { background-image: url("../RelicCards/forest_clearing.png"); }
+.relic--hallow_ground { background-image: url("../RelicCards/hallow_ground.png"); }
+.relic--iron_halberd { background-image: url("../RelicCards/iron_halberd.png"); }
+.relic--locked_chest { background-image: url("../RelicCards/locked_chest.png"); }
+.relic--looted_vault { background-image: url("../RelicCards/looted_vault.png"); }
+.relic--marble_aqueduct { background-image: url("../RelicCards/marble_aqueduct.png"); }
+.relic--overgrown_wall { background-image: url("../RelicCards/overgrown_wall.png"); }
+.relic--political_treatise { background-image: url("../RelicCards/political_treatise.png"); }
+.relic--statue_of_the_goddess { background-image: url("../RelicCards/statue_of_the_goddess.png"); }
+.relic--underground_passage { background-image: url("../RelicCards/underground_passage.png"); }
+.relic--war_horn { background-image: url("../RelicCards/war_horn.png"); }

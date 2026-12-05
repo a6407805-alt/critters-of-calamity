@@ -399,6 +399,7 @@ namespace CrittersOfCalamity.UI
         void Update()
         {
             UpdateMusic();
+            ApplyToolkitTakeover();
 #if UNITY_EDITOR
             PollTitleArtRequest();
 #endif

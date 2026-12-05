@@ -1,0 +1,128 @@
+/*
+ * Critters of Calamity: the overgrown-ruins theme.
+ * Every color, font and texture of the UI Toolkit screens lives in this one file. To swap the theme, replace it.
+ * Mood: weathered sandstone arches swallowed by moss, soft overcast light. Dominant color: deep moss green.
+ * Accent: relic gold (only where something is repaired, scored or is the main action). Neutrals: sandstone.
+ */
+
+:root, .ccu-root {
+    /* moss: the dominant color */
+    --moss-950: #0E1810;
+    --moss-900: #142218;
+    --moss-850: #1A2B1E;
+    --moss-800: #213626;
+    --moss-700: #2D4A32;
+    --moss-600: #3E663D;
+    --moss-500: #557F45;
+    --moss-300: #8DB66A;
+    --moss-100: #D3E6BC;
+
+    /* relic gold: the one sharp accent */
+    --gold-700: #7A5716;
+    --gold-500: #D4A842;
+    --gold-400: #E4BE5E;
+    --gold-200: #F4DFA2;
+
+    /* sandstone neutrals, sampled from the arches */
+    --sand-900: #3B3124;
+    --sand-700: #6F604A;
+    --sand-500: #A8946F;
+    --sand-300: #D6C4A0;
+    --sand-100: #F3EAD6;
+
+    --ember-600: #9C3A22;
+    --ember-300: #E8957A;
+
+    --ink: #1A140C;
+    --text-strong: #F5EEDB;
+    --text: #E2D8BF;
+    --text-muted: #A99E84;
+    --text-on-gold: #2A1D08;
+    --scrim: rgba(10, 16, 10, 0.70);
+    --scrim-light: rgba(10, 16, 10, 0.35);
+
+    /* one identifying color per faction: crests, track markers and player tags only, never panel chrome */
+    --faction-curly-tail: #7C8088;
+    --faction-horde: #F27BBF;
+    --faction-papacy: #C49A6C;
+    --faction-tanukis: #B8862F;
+    --faction-necromouser: #8E5CC4;
+    --faction-squirrels: #D62E1C;
+    --faction-capybara: #68B5D6;
+    --faction-briar: #C2295A;
+    --faction-goat: #8A76A8;
+    --faction-queen: #6E9A3A;
+    --faction-glacier: #3D6E9E;
+    --faction-none: #6F604A;
+
+    /* type scale: display is at least 3x the body size */
+    --size-display: 54px;
+    --size-title: 30px;
+    --size-heading: 20px;
+    --size-body: 16px;
+    --size-small: 14px;
+    --size-number: 22px;
+}
+
+/* ---------- fonts (weights at the extremes: Fraunces 200 for display, 800 for emphasis) ---------- */
+.ccu-root {
+    -unity-font-definition: url("Fonts/BricolageGrotesque-Regular.ttf");
+    font-size: var(--size-body);
+    color: var(--text);
+}
+.t-display { -unity-font-definition: url("Fonts/Fraunces-SoftLight.ttf"); }
+.t-display-heavy { -unity-font-definition: url("Fonts/Fraunces-SoftBlack.ttf"); }
+.t-strong { -unity-font-definition: url("Fonts/BricolageGrotesque-ExtraBold.ttf"); }
+.t-number { -unity-font-definition: url("Fonts/JetBrainsMono-Bold.ttf"); }
+
+/* ---------- surfaces: layered 9-sliced textures (stone base, moss overlay, soft shadow) ---------- */
+.surface-stone {
+    background-image: url("Textures/stone_panel.png");
+    -unity-slice-left: 40; -unity-slice-right: 40; -unity-slice-top: 40; -unity-slice-bottom: 40;
+}
+.surface-slot {
+    background-image: url("Textures/stone_slot.png");
+    -unity-slice-left: 16; -unity-slice-right: 16; -unity-slice-top: 16; -unity-slice-bottom: 16;
+}
+.surface-shadow {
+    background-image: url("Textures/shadow.png");
+    -unity-slice-left: 44; -unity-slice-right: 44; -unity-slice-top: 44; -unity-slice-bottom: 44;
+}
+.moss-corner { background-image: url("Textures/moss_corner.png"); }
+
+.btn {
+    background-image: url("Textures/btn_stone.png");
+    -unity-slice-left: 14; -unity-slice-right: 14; -unity-slice-top: 14; -unity-slice-bottom: 14;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--text-strong);
+    -unity-font-definition: url("Fonts/BricolageGrotesque-ExtraBold.ttf");
+}
+.btn--moss { background-image: url("Textures/btn_moss.png"); }
+.btn--gold { background-image: url("Textures/btn_gold.png"); color: var(--text-on-gold); }
+.btn--ember { background-image: url("Textures/btn_ember.png"); }
+.btn--stone { background-image: url("Textures/btn_stone.png"); }
+
+.crest__ring { background-image: url("Textures/crest_ring.png"); }
+
+.resource-counter--wood .resource-counter__icon { background-image: url("Textures/icon_wood.png"); }
+.resource-counter--stone .resource-counter__icon { background-image: url("Textures/icon_stone.png"); }
+.resource-counter--gold .resource-counter__icon { background-image: url("Textures/icon_gold.png"); }
+.resource-counter--charcoal .resource-counter__icon { background-image: url("Textures/icon_charcoal.png"); }
+.authority-track__icon { background-image: url("Textures/icon_authority.png"); }
+
+.relic-card.is-repaired .relic-card__overlay { background-image: url("Textures/gold_seams.png"); }
+.relic-card.needs-renovation .relic-card__overlay { background-image: url("Textures/cracks_moss.png"); }
+
+/* faction identity classes: set --faction for an element and its children */
+.faction--curly-tail { --faction: var(--faction-curly-tail); }
+.faction--horde { --faction: var(--faction-horde); }
+.faction--papacy { --faction: var(--faction-papacy); }
+.faction--tanukis { --faction: var(--faction-tanukis); }
+.faction--necromouser { --faction: var(--faction-necromouser); }
+.faction--squirrels { --faction: var(--faction-squirrels); }
+.faction--capybara { --faction: var(--faction-capybara); }
+.faction--briar { --faction: var(--faction-briar); }
+.faction--goat { --faction: var(--faction-goat); }
+.faction--queen { --faction: var(--faction-queen); }
+.faction--glacier { --faction: var(--faction-glacier); }
+.faction--none { --faction: var(--faction-none); }

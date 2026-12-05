@@ -131,6 +131,7 @@ namespace CrittersOfCalamity.UI
 
             bool show = holding || (_engine.IsPreGame &&
                         _engine.CurrentPhase != TurnPhase.PreGame_ReverseFactionSetup); // setup uses the board, with a banner
+            if (ToolkitOn && _engine.CurrentPhase == TurnPhase.PreGame_FactionPick && !holding) show = false;   // the toolkit's faction pick grid
             _preGameRoot.SetActive(show);
             if (!show) return;
             _preGameRoot.transform.SetAsLastSibling();

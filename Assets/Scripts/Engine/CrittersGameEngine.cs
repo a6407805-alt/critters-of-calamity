@@ -350,6 +350,8 @@ namespace CrittersOfCalamity.Engine
         }
 
         private int _logTotal;
+        /// <summary>How many log lines have ever been written (the log itself keeps only the last 150).</summary>
+        public int LogTotal => _logTotal;
         private int _endPhaseLogMark = -1;
 
         private void AnnounceEndPhase(PlayerState p)

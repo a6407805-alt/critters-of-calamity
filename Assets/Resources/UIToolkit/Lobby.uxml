@@ -1,0 +1,68 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="lobby-screen" class="ccu-root screen modal-scrim lobby">
+        <ui:VisualElement class="window window--lobby">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="window__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tl" picking-mode="Ignore" />
+                <ui:VisualElement class="moss-corner moss-corner--tr" picking-mode="Ignore" />
+                <ui:Label class="lobby__title t-display" text="Critters of Calamity" />
+                <ui:Label class="lobby__subtitle" text="The ruins of Ananke are waking. Gather your warband." />
+                <ui:VisualElement class="lobby__body">
+                    <ui:VisualElement class="lobby__left">
+                        <!-- Before a lobby exists: create or join -->
+                        <ui:VisualElement name="lobby-create" class="lobby__card surface-slot">
+                            <ui:Label class="section-title t-strong" text="Your name" />
+                            <ui:TextField name="lobby-name" class="field" max-length="20" />
+                            <ui:Label class="section-title t-strong" text="Create a game" />
+                            <ui:Label class="section-sub" text="On this computer: everyone takes turns at this screen." />
+                            <ui:VisualElement class="button-row">
+                                <ui:Button name="local-2" class="btn btn--moss" text="2 players" />
+                                <ui:Button name="local-3" class="btn btn--moss" text="3 players" />
+                                <ui:Button name="local-4" class="btn btn--moss" text="4 players" />
+                            </ui:VisualElement>
+                            <ui:Label class="section-sub" text="Online: you get a join code to send your friends." />
+                            <ui:VisualElement class="button-row">
+                                <ui:Button name="host-2" class="btn" text="Host 2" />
+                                <ui:Button name="host-3" class="btn" text="Host 3" />
+                                <ui:Button name="host-4" class="btn" text="Host 4" />
+                            </ui:VisualElement>
+                            <ui:Label class="section-title t-strong" text="Enter a join code" />
+                            <ui:VisualElement class="button-row">
+                                <ui:TextField name="join-code" class="field field--code" max-length="12" />
+                                <ui:Button name="join-btn" class="btn btn--gold" text="Join" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <!-- Inside a lobby: the seats, the code and Start -->
+                        <ui:VisualElement name="lobby-room" class="lobby__card surface-slot is-hidden">
+                            <ui:Label name="room-title" class="section-title t-strong" text="Game" />
+                            <ui:Label name="room-code" class="lobby__code t-number" text="" />
+                            <ui:VisualElement name="room-seats" class="lobby__seats" />
+                            <ui:Label name="room-hint" class="section-sub" text="" />
+                            <ui:VisualElement class="button-row">
+                                <ui:Button name="room-start" class="btn btn--gold" text="Start the game" />
+                                <ui:Button name="room-leave" class="btn btn--ember" text="Leave" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label name="lobby-status" class="lobby__status" text="" />
+                        <ui:VisualElement class="button-row button-row--links">
+                            <ui:Button name="link-load" class="btn btn--small" text="Load a saved game" />
+                            <ui:Button name="link-tutorial" class="btn btn--small" text="Tutorial" />
+                            <ui:Button name="link-rules" class="btn btn--small" text="Rulebook" />
+                            <ui:Button name="link-back" class="btn btn--small btn--ember" text="Back" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="lobby__right">
+                        <ui:Label class="section-title t-strong" text="The eleven factions" />
+                        <ui:Label class="section-sub" text="Factions are picked once the game starts, in reverse turn order. Difficulty ratings are placeholders." />
+                        <ui:ScrollView class="faction-grid-scroll">
+                            <ui:VisualElement name="lobby-grid" class="faction-grid" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

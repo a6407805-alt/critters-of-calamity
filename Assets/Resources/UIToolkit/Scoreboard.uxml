@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="score-screen" class="ccu-root screen modal-scrim">
+        <ui:VisualElement class="window window--score">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="window__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tl" picking-mode="Ignore" />
+                <ui:VisualElement class="moss-corner moss-corner--tr" picking-mode="Ignore" />
+                <ui:Label name="score-winner" class="score__winner t-display" text="Winner" />
+                <ui:Label name="score-sub" class="section-sub score__sub" text="" />
+                <ui:VisualElement name="score-rows" class="score__rows" />
+                <ui:VisualElement class="button-row">
+                    <ui:Button name="score-look" class="btn" text="Look at the board" />
+                    <ui:Button name="score-menu" class="btn btn--gold" text="Back to the main menu" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

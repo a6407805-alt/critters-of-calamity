@@ -1,0 +1,109 @@
+/* Generated positions and stagger classes for the controls (layout and timing only, no colors). */
+
+/* AuthorityTrack positions, 0 to 30 */
+.track-pos--0 { left: 0.000%; }
+.track-pos--1 { left: 3.333%; }
+.track-pos--2 { left: 6.667%; }
+.track-pos--3 { left: 10.000%; }
+.track-pos--4 { left: 13.333%; }
+.track-pos--5 { left: 16.667%; }
+.track-pos--6 { left: 20.000%; }
+.track-pos--7 { left: 23.333%; }
+.track-pos--8 { left: 26.667%; }
+.track-pos--9 { left: 30.000%; }
+.track-pos--10 { left: 33.333%; }
+.track-pos--11 { left: 36.667%; }
+.track-pos--12 { left: 40.000%; }
+.track-pos--13 { left: 43.333%; }
+.track-pos--14 { left: 46.667%; }
+.track-pos--15 { left: 50.000%; }
+.track-pos--16 { left: 53.333%; }
+.track-pos--17 { left: 56.667%; }
+.track-pos--18 { left: 60.000%; }
+.track-pos--19 { left: 63.333%; }
+.track-pos--20 { left: 66.667%; }
+.track-pos--21 { left: 70.000%; }
+.track-pos--22 { left: 73.333%; }
+.track-pos--23 { left: 76.667%; }
+.track-pos--24 { left: 80.000%; }
+.track-pos--25 { left: 83.333%; }
+.track-pos--26 { left: 86.667%; }
+.track-pos--27 { left: 90.000%; }
+.track-pos--28 { left: 93.333%; }
+.track-pos--29 { left: 96.667%; }
+.track-pos--30 { left: 100.000%; }
+
+/* Hand fan: k = card index minus the middle. Closed: a tight overlapping arc. Open (hover): spread out. */
+.fan--m6 { rotate: -18.0deg; translate: 0 54.0px; }
+.hand:hover .fan--m6 { rotate: -27.0deg; translate: 0 90.0px; }
+.fan--m5 { rotate: -15.0deg; translate: 0 37.5px; }
+.hand:hover .fan--m5 { rotate: -22.5deg; translate: 0 62.5px; }
+.fan--m4 { rotate: -12.0deg; translate: 0 24.0px; }
+.hand:hover .fan--m4 { rotate: -18.0deg; translate: 0 40.0px; }
+.fan--m3 { rotate: -9.0deg; translate: 0 13.5px; }
+.hand:hover .fan--m3 { rotate: -13.5deg; translate: 0 22.5px; }
+.fan--m2 { rotate: -6.0deg; translate: 0 6.0px; }
+.hand:hover .fan--m2 { rotate: -9.0deg; translate: 0 10.0px; }
+.fan--m1 { rotate: -3.0deg; translate: 0 1.5px; }
+.hand:hover .fan--m1 { rotate: -4.5deg; translate: 0 2.5px; }
+.fan--p0 { rotate: 0.0deg; translate: 0 0.0px; }
+.hand:hover .fan--p0 { rotate: 0.0deg; translate: 0 0.0px; }
+.fan--p1 { rotate: 3.0deg; translate: 0 1.5px; }
+.hand:hover .fan--p1 { rotate: 4.5deg; translate: 0 2.5px; }
+.fan--p2 { rotate: 6.0deg; translate: 0 6.0px; }
+.hand:hover .fan--p2 { rotate: 9.0deg; translate: 0 10.0px; }
+.fan--p3 { rotate: 9.0deg; translate: 0 13.5px; }
+.hand:hover .fan--p3 { rotate: 13.5deg; translate: 0 22.5px; }
+.fan--p4 { rotate: 12.0deg; translate: 0 24.0px; }
+.hand:hover .fan--p4 { rotate: 18.0deg; translate: 0 40.0px; }
+.fan--p5 { rotate: 15.0deg; translate: 0 37.5px; }
+.hand:hover .fan--p5 { rotate: 22.5deg; translate: 0 62.5px; }
+.fan--p6 { rotate: 18.0deg; translate: 0 54.0px; }
+.hand:hover .fan--p6 { rotate: 27.0deg; translate: 0 90.0px; }
+
+/* Hand deal-in stagger (part of the turn-start reveal) */
+.deal-delay--0 { transition-delay: 0.38s; }
+.deal-delay--1 { transition-delay: 0.44s; }
+.deal-delay--2 { transition-delay: 0.50s; }
+.deal-delay--3 { transition-delay: 0.56s; }
+.deal-delay--4 { transition-delay: 0.62s; }
+.deal-delay--5 { transition-delay: 0.68s; }
+.deal-delay--6 { transition-delay: 0.74s; }
+.deal-delay--7 { transition-delay: 0.80s; }
+.deal-delay--8 { transition-delay: 0.86s; }
+.deal-delay--9 { transition-delay: 0.92s; }
+.deal-delay--10 { transition-delay: 0.98s; }
+.deal-delay--11 { transition-delay: 1.04s; }
+
+/* Score bar fill, 0 to 30 Authority */
+.fill--0 { width: 0.000%; }
+.fill--1 { width: 3.333%; }
+.fill--2 { width: 6.667%; }
+.fill--3 { width: 10.000%; }
+.fill--4 { width: 13.333%; }
+.fill--5 { width: 16.667%; }
+.fill--6 { width: 20.000%; }
+.fill--7 { width: 23.333%; }
+.fill--8 { width: 26.667%; }
+.fill--9 { width: 30.000%; }
+.fill--10 { width: 33.333%; }
+.fill--11 { width: 36.667%; }
+.fill--12 { width: 40.000%; }
+.fill--13 { width: 43.333%; }
+.fill--14 { width: 46.667%; }
+.fill--15 { width: 50.000%; }
+.fill--16 { width: 53.333%; }
+.fill--17 { width: 56.667%; }
+.fill--18 { width: 60.000%; }
+.fill--19 { width: 63.333%; }
+.fill--20 { width: 66.667%; }
+.fill--21 { width: 70.000%; }
+.fill--22 { width: 73.333%; }
+.fill--23 { width: 76.667%; }
+.fill--24 { width: 80.000%; }
+.fill--25 { width: 83.333%; }
+.fill--26 { width: 86.667%; }
+.fill--27 { width: 90.000%; }
+.fill--28 { width: 93.333%; }
+.fill--29 { width: 96.667%; }
+.fill--30 { width: 100.000%; }

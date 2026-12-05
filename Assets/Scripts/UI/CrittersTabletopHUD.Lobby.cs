@@ -68,7 +68,11 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.88f));
             _titleView = title.gameObject;
             CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.90f),
-                Palette.UIButtonWarm, () => { _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu(); });
+                Palette.UIButtonWarm, () =>
+                {
+                    if (ToolkitOn) { HideMainMenu(); _toolkit.OpenLobby(); return; }   // the toolkit lobby: create, join, faction grid
+                    _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu();
+                });
             SetFontSize(title.Find("BtnPlay").GetComponentInChildren<Text>(), 30);
             CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.36f), new Vector2(0.90f, 0.56f),
                 Palette.FromHex("#3A4B63"), () => OpenSettings());
@@ -257,6 +261,7 @@ namespace CrittersOfCalamity.UI
             }
 
             bool inLobby = _mpManager.Mode != SessionMode.Menu;
+            if (ToolkitOn && inLobby) { _mainMenuRoot.SetActive(false); return; }   // the toolkit lobby shows the seats
             _titleView.SetActive(!inLobby && _onTitle);
             _menuView.SetActive(!inLobby && !_onTitle);
             _lobbyView.SetActive(inLobby);

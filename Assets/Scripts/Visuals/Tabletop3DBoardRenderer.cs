@@ -27,6 +27,8 @@ namespace CrittersOfCalamity.Visuals
         public event Action<PieceRef> OnPieceClicked;
         /// <summary>The piece under the mouse right now (null if none or the mouse is over the HUD).</summary>
         public PieceRef HoveredPiece { get; private set; }
+        /// <summary>The tile under the mouse (from a piece or the tile itself), or null.</summary>
+        public HexCoord? HoveredHex { get; private set; }
         /// <summary>The Excavation card, Relic Deck or Burned Area under the mouse, if any.</summary>
         public TableObjectRef HoveredTableObject { get; private set; }
         public event Action<TableObjectRef> OnTableObjectClicked;
@@ -99,6 +101,7 @@ namespace CrittersOfCalamity.Visuals
         {
             HoveredPiece = null;
             HoveredTableObject = null;
+            HoveredHex = null;
             var mouse = Mouse.current;
             var cam = Camera.main;
             if (mouse == null || cam == null) return;
@@ -108,6 +111,12 @@ namespace CrittersOfCalamity.Visuals
             {
                 HoveredPiece = hit.collider.GetComponentInParent<PieceRef>();
                 HoveredTableObject = hit.collider.GetComponentInParent<TableObjectRef>();
+                if (HoveredPiece != null) HoveredHex = HoveredPiece.Coord;
+                else
+                {
+                    var relay = hit.collider.GetComponentInParent<HexTileClickRelay>();
+                    if (relay != null) HoveredHex = relay.Coord;
+                }
             }
         }
 

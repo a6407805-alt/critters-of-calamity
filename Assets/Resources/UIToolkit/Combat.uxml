@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="combat-screen" class="ccu-root screen combat" picking-mode="Ignore">
+        <ui:VisualElement name="combat-window" class="window window--combat">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="window__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tl" picking-mode="Ignore" />
+                <ui:Label name="combat-title" class="combat__title t-display" text="Battle" />
+                <ui:Label name="combat-where" class="section-sub combat__where" text="" />
+                <ui:VisualElement class="combat__sides">
+                    <ui:VisualElement name="combat-attacker" class="combat__side" />
+                    <ui:Label class="combat__vs t-display" text="vs" />
+                    <ui:VisualElement name="combat-defender" class="combat__side" />
+                </ui:VisualElement>
+                <ui:Label name="combat-result" class="combat__result t-strong" text="" />
+                <ui:Label name="combat-losses" class="combat__losses" text="" />
+                <ui:Button name="combat-ok" class="btn btn--gold combat__ok" text="Continue" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

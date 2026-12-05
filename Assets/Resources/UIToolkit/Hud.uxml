@@ -1,0 +1,58 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="hud" class="ccu-root screen hud" picking-mode="Ignore">
+
+        <!-- Top bar (Civ VI style): faction crest, resources, the Authority track, round and turn, menu buttons -->
+        <ui:VisualElement name="top-bar" class="top-bar surface-stone">
+            <ui:VisualElement name="top-identity" class="top-bar__identity">
+                <ui:VisualElement name="crest-host" class="top-bar__crest" />
+                <ui:VisualElement class="top-bar__names">
+                    <ui:Label name="faction-name" class="top-bar__faction t-display-heavy" text="Faction" />
+                    <ui:Label name="player-name" class="top-bar__player player-tag" text="Player" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="top-resources" class="top-bar__resources" />
+            <ui:VisualElement name="track-host" class="top-bar__track" />
+            <ui:VisualElement class="top-bar__turn">
+                <ui:Label name="turn-round" class="top-bar__round t-number" text="R1 · T1" />
+                <ui:Label name="turn-who" class="top-bar__who" text="" />
+            </ui:VisualElement>
+            <ui:VisualElement class="top-bar__actions">
+                <ui:Button name="btn-board" class="btn btn--small" text="Faction board" />
+                <ui:Button name="btn-relics" class="btn btn--small" text="Relics" />
+                <ui:Button name="btn-trader" class="btn btn--small btn--moss" text="Trader" />
+                <ui:Button name="btn-factions" class="btn btn--small" text="Factions" />
+                <ui:Button name="btn-overview" class="btn btn--small" text="Overview" />
+                <ui:Button name="btn-settings" class="btn btn--small" text="Settings" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Every phase of a turn, the current one lit -->
+        <ui:VisualElement name="phase-host" class="phase-host" picking-mode="Ignore" />
+
+        <!-- Notifications: relic unearthed, battle result, opponent actions -->
+        <ui:VisualElement name="notifications" class="notification-stack" picking-mode="Ignore" />
+
+        <!-- Tile tooltip: owner, units, buildings, relics -->
+        <ui:VisualElement name="tile-tooltip" class="tile-tooltip surface-slot is-hidden" picking-mode="Ignore">
+            <ui:Label name="tile-title" class="tile-tooltip__title t-strong" text="Tile" picking-mode="Ignore" />
+            <ui:Label name="tile-body" class="tile-tooltip__body" text="" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- The hand of relic cards: fans out on hover -->
+        <ui:VisualElement name="hand-zone" class="hand-zone" picking-mode="Ignore">
+            <ui:VisualElement name="hand" class="hand" />
+        </ui:VisualElement>
+
+        <!-- End Phase / End Turn -->
+        <ui:VisualElement name="end-cluster" class="end-cluster" picking-mode="Ignore">
+            <ui:Button name="btn-next-phase" class="btn btn--stone end-cluster__phase" text="End phase" />
+            <ui:Button name="btn-end-turn" class="btn btn--gold end-turn">
+                <ui:Label class="end-turn__label t-display-heavy" text="End Turn" picking-mode="Ignore" />
+                <ui:Label name="end-turn-sub" class="end-turn__sub" text="" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

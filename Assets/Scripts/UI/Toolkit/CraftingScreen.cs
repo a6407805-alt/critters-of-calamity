@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using CrittersOfCalamity.Engine;
+using CrittersOfCalamity.Model;
+using CrittersOfCalamity.Multiplayer;
+
+namespace CrittersOfCalamity.UI.Toolkit
+{
+    /// <summary>
+    /// Relic crafting: Unearth from the Excavation Area, Assemble from the hand, Disassemble from the hand or the
+    /// table. Buttons send GameCommands; whether an action is possible comes from the engine (costs, once-per-phase
+    /// flags, Subservience, the Queen's Lack of Humanity, Marble Aqueduct's discard check).
+    /// </summary>
+    internal class CraftingScreen
+    {
+        readonly ToolkitUI _ui;
+        readonly VisualElement _root;
+        readonly VisualElement _excavation, _hand, _disassemble;
+        readonly Label _status;
+
+        public bool IsOpen { get; private set; }
+
+        public CraftingScreen(ToolkitUI ui, VisualElement root)
+        {
+            _ui = ui;
+            _root = root.Q("crafting-screen");
+            _excavation = root.Q("craft-excavation");
+            _hand = root.Q("craft-hand");
+            _disassemble = root.Q("craft-disassemble");
+            _status = root.Q<Label>("craft-status");
+            root.Q<Button>("craft-close").clicked += Close;
+            _root.RegisterCallback<PointerDownEvent>(ev => { if (ev.target == _root) Close(); });   // click outside the window
+            Ui.Hide(_root, true);
+        }
+
+        public void Open()
+        {
+            var e = _ui.Engine;
+            if (e == null || e.Players.Count == 0) return;
+            var p = e.Players[Mathf.Clamp(_ui.Viewer, 0, e.Players.Count - 1)];
+            if (p.Faction == null) return;
+            IsOpen = true;
+            Ui.Hide(_root, false);
+            _root.AddToClassList("is-prep");
+            _root.schedule.Execute(() => _root.RemoveFromClassList("is-prep")).StartingIn(20);
+            Refresh(e, p);
+        }
+
+        public void Close()
+        {
+            IsOpen = false;
+            Ui.Hide(_root, true);
+        }
+
+        public void Refresh(CrittersGameEngine e, PlayerState p)
+        {
+            bool myTurn = _ui.CanAct;
+            bool excavation = e.CurrentPhase == TurnPhase.ExcavationPhase;
+            bool blocked = e.RelicActionsBlocked(p);
+            bool extra = e.HarborExtraFree(p);
+            bool queen = p.Faction.Id == FactionId.CarnivorousQueen;
+            bool can = myTurn && excavation && !blocked;
+
+            if (_ui.Previewing) _status.text = "Preview: placeholder cards. Actions are off.";
+            else if (!myTurn) _status.text = $"It's {e.Players[e.CurrentTurnPlayerIndex].DisplayName}'s turn. You can look, but relic actions wait for your Excavation phase.";
+            else if (!excavation) _status.text = "Relic actions happen in your Excavation phase.";
+            else if (blocked) _status.text = "Subservience: you can't Unearth, Assemble or Disassemble this turn.";
+            else _status.text = extra ? "The Frozen Harbor lets you take one of these a second time." : "Each of these can be done once this Excavation phase.";
+
+            // Unearth
+            _excavation.Clear();
+            if (queen) _excavation.Add(Ui.Text("Lack of Humanity: the Carnivorous Queen can't Unearth relics.", "craft__empty"));
+            else if (e.ExcavationArea.Count == 0) _excavation.Add(Ui.Text("The Excavation Area is empty.", "craft__empty"));
+            else
+                for (int i = 0; i < e.ExcavationArea.Count; i++)
+                {
+                    int slot = i;
+                    var card = e.ExcavationArea[i];
+                    var cost = e.RelicCostFor(p, card);
+                    string why = !can ? null : (e.UsedUnearthThisTurn && !extra) ? "Already unearthed this turn." :
+                                 !e.CanAfford(p, cost) ? "You can't pay this yet." : Cap(e.CraftEffectProblem(p, card, false));
+                    _excavation.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Unearth", () => Send(GameCommand.Make(GameCommandType.Unearth, slot))) },
+                                         can && why == null, why));
+                }
+
+            // Assemble
+            _hand.Clear();
+            if (queen) _hand.Add(Ui.Text("Lack of Humanity: the Carnivorous Queen can't Assemble relics.", "craft__empty"));
+            else if (p.RelicHand.Count == 0) _hand.Add(Ui.Text("No relic cards in your hand.", "craft__empty"));
+            else
+                for (int i = 0; i < p.RelicHand.Count; i++)
+                {
+                    int idx = i;
+                    var card = p.RelicHand[i];
+                    var cost = e.RelicCostFor(p, card);
+                    string why = !can ? null : (e.UsedAssembleThisTurn && !extra) ? "Already assembled this turn." :
+                                 !e.CanAfford(p, cost) ? "You can't pay this yet." : Cap(e.CraftEffectProblem(p, card, true));
+                    _hand.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Assemble", () => Send(GameCommand.Make(GameCommandType.Assemble, idx))) },
+                                   can && why == null, why));
+                }
+
+            // Disassemble (hand and table)
+            _disassemble.Clear();
+            bool usedDis = e.UsedDisassembleThisTurn && !extra;
+            string disWhy = !can ? null : usedDis ? "Already disassembled this turn." : null;
+            if (p.RelicHand.Count == 0 && p.TableRelics.Count == 0)
+                _disassemble.Add(Ui.Text("No relic cards in your hand or on your table.", "craft__empty"));
+            foreach (bool table in new[] { false, true })
+            {
+                var pile = table ? p.TableRelics : p.RelicHand;
+                for (int i = 0; i < pile.Count; i++)
+                {
+                    int idx = i;
+                    bool fromTable = table;
+                    var card = pile[i];
+                    var actions = new List<Act>();
+                    if (card.DisassembleChoiceWoodOrStone)
+                    {
+                        actions.Add(new Act("For 1 Wood", () => Send(GameCommand.Disassemble(idx, fromTable, 0))));
+                        actions.Add(new Act("For 1 Stone", () => Send(GameCommand.Disassemble(idx, fromTable, 1))));
+                    }
+                    else actions.Add(new Act($"For {Ui.CostText(card.DisassembleGain)}", () => Send(GameCommand.Disassemble(idx, fromTable, 0))));
+                    _disassemble.Add(Item(card, table, "", actions.ToArray(), can && disWhy == null, disWhy));
+                }
+            }
+        }
+
+        VisualElement Item(RelicCardDef card, bool crafted, string cost, Act[] actions, bool enabled, string why)
+        {
+            var box = Ui.El("craft-item");
+            var rc = new RelicCard();
+            rc.Bind(card, crafted, cost);
+            box.Add(rc);
+            foreach (var a in actions)
+            {
+                var b = Ui.Btn(a.Label, a.Run, crafted ? "btn--gold" : "btn--moss", "btn--small");
+                b.SetEnabled(enabled);
+                box.Add(b);
+            }
+            if (!string.IsNullOrEmpty(why)) box.Add(Ui.Text(why, "craft-item__note"));
+            return box;
+        }
+
+        void Send(GameCommand c)
+        {
+            if (!_ui.CanAct) return;
+            _ui.Session.Submit(c);
+        }
+
+        /// <summary>A button under a card: its label and what it sends.</summary>
+        struct Act
+        {
+            public readonly string Label;
+            public readonly System.Action Run;
+            public Act(string label, System.Action run) { Label = label; Run = run; }
+        }
+
+        static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+    }
+}

@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement name="crafting-screen" class="ccu-root screen modal-scrim">
+        <ui:VisualElement class="window window--wide">
+            <ui:VisualElement class="surface-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="window__panel surface-stone">
+                <ui:VisualElement class="moss-corner moss-corner--tl" picking-mode="Ignore" />
+                <ui:VisualElement class="moss-corner moss-corner--tr" picking-mode="Ignore" />
+                <ui:VisualElement class="window__head">
+                    <ui:Label class="window__title t-display" text="Relics" />
+                    <ui:Button name="craft-close" class="btn btn--small btn--icon" text="×" />
+                </ui:VisualElement>
+                <ui:Label name="craft-status" class="craft__status" text="" />
+                <ui:ScrollView class="craft__scroll">
+                    <ui:Label class="section-title t-strong" text="Excavation Area · Unearth" />
+                    <ui:Label class="section-sub" text="Pay a card's cost to craft it right away. Once per Excavation phase." />
+                    <ui:VisualElement name="craft-excavation" class="craft__row" />
+                    <ui:Label class="section-title t-strong" text="Your hand · Assemble" />
+                    <ui:Label class="section-sub" text="Pay a card's cost to craft it from your hand. Once per Excavation phase." />
+                    <ui:VisualElement name="craft-hand" class="craft__row" />
+                    <ui:Label class="section-title t-strong" text="Hand and crafted · Disassemble" />
+                    <ui:Label class="section-sub" text="Break a relic down for resources. Once per Excavation phase." />
+                    <ui:VisualElement name="craft-disassemble" class="craft__row" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
