@@ -168,6 +168,20 @@
 .craft-item .relic-card { margin-bottom: 8px; }
 .craft-item > .btn { width: 100%; margin-bottom: 4px; }
 .craft-item__note { font-size: 12px; color: var(--text-muted); white-space: normal; -unity-text-align: upper-center; }
+/* card preview: the hovered card, large, with its text; sits on the side away from the mouse */
+.card-preview {
+    position: absolute; top: 70px; width: 360px;
+    padding: 30px 30px 26px 30px;
+    background-color: var(--moss-900);
+    -unity-slice-scale: 0.5px;
+}
+.card-preview--right { right: 28px; }
+.card-preview--left { left: 28px; }
+.card-preview__art { width: 300px; height: 420px; align-self: center; border-radius: 10px; border-width: 3px; border-color: var(--sand-700); background-color: var(--moss-800); -unity-background-scale-mode: scale-to-fit; }
+.card-preview__art.is-repaired { border-color: var(--gold-500); }
+.card-preview__name { font-size: var(--size-heading); color: var(--sand-100); white-space: normal; margin-top: 12px; }
+.card-preview__meta { font-size: var(--size-small); color: var(--gold-200); white-space: normal; margin-top: 4px; }
+.card-preview__text { font-size: var(--size-body); color: var(--text); white-space: normal; margin-top: 8px; }
 .craft__empty { font-size: var(--size-small); color: var(--text-muted); margin-bottom: 12px; }
 
 /* lobby */

@@ -751,17 +751,17 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "rustling", Name = "Rustling in the Trees", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Draw phase: place a Fallen Leaves tile on a forest tile with a Shrine, or next to a Shrine, that has no enemy units.",
-                Prompt1 = "Click a forest tile on or next to your Shrine with no enemy units.",
-                Check = pl => Uses("rustling") > 0 ? "Already used this Draw phase." :
+                Id = "scampering", Name = "Scampering", Phase = TurnPhase.DrawPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per turn, in your Draw or Main phase: place a random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers.",
+                Prompt1 = "Click a forest tile with your Tanuki units or the Band.",
+                Check = pl => Uses("scampering") > 0 ? "Already used this turn." :
                               pl.FallenLeavesStack.Count == 0 ? "No Fallen Leaves tiles left in your supply." : null,
-                Legal1 = (pl, t) => CanTakeForestOverlay(t) && !HasEnemyUnits(t, me) && (ownShrine(t) || Neighbors(t).Any(n => ownShrine(n))),
+                Legal1 = (pl, t) => CanTakeForestOverlay(t) && (Has(t, pl, "tanuki") || Has(t, pl, "band_of_troublemakers")),
                 Run = (pl, a, b, o) =>
                 {
                     PlaceOverlayTile(a, FactionOverlayTileType.FallenLeaf_Unflipped, me);
-                    MarkUsed("rustling");
-                    Log($"{pl.DisplayName} placed a Fallen Leaves tile at {a} (Rustling in the Trees).");
+                    MarkUsed("scampering");
+                    Log($"{pl.DisplayName} placed a Fallen Leaves tile at {a} (Scampering).");
                     return true;
                 }
             });
@@ -780,23 +780,6 @@ namespace CrittersOfCalamity.Engine
                     PlaceOverlayTile(a, FactionOverlayTileType.FallenLeaf_Unflipped, me);
                     MarkUsed("belly_drums");
                     Log($"{pl.DisplayName} placed a Fallen Leaves tile at {a} (Belly Drums, {Uses("belly_drums")}/2).");
-                    return true;
-                }
-            });
-
-            L.Add(new AbilitySpec
-            {
-                Id = "running_amok", Name = "Running Amok", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase: place a Fallen Leaves tile on a forest tile with a Tanuki unit.",
-                Prompt1 = "Click a forest tile with your Tanuki units.",
-                Check = pl => Uses("running_amok") > 0 ? "Already used this Main phase." :
-                              pl.FallenLeavesStack.Count == 0 ? "No Fallen Leaves tiles left in your supply." : null,
-                Legal1 = (pl, t) => CanTakeForestOverlay(t) && Has(t, pl, "tanuki"),
-                Run = (pl, a, b, o) =>
-                {
-                    PlaceOverlayTile(a, FactionOverlayTileType.FallenLeaf_Unflipped, me);
-                    MarkUsed("running_amok");
-                    Log($"{pl.DisplayName} placed a Fallen Leaves tile at {a} (Running Amok).");
                     return true;
                 }
             });
@@ -999,7 +982,7 @@ namespace CrittersOfCalamity.Engine
                 Prompt1 = "Click a Fire Tile with your Squirrel or the Pyromaniac on it.",
                 Check = pl => Uses("unquenchable") > 0 ? "Already used this Main phase." :
                               MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
-                              Count(pl, ResourceType.Charcoal) + BurnedResources.Count(r => r == ResourceType.Charcoal) >= 6 ? "All 6 Charcoal cards are out." : null,
+                              Count(pl, ResourceType.Charcoal) >= 6 ? "You already hold all 6 Charcoal cards." : null,
                 Legal1 = (pl, t) => fire(t) && (Has(t, pl, "squirrel") || Has(t, pl, "pyromaniac")),
                 Run = (pl, a, b, o) =>
                 {
@@ -1041,8 +1024,9 @@ namespace CrittersOfCalamity.Engine
                 Legal1 = (pl, t) => fire(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
-                    foreach (var r in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
+                    foreach (var r in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold })
                     { pl.ResourcePile.Remove(r); BurnedResources.Add(r); }
+                    pl.ResourcePile.Remove(ResourceType.Charcoal);   // spent Charcoal goes back to the Charcoal supply
                     pl.PyromaniacSummonedOnce = true;
                     SpawnUnit(a, "pyromaniac", pl, 1);
                     Log($"{pl.DisplayName} summoned the Pyromaniac at {a}.");
@@ -1105,8 +1089,7 @@ namespace CrittersOfCalamity.Engine
                 Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.Oil) && Neighbors(t).Any(n => Has(n, pl, "pyromaniac")),
                 Run = (pl, a, b, o) =>
                 {
-                    pl.ResourcePile.Remove(ResourceType.Charcoal);
-                    BurnedResources.Add(ResourceType.Charcoal);
+                    pl.ResourcePile.Remove(ResourceType.Charcoal);   // spent Charcoal goes back to the Charcoal supply
                     PlaceToken(a, TokenType.Oil, pl);
                     Log($"Oil Spill placed an Oil Token at {a}.");
                     return true;

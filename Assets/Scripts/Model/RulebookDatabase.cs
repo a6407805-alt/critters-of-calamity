@@ -468,7 +468,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Mid game faction that scampers around the board collecting coins while hiding pranks and traps beneath fallen leaves.",
                     HowToScoreAuthority = "Scoring Coins (move a Coin Token onto a tile with your Shrine, or build a Shrine on a Coin; Tanukis carry up to 2 coins as they move): 3 Authority for each coin. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "Inspired by the religious works of the Ananke, the Tanukis scamper across the Continent gathering the Ananke's scattered coins and dropping them off at shrines while leaving traps for travelers.",
-                    SetupInstructions = "1. Place 3 Tanuki units and 1 Shrine on a forest tile with no enemy units. 2. After ALL other players finish setup, place 12 Coin Tokens on 12 different forest tiles with no enemy units (each at least 2 tiles away from every other Coin Token).",
+                    SetupInstructions = "1. Place 3 Tanuki units, 1 Shrine and a random Fallen Leaves tile on a forest tile at least 3 tiles from every other player's units; no one else sets up within 2 tiles of it. 2. After ALL other players finish setup, place 12 Coin Tokens on 12 different forest tiles with none of another player's pieces (units, buildings or faction tiles), each at least 2 tiles away from every other Coin Token and from your Shrine.",
                     PrimaryColor = Palette.FromHex("#A8792C"),
                     SecondaryColor = Palette.FromHex("#F2C94C"),
                     PrimaryBuilding = BuildingType.Shrine,
@@ -479,7 +479,7 @@ namespace CrittersOfCalamity.Model
                         "The Coin Hunt (compulsory): A Coin Token on the same tile as your Tanukis/Band is held and always moves with them; they can carry up to 2 Coins (a tile still holds at most 2 tokens).",
                         "Leaf Runner: your Move actions can go 1 extra tile when they end on a Fallen Leaves tile.",
                         "Quick Feet: When >= 1 HP damage is dealt to your Tanukis on a tile with >= 2 Tanukis, after 0 HP units are removed, move remaining units to adjacent tiles with no enemy units and place 1 Fallen Leaves tile on one forest tile a unit moved to.",
-                        "Rustling in the Trees: Once during your Draw phase, place 1 Fallen Leaves tile on a forest tile with or adjacent to a Shrine (with no enemy units)."
+                        "Scampering: Once per turn, in your Draw or Main phase, place 1 random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -494,7 +494,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Running Amok: Once during your Main phase, place 1 Fallen Leaves tile from the shuffled 13-tile stack onto a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood." },
+                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Scampering: once per turn (Draw or Main phase), place a random Fallen Leaves tile on a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood." },
                         new UnitDef { Id = "band_of_troublemakers", Name = "A Band of Troublemakers", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "During Main phase, if 3+ Tanukis are on the same tile, remove 3 Tanukis and discard 1 Gold to place the Band. You can only have one Band at a time.", AbilitiesText = "Belly Drums (Draw phase): Place a Fallen Leaves tile on up to 2 forest tiles with a Coin Token and no enemy units. No Honor Amongst Troublemakers: On 0 HP, return to supply and place 1 Tanuki on up to 3 adjacent forest/Fallen Leaves tiles (remover gains 2 Authority)." }
                     }
                 },
@@ -790,7 +790,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Penguins who freeze the forest into an icy fortress, wall it off with icebergs, and send avalanches through anyone who comes close.",
                     HowToScoreAuthority = "Cold Shoulder: 1 Authority each time a Glacier Kingdom effect moves another faction's units off a tile. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "From the far North the Penguins arrived by iceberg, and the cold follows them across the board. The Kingdom does not chase its enemies; it freezes the forest into a fortress and lets the avalanches do the rest.",
-                    SetupInstructions = "Place 1 Glacier Tile on a tile with no enemy units. Then place 3 Penguin units and 1 Igloo on that Glacier Tile.",
+                    SetupInstructions = "Place 2 Glacier Tiles next to each other on tiles with no enemy units. Place 2 Penguin units on each, and 1 Igloo on one of them.",
                     PrimaryColor = Palette.FromHex("#24466B"),
                     SecondaryColor = Palette.FromHex("#EAF4FA"),
                     PrimaryBuilding = BuildingType.Igloo,
@@ -813,7 +813,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "18 Penguin Unit Pieces", "1 Emperor Penguin Unit Piece", "12 Glacier Tiles", "2 Igloo Buildings",
+                        "18 Penguin Unit Pieces", "1 Emperor Penguin Unit Piece", "14 Glacier Tiles", "2 Igloo Buildings",
                         "1 Frozen Harbor Building", "16 Iceberg Wall Pieces", "3 Snowfall Tokens of each Level (1, 2 and 3)"
                     },
                     Units = new List<UnitDef>

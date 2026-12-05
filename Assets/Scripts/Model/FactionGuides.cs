@@ -145,14 +145,13 @@ namespace CrittersOfCalamity.Model
                 Engine = "Fallen Leaves let Tanukis move an extra tile, so laying leaves toward Coins makes every trip faster. Shrines built close to Coins shorten the trip again, and a Shrine built right on a Coin scores it at once. Leaves also hide Prank and Trap tiles that slow down anyone chasing you.",
                 Draw = new[]
                 {
-                    S("Rustling in the Trees", "Place a Fallen Leaves tile on or next to a Shrine."),
                     S("Belly Drums", "With the Band on the board: place Fallen Leaves on up to 2 tiles that hold Coins.")
                 },
                 Excavation = new[] { S("Craft a Shrine", "2 Wood on a forest or Fallen Leaves tile with a Tanuki or the Band. A Shrine on a Coin scores it right away.") },
                 Main = new[]
                 {
                     S("Move", "Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further."),
-                    S("Running Amok", "Once per turn: a Fallen Leaves tile on a tile with a Tanuki."),
+                    S("Scampering", "Once per turn, in your Draw or Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band."),
                     S("Summon the Band", "3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3)."),
                     S("Recruit", "1 Tanuki at every Shrine.")
                 },
@@ -329,7 +328,7 @@ namespace CrittersOfCalamity.Model
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
-                    S("Law of Nature", "1 Voracity: eat a Larvae, Chrysalis or Ensnared on her tile to heal 1 HP and gain 1 Feeding."),
+                    S("Law of Nature", "1 Voracity: eat a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding."),
                     S("Nesting", "Discard a relic card for an Egg Token on a Chrysalis tile."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
                     S("Recruit", "1 Egg Token at every Chrysalis.")

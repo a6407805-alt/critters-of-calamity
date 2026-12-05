@@ -73,7 +73,7 @@ namespace CrittersOfCalamity.Engine
                     case SetupStepKind.CapybaraStreams:
                         return $"Special setup, before anyone else: click {CapybaraStreamTiles} forest tiles one at a time to turn them into streams. Each new stream must touch a stream and can't go on the outer ring of the map.";
                     case SetupStepKind.TanukiCoins:
-                        return "Everyone has set up. Click 12 different forest tiles for your Coin Tokens. Coins must be at least 2 tiles apart and at least 2 tiles from your Shrine.";
+                        return "Everyone has set up. Click 12 different forest tiles for your Coin Tokens. Coins must be at least 2 tiles apart, at least 2 tiles from your Shrine, and not on a tile with another player's pieces.";
                 }
                 return SetupInstructions(Players[seat].Faction.Id);
             }
@@ -221,6 +221,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.Necromouser: return 3;            // 3 Miasma Tiles
                 case FactionId.FirestartingSquirrels: return 2;  // the Bunker tile (2 Squirrels), then an adjacent forest tile (1 Squirrel)
                 case FactionId.CarnivorousQueen: return 2;       // the Queen's tile (Queen, Chrysalis, Larvae), then an adjacent forest tile (1 Egg)
+                case FactionId.GlacierKingdom: return 2;         // 2 Glacier Tiles next to each other, 2 Penguins on each, an Igloo on the first
                 default: return 1;
             }
         }
@@ -233,13 +234,13 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CurlyTail: return "Click a forest or ruin tile at least 4 tiles away from every other player's pieces, for Curly Tail, 4 Warband units and a War Party.";
                 case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units, at least 3 tiles from every enemy building. Each gets a Burrow and 2 Millions units.";
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
-                case FactionId.TroubleMakingTanukis: return "Click a forest tile with no enemy units for 3 Tanukis and a Shrine. Your 12 Coin Tokens are placed after everyone else sets up.";
+                case FactionId.TroubleMakingTanukis: return "Click a forest tile at least 3 tiles from every other player's units for 3 Tanukis, a Shrine and a random Fallen Leaves tile. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your Miasma Tiles.";
                 case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
                 case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
-                case FactionId.GlacierKingdom: return "Click a tile with no enemy units and no faction tile. It becomes a Glacier Tile with 3 Penguins and an Igloo.";
+                case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
             }
             return "Click a tile.";
@@ -249,7 +250,8 @@ namespace CrittersOfCalamity.Engine
         public const int CitadelSetupRing = 3;   // no other player's setup pieces within 3 tiles of the Citadel
         public const int BunkerSetupRing = 3;    // no other player's setup units within 3 tiles of a Bunker
         public const int SquirrelSetupRing = 3;  // the Squirrels set up at least 4 tiles from other factions' buildings
-        public const int BurrowSetupRing = 2;    // no other player's setup pieces within 2 tiles of a Burrow; Burrows likewise from enemy buildings
+        public const int BurrowSetupRing = 2;
+        public const int ShrineSetupRing = 2;    // no other player's setup pieces within 2 tiles of the starting Shrine; it keeps 2 tiles from their units    // no other player's setup pieces within 2 tiles of a Burrow; Burrows likewise from enemy buildings
 
         bool EnemyBuildingNear(int seat, HexCoord c, int ring, BuildingType? type = null) =>
             Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex >= 0 && t.Building.OwnerPlayerIndex != seat &&
@@ -316,6 +318,10 @@ namespace CrittersOfCalamity.Engine
             if (p.Faction.Id != FactionId.FirestartingSquirrels && EnemyBuildingNear(p.PlayerIndex, c, BunkerSetupRing, BuildingType.Bunker))
             { reason = $"Too close to a Bunker (no one sets up within {BunkerSetupRing} tiles of a Bunker)."; return false; }
 
+            // Nobody else may set up within 2 tiles of the Tanukis' starting Shrine.
+            if (p.Faction.Id != FactionId.TroubleMakingTanukis && EnemyBuildingNear(p.PlayerIndex, c, ShrineSetupRing, BuildingType.Shrine))
+            { reason = $"Too close to the Tanukis' Shrine (no one sets up within {ShrineSetupRing} tiles of it)."; return false; }
+
             // Nobody else may set up within 2 tiles of a Burrow.
             if (p.Faction.Id != FactionId.HordeOfTheMillions && EnemyBuildingNear(p.PlayerIndex, c, BurrowSetupRing, BuildingType.Burrow))
             { reason = $"Too close to a Burrow (no one sets up within {BurrowSetupRing} tiles of a Burrow)."; return false; }
@@ -353,7 +359,9 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.HordeOfTheMillions:
                 case FactionId.TroubleMakingTanukis:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
-                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (tile.Overlay != FactionOverlayTileType.None) { reason = "A faction tile is already there (the Shrine starts with a Fallen Leaves tile)."; return false; }
+                    if (enemyUnitTiles.Any(e => HexCoord.Distance(e, c) <= ShrineSetupRing))
+                    { reason = $"The starting Shrine can't go within {ShrineSetupRing} tiles of another player's units."; return false; }
                     return true;
 
                 case FactionId.PlatypusPapacy:
@@ -390,6 +398,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.GlacierKingdom:
                     if (tile.Overlay != FactionOverlayTileType.None) { reason = "A faction tile is already there."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (picksSoFar.Count > 0 && HexCoord.Distance(picksSoFar[0], c) != 1) { reason = "Your second Glacier Tile must be next to the first."; return false; }
                     return true;
 
                 case FactionId.BriaredFlower:
@@ -445,6 +454,10 @@ namespace CrittersOfCalamity.Engine
                                               HexCoord.Distance(t.Coord, c) < 2))
                     { reason = "Coins must be at least 2 tiles away from your Shrine."; return false; }
                     if (tile.Building != null && tile.Building.Type == BuildingType.Shrine) { reason = "Not on a Shrine."; return false; }
+                    // never on a tile with another player's pieces: units, buildings or their unique faction tile
+                    if (tile.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) || (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
+                        (tile.Overlay != FactionOverlayTileType.None && tile.OverlayOwnerPlayerIndex >= 0 && tile.OverlayOwnerPlayerIndex != p.PlayerIndex))
+                    { reason = "Coins can't go on a tile with another player's pieces."; return false; }
                     if (tile.Tokens.Any(t => t.Type == TokenType.Coin) || tile.Tokens.Count >= 2) { reason = "No room for a coin there."; return false; }
                     if (Board.Values.Any(t => t.Tokens.Any(k => k.Type == TokenType.Coin) && HexCoord.Distance(t.Coord, c) < 2))
                     { reason = "Coins must be at least 2 tiles apart."; return false; }

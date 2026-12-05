@@ -158,6 +158,7 @@ namespace CrittersOfCalamity.UI
             btn.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
             btn.interactable = enabled;
             SetFontSize(btn.GetComponentInChildren<Text>(), 14);
+            GrowToText.On(btn, height);   // long descriptions wrap onto more lines instead of being cut off
             return btn;
         }
 
@@ -181,6 +182,7 @@ namespace CrittersOfCalamity.UI
             var t = CreateText(_guideBody, "Note", text, 13, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
                 new Color(0.75f, 0.78f, 0.82f));
             t.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+            GrowToText.On(t, 34f, 6f);
         }
 
         // ------------------------------------------------------------------

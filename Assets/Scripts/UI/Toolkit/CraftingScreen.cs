@@ -18,6 +18,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly VisualElement _root;
         readonly VisualElement _excavation, _hand, _disassemble;
         readonly Label _status;
+        readonly VisualElement _preview, _previewArt, _window;
+        readonly Label _previewName, _previewMeta, _previewText;
 
         public bool IsOpen { get; private set; }
 
@@ -29,6 +31,12 @@ namespace CrittersOfCalamity.UI.Toolkit
             _hand = root.Q("craft-hand");
             _disassemble = root.Q("craft-disassemble");
             _status = root.Q<Label>("craft-status");
+            _preview = root.Q("card-preview");
+            _previewArt = root.Q("card-preview-art");
+            _previewName = root.Q<Label>("card-preview-name");
+            _previewMeta = root.Q<Label>("card-preview-meta");
+            _previewText = root.Q<Label>("card-preview-text");
+            _window = root.Q(className: "window");
             root.Q<Button>("craft-close").clicked += Close;
             _root.RegisterCallback<PointerDownEvent>(ev => { if (ev.target == _root) Close(); });   // click outside the window
             Ui.Hide(_root, true);
@@ -50,6 +58,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         public void Close()
         {
             IsOpen = false;
+            HidePreview();
             Ui.Hide(_root, true);
         }
 
@@ -67,6 +76,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             else if (!excavation) _status.text = "Relic actions happen in your Excavation phase.";
             else if (blocked) _status.text = "Subservience: you can't Unearth, Assemble or Disassemble this turn.";
             else _status.text = extra ? "The Frozen Harbor lets you take one of these a second time." : "Each of these can be done once this Excavation phase.";
+
+            HidePreview();   // the cards are rebuilt below, so a hovered card's preview would go stale
 
             // Unearth
             _excavation.Clear();
@@ -126,11 +137,42 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
         }
 
+        string _previewArtClass;
+
+        /// <summary>Shows the hovered card large, with its name, cost and full text, on the side of the window away from it.</summary>
+        void ShowPreview(VisualElement over, RelicCardDef card, bool crafted, string cost)
+        {
+            if (_preview == null || card == null) return;
+            if (_previewArtClass != null) _previewArt.RemoveFromClassList(_previewArtClass);
+            _previewArtClass = "relic--" + card.Id;
+            _previewArt.AddToClassList(_previewArtClass);
+            _previewArt.EnableInClassList("is-repaired", crafted);
+            _previewName.text = card.Name;
+            var meta = new List<string>();
+            if (!string.IsNullOrEmpty(cost)) meta.Add("Cost: " + cost);
+            if (card.DisassembleChoiceWoodOrStone) meta.Add("Disassemble: 1 Wood or 1 Stone");
+            else if (card.DisassembleGain != null) meta.Add("Disassemble: " + Ui.CostText(card.DisassembleGain));
+            meta.Add(card.KeepOnTableWhenCrafted ? "Stays on your table when crafted" : "Used up when crafted");
+            _previewMeta.text = string.Join("\n", meta);
+            _previewText.text = card.EffectText ?? "";
+            bool cardOnRight = _window != null && over.worldBound.center.x > _window.worldBound.center.x;
+            _preview.EnableInClassList("card-preview--left", cardOnRight);
+            _preview.EnableInClassList("card-preview--right", !cardOnRight);
+            Ui.Hide(_preview, false);
+        }
+
+        void HidePreview()
+        {
+            if (_preview != null) Ui.Hide(_preview, true);
+        }
+
         VisualElement Item(RelicCardDef card, bool crafted, string cost, Act[] actions, bool enabled, string why)
         {
             var box = Ui.El("craft-item");
             var rc = new RelicCard();
             rc.Bind(card, crafted, cost);
+            rc.RegisterCallback<PointerEnterEvent>(_ => ShowPreview(rc, card, crafted, cost));
+            rc.RegisterCallback<PointerLeaveEvent>(_ => HidePreview());
             box.Add(rc);
             foreach (var a in actions)
             {

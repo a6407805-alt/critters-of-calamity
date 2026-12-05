@@ -108,7 +108,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             // the Authority track
             _track.Bind(e.Players.Where(x => x.Faction != null).Select(x => new AuthorityTrack.Entry
             {
-                Faction = x.Faction, Authority = x.Authority, IsViewer = x == p
+                Faction = x.Faction, Authority = x.Authority, IsViewer = x == p, PlayerName = x.DisplayName
             }).ToList());
 
             // round, whose turn, phase

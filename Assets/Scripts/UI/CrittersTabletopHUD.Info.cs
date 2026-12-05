@@ -416,6 +416,7 @@ namespace CrittersOfCalamity.UI
             {
                 _tooltipText.text = TableObjectTooltip(tableObj);
                 _lastHovered = null;
+                FitTooltip();
                 if (!_tooltipRoot.activeSelf) { _tooltipRoot.SetActive(true); _tooltipRoot.transform.SetAsLastSibling(); }
                 return;
             }
@@ -429,12 +430,24 @@ namespace CrittersOfCalamity.UI
             {
                 _tooltipText.text = DescribePiece(hovered, full: false);
                 _lastHovered = hovered;
+                FitTooltip();
             }
             if (!_tooltipRoot.activeSelf)
             {
                 _tooltipRoot.SetActive(true);
                 _tooltipRoot.transform.SetAsLastSibling();
             }
+        }
+
+        /// <summary>The hover box grows upward from its bottom edge to fit its text, so long equipment lists aren't cut off.</summary>
+        private void FitTooltip()
+        {
+            var rt = (RectTransform)_tooltipRoot.transform;
+            rt.anchorMin = new Vector2(0.215f, 0.27f);
+            rt.anchorMax = new Vector2(0.60f, 0.27f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, Mathf.Max(60f, _tooltipText.preferredHeight + 14f));
         }
 
         private void HandlePieceClicked(PieceRef piece)
@@ -596,7 +609,7 @@ namespace CrittersOfCalamity.UI
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
                     lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
-                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis, Larvae or Ensnared on her tile to heal 1 HP and gain 1 Feeding.");
+                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;

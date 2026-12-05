@@ -13,7 +13,7 @@ namespace CrittersOfCalamity.Engine
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int GlacierTileSupply = 12;
+        public const int GlacierTileSupply = 14;
         public const int IcebergWallSupply = 16;
 
         /// <summary>Iceberg Walls on the board (each stands on the edge between two adjacent tiles).</summary>
@@ -206,7 +206,7 @@ namespace CrittersOfCalamity.Engine
                 Summary = emperor ? "Twice in your Draw phase (Frozen World): place a Glacier Tile next to one of your Glacier Tiles. Enemy units and tokens on it are pushed off."
                                   : "Once in your Draw phase: place a Glacier Tile next to one of your Glacier Tiles. Enemy units and tokens on it are pushed off.",
                 Prompt1 = "Click a tile next to one of your Glacier Tiles.",
-                Check = pl => Uses("ice_age") >= (emperor ? 2 : 1) ? "Already used this Draw phase." : GlacierTilesLeft(pl) <= 0 ? "All 12 Glacier Tiles are on the board." : null,
+                Check = pl => Uses("ice_age") >= (emperor ? 2 : 1) ? "Already used this Draw phase." : GlacierTilesLeft(pl) <= 0 ? $"All {GlacierTileSupply} Glacier Tiles are on the board." : null,
                 Legal1 = (pl, t) => t.Overlay == FactionOverlayTileType.None && Neighbors(t).Any(n => IsGlacier(n) && n.OverlayOwnerPlayerIndex == me),
                 Run = (pl, a, b, o) =>
                 {

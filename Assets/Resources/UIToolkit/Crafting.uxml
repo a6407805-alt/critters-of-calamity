@@ -24,6 +24,13 @@
                     <ui:Label class="section-sub" text="Break a relic down for resources. Once per Excavation phase." />
                     <ui:VisualElement name="craft-disassemble" class="craft__row" />
                 </ui:ScrollView>
+                <!-- the card under the mouse, large, with its full text -->
+                <ui:VisualElement name="card-preview" class="card-preview surface-stone is-hidden" picking-mode="Ignore">
+                    <ui:VisualElement name="card-preview-art" class="card-preview__art" picking-mode="Ignore" />
+                    <ui:Label name="card-preview-name" class="card-preview__name t-display-heavy" picking-mode="Ignore" />
+                    <ui:Label name="card-preview-meta" class="card-preview__meta" picking-mode="Ignore" />
+                    <ui:Label name="card-preview-text" class="card-preview__text" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

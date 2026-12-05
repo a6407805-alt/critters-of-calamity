@@ -9,11 +9,9 @@ namespace CrittersOfCalamity.UI.Toolkit
     /// <summary>The combat result: both sides' dice, Attack/Defense points and totals, the winner and the losses.</summary>
     internal class CombatScreen
     {
-        const long AutoCloseMs = 14000;
         readonly ToolkitUI _ui;
         readonly VisualElement _root, _attacker, _defender;
         readonly Label _title, _where, _result, _losses;
-        IVisualElementScheduledItem _autoClose;
 
         public bool IsOpen { get; private set; }
 
@@ -54,8 +52,6 @@ namespace CrittersOfCalamity.UI.Toolkit
             Ui.Hide(_root, false);
             _root.AddToClassList("is-prep");
             _root.schedule.Execute(() => _root.RemoveFromClassList("is-prep")).StartingIn(20);
-            _autoClose?.Pause();
-            _autoClose = _root.schedule.Execute(Close).StartingIn(AutoCloseMs);
         }
 
         static void Side(VisualElement box, PlayerState p, string role, int d1, int d2, int bonus, int points, string pointsName, int total, bool winner)
@@ -80,7 +76,6 @@ namespace CrittersOfCalamity.UI.Toolkit
         public void Close()
         {
             IsOpen = false;
-            _autoClose?.Pause();
             Ui.Hide(_root, true);
         }
     }
@@ -91,6 +86,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly ToolkitUI _ui;
         readonly VisualElement _root, _rows;
         readonly Label _winner, _sub;
+
+        public bool IsOpen { get; private set; }
 
         public ScoreboardScreen(ToolkitUI ui, VisualElement root)
         {
@@ -131,10 +128,11 @@ namespace CrittersOfCalamity.UI.Toolkit
                 _rows.Add(row);
             }
             Ui.Hide(_root, false);
+            IsOpen = true;
             _root.AddToClassList("is-prep");
             _root.schedule.Execute(() => _root.RemoveFromClassList("is-prep")).StartingIn(20);
         }
 
-        public void Close() => Ui.Hide(_root, true);
+        public void Close() { Ui.Hide(_root, true); IsOpen = false; }
     }
 }

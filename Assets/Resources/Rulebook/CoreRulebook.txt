@@ -231,7 +231,6 @@ Fallen Leaves let Tanukis move an extra tile, so laying leaves toward Coins make
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
- • Rustling in the Trees: Place a Fallen Leaves tile on or next to a Shrine.
  • Belly Drums: With the Band on the board: place Fallen Leaves on up to 2 tiles that hold Coins.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
@@ -239,7 +238,7 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Move: Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further.
- • Running Amok: Once per turn: a Fallen Leaves tile on a tile with a Tanuki.
+ • Scampering: Once per turn, in your Draw or Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band.
  • Summon the Band: 3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3).
  • Recruit: 1 Tanuki at every Shrine.
 
@@ -505,7 +504,7 @@ A turn, phase by phase
  • Move: 1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1.
  • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding.
  • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
- • Law of Nature: 1 Voracity: eat a Larvae, Chrysalis or Ensnared on her tile to heal 1 HP and gain 1 Feeding.
+ • Law of Nature: 1 Voracity: eat a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding.
  • Nesting: Discard a relic card for an Egg Token on a Chrysalis tile.
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.

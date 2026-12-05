@@ -15,6 +15,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         public const int Goal = 30;
         readonly VisualElement _markers;
         readonly Label _value;
+        readonly Label _tip;     // "Faction: 12 Authority", under the marker the mouse is over
+        string _tipPos;
 
         public AuthorityTrack()
         {
@@ -28,6 +30,9 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
             _markers = Ui.El("authority-track__markers");
             bar.Add(_markers);
+            _tip = Ui.Text("", "track-tip", "is-hidden");
+            _tip.pickingMode = PickingMode.Ignore;
+            bar.Add(_tip);
             var head = Ui.El("authority-track__head");
             head.Add(Ui.El("authority-track__icon"));
             _value = Ui.Text("0/30", "authority-track__value", "t-number");
@@ -41,6 +46,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             public FactionDef Faction;
             public int Authority;
             public bool IsViewer;
+            public string PlayerName;
         }
 
         public void Bind(IList<Entry> entries)
@@ -58,9 +64,24 @@ namespace CrittersOfCalamity.UI.Toolkit
                 if (e.IsViewer) { m.AddToClassList("is-viewer"); mine = e.Authority; }
                 m.Add(Ui.El("crest__portrait"));   // the faction's main special unit (Portraits.uss hides the initials)
                 m.Add(Ui.Text(e.Faction != null ? Ui.Initials(e.Faction.Name) : "?", "track-marker__label", "crest__initials", "t-strong"));
+                string tip = $"{(e.Faction != null ? e.Faction.Name : "?")}{(string.IsNullOrEmpty(e.PlayerName) ? "" : $" ({e.PlayerName})")}: {e.Authority} Authority";
+                string posClass = "track-pos--" + pos;
+                m.RegisterCallback<PointerEnterEvent>(_ => ShowTip(tip, posClass));
+                m.RegisterCallback<PointerLeaveEvent>(_ => Ui.Hide(_tip, true));
                 _markers.Add(m);
             }
             _value.text = $"{mine}/{Goal}";
+            Ui.Hide(_tip, true);
+        }
+
+        void ShowTip(string text, string posClass)
+        {
+            if (_tipPos != null) _tip.RemoveFromClassList(_tipPos);
+            _tipPos = posClass;
+            _tip.AddToClassList(posClass);
+            _tip.text = text;
+            Ui.Hide(_tip, false);
+            _tip.BringToFront();
         }
     }
 }

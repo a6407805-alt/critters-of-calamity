@@ -22,7 +22,7 @@ namespace CrittersOfCalamity.Engine
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
-        static readonly string[] LawFoods = { "larvae", "chrysalis", "ensnared" };
+        static readonly string[] LawFoods = { "larvae", "ensnared" };
         static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5 };
         static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2 };
         static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5 };
@@ -366,16 +366,16 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "law_of_nature", Name = "Law of Nature", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Chrysalis, Larvae or Ensnared on the Queen's tile. She heals 1 HP and gains 1 Feeding.",
+                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Larvae or 1 Ensnared on the Queen's tile. She heals 1 HP and gains 1 Feeding.",
                 Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." : pl.QueenVoracity < LawCost ? $"Needs {LawCost} Voracity." :
-                              !Has(qTile(), pl, "larvae") && !Has(qTile(), pl, "chrysalis") && !Has(qTile(), pl, "ensnared") ? "No Chrysalis, Larvae or Ensnared on the Queen's tile." : null),
+                              !Has(qTile(), pl, "larvae") && !Has(qTile(), pl, "ensnared") ? "No Larvae or Ensnared on the Queen's tile." : null),
                 Choices = (pl, a, b) =>
                 {
                     var o = new List<string>();
                     var t = qTile(); if (t == null) return o;
                     foreach (var food in LawFoods)
                         if (Has(t, pl, food))
-                            o.Add($"Consume {(food == "larvae" ? "a Larvae" : food == "chrysalis" ? "a Chrysalis" : "an Ensnared")}: heal 1 HP and gain 1 Feeding");
+                            o.Add($"Consume {(food == "larvae" ? "a Larvae" : "an Ensnared")}: heal 1 HP and gain 1 Feeding");
                     return o;
                 },
                 Run = (pl, a, b, o) =>

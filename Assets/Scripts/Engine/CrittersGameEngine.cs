@@ -702,6 +702,11 @@ namespace CrittersOfCalamity.Engine
                     if (Board.ContainsKey(m3) && HexCoord.Distance(home, m3) >= 2 && HexCoord.Distance(m2, m3) >= 2) picks.Add(m3);
                     break;
                 }
+                case FactionId.GlacierKingdom:
+                    foreach (var n in home.GetNeighbors())
+                        if (picks.Count < 2 && Board.ContainsKey(n) && Board[n].Units.Count == 0 && Board[n].Overlay == FactionOverlayTileType.None)
+                            picks.Add(n);
+                    break;
                 case FactionId.CarnivorousQueen:
                 case FactionId.FirestartingSquirrels:
                     foreach (var n in home.GetNeighbors())
@@ -761,6 +766,7 @@ namespace CrittersOfCalamity.Engine
                     // 3 Tanuki units and 1 Shrine on a forest tile with no enemy units (Coins are placed after everyone's setup)
                     PlaceBuilding(homeCoord, BuildingType.Shrine, p);
                     SpawnUnit(homeCoord, "tanuki", p, 3, ignoreStackingLimit: true);
+                    PlaceOverlayTile(homeCoord, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex);   // a random Fallen Leaves tile
                     break;
 
                 case FactionId.Necromouser:
@@ -807,10 +813,15 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.GlacierKingdom:
-                    // 1 Glacier Tile, then 3 Penguins and an Igloo on it
+                    // 2 Glacier Tiles next to each other, 2 Penguins on each, and an Igloo on the first
                     PlaceOverlayTile(homeCoord, FactionOverlayTileType.Glacier, p.PlayerIndex);
                     PlaceBuilding(homeCoord, BuildingType.Igloo, p);
-                    SpawnUnit(homeCoord, "penguin", p, 3, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "penguin", p, 2, ignoreStackingLimit: true);
+                    if (picks.Count > 1)
+                    {
+                        PlaceOverlayTile(picks[1], FactionOverlayTileType.Glacier, p.PlayerIndex);
+                        SpawnUnit(picks[1], "penguin", p, 2, ignoreStackingLimit: true);
+                    }
                     break;
 
                 case FactionId.BriaredFlower:
@@ -1751,7 +1762,7 @@ namespace CrittersOfCalamity.Engine
             {
                 if (p.Faction.Id != FactionId.FirestartingSquirrels) return "only the Squirrels can loot a Fire Tile.";
                 if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac"))) return "a Squirrel or the Pyromaniac has to be on the Fire Tile to loot it.";
-                return "all 6 Charcoal cards are already in your pile or burned.";
+                return "you already hold all 6 Charcoal cards.";
             }
             return "that tile can't be looted right now.";
         }
@@ -1768,6 +1779,40 @@ namespace CrittersOfCalamity.Engine
 
             int remaining = (w - cost.Wood) + (s - cost.Stone) + (g - cost.Gold) + (c - cost.Charcoal);
             return remaining >= cost.AnyResource;
+        }
+
+        /// <summary>What would be left after paying, spending "any" resources so a Wood or Stone survives if possible.</summary>
+        private List<ResourceType> AfterPayingKeepingWoodOrStone(PlayerState p, ResourceCost cost)
+        {
+            var left = new List<ResourceType>(p.ResourcePile);
+            for (int i = 0; i < cost.Wood; i++) left.Remove(ResourceType.Wood);
+            for (int i = 0; i < cost.Stone; i++) left.Remove(ResourceType.Stone);
+            for (int i = 0; i < cost.Gold; i++) left.Remove(ResourceType.Gold);
+            for (int i = 0; i < cost.Charcoal; i++) left.Remove(ResourceType.Charcoal);
+            for (int i = 0; i < cost.AnyResource && left.Count > 0; i++) left.RemoveAt(AnyPickKeepingWoodOrStone(left));
+            return left;
+        }
+
+        /// <summary>Which card to pay for an "any" cost so a Wood or Stone is kept: Gold or Charcoal first, then the more plentiful of Wood/Stone.</summary>
+        private static int AnyPickKeepingWoodOrStone(List<ResourceType> pile)
+        {
+            int i = pile.IndexOf(ResourceType.Gold); if (i >= 0) return i;
+            i = pile.IndexOf(ResourceType.Charcoal); if (i >= 0) return i;
+            int w = pile.Count(r => r == ResourceType.Wood), st = pile.Count(r => r == ResourceType.Stone);
+            i = pile.IndexOf(w >= st ? ResourceType.Wood : ResourceType.Stone);
+            return i >= 0 ? i : 0;
+        }
+
+        /// <summary>Forest Clearing: pays its cost the way that keeps a Wood or Stone for its effect.</summary>
+        private void SpendForCraft(PlayerState p, RelicCardDef card, ResourceCost cost)
+        {
+            if (card == null || card.Id != "forest_clearing") { SpendResources(p, cost); return; }
+            RemoveResources(p, ResourceType.Wood, cost.Wood);
+            RemoveResources(p, ResourceType.Stone, cost.Stone);
+            RemoveResources(p, ResourceType.Gold, cost.Gold);
+            RemoveResources(p, ResourceType.Charcoal, cost.Charcoal);
+            for (int i = 0; i < cost.AnyResource && p.ResourcePile.Count > 0; i++)
+                ReturnResourceToDeck(p.ResourcePile, AnyPickKeepingWoodOrStone(p.ResourcePile));
         }
 
         public void SpendResources(PlayerState p, ResourceCost cost)
@@ -1805,6 +1850,15 @@ namespace CrittersOfCalamity.Engine
                 if (handAfter <= 0 && BurnedResources.Count == 0)
                     return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resource cards to take back).";
             }
+            if (card.Id == "forest_clearing")
+            {
+                // its cost (1 of any resource) plus its effect (1 Wood or 1 Stone) must both be payable
+                var cost = RelicCostFor(p, card);
+                if (!CanAfford(p, cost)) return $"Forest Clearing costs {cost} and you can't pay it.";
+                var left = AfterPayingKeepingWoodOrStone(p, cost);
+                if (!left.Contains(ResourceType.Wood) && !left.Contains(ResourceType.Stone))
+                    return "you can't pay Forest Clearing's cost and still have 1 Wood or 1 Stone for its effect.";
+            }
             return null;
         }
 
@@ -1825,7 +1879,7 @@ namespace CrittersOfCalamity.Engine
             if (effectProblem != null) return Nope(effectProblem);
 
             // Unearth: pay the card's cost to craft it immediately.
-            SpendResources(p, cost);
+            SpendForCraft(p, card, cost);
             UseHorseHairBrushIfDiscounted(p, card);
             ExcavationArea.RemoveAt(excavationIndex);
             TakeExcavationSlot(ref UsedUnearthThisTurn);
@@ -1851,7 +1905,7 @@ namespace CrittersOfCalamity.Engine
             var effectProblem = CraftEffectProblem(p, card, true);
             if (effectProblem != null) return Nope(effectProblem);
 
-            SpendResources(p, cost);
+            SpendForCraft(p, card, cost);
             UseHorseHairBrushIfDiscounted(p, card);
             p.RelicHand.RemoveAt(handIndex);
             TakeExcavationSlot(ref UsedAssembleThisTurn);
@@ -2442,7 +2496,7 @@ namespace CrittersOfCalamity.Engine
             // Fire Tiles: only the Squirrels can loot them, and only for Charcoal.
             if (tile.Overlay == FactionOverlayTileType.Fire)
                 return p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac")) &&
-                       p.ResourcePile.Count(r => r == ResourceType.Charcoal) + BurnedResources.Count(r => r == ResourceType.Charcoal) < 6;
+                       p.ResourcePile.Count(r => r == ResourceType.Charcoal) < 6;   // spent Charcoal returns to the 6-card supply
             return true;
         }
 

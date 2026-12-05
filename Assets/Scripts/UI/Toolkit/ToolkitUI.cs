@@ -64,7 +64,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             ps.referenceResolution = new Vector2Int(1920, 1080);
             ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             ps.match = 0.5f;
-            ps.sortingOrder = -10;   // under the uGUI canvas, so its popups stay on top
+            ps.sortingOrder = UnderUgui;   // under the uGUI canvas, so its popups stay on top (raised while a window is open)
+            _ps = ps;
             ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UIToolkit/CrittersTheme");
             ps.clearColor = false;
 
@@ -219,8 +220,21 @@ namespace CrittersOfCalamity.UI.Toolkit
             _dirty = true;
         }
 
+        const int UnderUgui = -10, OverUgui = 20;
+        PanelSettings _ps;
+
         void LateUpdate()
         {
+            // An open window (Relics, faction board, battle, scoreboard) sits above the older uGUI panels so nothing
+            // covers it; while a choice popup (still uGUI) is waiting, it drops back so the popup can be answered.
+            if (_ps != null)
+            {
+                var e = Engine;
+                bool window = Crafting.IsOpen || BoardView.IsOpen || Combat.IsOpen || Score.IsOpen;
+                bool choiceWaiting = e != null && (e.PendingChoice != null || e.PendingBattle != null);
+                int want = window && !choiceWaiting ? OverUgui : UnderUgui;
+                if (_ps.sortingOrder != want) _ps.sortingOrder = want;
+            }
             if (!_dirty) return;
             _dirty = false;
             Refresh();

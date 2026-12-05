@@ -936,15 +936,17 @@ namespace CrittersOfCalamity.UI
             }
             _cardPreviewText.text = text;
 
-            // place it just above the hovered card, kept on screen
+            // place it just above the hovered card, kept on screen, as tall as its text needs (nothing cut off)
             var prt = (RectTransform)_cardPreview.transform;
             var canvasRt = (RectTransform)_canvas.transform;
+            prt.sizeDelta = new Vector2(340f, Mathf.Max(120f, _cardPreviewText.preferredHeight + 28f));
             var corners = new Vector3[4];
             anchor.GetWorldCorners(corners);
             Vector2 topMid = canvasRt.InverseTransformPoint((corners[1] + corners[2]) * 0.5f);
             float halfW = canvasRt.rect.width * 0.5f;
             float x = Mathf.Clamp(topMid.x, -halfW + 180f, halfW - 180f) + halfW;
             float y = topMid.y + canvasRt.rect.height * 0.5f + 10f;
+            y = Mathf.Min(y, canvasRt.rect.height - prt.sizeDelta.y - 8f);
             prt.anchoredPosition = new Vector2(x, y);
             _cardPreview.SetActive(true);
             _cardPreview.transform.SetAsLastSibling();
@@ -1011,7 +1013,7 @@ namespace CrittersOfCalamity.UI
                 {
                     int glaciers = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Glacier && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
                     int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
-                    return $"<b>Glacier Tiles:</b> {glaciers}/12 | <b>Iceberg Walls:</b> {walls}/16" +
+                    return $"<b>Glacier Tiles:</b> {glaciers}/{CrittersGameEngine.GlacierTileSupply} | <b>Iceberg Walls:</b> {walls}/16" +
                            "\n<b>Cold Shoulder:</b> 1 Authority each time your effects move another faction's units off a tile.";
                 }
                 default:

@@ -59,6 +59,63 @@ namespace CrittersOfCalamity.Visuals
             Debug.Log("[Portraits] " + result);
         }
 
+        static float Lum(Color c)
+        {
+            float L(float v) => v <= 0.03928f ? v / 12.92f : Mathf.Pow((v + 0.055f) / 1.055f, 2.4f);
+            return 0.2126f * L(c.r) + 0.7152f * L(c.g) + 0.0722f * L(c.b);
+        }
+
+        static float Contrast(float a, float b) => (Mathf.Max(a, b) + 0.05f) / (Mathf.Min(a, b) + 0.05f);
+
+        /// <summary>
+        /// The crest background behind a portrait: a deep shade or a light tint of the faction's main color, the smallest
+        /// shift from it that makes the character's outline stand out (25th-percentile contrast of the silhouette's edge
+        /// pixels at least 2.6:1). It stays recognisably the faction's color unless the character is too close to it.
+        /// </summary>
+        static Color Backdrop(Texture2D tex, Color primary)
+        {
+            var px = tex.GetPixels32();
+            int w = tex.width, h = tex.height;
+            var edge = new List<float>();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (px[y * w + x].a <= 200) continue;
+                    bool nearClear = false;
+                    for (int dy = -4; dy <= 4 && !nearClear; dy++)
+                        for (int dx = -4; dx <= 4 && !nearClear; dx++)
+                        {
+                            int yy = (y + dy + h) % h, xx = (x + dx + w) % w;
+                            if (px[yy * w + xx].a <= 200) nearClear = true;
+                        }
+                    if (nearClear) { var c = px[y * w + x]; edge.Add(Lum(new Color(c.r / 255f, c.g / 255f, c.b / 255f))); }
+                }
+            if (edge.Count == 0) return primary;
+            float Score(Color bg)
+            {
+                float lb = Lum(bg);
+                var cs = edge.Select(le => Contrast(lb, le)).OrderBy(v => v).ToList();
+                return cs[Mathf.Clamp((int)(cs.Count * 0.25f), 0, cs.Count - 1)];
+            }
+            Color Pick(float darkCap, float lightCap)
+            {
+                Color best = primary; float bestS = -1f;
+                for (int k = 0; k <= 20; k++)
+                {
+                    float t = k / 20f;
+                    foreach (var cand in new[] { Color.Lerp(primary, Color.black, darkCap * t), Color.Lerp(primary, Color.white, lightCap * t) })
+                    {
+                        float sc = Score(cand);
+                        if (sc >= 2.6f) return cand;
+                        if (sc > bestS) { bestS = sc; best = cand; }
+                    }
+                }
+                return best;
+            }
+            var pick = Pick(0.62f, 0.55f);
+            return Score(pick) >= 2.2f ? pick : Pick(0.85f, 0.75f);
+        }
+
         static string RenderAll()
         {
             Directory.CreateDirectory(OutDir);
@@ -111,10 +168,12 @@ namespace CrittersOfCalamity.Visuals
                     var bounds = rs[0].bounds;
                     foreach (var r in rs) bounds.Encapsulate(r.bounds);
 
-                    // head-and-shoulders: aim at the upper part of the piece, from the front and a little above
+                    // head-and-shoulders: aim at the upper part of the piece, from the front and a little above.
+                    // Close up for everyone but the Capybara Trader, whose wide framing already reads well.
                     float h = bounds.size.y, w = bounds.size.x;   // width across the camera only (long bodies run away from it)
-                    var target = new Vector3(bounds.center.x, bounds.min.y + h * 0.62f, bounds.center.z);
-                    float frame = Mathf.Max(h * 0.78f, w * 0.95f);
+                    bool wide = f.Id == FactionId.CapybaraCaravan;
+                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.62f : 0.72f), bounds.center.z);
+                    float frame = wide ? Mathf.Max(h * 0.78f, w * 0.95f) : Mathf.Max(h * 0.52f, w * 0.62f);
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                     var dir = new Vector3(0f, 0.22f, -1f).normalized;
                     cam.transform.position = target + dir * dist;
@@ -128,7 +187,9 @@ namespace CrittersOfCalamity.Visuals
                     RenderTexture.active = prev;
                     string slug = Ui.FactionSlug(f.Id);
                     File.WriteAllBytes(Path.Combine(OutDir, slug + ".png"), tex.EncodeToPNG());
-                    uss.AppendLine($".faction--{slug} .crest__portrait {{ background-image: url(\"Portraits/{slug}.png\"); }}");
+                    // the Capybara Trader keeps the plain faction color (its portrait already reads well on it)
+                    var bg = f.Id == FactionId.CapybaraCaravan ? f.PrimaryColor : Backdrop(tex, f.PrimaryColor);
+                    uss.AppendLine($".faction--{slug} .crest__portrait {{ background-image: url(\"Portraits/{slug}.png\"); background-color: #{ColorUtility.ToHtmlStringRGB(bg)}; }}");
                     uss.AppendLine($".faction--{slug} .crest__initials {{ display: none; }}");
                     Object.DestroyImmediate(root.gameObject);
                     done++;

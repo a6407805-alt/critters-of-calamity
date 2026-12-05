@@ -69,6 +69,7 @@ namespace CrittersOfCalamity.UI
                 btn.gameObject.AddComponent<LayoutElement>().preferredHeight = stall ? 84f : 40f;
                 btn.interactable = c.OptionEnabled[i];
                 SetFontSize(btn.GetComponentInChildren<Text>(), stall ? 17 : 14);
+                GrowToText.On(btn, stall ? 84f : 40f);
                 // Choices about relic cards (Prophetic Vision, Ignite, ...): hover a card's button to see the whole card
                 if (c.Cards != null && i < c.Cards.Count) AttachCardHover(btn.gameObject, c.Cards[i]);
             }

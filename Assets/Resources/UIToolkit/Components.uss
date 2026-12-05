@@ -233,6 +233,13 @@
     transition-timing-function: ease-out-cubic;
 }
 .track-marker__label { font-size: 11px; color: var(--text-strong); -unity-text-align: middle-center; }
+.track-tip {
+    position: absolute; top: 26px;
+    translate: -50% 0;
+    padding: 4px 10px; border-radius: 6px;
+    background-color: var(--moss-950); border-width: 1px; border-color: var(--gold-500);
+    color: var(--text-strong); font-size: var(--size-small); white-space: nowrap;
+}
 .track-marker.is-viewer { border-color: var(--gold-400); scale: 1.2 1.2; }
 .track-stack--1 { top: -21px; }
 .track-stack--2 { top: 3px; }
