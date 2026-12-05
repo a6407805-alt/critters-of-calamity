@@ -88,6 +88,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             Lobby = new LobbyScreen(this, Load("Lobby"));
 
             Session.OnMatchStarted += _ => { BindEngine(Session.Engine); ResetMatchState(); };
+            // after Take back the game is rebuilt: rebind quietly (no turn reveal, no repeat notifications)
+            Session.OnEngineReplaced += () => { BindEngine(Session.Engine); _logSeen = Engine != null ? Engine.LogTotal : -1; _dirty = true; };
             Session.OnReturnedToMenu += _ => { BindEngine(null); ResetMatchState(); CloseAll(); };
             Session.OnSessionUpdated += () => _dirty = true;
             Session.OnCommandApplied += (c, ok) => _dirty = true;
@@ -160,6 +162,9 @@ namespace CrittersOfCalamity.UI.Toolkit
 
         void Update()
         {
+#if UNITY_EDITOR
+            CrittersOfCalamity.Visuals.PortraitRenderer.Poll();
+#endif
             var kb = Keyboard.current;
             if (kb != null && kb.f7Key.wasPressedThisFrame && !Session.InMatch)
             {
@@ -189,10 +194,6 @@ namespace CrittersOfCalamity.UI.Toolkit
 
             // a battle result waits for the dice animation to finish
             if (_battles.Count > 0 && !Combat.IsOpen && !Hud.ToolkitDiceRolling) Combat.Show(_battles.Dequeue(), Engine);
-
-            var e = Engine;
-            if (e != null && e.Players.Count > 0 && HudView.IsVisible)
-                HudView.UpdateTooltip(e, Board != null ? Board.HoveredHex : null);
         }
 
         void StartPreview()

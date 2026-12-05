@@ -11,7 +11,7 @@
                 <ui:Label class="lobby__title t-display" text="Critters of Calamity" />
                 <ui:Label class="lobby__subtitle" text="The ruins of Ananke are waking. Gather your warband." />
                 <ui:VisualElement class="lobby__body">
-                    <ui:VisualElement class="lobby__left">
+                    <ui:VisualElement name="lobby-left" class="lobby__left">
                         <!-- Before a lobby exists: create or join -->
                         <ui:VisualElement name="lobby-create" class="lobby__card surface-slot">
                             <ui:Label class="section-title t-strong" text="Your name" />
@@ -42,6 +42,7 @@
                             <ui:VisualElement name="room-seats" class="lobby__seats" />
                             <ui:Label name="room-hint" class="section-sub" text="" />
                             <ui:VisualElement class="button-row">
+                                <ui:Button name="room-ready" class="btn btn--moss" text="I'm ready" />
                                 <ui:Button name="room-start" class="btn btn--gold" text="Start the game" />
                                 <ui:Button name="room-leave" class="btn btn--ember" text="Leave" />
                             </ui:VisualElement>
@@ -54,7 +55,7 @@
                             <ui:Button name="link-back" class="btn btn--small btn--ember" text="Back" />
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="lobby__right">
+                    <ui:VisualElement name="lobby-right" class="lobby__right">
                         <ui:Label class="section-title t-strong" text="The eleven factions" />
                         <ui:Label class="section-sub" text="Factions are picked once the game starts, in reverse turn order. Difficulty ratings are placeholders." />
                         <ui:ScrollView class="faction-grid-scroll">

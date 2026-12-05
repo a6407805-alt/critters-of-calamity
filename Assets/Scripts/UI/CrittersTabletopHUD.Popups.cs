@@ -151,8 +151,9 @@ namespace CrittersOfCalamity.UI
             int crusadeTurns = pope.CrusadeActive ? pope.CrusadeTurnsRemaining + 1 : pope.CrusadeTurnsRemaining;
             if (_crusadeRt != null)
             {
-                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.885f) : new Vector2(0.585f, 0.70f);
-                _crusadeRt.anchorMax = new Vector2(0.745f, 0.93f);
+                // under the UI Toolkit phase tracker
+                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.805f) : new Vector2(0.585f, 0.62f);
+                _crusadeRt.anchorMax = new Vector2(0.745f, 0.85f);
                 var tr = _crusadeToggleLabel != null ? _crusadeToggleLabel.transform.parent as RectTransform : null;
                 if (tr != null) { tr.anchorMin = _crusadeMinimized ? new Vector2(0.86f, 0.08f) : new Vector2(0.86f, 0.80f); tr.anchorMax = new Vector2(0.99f, _crusadeMinimized ? 0.92f : 0.99f); }
                 _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.84f : 0.85f, 0.96f);

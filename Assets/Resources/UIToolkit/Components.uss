@@ -3,6 +3,7 @@
  * FactionTile, buttons and fields. Layout and motion only: colors come from Theme.uss variables.
  */
 @import url("RelicArt.uss");
+@import url("Portraits.uss");
 @import url("Generated.uss");
 
 .is-hidden { display: none; }
@@ -160,6 +161,11 @@
     border-radius: 50%;
     background-color: var(--faction);
     align-items: center; justify-content: center;
+    overflow: hidden;
+}
+.crest__portrait {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;
 }
 .crest__ring { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-to-fit; }
 .crest__initials { color: var(--text-strong); font-size: 18px; -unity-text-align: middle-center; }
@@ -213,9 +219,10 @@
 .authority-track__markers { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .track-marker {
     position: absolute;
-    top: -5px;
-    width: 24px; height: 24px;
-    border-radius: 12px;
+    top: -9px;
+    width: 32px; height: 32px;
+    border-radius: 16px;
+    overflow: hidden;
     border-width: 2px;
     border-color: var(--ink);
     background-color: var(--faction);
@@ -225,11 +232,11 @@
     transition-duration: 0.35s;
     transition-timing-function: ease-out-cubic;
 }
-.track-marker__label { font-size: 9px; color: var(--text-strong); -unity-text-align: middle-center; }
+.track-marker__label { font-size: 11px; color: var(--text-strong); -unity-text-align: middle-center; }
 .track-marker.is-viewer { border-color: var(--gold-400); scale: 1.2 1.2; }
-.track-stack--1 { top: -15px; }
-.track-stack--2 { top: 5px; }
-.track-stack--3 { top: -25px; }
+.track-stack--1 { top: -21px; }
+.track-stack--2 { top: 3px; }
+.track-stack--3 { top: -33px; }
 
 /* ---------- FactionTile ---------- */
 .faction-grid { flex-direction: row; flex-wrap: wrap; }

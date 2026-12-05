@@ -37,6 +37,41 @@ namespace CrittersOfCalamity.UI
             else if (kb.f11Key.wasPressedThisFrame) DebugFocusBusiestTile();
             else if (kb.f8Key.wasPressedThisFrame && _canvas != null) _canvas.enabled = !_canvas.enabled;
             else if (kb.f7Key.wasPressedThisFrame) DebugCycleCurlyTailGear();
+            else if (kb.f6Key.wasPressedThisFrame) DebugLogUnderMouse();
+            else if (kb.f4Key.wasPressedThisFrame)
+            {
+                bool can = _mpManager.CanUndo(_mpManager.UndoSeat, out var why);
+                int before = _engine.MainPhaseActionsRemaining;
+                _mpManager.RequestUndo();
+                string msg = $"[Undo] can={can} reason={why} actionsLeft {before} -> {_mpManager.Engine.MainPhaseActionsRemaining}";
+                Debug.Log(msg);
+#if UNITY_EDITOR
+                try { System.IO.File.AppendAllText("Builds/undermouse.txt", msg + "\n"); } catch { }
+#endif
+            }
+            else if (kb.f5Key.wasPressedThisFrame) { _objectiveDetails = !_objectiveDetails; ApplyRightColumnLayout(); RefreshRightColumn(); }
+        }
+
+        /// <summary>F6: logs every UI object under the mouse (uGUI and UI Toolkit), top first, to find what eats clicks.</summary>
+        private void DebugLogUnderMouse()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var mouse = Mouse.current;
+            if (es == null || mouse == null) return;
+            var data = new UnityEngine.EventSystems.PointerEventData(es) { position = mouse.position.ReadValue() };
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(data, hits);
+            var sb = new System.Text.StringBuilder($"[UnderMouse] at {data.position}: ");
+            foreach (var h in hits)
+            {
+                string path = h.gameObject.name; var t = h.gameObject.transform.parent;
+                for (int i = 0; i < 3 && t != null; i++, t = t.parent) path = t.name + "/" + path;
+                sb.Append($"\n  {path} (module {h.module?.GetType().Name}, order {h.sortingOrder}, depth {h.depth})");
+            }
+            Debug.Log(sb.ToString());
+#if UNITY_EDITOR
+            try { System.IO.File.AppendAllText("Builds/undermouse.txt", sb + "\n"); } catch { }
+#endif
         }
 
         private IEnumerator DebugAutoStart()

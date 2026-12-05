@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -26,10 +27,96 @@ namespace CrittersOfCalamity.UI
         private Button _objectiveDetailsBtn, _objectiveMinBtn, _activityMinBtn, _endTurnButton;
         private bool _objectiveMinimized, _objectiveDetails, _activityMin = true;   // the Activity panel starts minimized
         private Text _toastText;
+        private RectTransform _metersRoot;
+        private bool _viewerHasMeters;
+        private readonly List<MeterRow> _meterRows = new List<MeterRow>();
+
+        private struct MeterInfo
+        {
+            public string Name, Note; public int Value, Max;
+            public MeterInfo(string name, int value, int max, string note = null) { Name = name; Value = value; Max = max; Note = note; }
+        }
+
+        private class MeterRow { public RectTransform Root, Fill; public Text Label, Value, Note; }
+
+        /// <summary>The faction's meters (values that rise and fall between a floor and a cap). Empty if it has none.</summary>
+        private List<MeterInfo> FactionMeters(PlayerState p)
+        {
+            var m = new List<MeterInfo>();
+            if (p == null || p.Faction == null) return m;
+            switch (p.Faction.Id)
+            {
+                case FactionId.CurlyTail:
+                    m.Add(new MeterInfo("Thirst for Glory", p.CurlyTailThirstForGlory, 4));
+                    m.Add(new MeterInfo("Hunger", p.CurlyTailHunger, 4, "Curly Tail eats this many resources at the end of your Main phase."));
+                    m.Add(new MeterInfo("Momentum", p.CurlyTailMomentum, 4));
+                    break;
+                case FactionId.PlatypusPapacy:
+                    m.Add(new MeterInfo("Faith", p.PlatypusFaith, 5, "Anything above 5 is lost, so spend it."));
+                    m.Add(new MeterInfo("Platy-Pope Level", p.PlatyPopeLevel, 5,
+                        p.CrusadeTurnsRemaining > 0 ? $"Crusade: {p.CrusadeTurnsRemaining} turn{(p.CrusadeTurnsRemaining == 1 ? "" : "s")} left." : null));
+                    break;
+                case FactionId.BriaredFlower:
+                    m.Add(new MeterInfo("Thorns", p.BriaredFlowerThorns, 6,
+                        p.BriaredFlowerThorns == 0 ? "Frenzied Bloom is active." : "Thorned Body."));
+                    break;
+                case FactionId.CarnivorousQueen:
+                    m.Add(new MeterInfo("Stage", p.QueenStage, 4, CrittersGameEngine.QueenStageNames[p.QueenStage]));
+                    m.Add(new MeterInfo("Feeding", p.QueenFeeding, CrittersGameEngine.QueenFeedingMax,
+                        p.QueenStage < 4 ? $"Evolves at {CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1]}." : "Fully evolved."));
+                    m.Add(new MeterInfo("Voracity", p.QueenVoracity, CrittersGameEngine.QueenVoracityMax));
+                    break;
+            }
+            return m;
+        }
+
+        /// <summary>Fills one bar per meter; bars are made once and then only resized.</summary>
+        private void RefreshMeterBars(PlayerState p)
+        {
+            var meters = FactionMeters(p);
+            const float rowH = 78f;
+            while (_meterRows.Count < meters.Count)
+            {
+                int i = _meterRows.Count;
+                var row = new MeterRow();
+                row.Root = new GameObject("Meter" + i, typeof(RectTransform)).GetComponent<RectTransform>();
+                row.Root.SetParent(_metersRoot, false);
+                row.Root.anchorMin = new Vector2(0f, 1f); row.Root.anchorMax = new Vector2(1f, 1f); row.Root.pivot = new Vector2(0.5f, 1f);
+                row.Root.anchoredPosition = new Vector2(0f, -i * rowH); row.Root.sizeDelta = new Vector2(0f, rowH);
+                row.Label = CreateText(row.Root, "Name", "", 15, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(0f, -24f), Vector2.zero, RuinTheme.Parchment);
+                row.Label.font = RuinTheme.Bold;
+                row.Value = CreateText(row.Root, "Value", "", 15, TextAnchor.MiddleRight, new Vector2(0.7f, 1f), new Vector2(1f, 1f), new Vector2(0f, -24f), Vector2.zero, RuinTheme.Bronze);
+                row.Value.font = RuinTheme.Bold;
+                var bar = new GameObject("Bar", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+                bar.SetParent(row.Root, false);
+                bar.anchorMin = new Vector2(0f, 1f); bar.anchorMax = new Vector2(1f, 1f); bar.pivot = new Vector2(0.5f, 1f);
+                bar.anchoredPosition = new Vector2(0f, -28f); bar.sizeDelta = new Vector2(0f, 14f);
+                var bimg = bar.GetComponent<Image>(); bimg.color = Palette.FromHex("#0E1A0F"); bimg.raycastTarget = false;
+                row.Fill = new GameObject("Fill", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+                row.Fill.SetParent(bar, false);
+                row.Fill.anchorMin = Vector2.zero; row.Fill.anchorMax = new Vector2(0f, 1f);
+                row.Fill.offsetMin = new Vector2(2f, 2f); row.Fill.offsetMax = new Vector2(-2f, -2f);
+                var fimg = row.Fill.GetComponent<Image>(); fimg.color = Palette.FromHex("#E2B44A"); fimg.raycastTarget = false;
+                row.Note = CreateText(row.Root, "Note", "", 12, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -rowH + 4f), new Vector2(0f, -46f), RuinTheme.Muted);
+                _meterRows.Add(row);
+            }
+            for (int i = 0; i < _meterRows.Count; i++)
+            {
+                var row = _meterRows[i];
+                bool on = i < meters.Count;
+                row.Root.gameObject.SetActive(on);
+                if (!on) continue;
+                var mi = meters[i];
+                row.Label.text = mi.Name;
+                row.Value.text = $"{mi.Value} / {mi.Max}";
+                row.Fill.anchorMax = new Vector2(mi.Max > 0 ? Mathf.Clamp01((float)mi.Value / mi.Max) : 0f, 1f);
+                row.Note.text = mi.Note ?? "";
+            }
+        }
         private Coroutine _toastRoutine;
         private int _shownLogTotal = -1;
 
-        private const float RightColLeft = 0.795f, RightColRight = 0.995f, RightColTop = 0.928f;
+        private const float RightColLeft = 0.795f, RightColRight = 0.995f, RightColTop = 0.905f;   // below the UI Toolkit top bar (88px of 1080), which takes clicks over it
 
         private void BuildRightColumn(Transform canvas)
         {
@@ -48,8 +135,10 @@ namespace CrittersOfCalamity.UI
             Pin(_objectiveMinBtn, -36f, -8f);
             _objectiveText = CreateScrollingText(_objectivePanel, "ObjectiveText", new Vector2(0.04f, 0.03f), new Vector2(0.96f, 1f), 15, RuinTheme.Parchment);
             ((RectTransform)_objectiveText.transform.parent).offsetMax = new Vector2(0f, -42f);
-            _factionBoardText = CreateScrollingText(_objectivePanel, "FactionBoard", new Vector2(0.04f, 0.03f), new Vector2(0.96f, 1f), 15, RuinTheme.Parchment);
-            ((RectTransform)_factionBoardText.transform.parent).offsetMax = new Vector2(0f, -42f);
+            _metersRoot = new GameObject("MetersView", typeof(RectTransform)).GetComponent<RectTransform>();
+            _metersRoot.SetParent(_objectivePanel, false);
+            _metersRoot.anchorMin = new Vector2(0.06f, 0.03f); _metersRoot.anchorMax = new Vector2(0.94f, 1f);
+            _metersRoot.offsetMin = Vector2.zero; _metersRoot.offsetMax = new Vector2(0f, -48f);
 
             // ACTIVITY (the log, battles included, and the selected tile)
             _activityPanelRt = CreatePanel(canvas, "ActivityPanel", new Vector2(RightColLeft, 0.125f), new Vector2(RightColRight, 0.592f),
@@ -99,8 +188,8 @@ namespace CrittersOfCalamity.UI
             _objectivePanel.anchorMin = new Vector2(RightColLeft, objBottom);
             _objectivePanel.anchorMax = new Vector2(RightColRight, RightColTop);
             _objectiveText.transform.parent.gameObject.SetActive(!_objectiveMinimized && !_objectiveDetails);
-            _factionBoardText.transform.parent.gameObject.SetActive(!_objectiveMinimized && _objectiveDetails);
-            _objectiveDetailsBtn.gameObject.SetActive(!_objectiveMinimized);
+            _metersRoot.gameObject.SetActive(!_objectiveMinimized && _objectiveDetails);
+            _objectiveDetailsBtn.gameObject.SetActive(!_objectiveMinimized && _viewerHasMeters);
             _objectiveMinBtn.GetComponentInChildren<Text>().text = _objectiveMinimized ? "Show" : "Hide";
 
             float actTop = objBottom - 0.008f;
@@ -126,6 +215,16 @@ namespace CrittersOfCalamity.UI
             int viewSeat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
             var viewer = _engine.Players[viewSeat];
             if (viewer.Faction == null) return;
+
+            // Meters: only factions with a meter get the tab
+            bool hasMeters = FactionMeters(viewer).Count > 0;
+            if (hasMeters != _viewerHasMeters || (!hasMeters && _objectiveDetails))
+            {
+                _viewerHasMeters = hasMeters;
+                if (!hasMeters) _objectiveDetails = false;
+                ApplyRightColumnLayout();
+            }
+            if (_objectiveDetails) RefreshMeterBars(viewer);
 
             // Objective
             _objectiveTitle.text = _objectiveDetails ? "Meters" : "Objective";

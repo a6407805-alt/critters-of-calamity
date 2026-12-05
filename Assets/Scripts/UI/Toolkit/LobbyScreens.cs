@@ -18,7 +18,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly VisualElement _root, _create, _room, _seats, _grid;
         readonly TextField _name, _code;
         readonly Label _roomTitle, _roomCode, _roomHint, _status;
-        readonly Button _start;
+        readonly Button _start, _ready;
         bool _gridBuilt;
 
         public bool IsOpen { get; private set; }
@@ -38,6 +38,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             _roomHint = root.Q<Label>("room-hint");
             _status = root.Q<Label>("lobby-status");
             _start = root.Q<Button>("room-start");
+            _ready = root.Q<Button>("room-ready");
+            _ready.clicked += () => _ui.Session.SetLocalReady(!_ui.Session.LocalReady);
 
             for (int n = 2; n <= 4; n++)
             {
@@ -103,27 +105,45 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (!inRoom) return;
 
             var lobby = s.Lobby;
-            _roomTitle.text = s.Mode == SessionMode.Local ? $"Game on this computer ({lobby.MaxSeats} players)"
-                                                          : $"Online game ({lobby.Seats.Count} of {lobby.MaxSeats} joined)";
-            _roomCode.text = s.IsOnline && !string.IsNullOrEmpty(lobby.Code) ? $"Code  {lobby.Code}" : "";
+            bool online = s.IsOnline;
+            _root.EnableInClassList("lobby--room", online);
+            _roomTitle.text = !online ? $"Game on this computer ({lobby.MaxSeats} players)"
+                                      : $"Waiting room: {lobby.Seats.Count} of {lobby.MaxSeats} players here";
+            _roomCode.text = online && !string.IsNullOrEmpty(lobby.Code) ? $"Code  {lobby.Code}" : "";
             Ui.Hide(_roomCode, string.IsNullOrEmpty(_roomCode.text));
 
             _seats.Clear();
             for (int i = 0; i < lobby.MaxSeats; i++)
             {
                 var seat = lobby.Seats.FirstOrDefault(x => x.Seat == i);
+                bool ready = online && seat != null && seat.Ready;
                 var row = Ui.El("seat-row", seat == null ? "is-empty" : "");
+                row.EnableInClassList("is-ready", ready);
                 row.Add(Ui.Text((i + 1).ToString(), "seat-row__num", "t-number"));
-                row.Add(Ui.Text(seat != null ? seat.Name : "Waiting for a player", "seat-row__name", seat != null ? "t-strong" : ""));
-                row.Add(Ui.Text(seat == null ? "" : (s.Mode == SessionMode.Local ? "here" : seat.Connected ? "connected" : "disconnected"), "seat-row__state"));
+                row.Add(Ui.Text(seat != null ? seat.Name : (online ? "Waiting for a player to join..." : "Waiting for a player"),
+                    "seat-row__name", seat != null ? "t-strong" : ""));
+                if (online && seat != null && seat.Seat == s.LocalSeat) row.Add(Ui.Text("you", "seat-row__you"));
+                if (!online) row.Add(Ui.Text(seat == null ? "" : "here", "seat-row__state"));
+                else if (seat != null)
+                    row.Add(Ui.Text(!seat.Connected ? "Reconnecting" : ready ? "Ready" : "Not ready", "seat-row__badge"));
                 _seats.Add(row);
             }
 
+            Ui.Hide(_ready, !online || lobby.Started);
+            _ready.text = s.LocalReady ? "Not ready yet" : "I'm ready";
+            _ready.EnableInClassList("btn--moss", !s.LocalReady);
+            _ready.EnableInClassList("btn--stone", s.LocalReady);
             bool canStart = s.CanStartMatch(out var reason);
             Ui.Hide(_start, s.Mode == SessionMode.Client);
             _start.SetEnabled(canStart);
-            _roomHint.text = (canStart ? "Everyone's here." : reason) +
-                             " When the game starts, turn order is rolled and the last player picks a faction first.";
+            if (!online)
+                _roomHint.text = "Everyone's here. When the game starts, turn order is rolled and the last player picks a faction first.";
+            else if (s.Mode == SessionMode.Host)
+                _roomHint.text = (canStart ? "Everyone is ready. Start the game." : reason) +
+                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first.";
+            else
+                _roomHint.text = (s.LocalReady ? "You're ready. Waiting for the host to start." : "Press I'm ready when you're set.") +
+                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first.";
         }
     }
 

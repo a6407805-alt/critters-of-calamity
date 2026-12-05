@@ -11,7 +11,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 {
     /// <summary>
     /// The main HUD over the board: top bar (crest, resources, Authority track, round), phase tracker, End Phase / End
-    /// Turn, the notification stack, the fanned hand of relic cards and the tile tooltip.
+    /// Turn, the notification stack, and the fanned hand of relic cards.
     /// </summary>
     internal class HudScreen
     {
@@ -22,15 +22,13 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly VisualElement _hud;
         readonly VisualElement _hand;
         readonly VisualElement _notifications;
-        readonly VisualElement _tooltip;
-        readonly Label _factionName, _playerName, _round, _who, _tileTitle, _tileBody, _endSub, _pileCap;
+        readonly Label _factionName, _playerName, _round, _who, _endSub, _pileCap;
         readonly FactionCrest _crest;
         readonly AuthorityTrack _track;
         readonly PhaseTracker _phases;
         readonly Dictionary<ResourceType, ResourceCounter> _counters = new Dictionary<ResourceType, ResourceCounter>();
-        readonly Button _btnEnd, _btnPhase, _btnTrader;
+        readonly Button _btnEnd, _btnPhase, _btnTrader, _btnUndo;
         string _handKey;
-        HexCoord? _tooltipHex;
 
         public bool IsVisible { get; private set; }
 
@@ -40,13 +38,10 @@ namespace CrittersOfCalamity.UI.Toolkit
             _hud = root.Q("hud");
             _hand = root.Q("hand");
             _notifications = root.Q("notifications");
-            _tooltip = root.Q("tile-tooltip");
             _factionName = root.Q<Label>("faction-name");
             _playerName = root.Q<Label>("player-name");
             _round = root.Q<Label>("turn-round");
             _who = root.Q<Label>("turn-who");
-            _tileTitle = root.Q<Label>("tile-title");
-            _tileBody = root.Q<Label>("tile-body");
             _endSub = root.Q<Label>("end-turn-sub");
 
             _crest = new FactionCrest();
@@ -78,6 +73,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             root.Q<Button>("btn-settings").clicked += () => _ui.Hud.ToolkitOpenSettings();
             _btnEnd = root.Q<Button>("btn-end-turn");
             _btnEnd.clicked += () => { if (_ui.CanAct) _ui.Hud.ToolkitEndTurn(); };
+            _btnUndo = root.Q<Button>("btn-undo");
+            _btnUndo.clicked += () => _ui.Session.RequestUndo();
             _btnPhase = root.Q<Button>("btn-next-phase");
             _btnPhase.clicked += () => { if (_ui.CanAct) _ui.Session.Submit(GameCommand.Make(GameCommandType.AdvancePhase)); };
 
@@ -124,6 +121,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             bool can = _ui.CanAct;
             _btnEnd.SetEnabled(can);
             _btnPhase.SetEnabled(can);
+            var session = _ui.Session;
+            _btnUndo.SetEnabled(session != null && session.CanUndo(session.UndoSeat, out _));
             _btnEnd.EnableInClassList("is-urgent", can && e.CurrentPhase == TurnPhase.MainPhase && e.MainPhaseActionsRemaining <= 0);
             _btnPhase.text = e.CurrentPhase == TurnPhase.MainPhase ? "End Main phase" : $"End {Ui.PhaseName(e.CurrentPhase)} phase";
             Ui.Hide(_btnPhase, e.CurrentPhase == TurnPhase.EndPhase || e.CurrentPhase == TurnPhase.GameOver);
@@ -216,39 +215,5 @@ namespace CrittersOfCalamity.UI.Toolkit
         }
 
         public void ClearNotifications() => _notifications.Clear();
-
-        /// <summary>Shows what's on the tile under the mouse: terrain, owner, buildings, tokens and units.</summary>
-        public void UpdateTooltip(CrittersGameEngine e, HexCoord? hex)
-        {
-            if (hex.Equals(_tooltipHex)) return;
-            _tooltipHex = hex;
-            if (!hex.HasValue || !e.Board.TryGetValue(hex.Value, out var t)) { Ui.Hide(_tooltip, true); return; }
-
-            _tileTitle.text = $"Tile {t.Coord} · {t.EffectiveTerrain}" + (t.IsBoardEdge ? " (coast)" : "");
-            var sb = new StringBuilder();
-            int owner = t.Building != null ? t.Building.OwnerPlayerIndex : t.OverlayOwnerPlayerIndex;
-            if (owner >= 0 && owner < e.Players.Count && e.Players[owner].Faction != null)
-                sb.AppendLine($"Held by {e.Players[owner].DisplayName} ({e.Players[owner].Faction.Name})");
-            if (t.Overlay != FactionOverlayTileType.None) sb.AppendLine($"Faction tile: {OverlayName(t.Overlay)}");
-            if (t.Building != null) sb.AppendLine($"Building: {t.Building.Type}");
-            if (t.Tokens.Count > 0) sb.AppendLine("Tokens: " + string.Join(", ", t.Tokens.Select(k => k.Type.ToString())));
-            if (t.Units.Count == 0) sb.AppendLine("No units.");
-            foreach (var grp in t.Units.GroupBy(u => u.OwnerPlayerIndex))
-            {
-                var pl = e.Players[grp.Key];
-                sb.AppendLine($"{pl.DisplayName}: " + string.Join(", ", grp.GroupBy(u => u.Definition.Name).Select(g => (g.Count() > 1 ? $"{g.Count()} " : "") + g.Key)));
-            }
-            if (t.LootedThisTurn) sb.AppendLine("Already looted this turn.");
-            _tileBody.text = sb.ToString().TrimEnd();
-            Ui.Hide(_tooltip, false);
-        }
-
-        /// <summary>A readable name for a faction tile; a facedown Miasma Tile stays facedown.</summary>
-        static string OverlayName(FactionOverlayTileType o)
-        {
-            string s = o.ToString();
-            if (s == "Miasma_Hidden") return "Miasma Tile (facedown)";
-            return s.Replace("_", " ");
-        }
     }
 }

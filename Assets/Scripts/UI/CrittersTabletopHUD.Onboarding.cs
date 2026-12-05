@@ -103,19 +103,10 @@ namespace CrittersOfCalamity.UI
             ownCanvas.overrideSorting = true; ownCanvas.sortingOrder = 500;
             _goalIntro.AddComponent<GraphicRaycaster>();
             var win = CreatePanel(shade, "Window", new Vector2(0.22f, 0.1f), new Vector2(0.78f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.15f, 1f));
-            var outline = win.gameObject.AddComponent<Outline>();
-            outline.effectColor = Palette.AuthorityGold; outline.effectDistance = new Vector2(3f, -3f);
-            var title = CreateText(win, "Title", "THE GOAL: FIRST TO 30 AUTHORITY", 30, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.89f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            title.fontStyle = FontStyle.Bold;
+            var title = CreateText(win, "Title", "The goal: first to 30 Authority", 38, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            title.font = RuinTheme.Display;
             var sb = new StringBuilder();
             sb.AppendLine("Authority is the score. Every faction earns it in a different way (battles, buildings, cards, special abilities). The game ends the moment any player reaches <b>30 Authority</b>, and that player wins.");
-            sb.AppendLine();
-            sb.AppendLine("<b>Turn order</b> (setup runs in reverse, so the last player places pieces first):");
-            for (int i = 0; i < _engine.TurnOrder.Count; i++)
-            {
-                var pl = _engine.Players[_engine.TurnOrder[i]];
-                sb.AppendLine($"   {CrittersGameEngine.Ordinal(i + 1)}:  <b>{pl.DisplayName}</b>  playing  {pl.Faction.Name}");
-            }
             sb.AppendLine();
             if (_mpManager.IsOnline)
             {
@@ -139,7 +130,7 @@ namespace CrittersOfCalamity.UI
             }
             sb.AppendLine();
             sb.AppendLine("<b>Each turn has 4 phases</b>, shown in the tracker at the top of the screen: <b>Draw</b> (take a relic card), <b>Excavation</b> (craft and build), <b>Main</b> (3 actions: Move, Battle, Loot, Recruit) and <b>End</b> (scoring and cleanup).");
-            sb.AppendLine("The <b>Turn Guide</b> on the left always lists what you can do right now, and green tiles show where an action can go. The <b>Objective</b> box on the right sums up how you win, <b>Factions</b> in the top bar walks through every faction at the table turn by turn, and the red <b>End Turn</b> button finishes your turn.");
+            sb.AppendLine("The <b>Turn Guide</b> on the left always lists what you can do right now, and green tiles show where an action can go. The <b>Objective</b> box on the right sums up how you win, <b>Factions</b> in the top bar walks through every faction at the table turn by turn, and the gold <b>End Turn</b> button in the bottom-right corner finishes your turn.");
             var t = CreateText(win, "Text", sb.ToString(), 19, TextAnchor.UpperLeft, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
             t.resizeTextMinSize = 12;
             CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.025f), new Vector2(0.67f, 0.105f), Palette.FromHex("#2F7A3E"),

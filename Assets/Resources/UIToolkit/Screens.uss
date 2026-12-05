@@ -13,7 +13,7 @@
     align-items: center;
     padding: 15px 24px 15px 20px;
     /* half-scale frame so the 26px stone border stays outside the text area */
-    -unity-slice-scale: 0.5;
+    -unity-slice-scale: 0.5px;
 }
 .top-bar__identity { flex-direction: row; align-items: center; width: 300px; flex-shrink: 0; }
 .top-bar__crest { margin-right: 10px; }
@@ -46,17 +46,6 @@
     justify-content: flex-end;
 }
 
-.tile-tooltip {
-    position: absolute;
-    left: 21.8%;
-    bottom: 255px;
-    width: 340px;
-    padding: 14px 16px;
-    transition-property: opacity, translate;
-    transition-duration: 0.15s;
-}
-.tile-tooltip__title { font-size: var(--size-body); color: var(--sand-100); margin-bottom: 4px; }
-.tile-tooltip__body { font-size: var(--size-small); color: var(--text); white-space: normal; }
 
 /* the hand: overlapping arc at rest, fans out when hovered */
 .hand-zone {
@@ -85,7 +74,9 @@
     flex-direction: column;
     align-items: stretch;
 }
-.end-cluster__phase { margin-bottom: 8px; }
+.end-cluster__row { flex-direction: row; align-items: stretch; margin-bottom: 8px; }
+.end-cluster__undo { margin-right: 6px; flex-shrink: 0; }
+.end-cluster__phase { flex-grow: 1; flex-shrink: 1; }
 .end-turn {
     height: 98px;
     flex-direction: column;
@@ -200,6 +191,18 @@
 .seat-row__name { font-size: var(--size-body); color: var(--text-strong); flex-grow: 1; }
 .seat-row__state { font-size: 12px; color: var(--text-muted); }
 .seat-row.is-empty .seat-row__name { color: var(--text-muted); }
+.seat-row.is-ready { border-left-width: 4px; border-color: var(--gold-400); }
+.seat-row.is-ready .seat-row__state { color: var(--gold-200); }
+.seat-row__badge { font-size: var(--size-small); color: var(--text-muted); padding: 3px 10px; border-radius: 10px; background-color: var(--moss-950); margin-left: 8px; }
+.seat-row.is-ready .seat-row__badge { color: var(--text-on-gold); background-color: var(--gold-400); }
+.seat-row__you { font-size: 12px; color: var(--moss-300); margin-left: 8px; }
+
+/* online waiting room: the room takes the whole window until the game starts */
+.lobby--room .lobby__right { display: none; }
+.lobby--room .lobby__left { width: 58%; margin-left: 21%; margin-right: 0; }
+.lobby--room .lobby__code { font-size: 48px; -unity-text-align: middle-center; }
+.lobby--room .seat-row { padding: 14px 16px; margin-bottom: 8px; }
+.lobby--room .seat-row__name { font-size: var(--size-heading); }
 .lobby__status { font-size: var(--size-small); color: var(--gold-200); white-space: normal; margin-top: 8px; }
 .faction-grid-scroll { flex-grow: 1; margin-top: 6px; }
 

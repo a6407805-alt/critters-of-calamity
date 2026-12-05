@@ -74,7 +74,6 @@ namespace CrittersOfCalamity.UI
         }
         private RectTransform _rightPanelRt;
         private Text _selectedHexText;
-        private Text _factionBoardText;
         private Text _gameLogText;
         private Text _handAndResourcesText;
         private Transform _excavationButtonsRoot;
@@ -152,6 +151,7 @@ namespace CrittersOfCalamity.UI
             _boardRenderer.OnTableObjectClicked += HandleTableObjectClicked;
             _mpManager.OnSessionUpdated += HandleSessionUpdated;
             _mpManager.OnMatchStarted += HandleMatchStarted;
+            _mpManager.OnEngineReplaced += () => { _awaitingMoveDestination = false; BindToEngine(_mpManager.Engine, keepCamera: true); };
             _mpManager.OnCommandApplied += HandleCommandApplied;
             _mpManager.OnLocalNotice += ShowLocalNotice;
             _mpManager.OnReturnedToMenu += HandleReturnedToMenu;
@@ -177,7 +177,7 @@ namespace CrittersOfCalamity.UI
             if (_mpManager.IsTutorial) StartTutorialUI();
         }
 
-        private void BindToEngine(CrittersGameEngine engine)
+        private void BindToEngine(CrittersGameEngine engine, bool keepCamera = false)
         {
             if (_engine != null)
             {
@@ -201,7 +201,7 @@ namespace CrittersOfCalamity.UI
 
             _awaitingMoveDestination = false;
             _boardRenderer.BindEngine(_engine);
-            _boardRenderer.ResetCameraToOverview();
+            if (!keepCamera) _boardRenderer.ResetCameraToOverview();
             RefreshHUD();
         }
 
@@ -766,21 +766,6 @@ namespace CrittersOfCalamity.UI
             }
             else _selectedHexText.text = "";
 
-            // Meters (the Objective panel's second page): meters, counters and supply
-            var sbFac = new StringBuilder();
-            sbFac.AppendLine($"<b>{viewer.Faction.Name}</b>  <color=#C9A85C>{viewer.Authority} of 30 Authority</color>");
-            sbFac.AppendLine();
-            sbFac.AppendLine(GetFactionMeterSummary(viewer).Replace(" | ", "\n"));
-            sbFac.AppendLine();
-            sbFac.AppendLine("<b>Supply</b> (pieces not on the board yet)");
-            foreach (var line in SupplySummary(viewer).Replace("\r", "").Split('\n'))
-                if (line.Trim().Length > 0) sbFac.AppendLine($"   •  {line}");
-            if (viewer.PurchasedTradedGoods.Count > 0)
-            {
-                sbFac.AppendLine();
-                sbFac.AppendLine("<b>Traded Goods</b>: " + string.Join(", ", viewer.PurchasedTradedGoods.Select(g => g.Title)));
-            }
-            _factionBoardText.text = sbFac.ToString();
 
             // 4. Bottom Bar: Active Player's Resource Pile & Relic Hand
             int wCount = viewer.ResourcePile.Count(r => r == ResourceType.Wood);
@@ -1068,16 +1053,6 @@ namespace CrittersOfCalamity.UI
                 hr.anchorMin = new Vector2(0.62f, _hexMinimized ? 0.008f : 0.215f);
                 hr.anchorMax = new Vector2(0.98f, _hexMinimized ? 0.052f : 0.26f);
                 _hexToggle.GetComponentInChildren<Text>().text = _hexMinimized ? "Show selected tile" : "Hide tile";
-            }
-            if (_gameLogText != null && _factionBoardText != null && _logToggle != null)
-            {
-                _gameLogText.gameObject.SetActive(!_logMinimized);
-                var view = (RectTransform)_factionBoardText.transform.parent;
-                view.anchorMin = new Vector2(0.03f, _logMinimized ? 0.06f : 0.40f);
-                var lr = (RectTransform)_logToggle.transform;
-                lr.anchorMin = new Vector2(0.55f, _logMinimized ? 0.008f : 0.345f);
-                lr.anchorMax = new Vector2(0.97f, _logMinimized ? 0.052f : 0.385f);
-                _logToggle.GetComponentInChildren<Text>().text = _logMinimized ? "Show battle log" : "Hide log";
             }
         }
 

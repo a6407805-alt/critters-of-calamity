@@ -39,20 +39,28 @@ namespace CrittersOfCalamity.UI
         static Font _body, _bold, _heading;
         static Sprite _panel, _button, _frame, _moss, _slot;
 
-        public static Font Body => _body != null ? _body : (_body = LoadFont("Fonts/AlegreyaSans-Medium"));
-        public static Font Bold => _bold != null ? _bold : (_bold = LoadFont("Fonts/AlegreyaSans-Bold"));
-        public static Font Heading => _heading != null ? _heading : (_heading = LoadFont("Fonts/Cinzel-Bold"));
+        // same faces as the UI Toolkit screens: Bricolage Grotesque body, Fraunces headings
+        public static Font Body => _body != null ? _body : (_body = LoadFont("UIToolkit/Fonts/BricolageGrotesque-Regular"));
+        public static Font Bold => _bold != null ? _bold : (_bold = LoadFont("UIToolkit/Fonts/BricolageGrotesque-ExtraBold"));
+        public static Font Heading => _heading != null ? _heading : (_heading = LoadFont("UIToolkit/Fonts/Fraunces-SoftBlack"));
+        static Font _display;
+        /// <summary>The big light display face of the lobby title (Fraunces, soft and light).</summary>
+        public static Font Display => _display != null ? _display : (_display = LoadFont("UIToolkit/Fonts/Fraunces-SoftLight"));
 
         /// <summary>Flat white: every panel and button interior is one flat color, tinted.</summary>
         public static Sprite PanelSprite => _panel != null ? _panel : (_panel = LoadSprite("ui_panel", 0f));
         public static Sprite StoneSprite => PanelSprite;
         public static Sprite ParchmentSprite => PanelSprite;
         /// <summary>The thin carved frame drawn over buttons.</summary>
-        public static Sprite ButtonSprite => _button != null ? _button : (_button = LoadSprite("ui_button", 10f));
+        public static Sprite ButtonSprite => _button != null ? _button : (_button = LoadToolkitSprite("btn_stone", 14f));
+        static Sprite _btnMoss, _btnEmber;
+        public static Sprite ButtonMossSprite => _btnMoss != null ? _btnMoss : (_btnMoss = LoadToolkitSprite("btn_moss", 14f));
+        public static Sprite ButtonEmberSprite => _btnEmber != null ? _btnEmber : (_btnEmber = LoadToolkitSprite("btn_ember", 14f));
         /// <summary>The thick carved block frame of the big windows (its edges tile, so the blocks never stretch).</summary>
-        public static Sprite FrameSprite => _frame != null ? _frame : (_frame = LoadSprite("ui_frame", 20f));
+        // the carved sandstone frame of the relic and faction board windows (9-sliced, never tiled)
+        public static Sprite FrameSprite => _frame != null ? _frame : (_frame = LoadToolkitSprite("stone_panel", 40f));
         public static Sprite SlotSprite => _slot != null ? _slot : (_slot = LoadSprite("ui_slot", 10f));
-        public static Sprite MossSprite => _moss != null ? _moss : (_moss = LoadSprite("ui_moss", 0f));
+        public static Sprite MossSprite => _moss != null ? _moss : (_moss = LoadToolkitSprite("moss_corner", 0f));
 
         static Font LoadFont(string path)
         {
@@ -65,6 +73,15 @@ namespace CrittersOfCalamity.UI
             var tex = Resources.Load<Texture2D>("UI/" + name);
             if (tex == null) return null;
             tex.filterMode = FilterMode.Point;   // pixel-art frames and moss stay crisp
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+        }
+
+        /// <summary>A texture shared with the UI Toolkit theme (smooth filtering, left as imported).</summary>
+        static Sprite LoadToolkitSprite(string name, float border)
+        {
+            var tex = Resources.Load<Texture2D>("UIToolkit/Textures/" + name);
+            if (tex == null) return null;
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
                 SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
@@ -106,21 +123,26 @@ namespace CrittersOfCalamity.UI
 
         public static void StyleButton(Button btn, Image img, Color requested)
         {
+            // the relic-page buttons: a carved stone, moss or ember face (no separate frame on top)
+            var old = img.transform.Find("BtnFrame");
+            if (old != null) Object.Destroy(old.gameObject);
             var w = Warm(requested);
-            img.sprite = PanelSprite;
-            img.type = Image.Type.Simple;
-            img.color = Darkest(w, 0.30f);   // cream labels need a dark enough fill behind them
-            // the carved frame sits over the flat fill, under the label, and isn't tinted by hover or press
-            if (img.transform.Find("BtnFrame") == null && ButtonSprite != null)
+            // the face follows the color the caller asked for (before the palette shift): reds are ember, greens moss
+            var q = requested;
+            float max = Mathf.Max(q.r, Mathf.Max(q.g, q.b)), min = Mathf.Min(q.r, Mathf.Min(q.g, q.b));
+            bool ember = q.r > q.g * 1.5f && q.r > q.b * 1.5f && max - min > 0.12f;
+            bool moss = q.g > q.r * 1.15f && q.g > q.b * 1.15f && max - min > 0.12f;
+            var face = ember ? ButtonEmberSprite : moss ? ButtonMossSprite : ButtonSprite;
+            if (face != null)
             {
-                var f = new GameObject("BtnFrame", typeof(RectTransform), typeof(Image));
-                f.transform.SetParent(img.transform, false);
-                var frt = f.GetComponent<RectTransform>();
-                frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
-                var fi = f.GetComponent<Image>();
-                fi.sprite = ButtonSprite; fi.type = Image.Type.Sliced; fi.raycastTarget = false;
-                fi.pixelsPerUnitMultiplier = 0.75f;   // drawn a little larger, so the carved band reads at button size
-                f.transform.SetAsFirstSibling();
+                img.sprite = face;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1f;
+                img.color = Color.white;
+            }
+            else
+            {
+                img.sprite = PanelSprite; img.type = Image.Type.Simple; img.color = Darkest(w, 0.30f);
             }
             var cb = btn.colors;
             cb.normalColor = Color.white;
@@ -144,7 +166,8 @@ namespace CrittersOfCalamity.UI
             var frt = frame.GetComponent<RectTransform>();
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
             var fimg = frame.GetComponent<Image>();
-            fimg.sprite = FrameSprite; fimg.type = Image.Type.Tiled; fimg.raycastTarget = false; fimg.fillCenter = false;
+            fimg.sprite = FrameSprite; fimg.type = Image.Type.Sliced; fimg.raycastTarget = false; fimg.fillCenter = false;
+            fimg.pixelsPerUnitMultiplier = 2f;   // a 20px carved band at the 1080p reference, the old frame's footprint
             frame.transform.SetAsFirstSibling();
 
             if (moss && MossSprite != null)
@@ -157,11 +180,11 @@ namespace CrittersOfCalamity.UI
                     var mrt = m.GetComponent<RectTransform>();
                     mrt.anchorMin = mrt.anchorMax = new Vector2(side, 1f);
                     mrt.pivot = new Vector2(0f, 1f);
-                    mrt.sizeDelta = new Vector2(96f, 96f);
-                    mrt.anchoredPosition = side == 0 ? new Vector2(-12f, 10f) : new Vector2(12f, 10f);
+                    mrt.sizeDelta = new Vector2(132f, 132f);
+                    mrt.anchoredPosition = side == 0 ? new Vector2(-18f, 18f) : new Vector2(18f, 18f);
                     if (side == 1) mrt.localScale = new Vector3(-1f, 1f, 1f);
                     var mimg = m.GetComponent<Image>();
-                    mimg.sprite = MossSprite; mimg.raycastTarget = false;
+                    mimg.sprite = MossSprite; mimg.raycastTarget = false; mimg.preserveAspect = true;
                 }
             }
             if (draggable && win.GetComponent<DragWindow>() == null) win.gameObject.AddComponent<DragWindow>();

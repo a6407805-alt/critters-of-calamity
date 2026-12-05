@@ -7,6 +7,19 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.Engine
 {
     [Serializable]
+    /// <summary>System.Random that counts its draws (same sequence as System.Random with the same seed).</summary>
+    public sealed class CountingRandom : System.Random
+    {
+        public long Calls;
+        public CountingRandom() { }
+        public CountingRandom(int seed) : base(seed) { }
+        public override int Next() { Calls++; return base.Next(); }
+        public override int Next(int maxValue) { Calls++; return base.Next(maxValue); }
+        public override int Next(int minValue, int maxValue) { Calls++; return base.Next(minValue, maxValue); }
+        public override double NextDouble() { Calls++; return base.NextDouble(); }
+        public override void NextBytes(byte[] buffer) { Calls++; base.NextBytes(buffer); }
+    }
+
     public class UnitInstance
     {
         public string InstanceId;
@@ -335,8 +348,28 @@ namespace CrittersOfCalamity.Engine
         public PendingBattleState PendingBattle;
         public bool IsBattlePending => PendingBattle != null;
 
-        private System.Random _rng;
+        private CountingRandom _rng;
         private int _unitUidCounter = 1;
+        private int _privateNotices;
+
+        /// <summary>
+        /// Changes whenever something hidden comes out: a die or shuffle (any random draw), a card leaving a facedown
+        /// deck, or a private notice. An action that leaves it unchanged revealed nothing and can be taken back.
+        /// </summary>
+        public long HiddenInfoSignature
+        {
+            get
+            {
+                long h = _rng.Calls;
+                h = h * 131 + _privateNotices;
+                h = h * 131 + RelicDeck.Count;
+                h = h * 131 + ResourceDeck.Count;
+                h = h * 131 + ForageDeck.Count;
+                h = h * 131 + TradedGoodsDeck.Count;
+                foreach (var p in Players) h = h * 131 + p.Grimoire.Count * 17 + p.FallenLeavesStack.Count;
+                return h;
+            }
+        }
 
         public event Action OnStateChanged;
         public event Action<BattleReport> OnBattleResolved;
@@ -346,7 +379,7 @@ namespace CrittersOfCalamity.Engine
 
         public CrittersGameEngine(int seed = 0)
         {
-            _rng = seed == 0 ? new System.Random() : new System.Random(seed);
+            _rng = seed == 0 ? new CountingRandom() : new CountingRandom(seed);
         }
 
         private int _logTotal;
@@ -843,6 +876,7 @@ namespace CrittersOfCalamity.Engine
             sb.AppendLine("<b>Resources gained:</b>");
             if (newRes.Count == 0) sb.AppendLine(" • none");
             foreach (var g in newRes.GroupBy(x => x).OrderBy(g => (int)g.Key)) sb.AppendLine($" • {g.Count()} {g.Key}");
+            _privateNotices++;
             OnPrivateNotice?.Invoke(p.PlayerIndex, "Your Draw phase", sb.ToString().TrimEnd());
         }
 

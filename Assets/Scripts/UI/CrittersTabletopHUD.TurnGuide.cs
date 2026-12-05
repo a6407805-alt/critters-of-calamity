@@ -59,7 +59,7 @@ namespace CrittersOfCalamity.UI
         private void BuildTurnGuide(Transform canvasParent)
         {
             // The Turn Guide owns the left-hand column, from the top bar down to just above the warning line
-            var root = CreatePanel(canvasParent, "TurnGuide", new Vector2(0.005f, 0.11f), new Vector2(0.205f, 0.928f),
+            var root = CreatePanel(canvasParent, "TurnGuide", new Vector2(0.005f, 0.11f), new Vector2(0.205f, 0.905f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             _guideRoot = root.gameObject;
             RuinTheme.MakeWindow(root, moss: false, draggable: false);

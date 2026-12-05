@@ -56,7 +56,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var m = Ui.El("track-marker", "track-pos--" + pos, "track-stack--" + Mathf.Min(k, 3),
                               "faction--" + (e.Faction != null ? Ui.FactionSlug(e.Faction.Id) : "none"));
                 if (e.IsViewer) { m.AddToClassList("is-viewer"); mine = e.Authority; }
-                m.Add(Ui.Text(e.Faction != null ? Ui.Initials(e.Faction.Name) : "?", "track-marker__label", "t-strong"));
+                m.Add(Ui.El("crest__portrait"));   // the faction's main special unit (Portraits.uss hides the initials)
+                m.Add(Ui.Text(e.Faction != null ? Ui.Initials(e.Faction.Name) : "?", "track-marker__label", "crest__initials", "t-strong"));
                 _markers.Add(m);
             }
             _value.text = $"{mine}/{Goal}";

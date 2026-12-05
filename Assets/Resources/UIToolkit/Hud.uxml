@@ -35,11 +35,6 @@
         <!-- Notifications: relic unearthed, battle result, opponent actions -->
         <ui:VisualElement name="notifications" class="notification-stack" picking-mode="Ignore" />
 
-        <!-- Tile tooltip: owner, units, buildings, relics -->
-        <ui:VisualElement name="tile-tooltip" class="tile-tooltip surface-slot is-hidden" picking-mode="Ignore">
-            <ui:Label name="tile-title" class="tile-tooltip__title t-strong" text="Tile" picking-mode="Ignore" />
-            <ui:Label name="tile-body" class="tile-tooltip__body" text="" picking-mode="Ignore" />
-        </ui:VisualElement>
 
         <!-- The hand of relic cards: fans out on hover -->
         <ui:VisualElement name="hand-zone" class="hand-zone" picking-mode="Ignore">
@@ -48,7 +43,10 @@
 
         <!-- End Phase / End Turn -->
         <ui:VisualElement name="end-cluster" class="end-cluster" picking-mode="Ignore">
-            <ui:Button name="btn-next-phase" class="btn btn--stone end-cluster__phase" text="End phase" />
+            <ui:VisualElement class="end-cluster__row" picking-mode="Ignore">
+                <ui:Button name="btn-undo" class="btn btn--stone btn--small end-cluster__undo" text="Take back" tooltip="Undo your last action (only if it revealed nothing, rolled no dice and didn't end a phase)" />
+                <ui:Button name="btn-next-phase" class="btn btn--stone end-cluster__phase" text="End phase" />
+            </ui:VisualElement>
             <ui:Button name="btn-end-turn" class="btn btn--gold end-turn">
                 <ui:Label class="end-turn__label t-display-heavy" text="End Turn" picking-mode="Ignore" />
                 <ui:Label name="end-turn-sub" class="end-turn__sub" text="" picking-mode="Ignore" />

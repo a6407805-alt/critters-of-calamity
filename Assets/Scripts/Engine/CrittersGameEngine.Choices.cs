@@ -674,6 +674,7 @@ namespace CrittersOfCalamity.Engine
         private void GuestPlacementNotice(PlayerState buyer, string why)
         {
             Log($"{buyer.DisplayName}: {why}");
+            _privateNotices++;
             OnPrivateNotice?.Invoke(buyer.PlayerIndex, "Visit a Wallow", why);
         }
 

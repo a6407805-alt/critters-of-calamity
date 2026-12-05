@@ -28,6 +28,7 @@ namespace CrittersOfCalamity.Multiplayer
         public string Name;
         public ulong ClientId;     // network client id (online only)
         public bool Connected = true;
+        public bool Ready;         // online waiting room: this player pressed Ready
     }
 
     [Serializable]
@@ -229,12 +230,31 @@ namespace CrittersOfCalamity.Multiplayer
             Changed();
         }
 
+        /// <summary>Online waiting room: has this computer's player pressed Ready?</summary>
+        public bool LocalReady => IsOnline && Lobby.Seats.Any(x => x.Seat == LocalSeat && x.Ready);
+
+        /// <summary>Online waiting room: say you're ready (or not). The host can start once every seat is ready.</summary>
+        public void SetLocalReady(bool ready)
+        {
+            if (!IsOnline || InMatch || Lobby.Started) return;
+            var mine = Lobby.Seats.FirstOrDefault(x => x.Seat == LocalSeat);
+            if (mine == null) return;
+            mine.Ready = ready;
+            if (Mode == SessionMode.Host) BroadcastLobby();
+            else { SendToHost("READY", ready ? "1" : "0"); Changed(); }
+        }
+
         public bool CanStartMatch(out string reason)
         {
             reason = null;
             if (Mode == SessionMode.Client) { reason = "Waiting for the host to start."; return false; }
             if (Mode == SessionMode.Menu) { reason = ""; return false; }
             if (Lobby.Seats.Count < Lobby.MaxSeats) { reason = $"Waiting for players ({Lobby.Seats.Count}/{Lobby.MaxSeats})."; return false; }
+            if (Mode == SessionMode.Host)
+            {
+                int ready = Lobby.Seats.Count(x => x.Ready);
+                if (ready < Lobby.Seats.Count) { reason = $"Waiting for everyone to be ready ({ready}/{Lobby.Seats.Count})."; return false; }
+            }
             return true;
         }
 
@@ -301,7 +321,7 @@ namespace CrittersOfCalamity.Multiplayer
                     {
                         // kept so the game can be saved and picked up later
                         _commandSequence++;
-                        _commandLog.Add($"{_commandSequence};{GameCommandExecutor.Checksum(Engine)};{cmd.Encode()}");
+                        AppendHistory($"{_commandSequence};{GameCommandExecutor.Checksum(Engine)};{cmd.Encode()}", _lastApplySafe);
                     }
                     break;
                 case SessionMode.Host:
@@ -330,13 +350,15 @@ namespace CrittersOfCalamity.Multiplayer
             _commandSequence++;
             int checksum = GameCommandExecutor.Checksum(Engine);
             string line = $"{_commandSequence};{checksum};{cmd.Encode()}";
-            _commandLog.Add(line);
+            AppendHistory(line, _lastApplySafe);
             BroadcastToClients("CMD", line);
         }
 
         void ApplyCommand(GameCommand cmd, int expectedChecksum)
         {
+            long hiddenBefore = Engine.HiddenInfoSignature;
             bool ok = GameCommandExecutor.Apply(Engine, cmd);
+            NoteApply(cmd, hiddenBefore, ok);
             if (expectedChecksum != -1 && !OutOfSync)
             {
                 int mine = GameCommandExecutor.Checksum(Engine);
@@ -355,6 +377,7 @@ namespace CrittersOfCalamity.Multiplayer
             IsTutorial = false;
             _matchInfo = info;
             _commandLog.Clear();
+            _lineUndoable.Clear();
             Engine = new CrittersGameEngine(info.Seed);
             Engine.StartPreGame(info.Names.ToList());
             OutOfSync = false;
@@ -367,7 +390,8 @@ namespace CrittersOfCalamity.Multiplayer
                 if (GameCommandExecutor.Replay(Engine, history, out int last, out var problem)) _commandSequence = last;
                 else { OutOfSync = true; _commandSequence = last; OnLocalNotice?.Invoke("Couldn't fully catch up with the game: " + problem); }
                 // the host (or a local game) keeps the history, so it can be saved again and so dropped players can catch up
-                if (Mode != SessionMode.Client) _commandLog.AddRange(history.Take(Mathf.Max(0, last)));
+                // everyone keeps the history (the host to save and catch players up, everyone to take actions back)
+                foreach (var l in history.Take(Mathf.Max(0, last))) AppendHistory(l, false);
             }
             InMatch = true;
             SetStatus(IsOnline ? $"{(catchUp != null ? "You're back in the match" : "Match started")}. You are {info.Names[Mathf.Max(0, LocalSeat)]}." : "Local match started.");
@@ -506,6 +530,22 @@ namespace CrittersOfCalamity.Multiplayer
                     HostAcceptCommand(cmd);
                     break;
                 }
+                case "READY":
+                {
+                    if (Lobby.Started) return;
+                    var seat = Lobby.Seats.FirstOrDefault(s => s.ClientId == senderClientId);
+                    if (seat == null) return;
+                    seat.Ready = body == "1";
+                    BroadcastLobby();
+                    break;
+                }
+                case "UNDOREQ":
+                {
+                    if (!InMatch) return;
+                    var seat = Lobby.Seats.FirstOrDefault(s => s.ClientId == senderClientId);
+                    if (seat != null) HostUndo(seat.Seat);
+                    break;
+                }
             }
         }
 
@@ -551,7 +591,16 @@ namespace CrittersOfCalamity.Multiplayer
                         }
                         _commandSequence = seq;
                     }
-                    if (GameCommand.TryDecode(parts[2], out var cmd)) ApplyCommand(cmd, checksum);
+                    if (GameCommand.TryDecode(parts[2], out var cmd))
+                    {
+                        ApplyCommand(cmd, checksum);
+                        AppendHistory(body, _lastApplySafe);
+                    }
+                    break;
+                }
+                case "UNDO":
+                {
+                    ClientUndo(body);
                     break;
                 }
                 case "REJOIN":
