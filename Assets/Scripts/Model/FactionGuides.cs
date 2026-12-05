@@ -151,7 +151,7 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Move", "Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further."),
-                    S("Scampering", "Once per turn, in your Draw or Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band."),
+                    S("Scampering", "Once per Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band."),
                     S("Summon the Band", "3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3)."),
                     S("Recruit", "1 Tanuki at every Shrine.")
                 },

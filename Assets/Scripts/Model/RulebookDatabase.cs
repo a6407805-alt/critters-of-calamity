@@ -479,7 +479,7 @@ namespace CrittersOfCalamity.Model
                         "The Coin Hunt (compulsory): A Coin Token on the same tile as your Tanukis/Band is held and always moves with them; they can carry up to 2 Coins (a tile still holds at most 2 tokens).",
                         "Leaf Runner: your Move actions can go 1 extra tile when they end on a Fallen Leaves tile.",
                         "Quick Feet: When >= 1 HP damage is dealt to your Tanukis on a tile with >= 2 Tanukis, after 0 HP units are removed, move remaining units to adjacent tiles with no enemy units and place 1 Fallen Leaves tile on one forest tile a unit moved to.",
-                        "Scampering: Once per turn, in your Draw or Main phase, place 1 random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers."
+                        "Scampering: Once during your Main phase, place 1 random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -494,7 +494,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Scampering: once per turn (Draw or Main phase), place a random Fallen Leaves tile on a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood." },
+                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Scampering: once per Main phase, place a random Fallen Leaves tile on a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood." },
                         new UnitDef { Id = "band_of_troublemakers", Name = "A Band of Troublemakers", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "During Main phase, if 3+ Tanukis are on the same tile, remove 3 Tanukis and discard 1 Gold to place the Band. You can only have one Band at a time.", AbilitiesText = "Belly Drums (Draw phase): Place a Fallen Leaves tile on up to 2 forest tiles with a Coin Token and no enemy units. No Honor Amongst Troublemakers: On 0 HP, return to supply and place 1 Tanuki on up to 3 adjacent forest/Fallen Leaves tiles (remover gains 2 Authority)." }
                     }
                 },

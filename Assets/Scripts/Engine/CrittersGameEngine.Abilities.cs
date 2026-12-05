@@ -751,10 +751,10 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "scampering", Name = "Scampering", Phase = TurnPhase.DrawPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn, in your Draw or Main phase: place a random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers.",
+                Id = "scampering", Name = "Scampering", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per Main phase: place a random Fallen Leaves tile on a forest tile with a Tanuki unit or the Band of Troublemakers.",
                 Prompt1 = "Click a forest tile with your Tanuki units or the Band.",
-                Check = pl => Uses("scampering") > 0 ? "Already used this turn." :
+                Check = pl => Uses("scampering") > 0 ? "Already used this Main phase." :
                               pl.FallenLeavesStack.Count == 0 ? "No Fallen Leaves tiles left in your supply." : null,
                 Legal1 = (pl, t) => CanTakeForestOverlay(t) && (Has(t, pl, "tanuki") || Has(t, pl, "band_of_troublemakers")),
                 Run = (pl, a, b, o) =>
