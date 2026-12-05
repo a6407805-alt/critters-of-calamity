@@ -27,6 +27,18 @@ namespace CrittersOfCalamity.UI
         private GameObject _settingsPlayersPanel;
         private Button _settingsSaveButton;
         private Text _settingsPlayersText;
+        private RectTransform _settingsWindow, _settingsDisplayArea;
+
+        /// <summary>A transparent strip of the settings window: 'top' pixels down from its top edge, 'height' tall.</summary>
+        private static RectTransform Area(Transform parent, string name, float top, float height)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -top); rt.sizeDelta = new Vector2(0f, height);
+            return rt;
+        }
 
         private static readonly string[] DisplayModeNames = { "Fullscreen", "Exclusive fullscreen", "Windowed" };
         private static readonly string[] DisplayModeKeys = { "borderless", "exclusive", "windowed" };
@@ -62,20 +74,32 @@ namespace CrittersOfCalamity.UI
             var shade = CreatePanel(canvasGo.transform, "Shade", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.75f));
 
-            // In a game: who is playing which faction, and the Leave Game button
-            var players = CreatePanel(shade, "PlayersInGame", new Vector2(0.30f, 0.76f), new Vector2(0.70f, 0.97f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
+            // One window: the header, then (in a game) who is playing and the Save / Leave buttons, then the display settings.
+            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(800f, 860f), RuinTheme.Panel);
+            _settingsWindow = win;
+
+            var head = Area(win, "Header", 26f, 64f);
+            CreateText(head, "Title", "SETTINGS", 28, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateButton(head, "BtnCloseSettings", "Close", new Vector2(0.76f, 0.08f), new Vector2(0.95f, 0.92f),
+                RuinTheme.Ember, () => _settingsRoot.SetActive(false));
+
+            // In a game: who is playing which faction, with Save Game and Leave Game
+            var players = Area(win, "PlayersSection", 100f, 210f);
             _settingsPlayersPanel = players.gameObject;
-            _settingsPlayersText = CreateText(players, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0.04f, 0.06f), new Vector2(0.72f, 0.95f),
-                Vector2.zero, Vector2.zero, Color.white);
-            _settingsSaveButton = CreateButton(players, "BtnSaveGame", "Save Game", new Vector2(0.75f, 0.54f), new Vector2(0.96f, 0.90f), RuinTheme.DeepForest,
+            var plBox = CreatePanel(players, "PlayersBox", new Vector2(0.05f, 0f), new Vector2(0.95f, 1f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+            _settingsPlayersText = CreateText(plBox, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0.04f, 0.06f), new Vector2(0.70f, 0.94f),
+                Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            _settingsSaveButton = CreateButton(plBox, "BtnSaveGame", "Save Game", new Vector2(0.73f, 0.55f), new Vector2(0.96f, 0.90f), RuinTheme.DeepForest,
                 () =>
                 {
                     string msg = _mpManager.SaveCurrentGame();
                     _settingsRoot.SetActive(false);
                     OnEngineAnnouncement("Save game", msg);
                 });
-            CreateButton(players, "BtnLeaveGame", "Leave Game", new Vector2(0.75f, 0.10f), new Vector2(0.96f, 0.46f), RuinTheme.Ember,
+            CreateButton(plBox, "BtnLeaveGame", "Leave Game", new Vector2(0.73f, 0.10f), new Vector2(0.96f, 0.45f), RuinTheme.Ember,
                 () =>
                 {
                     _settingsRoot.SetActive(false);   // the confirm box lives on the game's canvas, under this window
@@ -84,50 +108,36 @@ namespace CrittersOfCalamity.UI
                         async () => await _mpManager.LeaveAsync());
                 });
 
-            var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.30f, 0.06f), new Vector2(0.70f, 0.74f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
-            // Music volume (bottom strip of the window)
-            CreateText(win, "MusicLabel", "Music volume", 18, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.005f), new Vector2(0.40f, 0.075f), Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnMusicDown", "-", new Vector2(0.45f, 0.012f), new Vector2(0.57f, 0.068f), Palette.UIButtonBlue, () => ChangeMusicVolume(-0.1f));
-            var mvBox = CreatePanel(win, "MusicBox", new Vector2(0.59f, 0.012f), new Vector2(0.81f, 0.068f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, new Color(0.18f, 0.22f, 0.28f, 1f));
-            _musicVolumeText = CreateText(mvBox, "MusicValue", MusicVolumeLabel(), 18, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnMusicUp", "+", new Vector2(0.83f, 0.012f), new Vector2(0.95f, 0.068f), Palette.UIButtonBlue, () => ChangeMusicVolume(0.1f));
-
-            CreateText(win, "Title", "SETTINGS", 26, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.871f), new Vector2(0.70f, 0.972f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateButton(win, "BtnCloseSettings", "Close", new Vector2(0.78f, 0.880f), new Vector2(0.95f, 0.963f),
-                RuinTheme.Ember, () => _settingsRoot.SetActive(false));
+            var disp = Area(win, "DisplaySection", 330f, 500f);
+            _settingsDisplayArea = disp;
 
             // Display mode
-            CreateText(win, "ModeLabel", "Display mode", 18, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.742f), new Vector2(0.95f, 0.816f), Vector2.zero, Vector2.zero, Color.white);
+            CreateText(disp, "ModeLabel", "Display mode", 19, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.90f), new Vector2(0.95f, 1.0f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             for (int i = 0; i < 3; i++)
             {
                 int m = i;
                 float x = 0.05f + i * 0.305f;
-                _settingsModeButtons[i] = CreateButton(win, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.641f), new Vector2(x + 0.29f, 0.733f),
+                _settingsModeButtons[i] = CreateButton(disp, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.76f), new Vector2(x + 0.29f, 0.88f),
                     Palette.UIPanelMid, () => { _settingsMode = m; RefreshSettingsWindow(); });
             }
 
             // Resolution: arrows cycle through the sizes this screen supports
-            CreateText(win, "ResLabel", "Resolution", 18, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.531f), new Vector2(0.95f, 0.604f), Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnResPrev", "<", new Vector2(0.05f, 0.430f), new Vector2(0.17f, 0.522f), Palette.UIButtonBlue,
+            CreateText(disp, "ResLabel", "Resolution", 19, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.63f), new Vector2(0.95f, 0.73f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateButton(disp, "BtnResPrev", "<", new Vector2(0.05f, 0.50f), new Vector2(0.17f, 0.62f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Max(0, _settingsResIndex - 1); RefreshSettingsWindow(); });
-            var resBg = CreatePanel(win, "ResBox", new Vector2(0.19f, 0.430f), new Vector2(0.81f, 0.522f), new Vector2(0.5f, 0.540f),
-                Vector2.zero, Vector2.zero, new Color(0.18f, 0.22f, 0.28f, 1f));
+            var resBg = CreatePanel(disp, "ResBox", new Vector2(0.19f, 0.50f), new Vector2(0.81f, 0.62f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
             _settingsResText = CreateText(resBg, "ResValue", "", 20, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
-            CreateButton(win, "BtnResNext", ">", new Vector2(0.83f, 0.430f), new Vector2(0.95f, 0.522f), Palette.UIButtonBlue,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            CreateButton(disp, "BtnResNext", ">", new Vector2(0.83f, 0.50f), new Vector2(0.95f, 0.62f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Min(_settingsResolutions.Count - 1, _settingsResIndex + 1); RefreshSettingsWindow(); });
 
-            _settingsInfoText = CreateText(win, "Info", "", 15, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.236f), new Vector2(0.95f, 0.402f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
+            _settingsInfoText = CreateText(disp, "Info", "", 15, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.33f), new Vector2(0.95f, 0.48f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
 
-            CreateButton(win, "BtnMatchScreen", "Match my screen", new Vector2(0.05f, 0.117f), new Vector2(0.45f, 0.218f),
+            CreateButton(disp, "BtnMatchScreen", "Match my screen", new Vector2(0.05f, 0.19f), new Vector2(0.45f, 0.31f),
                 Palette.UIPanelMid, () =>
                 {
                     var native = NativeResolution();
@@ -135,8 +145,18 @@ namespace CrittersOfCalamity.UI
                     _settingsMode = 0;
                     RefreshSettingsWindow();
                 });
-            CreateButton(win, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.117f), new Vector2(0.95f, 0.218f),
+            CreateButton(disp, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.19f), new Vector2(0.95f, 0.31f),
                 Palette.FromHex("#2F7A3E"), ApplySettings);
+
+            // Music volume
+            CreateText(disp, "MusicLabel", "Music volume", 19, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.02f), new Vector2(0.40f, 0.13f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateButton(disp, "BtnMusicDown", "-", new Vector2(0.45f, 0.025f), new Vector2(0.57f, 0.125f), Palette.UIButtonBlue, () => ChangeMusicVolume(-0.1f));
+            var mvBox = CreatePanel(disp, "MusicBox", new Vector2(0.59f, 0.025f), new Vector2(0.81f, 0.125f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+            _musicVolumeText = CreateText(mvBox, "MusicValue", MusicVolumeLabel(), 18, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            CreateButton(disp, "BtnMusicUp", "+", new Vector2(0.83f, 0.025f), new Vector2(0.95f, 0.125f), Palette.UIButtonBlue, () => ChangeMusicVolume(0.1f));
 
             _settingsRoot.SetActive(false);
         }
@@ -166,6 +186,9 @@ namespace CrittersOfCalamity.UI
             _settingsMode = FromUnityMode(Screen.fullScreenMode);
             bool inGame = _engine != null && _engine.Players.Count > 0;
             _settingsPlayersPanel.SetActive(inGame);
+            // without the players section the window is shorter and the display settings move up under the header
+            _settingsWindow.sizeDelta = new Vector2(800f, inGame ? 860f : 640f);
+            _settingsDisplayArea.anchoredPosition = new Vector2(0f, inGame ? -330f : -110f);
             if (_settingsSaveButton != null) _settingsSaveButton.gameObject.SetActive(inGame && _mpManager.CanSave(out _));
             if (inGame)
             {
@@ -213,7 +236,7 @@ namespace CrittersOfCalamity.UI
         {
             bool kept = false;
             var keep = CreateButton(_settingsInfoText.transform.parent, "BtnKeepSettings", "Keep these settings",
-                new Vector2(0.55f, 0.236f), new Vector2(0.95f, 0.356f), Palette.UIButtonWarm, () => kept = true);
+                new Vector2(0.55f, 0.33f), new Vector2(0.95f, 0.45f), Palette.UIButtonWarm, () => kept = true);
             for (float t = 15f; t > 0f && !kept; t -= Time.unscaledDeltaTime)
             {
                 _settingsInfoText.text = $"Keep {r.x} x {r.y}, {DisplayModeNames[mode]}?\nGoing back in {Mathf.CeilToInt(t)} s.";

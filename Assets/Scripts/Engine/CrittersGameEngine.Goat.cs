@@ -22,7 +22,9 @@ namespace CrittersOfCalamity.Engine
         public int DemonState(PlayerState p, string id) => p.DemonStates.TryGetValue(id, out var s) ? s : DemonUnsummoned;
         public static int DemonPurgedCost(string id) => id == "faust" || id == "the_midian" ? 2 : id == "horned_beast" ? 5 : 3;
         public static ResourceCost DemonResourceCost(string id) =>
-            id == "faust" ? new ResourceCost(wood: 1, stone: 1) : id == "the_midian" ? new ResourceCost(gold: 2) : new ResourceCost();
+            id == "faust" ? new ResourceCost(wood: 1, stone: 1) : new ResourceCost();
+        /// <summary>The Midian's summoning cost includes discarding 1 relic card from your Hand.</summary>
+        public static int DemonRelicCost(string id) => id == "the_midian" ? 1 : 0;
 
         /// <summary>What summoning (or rebinding) this demon costs right now, or null if it can't be summoned.</summary>
         public string DemonCostLabel(PlayerState p, string id)
@@ -32,6 +34,7 @@ namespace CrittersOfCalamity.Engine
             var rc = DemonResourceCost(id);
             bool rebind = st == DemonUnbound;
             string res = rebind || (rc.Wood + rc.Stone + rc.Gold == 0) ? "" : $" + {rc}";
+            if (!rebind && DemonRelicCost(id) > 0) res += $" + {DemonRelicCost(id)} relic card";
             return $"{DemonPurgedCost(id)} Purged{res}{(rebind ? " (rebind)" : "")}";
         }
 
@@ -40,7 +43,7 @@ namespace CrittersOfCalamity.Engine
             int st = DemonState(p, id);
             if (st == DemonBound || st == DemonRemoved) return false;
             if (p.GoatPurged < DemonPurgedCost(id)) return false;
-            return st == DemonUnbound || CanAfford(p, DemonResourceCost(id));
+            return st == DemonUnbound || (CanAfford(p, DemonResourceCost(id)) && p.RelicHand.Count >= DemonRelicCost(id));
         }
 
         private string DemonName(PlayerState p, string id) => p.Faction.Units.First(u => u.Id == id).Name;
@@ -104,8 +107,8 @@ namespace CrittersOfCalamity.Engine
             p.GrimoireDiscard.Add(card);
             bool paid = ApplyGrimoire(p, card.Id);
             p.LastGrimoireText = card.EffectText + (paid ? "" : " (fizzled)");
-            Log($"{p.DisplayName} milled the Grimoire: {card.EffectText}{(paid ? "" : " -> couldn't pay, the card fizzled.")}");
-            Announce($"{p.DisplayName} milled the Grimoire", $"<b>{card.Title}</b>\n{card.EffectText}" + (paid ? "" : "\n<i>They couldn't pay its cost, so it fizzled.</i>"));
+            Log($"{p.DisplayName} read the Grimoire: {card.EffectText}{(paid ? "" : " -> couldn't pay, the card fizzled.")}");
+            Announce($"{p.DisplayName} read the Grimoire", $"<b>{card.Title}</b>\n{card.EffectText}" + (paid ? "" : "\n<i>They couldn't pay its cost, so it fizzled.</i>"));
         }
 
         /// <summary>Applies one Grimoire card. Returns false (doing nothing) when its cost can't be paid.</summary>
@@ -139,7 +142,7 @@ namespace CrittersOfCalamity.Engine
                 case "gr_res_for_purged":
                 {
                     if (p.ResourcePile.Count < 2) return false;
-                    var c = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the first resource card to discard (you gain 2 Purged after the second).");
+                    var c = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the first resource to discard (you gain 2 Purged after the second).");
                     AddResourceOptions(c, p);
                     c.Number = 2;
                     return true;
@@ -204,7 +207,7 @@ namespace CrittersOfCalamity.Engine
                             goat.ResourcePile.Add(p.ResourcePile[k]);
                             p.ResourcePile.RemoveAt(k);
                         }
-                        Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} {n} random resource card(s).");
+                        Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} {n} random resource(s).");
                     }
                 }
             }
@@ -354,7 +357,7 @@ namespace CrittersOfCalamity.Engine
                     {
                         int n = 0;
                         for (; n < 2 && p.ResourcePile.Count > 0; n++) ReturnResourceToDeck(p.ResourcePile, _rng.Next(p.ResourcePile.Count));
-                        Log($"Unbound Midian rolled 1: {p.DisplayName} lost {n} random resource card(s).");
+                        Log($"Unbound Midian rolled 1: {p.DisplayName} lost {n} random resource(s).");
                     }
                     else if (roll <= 4) { Log($"Unbound Midian rolled {roll}."); LoseAuthority(p, 2, "Unbound Midian"); }
                     else
@@ -368,9 +371,9 @@ namespace CrittersOfCalamity.Engine
                 {
                     p.RoyalDecreeArmed = false;
                     int nonGold = p.ResourcePile.Count(r => r != ResourceType.Gold);
-                    if (nonGold >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resource cards."); }
+                    if (nonGold >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resources."); }
                     else if (Count(p, ResourceType.Gold) >= 2) { RemoveResources(p, ResourceType.Gold, 2); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 2 Gold."); }
-                    else if (p.ResourcePile.Count >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resource cards."); }
+                    else if (p.ResourcePile.Count >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resources."); }
                     else { ReturnPurged(p, 2); Log($"Unbound Serpentine Sovereign: {p.DisplayName} couldn't pay and returned 2 Purged to supply."); }
                     break;
                 }
@@ -400,19 +403,13 @@ namespace CrittersOfCalamity.Engine
             switch (id)
             {
                 case "faust":
-                    Log("In the Pursuit of Knowledge: Faust mills 2 Grimoire cards.");
+                    Log("In the Pursuit of Knowledge: Faust reads 2 Grimoire cards.");
                     MillGrimoire(p, 2);
                     break;
                 case "the_midian":
                 {
                     int circles = Board.Values.Count(x => x.Building != null && x.Building.Type == BuildingType.SummoningCircle);
                     if (circles > 0) AwardAuthority(p.PlayerIndex, circles, "A Gift (The Midian)");
-                    break;
-                }
-                case "serpentine_sovereign":
-                {
-                    var c = NewChoice("royal_decree", p.PlayerIndex, "Royal Decree", "Click a tile up to 4 tiles from the Serpentine Sovereign. At the start of your next Draw phase, everything still on it is removed.");
-                    c.Tiles = Board.Values.Where(x => HexCoord.Distance(x.Coord, t.Coord) <= 4).Select(x => x.Coord).ToList();
                     break;
                 }
                 case "lord_of_war":
@@ -529,9 +526,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "invocation", Name = "Invocation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone and 1 Gold to place an Initiation Rite Token on that Summoning Circle.",
+                Summary = "Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone and 1 Gold to place an Invocation Token on that Summoning Circle.",
                 Prompt1 = "Click a Summoning Circle with a Goat on it.",
-                Check = pl => TokenSupplyLeft(pl, TokenType.InitiationRite) <= 0 ? "Both Initiation Rite Tokens are on the board." :
+                Check = pl => TokenSupplyLeft(pl, TokenType.InitiationRite) <= 0 ? "Both Invocation Tokens are on the board." :
                               !CanAfford(pl, new ResourceCost(wood: 1, stone: 1, gold: 1)) ? "Needs 1 Wood, 1 Stone and 1 Gold." : null,
                 Legal1 = (pl, t) => ownCircle(t) && Has(t, pl, "goat") && CanPlaceTokenOn(t, TokenType.InitiationRite),
                 Run = (pl, a, b, o) =>
@@ -539,7 +536,7 @@ namespace CrittersOfCalamity.Engine
                     PurgeGoatFrom(Board[a], pl);
                     SpendResources(pl, new ResourceCost(wood: 1, stone: 1, gold: 1));
                     PlaceToken(a, TokenType.InitiationRite, pl);
-                    Log($"Invocation: {pl.DisplayName} purged a Goat and placed an Initiation Rite Token at {a}.");
+                    Log($"Invocation: {pl.DisplayName} purged a Goat and placed an Invocation Token at {a}.");
                     return true;
                 }
             });
@@ -547,8 +544,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "canto_inferno", Name = "Canto Inferno", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase: remove an Initiation Rite Token and pay a demon's summoning cost to summon it there (rebinding costs only the Purged).",
-                Prompt1 = "Click your Initiation Rite Token.",
+                Summary = "Once per Main phase: remove an Invocation Token and pay a demon's summoning cost to summon it there (rebinding costs only the Purged).",
+                Prompt1 = "Click your Invocation Token.",
                 Check = pl => Uses("canto_inferno") > 0 ? "Already used this Main phase." :
                               !DemonIds.Any(id => CanAffordDemon(pl, id)) ? "You can't pay any demon's summoning cost." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.InitiationRite && k.OwnerPlayerIndex == me) && CanAddUnitToTile(t, me),
@@ -563,6 +560,19 @@ namespace CrittersOfCalamity.Engine
                     bool rebind = DemonState(pl, demonId) == DemonUnbound;
                     ReturnPurged(pl, DemonPurgedCost(demonId));
                     if (!rebind) SpendResources(pl, DemonResourceCost(demonId));
+                    if (!rebind && DemonRelicCost(demonId) > 0 && pl.RelicHand.Count > 0)
+                    {
+                        if (pl.RelicHand.Count == 1)
+                        {
+                            var only = pl.RelicHand[0]; pl.RelicHand.RemoveAt(0); RelicDiscardPile.Add(only);
+                            Log($"Canto Inferno: {pl.DisplayName} discarded {only.Name} to summon {DemonName(pl, demonId)}.");
+                        }
+                        else
+                        {
+                            var rc = NewChoice("demon_relic", me, DemonName(pl, demonId), $"Discard 1 relic card from your Hand to summon {DemonName(pl, demonId)}.");
+                            foreach (var card in pl.RelicHand) { AddOption(rc, card.Name, true); rc.Cards.Add(card); }
+                        }
+                    }
                     SpawnUnit(a, demonId, pl, 1);
                     pl.DemonStates[demonId] = DemonBound;
                     MarkUsed("canto_inferno");
@@ -614,7 +624,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "bargain", Name = "Bargain (Faust)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Once per turn: return 1 Purged to your supply to mill the top Grimoire card and apply it.",
+                    Summary = "Once per turn: return 1 Purged to your supply to read the top Grimoire card and apply it.",
                     Check = pl => Uses("bargain") > 0 ? "Already used this turn." : pl.GoatPurged < 1 ? "Needs 1 Purged." : null,
                     Run = (pl, a, b, o) =>
                     {
@@ -630,19 +640,47 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
-                    Summary = "Once per turn: discard 1 relic card from your Hand to gain 2 Gold.",
-                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." : null,
-                    Choices = (pl, a, b) => pl.RelicHand.Select(c => $"Discard {c.Name}").ToList(),
+                    Summary = "Once per turn: change 1 Wood or 1 Stone you have into 1 Gold.",
+                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." :
+                                  !pl.ResourcePile.Contains(ResourceType.Wood) && !pl.ResourcePile.Contains(ResourceType.Stone) ? "Needs 1 Wood or 1 Stone." : null,
+                    Choices = (pl, a, b) =>
+                    {
+                        var opts = new List<string>();
+                        if (pl.ResourcePile.Contains(ResourceType.Wood)) opts.Add("Change 1 Wood into 1 Gold");
+                        if (pl.ResourcePile.Contains(ResourceType.Stone)) opts.Add("Change 1 Stone into 1 Gold");
+                        return opts;
+                    },
                     Run = (pl, a, b, o) =>
                     {
-                        if (pl.RelicHand.Count == 0) return false;
-                        var card = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
-                        pl.RelicHand.Remove(card);
-                        RelicDiscardPile.Add(card);
-                        GainSpecificResourceFromDeck(pl, ResourceType.Gold);
+                        var have = new List<ResourceType>();
+                        if (pl.ResourcePile.Contains(ResourceType.Wood)) have.Add(ResourceType.Wood);
+                        if (pl.ResourcePile.Contains(ResourceType.Stone)) have.Add(ResourceType.Stone);
+                        if (have.Count == 0) return false;
+                        var give = have[Mathf.Clamp(o, 0, have.Count - 1)];
+                        ReturnResourceToDeck(pl.ResourcePile, pl.ResourcePile.IndexOf(give));
                         GainSpecificResourceFromDeck(pl, ResourceType.Gold);
                         MarkUsed("all_turns_to_gold");
-                        Log($"All Turns to Gold: {pl.DisplayName} discarded {card.Name} and gained 2 Gold.");
+                        Log($"All Turns to Gold: {pl.DisplayName} changed 1 {give} into 1 Gold.");
+                        return true;
+                    }
+                });
+
+            if (bound("serpentine_sovereign"))
+                L.Add(new AbilitySpec
+                {
+                    Id = "royal_decree", Name = "Royal Decree (Serpentine Sovereign)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Summary = "Uses 1 Main Phase action: mark a tile up to 4 tiles from the Serpentine Sovereign. At the start of your next Draw phase, everything still on it is removed. You can't use it again until that happens.",
+                    Prompt1 = "Click a tile up to 4 tiles from the Serpentine Sovereign.",
+                    Check = pl => pl.RoyalDecreeArmed ? $"Your Royal Decree on {pl.RoyalDecreeTile} hasn't resolved yet." :
+                                  MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
+                                  TileOf(pl, "serpentine_sovereign") == null ? "The Serpentine Sovereign isn't on the board." : null,
+                    Legal1 = (pl, t) => { var st = TileOf(pl, "serpentine_sovereign"); return st != null && HexCoord.Distance(st.Coord, t.Coord) <= 4; },
+                    Run = (pl, a, b, o) =>
+                    {
+                        MainPhaseActionsRemaining--;
+                        pl.RoyalDecreeArmed = true;
+                        pl.RoyalDecreeTile = a;
+                        Log($"Royal Decree: {a} is marked. Everything still on it at the start of {pl.DisplayName}'s next Draw phase will be removed.");
                         return true;
                     }
                 });

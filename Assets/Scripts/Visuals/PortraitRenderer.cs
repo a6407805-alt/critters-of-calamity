@@ -169,9 +169,10 @@ namespace CrittersOfCalamity.Visuals
                     foreach (var r in rs) bounds.Encapsulate(r.bounds);
 
                     // head-and-shoulders: aim at the upper part of the piece, from the front and a little above.
-                    // Close up for everyone but the Capybara Trader, whose wide framing already reads well.
+                    // Close up for everyone but the Capybara Trader, whose wide framing already reads well, and the Band of
+                    // Troublemakers, whose whole float of three tanukis has to show.
                     float h = bounds.size.y, w = bounds.size.x;   // width across the camera only (long bodies run away from it)
-                    bool wide = f.Id == FactionId.CapybaraCaravan;
+                    bool wide = f.Id == FactionId.CapybaraCaravan || f.Id == FactionId.TroubleMakingTanukis;
                     var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.62f : 0.72f), bounds.center.z);
                     float frame = wide ? Mathf.Max(h * 0.78f, w * 0.95f) : Mathf.Max(h * 0.52f, w * 0.62f);
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);

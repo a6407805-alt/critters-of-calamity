@@ -4,7 +4,7 @@ using CrittersOfCalamity.Model;
 
 namespace CrittersOfCalamity.Visuals
 {
-    public enum PieceKind { Unit, Building, Token, FactionTile }
+    public enum PieceKind { Unit, Building, Token, FactionTile, Wall }
 
     /// <summary>
     /// Attached to every piece on the 3D board so hovering or clicking it can show that piece's details.
@@ -17,5 +17,6 @@ namespace CrittersOfCalamity.Visuals
         public UnitInstance Unit;
         public BuildingInstance Building;
         public TokenInstance Token;
+        public IcebergWall Wall;
     }
 }

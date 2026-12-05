@@ -9,7 +9,7 @@ using CrittersOfCalamity.Visuals;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// Table-wide popups: announcements everyone sees (Grimoire mills, Forage cards, Fire Tile resolution),
+    /// Table-wide popups: announcements everyone sees (Grimoire reads, Forage cards, Fire Tile resolution),
     /// the Crusade side panel, and a confirm dialog (for leaving the game).
     /// </summary>
     public partial class CrittersTabletopHUD

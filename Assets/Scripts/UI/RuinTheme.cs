@@ -54,6 +54,17 @@ namespace CrittersOfCalamity.UI
         /// <summary>The thin carved frame drawn over buttons.</summary>
         public static Sprite ButtonSprite => _button != null ? _button : (_button = LoadToolkitSprite("btn_stone", 14f));
         static Sprite _btnMoss, _btnEmber;
+        static Sprite _btnGoldU, _btnBlue;
+        public static Sprite ButtonGoldSprite => _btnGoldU != null ? _btnGoldU : (_btnGoldU = LoadToolkitSprite("btn_gold", 14f));
+        public static Sprite ButtonBlueSprite => _btnBlue != null ? _btnBlue : (_btnBlue = LoadToolkitSprite("btn_blue", 14f));
+        /// <summary>Gives a uGUI button a gold or blue face (StyleButton only picks stone, moss or ember).</summary>
+        public static void SetButtonFace(Button btn, Sprite face)
+        {
+            if (btn == null || face == null) return;
+            var img = btn.GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = face; img.type = Image.Type.Sliced; img.color = Color.white;
+        }
         public static Sprite ButtonMossSprite => _btnMoss != null ? _btnMoss : (_btnMoss = LoadToolkitSprite("btn_moss", 14f));
         public static Sprite ButtonEmberSprite => _btnEmber != null ? _btnEmber : (_btnEmber = LoadToolkitSprite("btn_ember", 14f));
         /// <summary>The thick carved block frame of the big windows (its edges tile, so the blocks never stretch).</summary>

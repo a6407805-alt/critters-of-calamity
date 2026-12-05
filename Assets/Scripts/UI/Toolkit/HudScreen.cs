@@ -28,6 +28,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly PhaseTracker _phases;
         readonly Dictionary<ResourceType, ResourceCounter> _counters = new Dictionary<ResourceType, ResourceCounter>();
         readonly Button _btnEnd, _btnPhase, _btnTrader, _btnUndo;
+        readonly VisualElement _pileBoxes;
+        string _pileKey;
         string _handKey;
 
         public bool IsVisible { get; private set; }
@@ -43,6 +45,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _round = root.Q<Label>("turn-round");
             _who = root.Q<Label>("turn-who");
             _endSub = root.Q<Label>("end-turn-sub");
+            _pileBoxes = root.Q("pile-boxes");
 
             _crest = new FactionCrest();
             _crest.SetSize("lg");
@@ -131,7 +134,42 @@ namespace CrittersOfCalamity.UI.Toolkit
             Ui.Hide(_btnTrader, !_ui.Hud.ToolkitTraderAvailable);
             Ui.Hide(_notifications, _ui.Hud.ToolkitActivityExpanded);
 
+            RefreshPileBoxes(e);
             RefreshHand(p);
+        }
+
+        /// <summary>A box for each Goat Cabal's Purgatory and each Necromouser's dead units, for everyone to see.</summary>
+        void RefreshPileBoxes(CrittersGameEngine e)
+        {
+            if (_pileBoxes == null) return;
+            var rows = new List<(string label, string sub, int n)>();
+            int goats = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.GoatCabal);
+            int mice = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.Necromouser);
+            foreach (var x in e.Players)
+            {
+                if (x.Faction == null) continue;
+                if (x.Faction.Id == FactionId.GoatCabal)
+                    rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged));
+                else if (x.Faction.Id == FactionId.Necromouser)
+                    rows.Add(("Dead units", (mice > 1 ? x.DisplayName + ": " : "") + "in the Cauldron", x.NecromouserCauldronDeadCount));
+            }
+            string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n));
+            if (key == _pileKey) return;
+            _pileKey = key;
+            _pileBoxes.Clear();
+            foreach (var r in rows)
+            {
+                var box = Ui.El("pile-box");
+                box.pickingMode = PickingMode.Ignore;
+                var col = Ui.El("pile-box__text");
+                col.pickingMode = PickingMode.Ignore;
+                col.Add(Ui.Text(r.label, "pile-box__label", "t-strong"));
+                col.Add(Ui.Text(r.sub, "pile-box__sub"));
+                box.Add(col);
+                box.Add(Ui.Text(r.n.ToString(), "pile-box__count", "t-number"));
+                _pileBoxes.Add(box);
+            }
+            Ui.Hide(_pileBoxes, rows.Count == 0);
         }
 
         static string PhaseDetail(CrittersGameEngine e)

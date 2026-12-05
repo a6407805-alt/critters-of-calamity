@@ -604,6 +604,9 @@ namespace CrittersOfCalamity.Visuals
                 Prop(root, PrimitiveType.Cube, new Vector3(0f, 0.25f, 0f), new Vector3(len, 0.5f, 0.2f), Vector3.zero, Palette.IceBlue, 0.85f);
             if (w.HP < 2)   // cracked: a dark seam down the middle
                 Prop(root, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0f), new Vector3(0.04f, 0.6f, 0.26f), new Vector3(0f, 0f, 12f), Palette.ShadowSlate);
+            // hovering the wall shows its HP and what it does
+            TagPiece(root.gameObject, PieceKind.Wall, w.A, new Vector3(0f, 0.25f, 0f), new Vector3(len, 0.5f, 0.3f));
+            root.GetComponent<PieceRef>().Wall = w;
         }
 
         private GameObject CreateBuildingMiniature(Vector3 pos, BuildingInstance b, PlayerState owner)
@@ -696,6 +699,25 @@ namespace CrittersOfCalamity.Visuals
             model.localPosition = new Vector3(0f, 0.035f, 0f);
             if (tk.Type == TokenType.Catapult) model.localRotation = Quaternion.Euler(0f, 60f, 0f);   // arm side-on to the camera
             float tokenSize = tk.Type == TokenType.Snowfall2 ? 0.31f : tk.Type == TokenType.Snowfall3 ? 0.36f : 0.27f;   // higher Snowfall levels stand taller
+            if (tk.Type == TokenType.Snowfall3)
+            {
+                // Snowman: the tallest drift. Three snowballs, coal eyes and buttons, a carrot nose, twig arms and a scarf in the owner's color.
+                UnityEngine.Object.Destroy(model.gameObject);
+                Color snow = new Color(0.96f, 0.97f, 1f);
+                Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.10f, 0f), Vector3.one * 0.17f, Vector3.zero, snow, 0.35f);
+                Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.22f, 0f), Vector3.one * 0.125f, Vector3.zero, snow, 0.35f);
+                Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.315f, 0f), Vector3.one * 0.09f, Vector3.zero, snow, 0.35f);
+                Prop(t, PrimitiveType.Cylinder, new Vector3(0f, 0.27f, 0f), new Vector3(0.105f, 0.012f, 0.105f), Vector3.zero, own, 0.4f);          // scarf
+                Prop(t, PrimitiveType.Cube, new Vector3(0.035f, 0.245f, -0.045f), new Vector3(0.025f, 0.05f, 0.012f), new Vector3(10f, 0f, -15f), own, 0.4f); // scarf tail
+                Prop(t, PrimitiveType.Sphere, new Vector3(-0.018f, 0.33f, -0.04f), Vector3.one * 0.014f, Vector3.zero, Palette.InkAccent);          // eyes
+                Prop(t, PrimitiveType.Sphere, new Vector3(0.018f, 0.33f, -0.04f), Vector3.one * 0.014f, Vector3.zero, Palette.InkAccent);
+                Prop(t, PrimitiveType.Capsule, new Vector3(0f, 0.315f, -0.06f), new Vector3(0.016f, 0.03f, 0.016f), new Vector3(90f, 0f, 0f), Palette.CarrotOrange); // nose
+                for (int i = 0; i < 3; i++)
+                    Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.25f - i * 0.045f, -0.06f + i * 0.008f), Vector3.one * 0.016f, Vector3.zero, Palette.InkAccent); // buttons
+                Prop(t, PrimitiveType.Cube, new Vector3(-0.1f, 0.24f, 0f), new Vector3(0.1f, 0.01f, 0.01f), new Vector3(0f, 0f, -25f), Palette.WoodPlank);   // arms
+                Prop(t, PrimitiveType.Cube, new Vector3(0.1f, 0.24f, 0f), new Vector3(0.1f, 0.01f, 0.01f), new Vector3(0f, 0f, 25f), Palette.WoodPlank);
+                return root;
+            }
             if (CritterModels.SculptedModel(model, "Models/" + tk.Type, own, owner.Faction.SecondaryColor, tokenSize,
                     count: tk.Type == TokenType.Catapult ? tk.RemainingUses : 0))   // catapult: one stone per use left
                 return root;
@@ -724,6 +746,13 @@ namespace CrittersOfCalamity.Visuals
                     break;
                 case TokenType.Coin: // gold coin with a square hole
                     Prop(t, PrimitiveType.Cube, new Vector3(0f, 0.035f, 0f), new Vector3(0.07f, 0.01f, 0.07f), new Vector3(0f, 45f, 0f), Palette.InkAccent);
+                    break;
+                case TokenType.ThornSeed: // a spiky seed with a green sprout
+                    Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.06f, 0f), new Vector3(0.10f, 0.07f, 0.08f), new Vector3(0f, 30f, 0f), Palette.WoodPlank, 0.4f);
+                    for (int i = 0; i < 6; i++)
+                        Prop(t, PrimitiveType.Cube, new Vector3(Mathf.Cos(i * 1.047f) * 0.05f, 0.06f, Mathf.Sin(i * 1.047f) * 0.04f), new Vector3(0.012f, 0.012f, 0.04f), new Vector3(0f, -i * 60f, 0f), Palette.InkAccent);
+                    Prop(t, PrimitiveType.Capsule, new Vector3(0f, 0.12f, 0f), new Vector3(0.015f, 0.035f, 0.015f), Vector3.zero, own);
+                    Prop(t, PrimitiveType.Sphere, new Vector3(0.02f, 0.155f, 0f), new Vector3(0.04f, 0.012f, 0.025f), new Vector3(0f, 0f, 20f), Palette.LilyPad);
                     break;
                 case TokenType.Oil: // glossy bubbles
                     Prop(t, PrimitiveType.Sphere, new Vector3(-0.04f, 0.04f, 0.02f), new Vector3(0.09f, 0.05f, 0.09f), Vector3.zero, Palette.TarBlack, 0.95f);

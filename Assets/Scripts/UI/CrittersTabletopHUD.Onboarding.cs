@@ -102,38 +102,78 @@ namespace CrittersOfCalamity.UI
             var ownCanvas = _goalIntro.AddComponent<Canvas>();
             ownCanvas.overrideSorting = true; ownCanvas.sortingOrder = 500;
             _goalIntro.AddComponent<GraphicRaycaster>();
-            var win = CreatePanel(shade, "Window", new Vector2(0.22f, 0.1f), new Vector2(0.78f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.15f, 1f));
-            var title = CreateText(win, "Title", "The goal: first to 30 Authority", 38, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            var win = CreatePanel(shade, "Window", new Vector2(0.2f, 0.06f), new Vector2(0.8f, 0.94f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.Panel);
+
+            // Headline: a big 30 and the Authority track, so the goal reads at a glance
+            var title = CreateText(win, "Title", "The goal", 30, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.925f), new Vector2(0.96f, 0.985f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             title.font = RuinTheme.Display;
-            var sb = new StringBuilder();
-            sb.AppendLine("Authority is the score. Every faction earns it in a different way (battles, buildings, cards, special abilities). The game ends the moment any player reaches <b>30 Authority</b>, and that player wins.");
-            sb.AppendLine();
+            var big = CreateText(win, "Big30", "First to <color=#F2B83B>30 Authority</color> wins", 44, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.845f), new Vector2(0.96f, 0.93f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            big.font = RuinTheme.Display;
+            var track = CreatePanel(win, "Track", new Vector2(0.10f, 0.80f), new Vector2(0.90f, 0.83f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+            for (int i = 0; i <= 6; i++)
+            {
+                float x = i / 6f;
+                var tick = CreatePanel(track, "Tick" + i, new Vector2(x, 0f), new Vector2(x, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(i == 6 ? 10f : 3f, 0f),
+                    i == 6 ? Palette.AuthorityGold : RuinTheme.SandShadow);
+                var tickImg = tick.GetComponent<Image>(); tickImg.sprite = null; tickImg.color = i == 6 ? Palette.AuthorityGold : RuinTheme.Sandstone;
+                CreateText(win, "TickLabel" + i, (i * 5).ToString(), i == 6 ? 18 : 14, TextAnchor.MiddleCenter,
+                    new Vector2(0.10f + 0.80f * x - 0.03f, 0.765f), new Vector2(0.10f + 0.80f * x + 0.03f, 0.80f), Vector2.zero, Vector2.zero, i == 6 ? Palette.AuthorityGold : RuinTheme.Muted);
+            }
+            var fill = CreatePanel(track, "Win", new Vector2(0.9f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            // plain bright fills (the panel style would warm them into stone)
+            var fillImg = fill.GetComponent<Image>(); fillImg.sprite = null; fillImg.color = Palette.AuthorityGold;
+            var trackImg = track.GetComponent<Image>(); trackImg.sprite = null; trackImg.color = new Color(0.10f, 0.08f, 0.05f, 1f);
+            var grow = CreatePanel(track, "Grow", new Vector2(0f, 0.25f), new Vector2(0.9f, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.Leaf);
+            var growImg = grow.GetComponent<Image>(); growImg.sprite = null; growImg.color = new Color(0.30f, 0.45f, 0.20f, 0.55f);
+            grow.SetAsFirstSibling();
+            CreateText(win, "Sub", "Authority is the score. Every faction earns it its own way, and the game ends the moment anyone reaches 30.", 17, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.715f), new Vector2(0.94f, 0.765f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+
+            // How each faction scores: one row per player, with their faction color
+            var rows = new List<(string head, string plan, Color col)>();
             if (_mpManager.IsOnline)
             {
                 int seat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
                 var me = _engine.Players[seat];
                 var guide = FactionGuides.For(me.Faction.Id);
-                sb.AppendLine($"<b><color=#9BE07A>YOUR FACTION: {me.Faction.Name.ToUpperInvariant()}</color></b>");
-                if (guide != null) sb.AppendLine(guide.Plan);
+                rows.Add(($"Your faction: {me.Faction.Name}", guide != null ? guide.Plan : "", me.Faction.UiColor));
             }
             else
-            {
-                // Everyone shares this screen, so give each player the headline of their plan
-                sb.AppendLine("<b><color=#9BE07A>HOW EACH FACTION SCORES</color></b>");
                 foreach (int idx in _engine.TurnOrder)
                 {
                     var pl = _engine.Players[idx];
                     var guide = FactionGuides.For(pl.Faction.Id);
-                    string plan = guide != null ? guide.Plan : "";
-                    sb.AppendLine($"<b>{pl.DisplayName} ({pl.Faction.Name}):</b> {plan}");
+                    rows.Add(($"{pl.DisplayName}: {pl.Faction.Name}", guide != null ? guide.Plan : "", pl.Faction.UiColor));
                 }
+            CreateText(win, "ScoresTitle", _mpManager.IsOnline ? "How you score" : "How each faction scores", 20, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.665f), new Vector2(0.95f, 0.71f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            float top = 0.66f, bottom = 0.33f, h = (top - bottom) / Mathf.Max(1, rows.Count);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                float y1 = top - i * h, y0 = y1 - h + 0.006f;
+                var row = CreatePanel(win, "ScoreRow" + i, new Vector2(0.05f, y0), new Vector2(0.95f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+                CreatePanel(row, "Stripe", new Vector2(0f, 0f), new Vector2(0.012f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, rows[i].col);
+                var rt = CreateText(row, "Text", $"<b><color=#{ColorUtility.ToHtmlStringRGB(rows[i].col * 0.55f + Color.white * 0.45f)}>{rows[i].head}</color></b>\n{rows[i].plan}", 15, TextAnchor.MiddleLeft,
+                    new Vector2(0.03f, 0.05f), new Vector2(0.98f, 0.95f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                rt.resizeTextMinSize = 11;
             }
-            sb.AppendLine();
-            sb.AppendLine("<b>Each turn has 4 phases</b>, shown in the tracker at the top of the screen: <b>Draw</b> (take a relic card), <b>Excavation</b> (craft and build), <b>Main</b> (3 actions: Move, Battle, Loot, Recruit) and <b>End</b> (scoring and cleanup).");
-            sb.AppendLine("The <b>Turn Guide</b> on the left always lists what you can do right now, and green tiles show where an action can go. The <b>Objective</b> box on the right sums up how you win, <b>Factions</b> in the top bar walks through every faction at the table turn by turn, and the gold <b>End Turn</b> button in the bottom-right corner finishes your turn.");
-            var t = CreateText(win, "Text", sb.ToString(), 19, TextAnchor.UpperLeft, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
-            t.resizeTextMinSize = 12;
-            CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.025f), new Vector2(0.67f, 0.105f), Palette.FromHex("#2F7A3E"),
+
+            // The four phases of a turn, as four boxes
+            CreateText(win, "PhasesTitle", "Each turn has 4 phases", 20, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.275f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            var phases = new[] { ("1  Draw", "Take a relic card."), ("2  Excavation", "Craft relics and build."), ("3  Main", "3 actions: Move, Battle, Loot, Recruit."), ("4  End", "Scoring and cleanup.") };
+            for (int i = 0; i < 4; i++)
+            {
+                float x0 = 0.05f + i * 0.2275f;
+                var box = CreatePanel(win, "Phase" + i, new Vector2(x0, 0.165f), new Vector2(x0 + 0.215f, 0.27f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+                CreateText(box, "Name", phases[i].Item1, 17, TextAnchor.MiddleLeft, new Vector2(0.07f, 0.55f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, RuinTheme.Bronze);
+                var pt = CreateText(box, "Text", phases[i].Item2, 14, TextAnchor.UpperLeft, new Vector2(0.07f, 0.06f), new Vector2(0.95f, 0.55f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                pt.resizeTextMinSize = 11;
+            }
+            var tip = CreateText(win, "Tip", "The <b>Turn Guide</b> on the left lists what you can do right now, green tiles show where an action can go, and the gold <b>End Turn</b> button finishes your turn.", 15, TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.105f), new Vector2(0.95f, 0.16f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            tip.resizeTextMinSize = 11;
+            CreateButton(win, "BtnGotIt", "Got it, let's play", new Vector2(0.33f, 0.025f), new Vector2(0.67f, 0.095f), Palette.FromHex("#2F7A3E"),
                 () => { Destroy(_goalIntro); _goalIntro = null; });
             _goalIntro.transform.SetAsLastSibling();
         }
@@ -294,7 +334,7 @@ namespace CrittersOfCalamity.UI
                 {
                     var sb = new StringBuilder();
                     sb.AppendLine("Cards burned by the Firestarting Squirrels leave the game for good.\n");
-                    sb.AppendLine($"<b>Burned resource cards ({_engine.BurnedResources.Count})</b>");
+                    sb.AppendLine($"<b>Burned resources ({_engine.BurnedResources.Count})</b>");
                     foreach (var g in _engine.BurnedResources.GroupBy(r => r).OrderBy(g => g.Key.ToString()))
                         sb.AppendLine($" • {g.Key}: {g.Count()}");
                     sb.AppendLine();
@@ -338,7 +378,7 @@ namespace CrittersOfCalamity.UI
                 case TableZoneKind.RelicDeck:
                     return $"<b>Relic Deck</b>: {_engine.RelicDeck.Count} cards left ({_engine.RelicDiscardPile.Count} in the discard pile). Click for how it works.";
                 case TableZoneKind.BurnedArea:
-                    return $"<b>Burned Area</b>: {_engine.BurnedResources.Count} resource cards and {_engine.BurnedRelics.Count} relic cards burned by the Squirrels. Burned cards leave the game. Click for the list.";
+                    return $"<b>Burned Area</b>: {_engine.BurnedResources.Count} resources and {_engine.BurnedRelics.Count} relic cards burned by the Squirrels. Burned cards leave the game. Click for the list.";
                 case TableZoneKind.DiscardPile:
                     return $"<b>Discarded relics</b>: {_engine.RelicDiscardPile.Count} cards" + (_engine.RelicDiscardPile.Count > 0 ? $", last: {_engine.RelicDiscardPile[_engine.RelicDiscardPile.Count - 1].Name}" : "") + ". Click for the full list.";
             }

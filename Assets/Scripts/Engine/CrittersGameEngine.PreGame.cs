@@ -238,7 +238,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your Miasma Tiles.";
                 case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
-                case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Seeds and a Prickly Thicket.";
+                case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Saplings and a Prickly Thicket.";
                 case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";

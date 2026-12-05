@@ -31,7 +31,7 @@ namespace CrittersOfCalamity.Engine
 
         public IcebergWall WallBetween(HexCoord a, HexCoord b) => IcebergWalls.FirstOrDefault(w => w.Joins(a, b));
 
-        int GlacierTilesLeft(PlayerState p) => Mathf.Max(0, GlacierTileSupply - Board.Values.Count(t => IsGlacier(t) && t.OverlayOwnerPlayerIndex == p.PlayerIndex));
+        public int GlacierTilesLeft(PlayerState p) => Mathf.Max(0, GlacierTileSupply - Board.Values.Count(t => IsGlacier(t) && t.OverlayOwnerPlayerIndex == p.PlayerIndex));
         int WallsLeft(PlayerState p) => Mathf.Max(0, IcebergWallSupply - IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex));
 
         bool HarborOnBoard(PlayerState p) =>
@@ -101,8 +101,14 @@ namespace CrittersOfCalamity.Engine
                                                (CanAddUnitToTile(n, seat) || !t.Units.Any(u => u.OwnerPlayerIndex == seat)))
                                    .Select(n => n.Coord).ToList();
             if (dest.Count == 0) { Log($"{Players[seat].DisplayName}'s pieces at {t.Coord} have nowhere to go and stay put."); return; }
-            var c = NewChoice("glacier_shove", g.PlayerIndex, "Push them off the ice",
-                $"Your new Glacier Tile pushes {Players[seat].DisplayName}'s units and tokens at {t.Coord} onto an adjacent tile. Click a green tile.");
+            var who = t.Units.Where(u => u.OwnerPlayerIndex == seat).GroupBy(u => u.Definition.Name)
+                             .Select(gr => gr.Count() == 1 ? gr.Key : $"{gr.Count()} {gr.Key}")
+                             .Concat(t.Tokens.Where(k => k.OwnerPlayerIndex == seat).GroupBy(k => k.Type)
+                                            .Select(gr => $"{gr.Count()} {TokenNames.Of(gr.Key)} Token{(gr.Count() == 1 ? "" : "s")}")).ToList();
+            string whoText = who.Count == 0 ? "pieces" : string.Join(", ", who);
+            var faction = Players[seat].Faction != null ? $" ({Players[seat].Faction.Name})" : "";
+            var c = NewChoice("glacier_shove", g.PlayerIndex, $"Push {Players[seat].DisplayName}'s pieces off the ice",
+                $"Moving {Players[seat].DisplayName}{faction}: {whoText} at {t.Coord}. Your new Glacier Tile pushes them onto an adjacent tile. Click a green tile.");
             c.Tiles = dest;
             c.Coord = t.Coord;
             c.Number = seat;
@@ -156,11 +162,11 @@ namespace CrittersOfCalamity.Engine
         List<UnitInstance> Sliders(HexTileState t, int me) =>
             t.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "penguin" && !u.Frozen && !u.CannotMoveThisTurn && !u.IsTrapped).ToList();
 
-        /// <summary>Slip and Slide: straight line, 1 or 2 tiles, over Glacier Tiles, no walls.</summary>
+        /// <summary>Slip and Slide: any distance in a straight line over Glacier Tiles, no walls; the slide stops at the first tile with enemy units.</summary>
         bool SlideLegal(PlayerState p, HexTileState from, HexTileState to)
         {
             int d = HexCoord.Distance(from.Coord, to.Coord);
-            if (d < 1 || d > 2) return false;
+            if (d < 1) return false;
             int dir = -1;
             for (int i = 0; i < 6; i++)
             {
@@ -176,10 +182,36 @@ namespace CrittersOfCalamity.Engine
                 var nx = cur.Neighbor(dir);
                 if (!Board.TryGetValue(nx, out var nt) || WallBetween(cur, nx) != null) return false;
                 if (!IsGlacier(nt)) nonGlacier++;
+                // enemy units stop the slide: the Penguins can't slide past them
+                if (k < d - 1 && nt.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) return false;
                 cur = nx;
             }
             int allowance = p.BlizzardActive ? 2 : 0;
             return nonGlacier <= allowance && CanAddUnitToTile(to, p.PlayerIndex);
+        }
+
+        /// <summary>Slip and Slide: the Penguins crashed into a faction's units at 'at'; they're bumped 1 tile on in the slide direction.</summary>
+        void SlideBump(PlayerState p, HexCoord atCoord, int seat, int dir)
+        {
+            var at = Board[atCoord];
+            var next = atCoord.Neighbor(dir);
+            var victims = at.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsTrapped && u.Definition.Id != "chrysalis").ToList();
+            if (victims.Count == 0) return;
+            if (WallBetween(atCoord, next) != null)
+            {
+                var hurt = victims[0];
+                hurt.CurrentHP -= 1;
+                Log($"{Players[seat].DisplayName}'s units slammed into an Iceberg Wall: {hurt.Definition.Name} takes 1 HP.");
+                if (hurt.CurrentHP <= 0) RemoveUnitFromBoard(at, hurt, p.PlayerIndex);
+                return;
+            }
+            if (!Board.TryGetValue(next, out var nt) || RoomOnTile(nt, seat) <= 0)
+            {
+                Log($"There was nowhere to bump {Players[seat].DisplayName}'s units.");
+                return;
+            }
+            var moved = ShoveUnits(at, nt, seat, victims);
+            Log($"The sliding Penguins bumped {moved.Count} of {Players[seat].DisplayName}'s units to {next}.");
         }
 
         int SlideDirection(HexCoord from, HexCoord to)
@@ -235,7 +267,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "buildup", Name = "Avalanche: Buildup", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): raise one of your Snowfall Tokens one level (1 to 2, or 2 to 3).",
+                Summary = "Avalanche (once per Draw phase, pick one): raise one of your Snowfall Tokens one level (1 to 2, or 2 into a Snowman). No, Snow Day!: building a Snowman gives 1 Authority.",
                 Prompt1 = "Click a tile with your Level 1 or Level 2 Snowfall Token.",
                 Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me &&
@@ -249,7 +281,12 @@ namespace CrittersOfCalamity.Engine
                                       (x.Type == TokenType.Snowfall2 && TokenSupplyLeft(pl, TokenType.Snowfall3) > 0)));
                     k.Type = k.Type == TokenType.Snowfall1 ? TokenType.Snowfall2 : TokenType.Snowfall3;
                     MarkUsed("avalanche");
-                    Log($"The snow at {a} built up to Level {(k.Type == TokenType.Snowfall2 ? 2 : 3)}.");
+                    if (k.Type == TokenType.Snowfall2) Log($"The snow at {a} built up to Level 2.");
+                    else
+                    {
+                        Log($"The snow at {a} built up into a Snowman!");
+                        AwardAuthority(pl.PlayerIndex, 1, "Avalanche: No, Snow Day! (built a Snowman)");
+                    }
                     return true;
                 }
             });
@@ -257,8 +294,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "cascade", Name = "Avalanche: Cascade", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): remove a Level 3 Snowfall Token. Every unit within 2 tiles of it, yours too, is pushed 1 tile: for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
-                Prompt1 = "Click a tile with your Level 3 Snowfall Token.",
+                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every unit within 2 tiles of it, yours too, is pushed 1 tile: for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
+                Prompt1 = "Click a tile with your Snowman.",
                 Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me && k.Type == TokenType.Snowfall3),
                 Run = (pl, a, b, o) =>
@@ -347,14 +384,14 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "slide", Name = "Slip and Slide", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "1 Move action. First click a Glacier Tile with your Penguins, then click a tile 1 or 2 tiles away in a straight line (no turns). " +
+                Summary = "1 Move action. First click a Glacier Tile with your Penguins, then click a tile any distance away in a straight line (no turns). " +
                           "Every tile they slide over and land on must be one of your Glacier Tiles, with no Iceberg Wall in the way. All your Penguins on the first tile slide together. " +
-                          "If they land on enemy units you may shove those units 1 more tile in the same direction; shoved into an Iceberg Wall, 1 of them takes 1 HP instead.",
+                          "If enemy units are in the way, the Penguins stop on their tile and bump those units 1 tile on in the same direction; bumped into an Iceberg Wall, 1 of them takes 1 HP instead.",
                 Prompt1 = "Click a Glacier Tile with your Penguins.",
-                Prompt2 = "Click a Glacier Tile 1 or 2 tiles away in a straight line.",
+                Prompt2 = "Click a Glacier Tile in a straight line.",
                 Check = pl => MainPhaseActionsRemaining <= 0 && FreeMoveActions <= 0 ? "You have no Main phase actions left." :
                               !Board.Values.Any(t => Sliders(t, me).Count > 0 && Board.Values.Any(t2 => SlideLegal(pl, t, t2)))
-                                  ? "Your Penguins need to stand on a Glacier Tile with another Glacier Tile 1 or 2 tiles away in a straight line (no Iceberg Wall between, and room for them there)." : null,
+                                  ? "Your Penguins need to stand on a Glacier Tile with another Glacier Tile in a straight line (no Iceberg Wall between, and room for them there)." : null,
                 Legal1 = (pl, t) => Sliders(t, me).Count > 0 && Board.Values.Any(t2 => SlideLegal(pl, t, t2)),
                 Legal2 = (pl, t1, t2) => SlideLegal(pl, t1, t2),
                 Run = (pl, a, b, o) =>
@@ -370,15 +407,7 @@ namespace CrittersOfCalamity.Engine
                     Log($"{pl.DisplayName}'s {movers.Count} Penguin(s) slid from {a} to {b}.");
                     int dir = SlideDirection(a, b);
                     foreach (var seat in to.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
-                    {
-                        var c = NewChoice("slide_push", me, "Slip and Slide",
-                            $"Your Penguins crashed into {Players[seat].DisplayName}'s units at {b}. Shove them 1 tile on in the direction of the slide?");
-                        AddOption(c, "Shove them");
-                        c.CanSkip = true;
-                        c.SkipLabel = "Leave them";
-                        c.Coord = b;
-                        c.Number = seat * 8 + dir;
-                    }
+                        SlideBump(pl, b, seat, dir);
                     return true;
                 }
             });
@@ -387,7 +416,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "summon_emperor", Name = "Summon The Emperor Penguin", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once per game, in your Main phase: discard 2 Gold to place The Emperor Penguin (1/3/2) on a tile with your Igloo or the Frozen Harbor.",
+                    Summary = "Once per game, in your Main phase: discard 2 Gold to place The Emperor Penguin (0/2/3) on a tile with your Igloo or the Frozen Harbor.",
                     Prompt1 = "Click a tile with your Igloo or the Frozen Harbor.",
                     Check = pl => Count(pl, ResourceType.Gold) < 2 ? "Needs 2 Gold." : null,
                     Legal1 = (pl, t) => t.Building != null && t.Building.OwnerPlayerIndex == me &&

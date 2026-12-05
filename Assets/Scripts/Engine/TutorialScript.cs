@@ -120,7 +120,7 @@ namespace CrittersOfCalamity.Engine
                 "The Turn Guide always shows which phase you are in and what you may still do. Some free actions (species traits and unit abilities) can be used at any point they say they are allowed, and they never cost one of your Main phase actions."));
             s.Add(Page("1. Draw phase",
                 "You draw 1 relic card into your Hand. Some factions draw or gain more at this point. The game then moves to the Excavation phase by itself.\n\n" +
-                "Resources and relics are separate decks. Resource cards are Wood, Stone and Gold and pay for almost everything. Relic cards are powerful items and effects."));
+                "Resources and relics are separate decks. Resources are Wood, Stone and Gold and pay for almost everything. Relic cards are powerful items and effects."));
             s.Add(Page("2. Excavation phase",
                 "You may take each of these once:\n" +
                 "<b>Unearth:</b> pay the cost of one of the 5 faceup cards in the Excavation Area (on the table around the board) to craft it right away.\n" +
@@ -131,7 +131,7 @@ namespace CrittersOfCalamity.Engine
             s.Add(Page("Relics",
                 "Relic cards are crafted, then do what they say: equipment goes on a unit, some stay in play, some are one-use. " +
                 "Crafting a relic the first time can award Authority.\n\n" +
-                "Some relics have a special Disassemble. For example, the <b>Forest Clearing</b> relic lets you choose which resources you get when you craft or disassemble it: you pick 2 resource cards, and at most 1 of them can be Gold."));
+                "Some relics have a special Disassemble. For example, the <b>Forest Clearing</b> relic lets you choose which resources you get when you craft or disassemble it: you pick 2 resources, and at most 1 of them can be Gold."));
             s.Add(Page("3. Main phase",
                 "You get <b>3 Main phase actions</b>: Move, Battle, Loot and Recruit, in any mix, and you may repeat the same one. " +
                 "Faction traits that trigger at the start of the Main phase happen first.",
@@ -142,9 +142,9 @@ namespace CrittersOfCalamity.Engine
                 null, WarParty1));
             s.Add(Page("Action: Loot",
                 "Pick a tile where you have units and no enemy pieces. Each tile can be looted once per turn.\n" +
-                "<b>Forest:</b> draw the top resource card. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
+                "<b>Forest:</b> draw the top resource. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
                 "<b>Glacier Tile:</b> 1 Stone or 1 Gold, picked at random.\n\n" +
-                "At the end of your turn you keep at most 6 relic cards (crafted ones count) and 6 resource cards (some factions keep more resources). You choose which relic cards to discard."));
+                "At the end of your turn you keep at most 6 relic cards (crafted ones count) and 6 resources (some factions keep more resources). You choose which relic cards to discard."));
             s.Add(Page("Action: Recruit",
                 "Place 1 basic unit at each of your recruitment buildings (for example each War Party or Burrow). " +
                 "Your faction's unit supply is limited; if you have no room, you simply don't get the unit.\n\n" +
@@ -172,8 +172,8 @@ namespace CrittersOfCalamity.Engine
                 "Each faction scores Authority in its own way, listed on its faction tab. Crafting things, winning battles and removing enemy pieces often score too.\n\n" +
                 "The first player to reach <b>30 Authority</b> wins immediately."));
             s.Add(Page("4. End phase",
-                "At the end of your turn: meters tick (such as Hunger and Thirst for Glory), faction end-of-turn effects resolve, you draw any resource cards you are owed, " +
-                "discard down to 6 relic cards (crafted ones count, you choose) and 6 resource cards, and the Excavation Area refills to 5 cards.\n\n" +
+                "At the end of your turn: meters tick (such as Hunger and Thirst for Glory), faction end-of-turn effects resolve, you draw any resources you are owed, " +
+                "discard down to 6 relic cards (crafted ones count, you choose) and 6 resources, and the Excavation Area refills to 5 cards.\n\n" +
                 "An End phase summary popup lists everything that happened. Close it and play passes to the next player."));
             s.Add(Page("Special units and abilities",
                 "Unit abilities and species traits are listed on the unit's card. Click any unit to see the abilities it has <b>right now</b> and what each does.\n\n" +

@@ -520,7 +520,7 @@ namespace CrittersOfCalamity.UI
                     if (b == null) break;
                     var owner = _engine.Players[b.OwnerPlayerIndex];
                     sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b> (building, {OwnerLabel(b.OwnerPlayerIndex)})");
-                    sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building"));
+                    sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building", full));
                     if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
                     break;
                 }
@@ -528,12 +528,24 @@ namespace CrittersOfCalamity.UI
                 {
                     var t = piece.Token;
                     if (t == null) break;
-                    sb.AppendLine($"<b>{SplitWords(t.Type.ToString())} Token</b> ({OwnerLabel(t.OwnerPlayerIndex)})");
+                    sb.AppendLine($"<b>{TokenNames.Of(t.Type)}{(t.Type == TokenType.Snowfall3 ? "" : " Token")}</b> ({OwnerLabel(t.OwnerPlayerIndex)})");
                     if (t.Type == TokenType.Catapult) sb.AppendLine($"Uses left: {t.RemainingUses}");
                     if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can never be removed or destroyed. Tanukis pick them up and carry them to a Shrine for 3 Authority each.");
                     sb.AppendLine(TokenRulesText(t.Type));
                     if (t.Type != TokenType.Coin && t.OwnerPlayerIndex >= 0)
-                        sb.AppendLine(ProtectionText(piece.Coord, t.OwnerPlayerIndex, SplitWords(t.Type.ToString()) + " Token", "token"));
+                        sb.AppendLine(ProtectionText(piece.Coord, t.OwnerPlayerIndex, TokenNames.Of(t.Type) + (t.Type == TokenType.Snowfall3 ? "" : " Token"), "token", full));
+                    break;
+                }
+                case PieceKind.Wall:
+                {
+                    var w = piece.Wall;
+                    if (w == null) break;
+                    sb.AppendLine($"<b>Iceberg Wall</b> ({OwnerLabel(w.OwnerPlayerIndex)})");
+                    sb.AppendLine($"HP <b>{w.HP}/2</b>{(w.HP < 2 ? " (cracked)" : "")}   between {w.A} and {w.B}");
+                    sb.AppendLine("Nothing moves across it, and no move or slide can pass it.");
+                    if (full)
+                        sb.AppendLine("\n• Attack it with a Battle action (no dice): each of your units on a tile next to it deals it 1 HP. Breaking it gives 1 Authority, and your units stay where they are.\n" +
+                                      "• A unit pushed or bumped into it takes 1 HP instead of moving, and an Avalanche push through it breaks it.");
                     break;
                 }
                 case PieceKind.FactionTile:
@@ -546,10 +558,14 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine(mine ? $"Facedown. Only you know: it's a <b>{(tile.LeafIsTrap ? "Trap Leaf" : "Prank Leaf")}</b>."
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
-                    if (tile.Overlay == FactionOverlayTileType.Glacier)
+                    if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
+                        sb.AppendLine("Only the Glacier Kingdom can loot or use it.");
+                    else if (tile.Overlay == FactionOverlayTileType.Fire && !full)
+                        sb.AppendLine("Burns in the Squirrels' End phase. Moving onto it costs 1 HP.");
+                    else if (tile.Overlay == FactionOverlayTileType.Glacier)
                         sb.AppendLine("• Only the Glacier Kingdom can loot it: Ice Fishing gives a Penguin here 1 Stone or 1 Gold, picked at random.\n" +
                                       "• Other factions can't build, loot or place faction tiles here, and can't remove it.\n" +
-                                      "• Slip and Slide: Penguins slide 1 or 2 Glacier Tiles in a straight line for 1 Move action.\n" +
+                                      "• Slip and Slide: Penguins slide any number of Glacier Tiles in a straight line for 1 Move action, stopping at enemy units and bumping them 1 tile on.\n" +
                                       "• Iceberg Walls stand on its edges; nothing moves across a wall.\n" +
                                       "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
                     else if (tile.Overlay == FactionOverlayTileType.Fire)
@@ -574,11 +590,13 @@ namespace CrittersOfCalamity.UI
         /// <summary>
         /// Why a building or token can or can't be attacked right now, and what removing it is worth, in full sentences.
         /// </summary>
-        private string ProtectionText(HexCoord coord, int ownerSeat, string pieceName, string kind)
+        private string ProtectionText(HexCoord coord, int ownerSeat, string pieceName, string kind, bool full = true)
         {
             if (ownerSeat < 0 || ownerSeat >= _engine.Players.Count) return "";
             var owner = _engine.Players[ownerSeat];
             int guards = _engine.Board[coord].Units.Count(x => x.OwnerPlayerIndex == ownerSeat);
+            // the hover box only shows the word; clicking for full details explains it
+            if (!full) return guards > 0 ? "<b><color=#7CC0E0>PROTECTED</color></b>" : "<b><color=#E0A060>ISOLATED</color></b>";
             string reward = "1 Authority";
             var line = owner.Faction?.EnemyAuthorityScoring.FirstOrDefault(w => w.IndexOf(pieceName.Replace(" Token", ""), System.StringComparison.OrdinalIgnoreCase) >= 0);
             if (line != null)
@@ -631,18 +649,19 @@ namespace CrittersOfCalamity.UI
                 }
                 case "blooming_briar":
                 {
-                    if (p.BriaredFlowerThorns > 0)
+                    if (u.Thorns > 0)
                     {
-                        lines.Add("Thistle Barrage: up to twice per Main phase, range 3 (4 from a Prickly Thicket). 1 Thorn and 1 resource per unit hit for 1 HP and spawns a Seed. +1 Authority per 2 HP dealt. Or spend 1 Thorn to remove isolated enemy buildings and tokens within 3 tiles.");
+                        lines.Add("Thistle Barrage: up to twice per Main phase, range 3 (4 from a Prickly Thicket). 1 Thorn and 1 resource per unit hit for 1 HP and spawns a Sapling. +1 Authority per 2 HP dealt. Or spend 1 Thorn to remove isolated enemy buildings and tokens within 3 tiles.");
                         lines.Add("Thorn Armor: spend 1 Thorn to block 1 HP of damage.");
-                        lines.Add("Sun Eater: 2 Seeds and 3 resources for +2 Thorns.");
+                        lines.Add("Sun Eater: 2 Saplings and 3 resources for +2 Thorns.");
                     }
                     else
                     {
                         lines.Add("Frenzied Bloom: +3 Attack and 2 HP of damage bypass.");
                         lines.Add("Furious Lashing: 1 HP to an enemy unit within 2 tiles; +1 Authority if it is removed.");
-                        lines.Add("Propagation.");
+                        lines.Add("Last Gasp: when removed, 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile.");
                     }
+                    lines.Add("Propagation: 1 Main action to place a Thorn Seed Token on a forest tile up to 2 tiles away.");
                     break;
                 }
                 case "ensnared":
@@ -693,7 +712,7 @@ namespace CrittersOfCalamity.UI
                 case "platy_pope":
                     return $"<color=#F2B83B>Platy-Pope Lv {p.PlatyPopeLevel} · Faith {p.PlatypusFaith}/5" + (p.CrusadeTurnsRemaining > 0 ? $" · Crusade: {p.CrusadeTurnsRemaining} turns left" : "") + "</color>";
                 case "blooming_briar":
-                    return $"<color=#F2B83B>Thorns {p.BriaredFlowerThorns}/6" + (p.BriaredFlowerThorns == 0 ? " · FRENZIED BLOOM" : "") + "</color>";
+                    return $"<color=#F2B83B>Thorns {u.Thorns}/6" + (u.Thorns == 0 ? " · FRENZIED BLOOM" : "") + "</color>";
                 case "necromouser":
                     return $"<color=#F2B83B>Cauldron: {p.NecromouserCauldronDeadCount} Dead</color>";
                 case "carnivorous_queen":
@@ -739,16 +758,16 @@ namespace CrittersOfCalamity.UI
                         "no bonus", "Curly Tail +1 Attack", "he and Warband moving with him may move 1 extra tile",
                         "Curly Tail +1 Defense and Taunt", "once per turn, one more battle with Curly Tail for free" });
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
-                        "draw 1 resource card", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
+                        "draw 1 resource", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "End phase: draw 1 resource card", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority every time you win a battle",
+                        "End phase: draw 1 resource", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority every time you win a battle",
                         "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
-                        string[] pay = { "nothing (you draw 1 resource card)", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
+                        string[] pay = { "nothing (you draw 1 resource)", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
                         int lvl = Mathf.Clamp(p.CurlyTailHunger, 0, 4);
                         int res = p.ResourcePile.Count;
-                        sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource card(s) and {p.RelicHand.Count} Hand card(s)." +
+                        sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource(s) and {p.RelicHand.Count} Hand card(s)." +
                                       (lvl >= 1 && res < (lvl == 1 ? 1 : 2) ? " <color=#E06060>You can't pay it all: you'll lose 1 Momentum and 1 Thirst for Glory.</color>" : ""));
                     }
                     break;
@@ -781,9 +800,10 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
-                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then Level 3. Only a Level 3 token can Cascade.";
-                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup raises it to Level 3, and a Level 3 token can Cascade.";
-                case TokenType.Snowfall3: return "Snowfall Level 3 (the tallest drift): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every unit within 2 tiles of it, the Penguins' own too, " +
+                case TokenType.ThornSeed: return "The Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
+                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then into a Snowman. Only a Snowman can Cascade.";
+                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can Cascade.";
+                case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every unit within 2 tiles of it, the Penguins' own too, " +
                                                  "is pushed 1 tile onto an adjacent tile the Glacier player picks. Enemies pushed onto a Glacier Tile melt it; a push through an Iceberg Wall breaks the wall and costs 1 unit 1 HP. " +
                                                  "Each enemy group pushed off its tile gives the Penguins 1 Authority (Cold Shoulder).";
             }

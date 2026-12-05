@@ -40,7 +40,7 @@ namespace CrittersOfCalamity.UI
         private Transform _burnedList;
         private string _burnedShownKey;
 
-        /// <summary>The Burned Area drawer: burned resource cards by kind, and every burned relic card (hover for its text).</summary>
+        /// <summary>The Burned Area drawer: burned resources by kind, and every burned relic card (hover for its text).</summary>
         private void RefreshBurnedDrawer()
         {
             if (_burnedTab == null || _engine == null) return;
@@ -57,7 +57,7 @@ namespace CrittersOfCalamity.UI
                 var t = CreateText(_burnedList, "Line", text, 14, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Palette.ParchmentMap);
                 t.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
             }
-            Line($"<b>Resource cards burned: {_engine.BurnedResources.Count}</b>");
+            Line($"<b>Resources burned: {_engine.BurnedResources.Count}</b>");
             foreach (var kind in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
             {
                 int n = _engine.BurnedResources.Count(x => x == kind);
@@ -284,6 +284,8 @@ namespace CrittersOfCalamity.UI
                 ShowToast(why);
             }
             RecordActivity(cmd, ok);
+            if (ok && mine && cmd.Type == GameCommandType.Loot && !string.IsNullOrEmpty(_engine.LastLootResult))
+                ShowToast(_engine.LastLootResult);
             if (cmd.Type == GameCommandType.RollDice && ok) PlayDiceRollAnimation(cmd.Seat);
             RefreshHUD();
             if (_stallModal != null && _stallModal.activeSelf) RefreshStallModal();
@@ -981,7 +983,11 @@ namespace CrittersOfCalamity.UI
                 case FactionId.CapybaraCaravan:
                     return $"<b>Traded Goods Stall:</b> {_engine.TradedGoodsStall.Count}/3 cards faceup";
                 case FactionId.BriaredFlower:
-                    return $"<b>Thorn Meter:</b> {p.BriaredFlowerThorns}/6 Thorns ({(p.BriaredFlowerThorns == 0 ? "FRENZIED BLOOM ACTIVE!" : "Thorned Body")})";
+                {
+                    var briars = _engine.BriarsOf(p);
+                    if (briars.Count == 0) return "<b>Thorns:</b> the Blooming Briar isn't on the board.";
+                    return string.Join("\n", briars.Select((b, i) => $"<b>{(briars.Count > 1 ? $"Briar {i + 1}" : "Thorn Meter")}:</b> {b.Thorns}/6 Thorns ({(b.Thorns == 0 ? "FRENZIED BLOOM ACTIVE!" : "Thorned Body")})"));
+                }
                 case FactionId.GoatCabal:
                 {
                     var demons = string.Join(" | ", CrittersGameEngine.DemonIds.Select(id =>
@@ -993,8 +999,8 @@ namespace CrittersOfCalamity.UI
                                      : st == CrittersGameEngine.DemonRemoved ? "removed" : "unsummoned";
                         return $"{name}: {state}";
                     }));
-                    return $"<b>Purgatory:</b> {p.GoatPurged} Purged | <b>Grimoire:</b> {p.Grimoire.Count} left, {p.GrimoireDiscard.Count} milled" +
-                           (string.IsNullOrEmpty(p.LastGrimoireText) ? "" : $"\n<b>Last milled:</b> {p.LastGrimoireText}") +
+                    return $"<b>Purgatory:</b> {p.GoatPurged} Purged | <b>Grimoire:</b> {p.Grimoire.Count} left, {p.GrimoireDiscard.Count} read" +
+                           (string.IsNullOrEmpty(p.LastGrimoireText) ? "" : $"\n<b>Last read:</b> {p.LastGrimoireText}") +
                            $"\n<b>Demons:</b> {demons}";
                 }
                 case FactionId.CarnivorousQueen:
@@ -1011,9 +1017,9 @@ namespace CrittersOfCalamity.UI
                 }
                 case FactionId.GlacierKingdom:
                 {
-                    int glaciers = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Glacier && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
+                    int glaciersLeft = _engine.GlacierTilesLeft(p);
                     int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
-                    return $"<b>Glacier Tiles:</b> {glaciers}/{CrittersGameEngine.GlacierTileSupply} | <b>Iceberg Walls:</b> {walls}/16" +
+                    return $"<b>Glacier Tiles in supply:</b> {glaciersLeft}/{CrittersGameEngine.GlacierTileSupply} | <b>Iceberg Walls:</b> {walls}/16" +
                            "\n<b>Cold Shoulder:</b> 1 Authority each time your effects move another faction's units off a tile.";
                 }
                 default:

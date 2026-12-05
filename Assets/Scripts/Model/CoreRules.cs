@@ -22,7 +22,7 @@ namespace CrittersOfCalamity.Model
                 "Be the first player to reach <b>30 Authority</b>. The game ends the moment anyone gets there.\n\n" +
                 "Every faction earns Authority its own way (its faction page explains how). Every faction can also score by removing other " +
                 "players' pieces: 1 Authority for a building or token, and more for special units (each faction page lists them).\n\n" +
-                "Authority never goes below 0. If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order."),
+                "If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order."),
 
             new Section("Your turn",
                 "Every turn has four phases, always in this order. The tracker at the top shows where you are, and the Turn Guide on the left lists what you can do right now.\n\n" +
@@ -54,14 +54,14 @@ namespace CrittersOfCalamity.Model
 
             new Section("Looting",
                 "Loot a tile that has your units and no enemy pieces, once per tile per turn:\n" +
-                " • <b>Forest:</b> draw a resource card (Wood, Stone or Gold).\n" +
+                " • <b>Forest:</b> draw a resource (Wood, Stone or Gold).\n" +
                 " • <b>Stream:</b> 50% Stone, 50% Gold.\n" +
                 " • <b>Ruin:</b> 50% a relic card, 50% Gold.\n" +
                 " • <b>Fallen Leaves:</b> 1 Wood.\n" +
                 "Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles)."),
 
             new Section("Relic cards and resources",
-                "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than <b>6 resource cards</b> (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.\n\n" +
+                "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than <b>6 resources</b> (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.\n\n" +
                 "<b>Relic cards</b> are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:\n" +
                 " • <b>When Crafted</b> cards do their effect once and are discarded.\n" +
                 " • <b>Effect</b> cards stay with you as crafted cards (bronze frame, Crafted band) until you use them.\n\n" +

@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Model
         public const string Objective = "Be the first player to reach 30 Authority. The game ends the moment anyone gets there.";
 
         /// <summary>The rule every faction shares at the end of a turn.</summary>
-        public const string EndCleanup = "Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.";
+        public const string EndCleanup = "Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.";
 
         static Step S(string n, string w) => new Step(n, w);
 
@@ -62,12 +62,12 @@ namespace CrittersOfCalamity.Model
                 End = new[]
                 {
                     S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory."),
-                    S("Momentum 0", "With Momentum at 0 you draw 1 resource card in your End phase.")
+                    S("Momentum 0", "With Momentum at 0 you draw 1 resource in your End phase.")
                 },
                 Mechanics = new[]
                 {
                     S("Momentum", "Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority."),
-                    S("Hunger", "Rises every turn. Curly Tail eats that many resource cards. Losing a battle resets it."),
+                    S("Hunger", "Rises every turn. Curly Tail eats that many resources. Losing a battle resets it."),
                     S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
                     S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
                 },
@@ -205,12 +205,12 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
-                    S("Disruption", "Burn 2 of your resource cards to burn 1 Excavation card and 1 card from every other player."),
+                    S("Disruption", "Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player."),
                     S("Pyromaniac", "Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
                 {
-                    S("Fire Tiles burn", "Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource card."),
+                    S("Fire Tiles burn", "Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource."),
                     S("Flames of War", "Score from the damage the fire did and the enemies it drove out."),
                     S("Burn out", "A Fire Tile that has burned in 2 of your End phases leaves the board.")
                 },
@@ -255,38 +255,40 @@ namespace CrittersOfCalamity.Model
             [FactionId.BriaredFlower] = new Guide
             {
                 Description = "A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.",
-                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Seeds across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).",
-                Engine = "Every Barrage plants new Seeds next to its target, so attacking also spreads you for Pollination. Seeds and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). When the Thorns run out, the Briar turns frenzied and still fights.",
+                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).",
+                Engine = "Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
-                Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Seed or the Briar. Standing on one gives Barrage +1 range.") },
+                Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range."),
+                    S("Bloom Forth", "Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).") },
                 Main = new[]
                 {
-                    S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Seeds appear next to it."),
+                    S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit."),
                     S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn."),
-                    S("Sun Eater", "Remove 2 Seeds near the Briar and 3 resources for 2 Thorns."),
-                    S("Bursting Into Bloom", "Remove a Seed to deal 1 HP to an enemy on its tile."),
+                    S("Sun Eater", "Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns."),
+                    S("Bursting Into Bloom", "Remove a Sapling to deal 1 HP to an enemy on its tile."),
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy within 2 tiles."),
-                    S("In Half Bloom", "If the Briar was removed: 2 resources and 3 Seeds bring it back at a Thicket."),
-                    S("Recruit", "1 Seed at every Prickly Thicket.")
+                    S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
+                    S("Propagation", "1 Main action: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar."),
+                    S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
-                End = new[] { S("Pollination", "Count the tiles with your Seeds.") },
+                End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
                 Mechanics = new[]
                 {
-                    S("Thorns", "The Briar's ammunition (it starts with 6). Each Thorn can also block 1 HP of damage."),
+                    S("Thorns", "Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage."),
                     S("Frenzied Bloom", "At 0 Thorns the Briar gets +3 Attack and Furious Lashing."),
                     S("Rooted in Place", "The Briar moves only 1 tile per turn and never onto streams.")
                 },
                 Watch = "Plan the Briar's position a turn ahead; it can't run.",
-                BuildWhere = "Prickly Thicket: on a forest tile with your Thorned Seed or the Briar."
+                BuildWhere = "Prickly Thicket: on a forest tile with your Thorned Sapling or the Briar."
             },
             [FactionId.GoatCabal] = new Guide
             {
                 Description = "An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.",
-                Objective = "You start with 5 Authority. Grimoire cards milled every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.",
+                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.",
                 Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
                 Draw = new[]
                 {
-                    S("Secrets of the Ancients", "After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles.")
+                    S("Secrets of the Ancients", "After you draw, the top Grimoire card is read and applied. If you can't pay its cost, it fizzles.")
                 },
                 Excavation = new[]
                 {
@@ -297,15 +299,15 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
-                    S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Initiation Rite Token on a Summoning Circle."),
-                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5)."),
+                    S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle."),
+                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand."),
                     S("Recruit", "1 Goat at every Summoning Circle.")
                 },
                 End = new[] { S("Bindings", "Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.") },
                 Mechanics = new[]
                 {
                     S("Purgatory", "An off-board card where Purged Goats wait. Demons are paid for by returning Purged Goats to your supply."),
-                    S("Grimoire", "Your own deck, milled one card per Draw phase."),
+                    S("Grimoire", "Your own deck, read one card per Draw phase."),
                     S("Suspicion", "Enemies need at least as many units as there are Goats to move onto a Summoning Circle.")
                 },
                 Watch = "Some Grimoire cards and Bindings cost Authority. Keep a cushion.",
@@ -351,7 +353,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[]
                 {
                     S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
-                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (remove a Level 3 token: every unit within 2 tiles is pushed 1 tile).")
+                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every unit within 2 tiles is pushed 1 tile).")
                 },
                 Excavation = new[]
                 {

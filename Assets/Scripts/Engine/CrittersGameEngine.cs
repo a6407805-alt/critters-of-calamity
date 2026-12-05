@@ -28,6 +28,7 @@ namespace CrittersOfCalamity.Engine
         public UnitDef Definition;
         public int CurrentHP;
         public int MaxHP;
+        public int Thorns;              // the Blooming Briar's own Thorns (0-6)
         public int BonusAttack;
         public int BonusDefense;
         public bool IsGuest;
@@ -149,7 +150,6 @@ namespace CrittersOfCalamity.Engine
         public bool TraderUsedPeddlingThisTurn = false;
 
         // Faction 8: The Briared Flower
-        public int BriaredFlowerThorns = 6;     // 0-6
         public int ThistleBarrageUsesThisTurn = 0;
 
         // Faction 9: The Goat Cabal
@@ -493,7 +493,7 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>
         /// Part 2 and Part 5, once factions and turn order are known: shuffle every deck, deal each player
-        /// 2 resource cards and 1 relic card, fill the Excavation Area, run faction setup in reverse turn
+        /// 2 resources and 1 relic card, fill the Excavation Area, run faction setup in reverse turn
         /// order, then start the first player's turn.
         /// </summary>
         private void FinishSetupAndBeginFirstTurn(int firstPlayerIndex, bool manualSetup = false)
@@ -825,10 +825,9 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.BriaredFlower:
-                    // Blooming Briar with 6 Thorns, 2 Thorned Seeds, and 1 Prickly Thicket on a forest tile with no enemy pieces within 4 tiles
-                    p.BriaredFlowerThorns = 6;
+                    // Blooming Briar with 6 Thorns, 2 Thorned Saplings, and 1 Prickly Thicket on a forest tile with no enemy pieces within 4 tiles
                     PlaceBuilding(homeCoord, BuildingType.PricklyThicket, p);
-                    SpawnUnit(homeCoord, "blooming_briar", p, 1, ignoreStackingLimit: true);
+                    foreach (var br in SpawnUnit(homeCoord, "blooming_briar", p, 1, ignoreStackingLimit: true)) br.Thorns = 6;
                     SpawnUnit(homeCoord, "thorned_seed", p, 2, ignoreStackingLimit: true);
                     break;
             }
@@ -992,7 +991,7 @@ namespace CrittersOfCalamity.Engine
                 p.RelicHand.Add(drawn);
                 Log($"{p.DisplayName} drew '{drawn.Name}'.");
             }
-            // Goat Cabal, Secrets of the Ancients: after drawing, mill the top Grimoire card (mandatory)
+            // Goat Cabal, Secrets of the Ancients: after drawing, read the top Grimoire card (mandatory)
             if (p.Faction.Id == FactionId.GoatCabal) MillGrimoire(p, 1);
             if (WinnerPlayerIndex >= 0) return;
             if (PendingChoice != null) return;   // a Grimoire choice: the Draw phase continues after it
@@ -1088,7 +1087,7 @@ namespace CrittersOfCalamity.Engine
             if (p.CurlyTailHunger == 0)
             {
                 p.ResourcePile.Add(DrawRandomResourceCard());
-                Log($"{p.DisplayName} resolved Hunger Level 0 -> Drew 1 Resource card.");
+                Log($"{p.DisplayName} resolved Hunger Level 0 -> Drew 1 Resource.");
                 FinishCurlyTailHunger(p, true);
                 return true;
             }
@@ -1106,10 +1105,10 @@ namespace CrittersOfCalamity.Engine
                 FinishCurlyTailHunger(p, paidFully);
                 return true;
             }
-            // The player chooses which resource cards Curly Tail eats
+            // The player chooses which resources Curly Tail eats
             var c = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry",
-                (resPay == 1 ? $"Hunger Level {p.CurlyTailHunger}: choose 1 resource card for Curly Tail to eat."
-                             : $"Hunger Level {p.CurlyTailHunger}: choose resource card 1 of {resPay} for Curly Tail to eat.") +
+                (resPay == 1 ? $"Hunger Level {p.CurlyTailHunger}: choose 1 resource for Curly Tail to eat."
+                             : $"Hunger Level {p.CurlyTailHunger}: choose resource 1 of {resPay} for Curly Tail to eat.") +
                 (paidFully ? "" : " You can't pay all of it, so you will also lose 2 Momentum and 2 Thirst for Glory."));
             AddResourceOptions(c, p);
             c.Number = resPay;
@@ -1171,7 +1170,7 @@ namespace CrittersOfCalamity.Engine
                     {
                         var momentumCard = DrawRandomResourceCard();
                         p.ResourcePile.Add(momentumCard);
-                        Log($"Momentum: {p.DisplayName} drew 1 resource card ({momentumCard}) in the End phase.");
+                        Log($"Momentum: {p.DisplayName} drew 1 resource ({momentumCard}) in the End phase.");
                     }
                     break;
 
@@ -1265,7 +1264,7 @@ namespace CrittersOfCalamity.Engine
                         var lines = GameLog.Skip(GameLog.Count - added).Select(l => " • " + System.Text.RegularExpressions.Regex.Replace(l, @"^\[T\d+\] ", ""));
                         Announce($"{p.DisplayName}'s {fires} Fire Tile(s) burn",
                             "Each Fire Tile resolves in order: 1. Squirrels on it clear out for Charcoal. 2. One building or token burns. " +
-                            "3. Enemy units are driven to an adjacent tile (forest costs 1 HP). 4. The fire spreads to a random adjacent tile. 5. The top resource card burns (Gold gives 1 Authority). " +
+                            "3. Enemy units are driven to an adjacent tile (forest costs 1 HP). 4. The fire spreads to a random adjacent tile. 5. The top resource burns (Gold gives 1 Authority). " +
                             "A Fire Tile that has now burned in 2 of your End phases burns out and leaves the board.\n\n" +
                             "What happened at each Fire Tile is listed in the End phase popup that follows.");
                     }
@@ -1293,11 +1292,11 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.BriaredFlower:
-                    // Pollination: 4+ different tiles with Thorned Seeds -> +1 Auth (7+ tiles -> +2 Auth)
+                    // Pollination: 4+ different tiles with Thorned Saplings -> +1 Auth (7+ tiles -> +2 Auth)
                     int seedTiles = Board.Values.Count(t => t.Units.Any(u => u.Definition.Id == "thorned_seed"));
-                    if (seedTiles >= 7) AwardAuthority(p.PlayerIndex, 2, $"Pollination: Thorned Seeds on {seedTiles} tiles (7 or more)");
-                    else if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Seeds on {seedTiles} tiles (4 or more)");
-                    else Log($"Pollination: Thorned Seeds are on {seedTiles} tile{(seedTiles == 1 ? "" : "s")} (4 are needed for 1 Authority), so nothing was scored.");
+                    if (seedTiles >= 7) AwardAuthority(p.PlayerIndex, 2, $"Pollination: Thorned Saplings on {seedTiles} tiles (7 or more)");
+                    else if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Saplings on {seedTiles} tiles (4 or more)");
+                    else Log($"Pollination: Thorned Saplings are on {seedTiles} tile{(seedTiles == 1 ? "" : "s")} (4 are needed for 1 Authority), so nothing was scored.");
                     break;
             }
 
@@ -1336,7 +1335,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Total relic cards held: the hand plus crafted cards.</summary>
         public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count;
 
-        /// <summary>The most resource cards a player can hold at any moment: 6 (the Necromouser's Hoarder keeps 8, the Goat Cabal's Kleptomancy 10 Gold and 6 others).</summary>
+        /// <summary>The most resources a player can hold at any moment: 6 (the Necromouser's Hoarder keeps 8, the Goat Cabal's Kleptomancy 10 Gold and 6 others).</summary>
         public static int ResourceCap(PlayerState p) => p.Faction != null && p.Faction.Id == FactionId.Necromouser ? 8 : 6;
 
         /// <summary>Resource cap: cards over the limit go back to the resource deck, newest first.</summary>
@@ -1488,7 +1487,7 @@ namespace CrittersOfCalamity.Engine
                     else Log($"The fire at {ft.Coord} had nowhere to spread.");
                 }
 
-                // 5. Burn the Deck: burn the top resource card; Gold gains 1 Authority
+                // 5. Burn the Deck: burn the top resource; Gold gains 1 Authority
                 if (ResourceDeck.Count > 0)
                 {
                     var burned = DrawRandomResourceCard();
@@ -1657,7 +1656,7 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        /// <summary>Takes stall slot stallIndex; the buyer picks which resource cards pay for it, then both sides gain 1 Authority.</summary>
+        /// <summary>Takes stall slot stallIndex; the buyer picks which resources pay for it, then both sides gain 1 Authority.</summary>
         private void BuyTradedGood(PlayerState buyer, int stallIndex)
         {
             var card = TradedGoodsStall[stallIndex];
@@ -1665,13 +1664,13 @@ namespace CrittersOfCalamity.Engine
             PayTradedGoodRest(buyer, card, card.Cost.AnyResource);
         }
 
-        /// <summary>Asks for the next resource card while there's a real choice (2+ kinds in the pile); otherwise pays the rest and finishes.</summary>
+        /// <summary>Asks for the next resource while there's a real choice (2+ kinds in the pile); otherwise pays the rest and finishes.</summary>
         private void PayTradedGoodRest(PlayerState buyer, FactionSubDeckCardDef card, int left)
         {
             if (left > 0 && buyer.ResourcePile.Count > 0 && buyer.ResourcePile.Distinct().Count() > 1)
             {
                 var c = NewChoice("tg_pay", buyer.PlayerIndex, $"Pay for {card.Title}",
-                    $"Choose a resource card to pay for {card.Title} ({left} more to pay).");
+                    $"Choose a resource to pay for {card.Title} ({left} more to pay).");
                 AddResourceOptions(c, buyer);
                 c.Good = card;
                 c.Number = left;
@@ -1717,7 +1716,7 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
-        /// <summary>Things everyone at the table should see in a popup (Grimoire mills, Forage cards, Fire, ...).</summary>
+        /// <summary>Things everyone at the table should see in a popup (Grimoire reads, Forage cards, Fire, ...).</summary>
         public event Action<string, string> OnAnnouncement;
         public void Announce(string title, string body) => OnAnnouncement?.Invoke(title, body);
 
@@ -1777,43 +1776,11 @@ namespace CrittersOfCalamity.Engine
             if (w < cost.Wood || s < cost.Stone || g < cost.Gold || c < cost.Charcoal)
                 return false;
 
-            int remaining = (w - cost.Wood) + (s - cost.Stone) + (g - cost.Gold) + (c - cost.Charcoal);
+            int remaining = (w - cost.Wood) + (s - cost.Stone) + (cost.WoodOrStone ? 0 : (g - cost.Gold) + (c - cost.Charcoal));
             return remaining >= cost.AnyResource;
         }
 
-        /// <summary>What would be left after paying, spending "any" resources so a Wood or Stone survives if possible.</summary>
-        private List<ResourceType> AfterPayingKeepingWoodOrStone(PlayerState p, ResourceCost cost)
-        {
-            var left = new List<ResourceType>(p.ResourcePile);
-            for (int i = 0; i < cost.Wood; i++) left.Remove(ResourceType.Wood);
-            for (int i = 0; i < cost.Stone; i++) left.Remove(ResourceType.Stone);
-            for (int i = 0; i < cost.Gold; i++) left.Remove(ResourceType.Gold);
-            for (int i = 0; i < cost.Charcoal; i++) left.Remove(ResourceType.Charcoal);
-            for (int i = 0; i < cost.AnyResource && left.Count > 0; i++) left.RemoveAt(AnyPickKeepingWoodOrStone(left));
-            return left;
-        }
-
-        /// <summary>Which card to pay for an "any" cost so a Wood or Stone is kept: Gold or Charcoal first, then the more plentiful of Wood/Stone.</summary>
-        private static int AnyPickKeepingWoodOrStone(List<ResourceType> pile)
-        {
-            int i = pile.IndexOf(ResourceType.Gold); if (i >= 0) return i;
-            i = pile.IndexOf(ResourceType.Charcoal); if (i >= 0) return i;
-            int w = pile.Count(r => r == ResourceType.Wood), st = pile.Count(r => r == ResourceType.Stone);
-            i = pile.IndexOf(w >= st ? ResourceType.Wood : ResourceType.Stone);
-            return i >= 0 ? i : 0;
-        }
-
-        /// <summary>Forest Clearing: pays its cost the way that keeps a Wood or Stone for its effect.</summary>
-        private void SpendForCraft(PlayerState p, RelicCardDef card, ResourceCost cost)
-        {
-            if (card == null || card.Id != "forest_clearing") { SpendResources(p, cost); return; }
-            RemoveResources(p, ResourceType.Wood, cost.Wood);
-            RemoveResources(p, ResourceType.Stone, cost.Stone);
-            RemoveResources(p, ResourceType.Gold, cost.Gold);
-            RemoveResources(p, ResourceType.Charcoal, cost.Charcoal);
-            for (int i = 0; i < cost.AnyResource && p.ResourcePile.Count > 0; i++)
-                ReturnResourceToDeck(p.ResourcePile, AnyPickKeepingWoodOrStone(p.ResourcePile));
-        }
+        private void SpendForCraft(PlayerState p, RelicCardDef card, ResourceCost cost) => SpendResources(p, cost);
 
         public void SpendResources(PlayerState p, ResourceCost cost)
         {
@@ -1823,7 +1790,14 @@ namespace CrittersOfCalamity.Engine
             RemoveResources(p, ResourceType.Charcoal, cost.Charcoal);
             for (int i = 0; i < cost.AnyResource && p.ResourcePile.Count > 0; i++)
             {
-                ReturnResourceToDeck(p.ResourcePile, 0);
+                if (cost.WoodOrStone)
+                {
+                    int w = p.ResourcePile.Count(r => r == ResourceType.Wood), st = p.ResourcePile.Count(r => r == ResourceType.Stone);
+                    int idx = p.ResourcePile.IndexOf(w >= st && w > 0 ? ResourceType.Wood : ResourceType.Stone);
+                    if (idx < 0) break;
+                    ReturnResourceToDeck(p.ResourcePile, idx);
+                }
+                else ReturnResourceToDeck(p.ResourcePile, 0);
             }
         }
 
@@ -1839,7 +1813,7 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>
         /// A relic whose When Crafted effect can't be carried out can't be crafted. Marble Aqueduct needs a card left in
-        /// your Hand to discard (effect A) or burned resource cards to take back (effect B). Null when it can be crafted.
+        /// your Hand to discard (effect A) or burned resources to take back (effect B). Null when it can be crafted.
         /// </summary>
         public string CraftEffectProblem(PlayerState p, RelicCardDef card, bool fromHand)
         {
@@ -1848,16 +1822,7 @@ namespace CrittersOfCalamity.Engine
             {
                 int handAfter = p.RelicHand.Count - (fromHand ? 1 : 0);
                 if (handAfter <= 0 && BurnedResources.Count == 0)
-                    return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resource cards to take back).";
-            }
-            if (card.Id == "forest_clearing")
-            {
-                // its cost (1 of any resource) plus its effect (1 Wood or 1 Stone) must both be payable
-                var cost = RelicCostFor(p, card);
-                if (!CanAfford(p, cost)) return $"Forest Clearing costs {cost} and you can't pay it.";
-                var left = AfterPayingKeepingWoodOrStone(p, cost);
-                if (!left.Contains(ResourceType.Wood) && !left.Contains(ResourceType.Stone))
-                    return "you can't pay Forest Clearing's cost and still have 1 Wood or 1 Stone for its effect.";
+                    return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resources to take back).";
             }
             return null;
         }
@@ -2034,7 +1999,7 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
-                    if (!Has(t, p, "thorned_seed") && !Has(t, p, "blooming_briar")) { reason = "A Prickly Thicket needs a Thorned Seed or the Briar on the tile."; return false; }
+                    if (!Has(t, p, "thorned_seed") && !Has(t, p, "blooming_briar")) { reason = "A Prickly Thicket needs a Thorned Sapling or the Briar on the tile."; return false; }
                     return true;
             }
             return true;
@@ -2147,7 +2112,9 @@ namespace CrittersOfCalamity.Engine
                     if (r != null) p.RelicHand.Add(r);
                     break;
                 case "forest_clearing":
-                    OfferForestClearingChoice(p);
+                    GainSpecificResourceFromDeck(p, ResourceType.Wood);
+                    GainSpecificResourceFromDeck(p, ResourceType.Stone);
+                    Log($"Forest Clearing: {p.DisplayName} gained 1 Wood and 1 Stone.");
                     break;
                 case "dilapidated_bridge":
                 case "abandoned_well":
@@ -2167,8 +2134,8 @@ namespace CrittersOfCalamity.Engine
                     if (p.RelicHand.Count + p.TableRelics.Count > 0)
                     {
                         var vc = NewChoice("vault_disassemble", p.PlayerIndex, "Looted Vault", "Disassemble 1 of your relic cards (Hand or Table) for its resources.");
-                        foreach (var hr in p.RelicHand) AddOption(vc, $"Hand: {hr.Name} (gain {DisassembleLabel(hr)})", true);
-                        foreach (var tr in p.TableRelics) AddOption(vc, $"Table: {tr.Name} (gain {DisassembleLabel(tr)})", true);
+                        foreach (var hr in p.RelicHand) { AddOption(vc, $"Hand: {hr.Name} (gain {DisassembleLabel(hr)})", true); vc.Cards.Add(hr); }   // Cards: hover shows each card
+                        foreach (var tr in p.TableRelics) { AddOption(vc, $"Table: {tr.Name} (gain {DisassembleLabel(tr)})", true); vc.Cards.Add(tr); }
                         vc.CanSkip = false;
                     }
                     break;
@@ -2500,9 +2467,35 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
+        /// <summary>What the last loot gave, for the looting player's notice (not part of the game state).</summary>
+        public string LastLootResult;
+
         public bool TryLootTile(HexCoord coord)
         {
             if (!CanLootTile(coord)) return Nope(LootProblem(coord));
+            var p = Players[CurrentTurnPlayerIndex];
+            int resBefore = p.ResourcePile.Count, relicsBefore = p.RelicHand.Count;
+            bool ok = LootTileInner(coord);
+            if (ok)
+            {
+                // Looting always gives something: if the decks ran dry, take any resource instead
+                if (p.ResourcePile.Count <= resBefore && p.RelicHand.Count <= relicsBefore)
+                {
+                    var r = DrawRandomResourceCard();
+                    p.ResourcePile.Add(r);
+                    Log($"{p.DisplayName}'s loot came up empty, so they drew 1 {r} instead.");
+                }
+                var gained = new List<string>();
+                foreach (var g in p.ResourcePile.Skip(resBefore).GroupBy(x => x)) gained.Add($"{g.Count()} {g.Key}");
+                foreach (var c in p.RelicHand.Skip(relicsBefore)) gained.Add($"the relic card '{c.Name}'");
+                LastLootResult = gained.Count > 0 ? $"Looted {coord}: you got {string.Join(", ", gained)}." : null;
+                OnStateChanged?.Invoke();
+            }
+            return ok;
+        }
+
+        private bool LootTileInner(HexCoord coord)
+        {
             var tile = Board[coord];
             var p = Players[CurrentTurnPlayerIndex];
 
@@ -2545,7 +2538,7 @@ namespace CrittersOfCalamity.Engine
                 for (int i = 0; i < 3; i++) p.ResourcePile.Add(DrawRandomResourceCard());
                 tile.LootedThisTurn = true;
                 MainPhaseActionsRemaining--;
-                Log($"{p.DisplayName} used Rusty Shovel while looting {coord} -> Drew 3 Resource cards!");
+                Log($"{p.DisplayName} used Rusty Shovel while looting {coord} -> Drew 3 Resources!");
                 OnStateChanged?.Invoke();
                 return true;
             }
@@ -2766,7 +2759,7 @@ namespace CrittersOfCalamity.Engine
                     tile.Tokens.Remove(tk);
                     canRemove--;
                     removedCount++;
-                    AwardAuthority(attacker.PlayerIndex, 1 + bonusCrusadeAuth, $"Removed Isolated {tk.Type} Token");
+                    AwardAuthority(attacker.PlayerIndex, 1 + bonusCrusadeAuth, $"Removed Isolated {TokenNames.Of(tk.Type)} Token");
                 }
                 // Flipped Fallen Leaves or isolated Miasma Tile removal (Unflipped Fallen Leaves cannot be removed - Line 231)
                 if (canRemove > 0 && tile.OverlayOwnerPlayerIndex == defender.PlayerIndex &&
@@ -2780,8 +2773,9 @@ namespace CrittersOfCalamity.Engine
                     removedCount++;
                     if (oldOverlay == FactionOverlayTileType.FallenLeaf_Trap || oldOverlay == FactionOverlayTileType.FallenLeaf_Prank)
                     {
-                        GainSpecificResourceFromDeck(attacker, ResourceType.Wood);   // Fallen Leaves give 1 Wood instead of Authority
+                        GainSpecificResourceFromDeck(attacker, ResourceType.Wood);   // Fallen Leaves give 1 Wood
                         Log($"{attacker.DisplayName} removed a Fallen Leaves tile -> Gained 1 Wood.");
+                        if (wasTrap) AwardAuthority(attacker.PlayerIndex, 1 + bonusCrusadeAuth, "Destroyed a flipped Trap Fallen Leaves tile");
                     }
                     else AwardAuthority(attacker.PlayerIndex, 1, $"Removed Isolated {oldOverlay}");
                     if (defender.Faction.Id == FactionId.Necromouser)
@@ -3264,7 +3258,7 @@ namespace CrittersOfCalamity.Engine
                 var winner = pb.AttackerWon ? attacker : defender;
                 var winnerUnits = pb.AttackerWon ? pb.AttackerUnits : pb.DefenderUnits;
                 bool allow2 = winnerUnits.Any(u => u.EquippedItems.Any(e => e.Id == "golden_gauntlet")) ||
-                              (winner.Faction.Id == FactionId.BriaredFlower && winner.BriaredFlowerThorns == 0 && winnerUnits.Any(u => u.Definition.Id == "blooming_briar"));
+                              (winner.Faction.Id == FactionId.BriaredFlower && winnerUnits.Any(u => u.Definition.Id == "blooming_briar" && u.Thorns == 0));
                 if (pb.AttackerWon) allow2Def = allow2; else allow2Atk = allow2;
                 report.WinnerDamageDealt = pb.AttackerWon ? pb.DamageToDefender : pb.DamageToAttacker;
                 report.MandatoryLoserDamageDealt = pb.AttackerWon ? pb.DamageToAttacker : pb.DamageToDefender;
@@ -3509,7 +3503,7 @@ namespace CrittersOfCalamity.Engine
                 if (owner.CrusadeActive) atk += 1;
                 if (owner.PlatyPopeLevel >= 2) atk += 1;
             }
-            else if (owner.Faction.Id == FactionId.BriaredFlower && u.Definition.Id == "blooming_briar" && owner.BriaredFlowerThorns == 0)
+            else if (owner.Faction.Id == FactionId.BriaredFlower && u.Definition.Id == "blooming_briar" && u.Thorns == 0)
             {
                 atk += 3; // Withered Blossom (+3 Attack at 0 Thorns)
             }
@@ -3602,11 +3596,11 @@ namespace CrittersOfCalamity.Engine
 
                 var owner = Players[u.OwnerPlayerIndex];
                 // Briared Flower Thorn Armor: Remove 1 Thorn instead of taking 1HP
-                if (owner.Faction.Id == FactionId.BriaredFlower && u.Definition.Id == "blooming_briar" && owner.BriaredFlowerThorns > 0)
+                if (owner.Faction.Id == FactionId.BriaredFlower && u.Definition.Id == "blooming_briar" && u.Thorns > 0)
                 {
-                    owner.BriaredFlowerThorns--;
+                    u.Thorns--;
                     remaining--;
-                    Log($"Blooming Briar shed 1 Thorn via Thorn Armor ({owner.BriaredFlowerThorns} Thorns remaining).");
+                    Log($"Blooming Briar shed 1 Thorn via Thorn Armor ({u.Thorns} Thorns remaining).");
                     continue;
                 }
 
@@ -3713,12 +3707,12 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
 
-            // 4. The Briared Flower: Propagation (Line 888)
+            // 4. The Briared Flower: Last Gasp (Line 888)
             if (u.Definition.Id == "blooming_briar")
             {
                 tile.Units.Remove(u);
-                // Propagation is a Frenzied Bloom ability: only at 0 Thorns
-                if (owner.BriaredFlowerThorns == 0)
+                // Last Gasp is a Frenzied Bloom ability: only at 0 Thorns
+                if (u.Thorns == 0)
                 {
                     var enemyHere = tile.Units.FirstOrDefault(x => x.OwnerPlayerIndex != owner.PlayerIndex);
                     if (enemyHere != null)
@@ -3731,7 +3725,7 @@ namespace CrittersOfCalamity.Engine
                         SpawnUnit(adjForest.Coord, "thorned_seed", owner, 1);
                 }
                 if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
-                    AwardAuthority(removerPlayerIndex, 2 + crusadeBonus, "Removed the Blooming Briar (Propagation)");
+                    AwardAuthority(removerPlayerIndex, 2 + crusadeBonus, "Removed the Blooming Briar");
                 return;
             }
 

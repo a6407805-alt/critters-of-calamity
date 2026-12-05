@@ -25,7 +25,7 @@
                 <ui:Button name="btn-trader" class="btn btn--small btn--moss" text="Trader" />
                 <ui:Button name="btn-factions" class="btn btn--small" text="Factions" />
                 <ui:Button name="btn-overview" class="btn btn--small" text="Overview" />
-                <ui:Button name="btn-settings" class="btn btn--small" text="Settings" />
+                <ui:Button name="btn-settings" class="btn btn--small btn--gear" text="" tooltip="Settings"><ui:VisualElement class="btn-gear__icon" picking-mode="Ignore" /></ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -43,6 +43,8 @@
 
         <!-- End Phase / End Turn -->
         <ui:VisualElement name="end-cluster" class="end-cluster" picking-mode="Ignore">
+            <!-- Purgatory (the Goat Cabal) and the Cauldron's dead units (the Necromouser) -->
+            <ui:VisualElement name="pile-boxes" class="pile-boxes" picking-mode="Ignore" />
             <ui:VisualElement class="end-cluster__row" picking-mode="Ignore">
                 <ui:Button name="btn-undo" class="btn btn--stone btn--small end-cluster__undo" text="Take back" tooltip="Undo your last action (only if it revealed nothing, rolled no dice and didn't end a phase)" />
                 <ui:Button name="btn-next-phase" class="btn btn--stone end-cluster__phase" text="End phase" />

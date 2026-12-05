@@ -28,6 +28,7 @@ namespace CrittersOfCalamity.Engine
         public List<string> UnitIds = new List<string>();
         public FactionSubDeckCardDef Good;   // a Traded Good being paid for
         public bool Flag;                    // hunger_pay: the Hunger effect is paid in full
+        public int OtherPlayer = -1;         // barrage_target: the Briar player dealing the damage
     }
 
     public partial class CrittersGameEngine
@@ -62,6 +63,31 @@ namespace CrittersOfCalamity.Engine
             AddOption(c, "Pay 1 Stone: gain 1 Wood and 1 Stone", p.ResourcePile.Contains(ResourceType.Stone));
             c.CanSkip = true;
             c.SkipLabel = "Don't pay";
+        }
+
+        /// <summary>Thistle Barrage: the hit player chooses which of their units on the tile takes the next 1 HP hit.</summary>
+        private void OfferBarrageTarget(PlayerState victim, HexTileState t, int briarPlayer, int hits, List<string> candidates)
+        {
+            var units = t.Units.Where(u => u.OwnerPlayerIndex == victim.PlayerIndex && candidates.Contains(u.InstanceId)).ToList();
+            if (units.Count == 0 || hits <= 0) return;
+            if (units.Count <= hits)
+            {
+                foreach (var u in units)
+                {
+                    u.CurrentHP -= 1;
+                    Log($"Thistle Barrage hit {victim.DisplayName}'s {u.Definition.Name} ({Mathf.Max(0, u.CurrentHP)}/{u.MaxHP} HP).");
+                    if (u.CurrentHP <= 0) RemoveUnitFromBoard(t, u, briarPlayer);
+                }
+                return;
+            }
+            var c = NewChoice("barrage_target", victim.PlayerIndex, "Thistle Barrage",
+                hits == 1 ? "Choose which of your units takes 1 HP of damage." : $"Choose which of your units takes 1 HP of damage ({hits} hits left, each on a different unit).");
+            c.Coord = t.Coord; c.Number = hits; c.OtherPlayer = briarPlayer;
+            foreach (var u in units)
+            {
+                c.UnitIds.Add(u.InstanceId);
+                AddOption(c, $"{u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)", true);
+            }
         }
 
         private void OpenNextQueuedChoice()
@@ -153,14 +179,14 @@ namespace CrittersOfCalamity.Engine
                     if (option == 0)
                     {
                         // pick which Hand card to discard
-                        var pick = NewChoice("aqueduct_card", p.PlayerIndex, "Marble Aqueduct", "Choose the card from your Hand to discard (then draw 2 resource cards).");
+                        var pick = NewChoice("aqueduct_card", p.PlayerIndex, "Marble Aqueduct", "Choose the card from your Hand to discard (then draw 2 resources).");
                         pick.Cards = new List<RelicCardDef>(p.RelicHand);
                         foreach (var hc in p.RelicHand) AddOption(pick, $"Discard {hc.Name}");
                     }
                     else
                     {
-                        // pick which 2 burned resource cards come back
-                        var pick = NewChoice("aqueduct_burned", p.PlayerIndex, "Marble Aqueduct", "Choose the first burned resource card to take back.");
+                        // pick which 2 burned resources come back
+                        var pick = NewChoice("aqueduct_burned", p.PlayerIndex, "Marble Aqueduct", "Choose the first burned resource to take back.");
                         AddBurnedResourceOptions(pick);
                         pick.Number = 0;
                     }
@@ -179,7 +205,7 @@ namespace CrittersOfCalamity.Engine
                         target.ResourcePile.RemoveAt(idx);
                         took++;
                     }
-                    Log($"Underground Passage: {p.DisplayName} took {took} random resource card(s) from {target.DisplayName}.");
+                    Log($"Underground Passage: {p.DisplayName} took {took} random resource(s) from {target.DisplayName}.");
                     break;
                 }
 
@@ -245,6 +271,17 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
 
+                case "demon_relic":
+                {
+                    int i = (!skip && option >= 0 && option < c.Cards.Count) ? option : 0;
+                    var card = c.Cards.Count > i ? c.Cards[i] : null;
+                    if (card == null || !p.RelicHand.Contains(card)) card = p.RelicHand.FirstOrDefault();
+                    if (card == null) break;
+                    p.RelicHand.Remove(card); RelicDiscardPile.Add(card);
+                    Log($"Canto Inferno: {p.DisplayName} discarded {card.Name} for {c.Title}.");
+                    break;
+                }
+
                 case "vault_disassemble":
                     VaultDisassemble(p, skip ? 0 : option);
                     break;
@@ -303,7 +340,7 @@ namespace CrittersOfCalamity.Engine
                     }
                     if (c.Number > 1 && p.ResourcePile.Count > 0)
                     {
-                        var next = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry", "Choose the next resource card for Curly Tail to eat.");
+                        var next = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry", "Choose the next resource for Curly Tail to eat.");
                         AddResourceOptions(next, p);
                         next.Number = c.Number - 1;
                         next.Flag = c.Flag;
@@ -332,13 +369,28 @@ namespace CrittersOfCalamity.Engine
                     var r = skip ? (p.ResourcePile.Count > 0 ? p.ResourcePile[0] : ResourceType.Wood) : ResourceForOption(option);
                     int ri = p.ResourcePile.IndexOf(r);
                     if (ri < 0 && p.ResourcePile.Count > 0) ri = 0;
-                    if (ri >= 0) { r = p.ResourcePile[ri]; ReturnResourceToDeck(p.ResourcePile, ri); Log($"Thistle Barrage: {p.DisplayName} spent 1 {r}."); }
+                    if (ri >= 0) { r = p.ResourcePile[ri]; ReturnResourceToDeck(p.ResourcePile, ri); Log($"{c.Title}: {p.DisplayName} spent 1 {r}."); }
                     if (c.Number > 1 && p.ResourcePile.Count > 0)
                     {
-                        var next = NewChoice("barrage_pay", p.PlayerIndex, "Thistle Barrage", "Choose the next resource card to spend.");
+                        var next = NewChoice("barrage_pay", p.PlayerIndex, c.Title, "Choose the next resource to spend.");
                         AddResourceOptions(next, p);
                         next.Number = c.Number - 1;
                     }
+                    break;
+                }
+
+                case "barrage_target":
+                {
+                    // The player hit by Thistle Barrage picks which of their units take the 1 HP hits (different units).
+                    if (!Board.TryGetValue(c.Coord, out var bt)) break;
+                    var mine = bt.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && c.UnitIds.Contains(u.InstanceId)).ToList();
+                    if (mine.Count == 0) break;
+                    var hit = (!skip && option >= 0 && option < c.UnitIds.Count) ? mine.FirstOrDefault(u => u.InstanceId == c.UnitIds[option]) : null;
+                    if (hit == null) hit = mine.OrderBy(u => u.CurrentHP).First();
+                    hit.CurrentHP -= 1;
+                    Log($"Thistle Barrage: {p.DisplayName} took the hit on {hit.Definition.Name} ({Mathf.Max(0, hit.CurrentHP)}/{hit.MaxHP} HP).");
+                    if (hit.CurrentHP <= 0) RemoveUnitFromBoard(bt, hit, c.OtherPlayer);
+                    if (c.Number > 1) OfferBarrageTarget(p, bt, c.OtherPlayer, c.Number - 1, c.UnitIds.Where(id => id != hit.InstanceId).ToList());
                     break;
                 }
 
@@ -389,7 +441,7 @@ namespace CrittersOfCalamity.Engine
                     if (p.ResourcePile.Count > 0) { r = p.ResourcePile[idx]; ReturnResourceToDeck(p.ResourcePile, idx); Log($"Grimoire: {p.DisplayName} discarded 1 {r}."); }
                     if (c.Number > 1 && p.ResourcePile.Count > 0)
                     {
-                        var next = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the second resource card to discard.");
+                        var next = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the second resource to discard.");
                         AddResourceOptions(next, p);
                         next.Number = 1;
                     }
@@ -412,7 +464,7 @@ namespace CrittersOfCalamity.Engine
                     }
                     if (c.Kind == "disruption_burn")
                     {
-                        var next = NewChoice("disruption_burn2", p.PlayerIndex, "Disruption", "Choose the second resource card to burn.");
+                        var next = NewChoice("disruption_burn2", p.PlayerIndex, "Disruption", "Choose the second resource to burn.");
                         AddResourceOptions(next, p);
                         next.Number = c.Number * 2 + (r == ResourceType.Gold ? 1 : 0);
                     }
@@ -430,7 +482,7 @@ namespace CrittersOfCalamity.Engine
                         RelicDiscardPile.Add(gone);
                         p.ResourcePile.Add(DrawRandomResourceCard());
                         p.ResourcePile.Add(DrawRandomResourceCard());
-                        Log($"Marble Aqueduct: {p.DisplayName} discarded {gone.Name} to draw 2 resource cards.");
+                        Log($"Marble Aqueduct: {p.DisplayName} discarded {gone.Name} to draw 2 resources.");
                     }
                     break;
                 }
@@ -441,7 +493,7 @@ namespace CrittersOfCalamity.Engine
                     if (BurnedResources.Remove(want)) { p.ResourcePile.Add(want); Log($"Marble Aqueduct: {p.DisplayName} took back 1 burned {want}."); }
                     if (c.Number == 0 && BurnedResources.Count > 0)
                     {
-                        var next = NewChoice("aqueduct_burned", p.PlayerIndex, "Marble Aqueduct", "Choose the second burned resource card to take back.");
+                        var next = NewChoice("aqueduct_burned", p.PlayerIndex, "Marble Aqueduct", "Choose the second burned resource to take back.");
                         AddBurnedResourceOptions(next);
                         next.Number = 1;
                     }
@@ -530,20 +582,20 @@ namespace CrittersOfCalamity.Engine
                     // Crafting it never depends on being able to discard: with an empty Hand and nothing burned it is simply crafted with no effect
                     if (p.RelicHand.Count == 0 && BurnedResources.Count == 0)
                     {
-                        Log("Marble Aqueduct was crafted, but it had no effect: your Hand is empty (nothing to discard for A) and no resource cards are burned (nothing for B).");
-                        Announce("Marble Aqueduct", $"{p.DisplayName} crafted the Marble Aqueduct. With no card in Hand to discard and no burned resource cards, it had no effect.");
+                        Log("Marble Aqueduct was crafted, but it had no effect: your Hand is empty (nothing to discard for A) and no resources are burned (nothing for B).");
+                        Announce("Marble Aqueduct", $"{p.DisplayName} crafted the Marble Aqueduct. With no card in Hand to discard and no burned resources, it had no effect.");
                         return false;
                     }
                     var c = NewChoice("aqueduct", p.PlayerIndex, "Marble Aqueduct", "Choose one effect.");
-                    AddOption(c, p.RelicHand.Count > 0 ? "A: discard 1 card from your Hand to draw 2 resource cards" : "A: discard 1 card from your Hand to draw 2 resource cards (your Hand is empty)", p.RelicHand.Count > 0);
-                    AddOption(c, $"B: return 2 burned resource cards to your Resource Pile ({BurnedResources.Count} burned)", BurnedResources.Count > 0);
+                    AddOption(c, p.RelicHand.Count > 0 ? "A: discard 1 card from your Hand to draw 2 resources" : "A: discard 1 card from your Hand to draw 2 resources (your Hand is empty)", p.RelicHand.Count > 0);
+                    AddOption(c, $"B: return 2 burned resources to your Resource Pile ({BurnedResources.Count} burned)", BurnedResources.Count > 0);
                     return true;
                 }
                 case "underground_passage":
                 {
-                    var c = NewChoice("passage", p.PlayerIndex, "Underground Passage", "Choose another player. Take 1 random resource card from them (2 if they have 5 or more).");
+                    var c = NewChoice("passage", p.PlayerIndex, "Underground Passage", "Choose another player. Take 1 random resource from them (2 if they have 5 or more).");
                     foreach (var o in Players.Where(o => o.PlayerIndex != p.PlayerIndex))
-                        AddOption(c, $"{o.DisplayName} ({o.ResourcePile.Count} resource cards)");
+                        AddOption(c, $"{o.DisplayName} ({o.ResourcePile.Count} resources)");
                     return true;
                 }
                 case "hallow_ground":
@@ -666,7 +718,7 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
             var c = NewChoice("guest_wallow", buyer.PlayerIndex, "Visit a Wallow",
-                $"You bought a Traded Good, so you place 1 {basic.Name} from your supply on a Wallow. It gains guest status: while it is a guest you draw 1 resource card in each of your End phases. Click a green Wallow.");
+                $"You bought a Traded Good, so you place 1 {basic.Name} from your supply on a Wallow. It gains guest status: while it is a guest you draw 1 resource in each of your End phases. Click a green Wallow.");
             c.Tiles = wallows;
             c.UnitIds.Add(unitId);
         }
@@ -681,7 +733,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>A relic card's cost, with the Horse Hair Brush discount (1 less, Gold first) once the brush has been used.</summary>
         public ResourceCost RelicCostFor(PlayerState p, RelicCardDef card)
         {
-            var c = new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal);
+            var c = new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
             if (!p.HorseHairBrushReady) return c;
             if (c.Gold > 0) c.Gold--;
             else if (c.Stone > 0) c.Stone--;

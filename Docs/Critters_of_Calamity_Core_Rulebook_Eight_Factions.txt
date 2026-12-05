@@ -7,7 +7,7 @@ Be the first player to reach 30 Authority. The game ends the moment anyone gets 
 
 Every faction earns Authority its own way (its faction page explains how). Every faction can also score by removing other players' pieces: 1 Authority for a building or token, and more for special units (each faction page lists them).
 
-Authority never goes below 0. If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order.
+If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order.
 
 Your turn
 Every turn has four phases, always in this order. The tracker at the top shows where you are, and the Turn Guide on the left lists what you can do right now.
@@ -44,14 +44,14 @@ Units at 0 HP are removed. Relic cards like Iron Halberd or Brass Shield are off
 
 Looting
 Loot a tile that has your units and no enemy pieces, once per tile per turn:
- • Forest: draw a resource card (Wood, Stone or Gold).
+ • Forest: draw a resource (Wood, Stone or Gold).
  • Stream: 50% Stone, 50% Gold.
  • Ruin: 50% a relic card, 50% Gold.
  • Fallen Leaves: 1 Wood.
 Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles).
 
 Relic cards and resources
-Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than 6 resource cards (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.
+Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than 6 resources (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.
 
 Relic cards are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:
  • When Crafted cards do their effect once and are discarded.
@@ -109,14 +109,14 @@ A turn, phase by phase
  • Taunt: At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
  • Recruit: 1 Warband at every War Party.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.
- • Momentum 0: With Momentum at 0 you draw 1 resource card in your End phase.
+ • Momentum 0: With Momentum at 0 you draw 1 resource in your End phase.
 
 
 Words to know
  • Momentum: Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority.
- • Hunger: Rises every turn. Curly Tail eats that many resource cards. Losing a battle resets it.
+ • Hunger: Rises every turn. Curly Tail eats that many resources. Losing a battle resets it.
  • Thirst for Glory: Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt.
  • Strategic Retreat: When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.
 
@@ -153,7 +153,7 @@ A turn, phase by phase
  • Other People's Gluttony: Discard 1 Gold to put a Gluttony Token on a Millions tile: enemy units there can't Move away while a Millions unit is on it.
  • Summon the King: 1 Gold, 1 Stone, 1 Wood: the King appears at a Burrow and every other player draws a Forage card. With the King on the board, Multiply places 1 Millions anywhere once per turn.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Burrow Effect: 1 Authority for every 2 Burrows.
  • Burrow Upkeep: Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows.
  • Out of Hibernation: Every Burrow with fewer than 3 Millions gets 1 more.
@@ -200,7 +200,7 @@ A turn, phase by phase
  • Holy Relic Token: With a Crusader on the board: 1 Wood, 1 Stone, 1 Gold for 1 Authority now and 1 Faith every End phase.
  • Conversion, Crucifixion, Faith to Authority: Level 3: turn an enemy basic unit into a Pilgrim for 2 Faith. Level 4: remove a Pilgrim for 1 Faith. Level 5: spend 5 Faith for 1 Authority.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Holy Relics: Each Holy Relic Token gives 1 Faith (5 at most).
 
 
@@ -242,7 +242,7 @@ A turn, phase by phase
  • Summon the Band: 3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3).
  • Recruit: 1 Tanuki at every Shrine.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 
@@ -284,7 +284,7 @@ A turn, phase by phase
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
  • Battle: Fight near Miasma, where every removal fills the Cauldron.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Undead Shackles: 1 Authority for every 2 Dead in the Cauldron, at most 2.
 
 
@@ -325,11 +325,11 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
- • Disruption: Burn 2 of your resource cards to burn 1 Excavation card and 1 card from every other player.
+ • Disruption: Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
  • Pyromaniac: Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
- • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource card.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+ • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
  • Flames of War: Score from the damage the fire did and the enemies it drove out.
  • Burn out: A Fire Tile that has burned in 2 of your End phases leaves the board.
 
@@ -373,7 +373,7 @@ A turn, phase by phase
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
  • Recruit: 1 Capybara at every Wallow.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Customary Greeting: 1 Authority if any player has a Guest (at most 1 per turn).
 
 
@@ -397,57 +397,59 @@ The Briared Flower (difficulty 4 of 10)
 A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.
 
 Objective
-Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Seeds across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).
+Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).
 
 How it fits together
-Every Barrage plants new Seeds next to its target, so attacking also spreads you for Pollination. Seeds and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). When the Thorns run out, the Briar turns frenzied and still fights.
+Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Craft a Prickly Thicket: 2 Wood on a forest tile with a Seed or the Briar. Standing on one gives Barrage +1 range.
+ • Craft a Prickly Thicket: 2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range.
+ • Bloom Forth: Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Seeds appear next to it.
+ • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit.
  • Clear structures: A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn.
- • Sun Eater: Remove 2 Seeds near the Briar and 3 resources for 2 Thorns.
- • Bursting Into Bloom: Remove a Seed to deal 1 HP to an enemy on its tile.
+ • Sun Eater: Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns.
+ • Bursting Into Bloom: Remove a Sapling to deal 1 HP to an enemy on its tile.
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy within 2 tiles.
- • In Half Bloom: If the Briar was removed: 2 resources and 3 Seeds bring it back at a Thicket.
- • Recruit: 1 Seed at every Prickly Thicket.
+ • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
+ • Propagation: 1 Main action: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
+ • Recruit: 1 Sapling at every Prickly Thicket.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
- • Pollination: Count the tiles with your Seeds.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+ • Pollination: Count the tiles with your Saplings.
 
 
 Words to know
- • Thorns: The Briar's ammunition (it starts with 6). Each Thorn can also block 1 HP of damage.
+ • Thorns: Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage.
  • Frenzied Bloom: At 0 Thorns the Briar gets +3 Attack and Furious Lashing.
  • Rooted in Place: The Briar moves only 1 tile per turn and never onto streams.
 
 Watch out
 Plan the Briar's position a turn ahead; it can't run.
 Units (Attack / Defense / HP)
- • Thorned Seed 0/0/1
+ • Thorned Sapling 0/0/1
  • Blooming Briar 6/0/1, special
 How other players score against them
  • Removing a Prickly Thicket: 1 Authority.
- • Removing the Blooming Briar: 2 Authority (triggers Propagation: 1HP damage + places 1 Thorned Seed on adjacent forest tile).
+ • Removing a Blooming Briar: 2 Authority (at 0 Thorns it triggers Last Gasp: 1 HP damage + places 1 Thorned Sapling on an adjacent forest tile).
 
 The Goat Cabal (difficulty 9 of 10)
 An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.
 
 Objective
-Reach 30 Authority first. You start with 5 Authority. Grimoire cards milled every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.
+Reach 30 Authority first. You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.
 
 How it fits together
 Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
- • Secrets of the Ancients: After you draw, the top Grimoire card is milled and applied. If you can't pay its cost, it fizzles.
+ • Secrets of the Ancients: After you draw, the top Grimoire card is read and applied. If you can't pay its cost, it fizzles.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Effigy Offering: Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.
@@ -456,17 +458,17 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Sparagmos: Once per turn: Purge 1 Goat from a Summoning Circle.
- • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Initiation Rite Token on a Summoning Circle.
- • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5).
+ • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle.
+ • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand.
  • Recruit: 1 Goat at every Summoning Circle.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Bindings: Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.
 
 
 Words to know
  • Purgatory: An off-board card where Purged Goats wait. Demons are paid for by returning Purged Goats to your supply.
- • Grimoire: Your own deck, milled one card per Draw phase.
+ • Grimoire: Your own deck, read one card per Draw phase.
  • Suspicion: Enemies need at least as many units as there are Goats to move onto a Summoning Circle.
 
 Watch out
@@ -480,7 +482,7 @@ Units (Attack / Defense / HP)
  • The Horned Beast 6/6/6, special
 How other players score against them
  • Removing a demon: 2 Authority.
- • Removing a Summoning Circle, Initiation Rite Token, or Effigy Token: 1 Authority.
+ • Removing a Summoning Circle, Invocation Token, or Effigy Token: 1 Authority.
 
 The Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.
@@ -509,7 +511,7 @@ A turn, phase by phase
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 
@@ -542,7 +544,7 @@ Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguin
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Ice Age: Place a Glacier Tile next to your ice; enemies on it are pushed off.
- • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token) or Cascade (remove a Level 3 token: every unit within 2 tiles is pushed 1 tile).
+ • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every unit within 2 tiles is pushed 1 tile).
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Igloo: 1 Wood and 1 Stone on a Glacier Tile with a Penguin.
@@ -556,7 +558,7 @@ A turn, phase by phase
  • Emperor Penguin: Once per game, 2 Gold: Ice Age places 1 extra tile.
  • Recruit: 1 Penguin at every Igloo and the Frozen Harbor.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 
@@ -569,7 +571,7 @@ Watch out
 Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.
 Units (Attack / Defense / HP)
  • Penguin 0/0/1
- • The Emperor Penguin 1/3/2, special
+ • The Emperor Penguin 0/2/3, special
 How other players score against them
  • Removing an Iceberg Wall: 1 Authority.
  • Removing The Emperor Penguin: 2 Authority.

@@ -13,6 +13,7 @@
                     <ui:Button name="craft-close" class="btn btn--small btn--icon" text="×" />
                 </ui:VisualElement>
                 <ui:Label name="craft-status" class="craft__status" text="" />
+                <ui:VisualElement class="craft__body">
                 <ui:ScrollView class="craft__scroll">
                     <ui:Label class="section-title t-strong" text="Excavation Area · Unearth" />
                     <ui:Label class="section-sub" text="Pay a card's cost to craft it right away. Once per Excavation phase." />
@@ -24,12 +25,16 @@
                     <ui:Label class="section-sub" text="Break a relic down for resources. Once per Excavation phase." />
                     <ui:VisualElement name="craft-disassemble" class="craft__row" />
                 </ui:ScrollView>
-                <!-- the card under the mouse, large, with its full text -->
-                <ui:VisualElement name="card-preview" class="card-preview surface-stone is-hidden" picking-mode="Ignore">
-                    <ui:VisualElement name="card-preview-art" class="card-preview__art" picking-mode="Ignore" />
-                    <ui:Label name="card-preview-name" class="card-preview__name t-display-heavy" picking-mode="Ignore" />
-                    <ui:Label name="card-preview-meta" class="card-preview__meta" picking-mode="Ignore" />
-                    <ui:Label name="card-preview-text" class="card-preview__text" picking-mode="Ignore" />
+                <!-- the right-hand pane: the card under the mouse, large, with its full text -->
+                <ui:VisualElement name="card-preview-pane" class="card-preview-pane surface-stone" picking-mode="Ignore">
+                    <ui:Label name="card-preview-hint" class="card-preview__hint" text="Hover over a relic card to see it here." picking-mode="Ignore" />
+                    <ui:VisualElement name="card-preview" class="card-preview is-hidden" picking-mode="Ignore">
+                        <ui:VisualElement name="card-preview-art" class="card-preview__art" picking-mode="Ignore" />
+                        <ui:Label name="card-preview-name" class="card-preview__name t-display-heavy" picking-mode="Ignore" />
+                        <ui:Label name="card-preview-meta" class="card-preview__meta" picking-mode="Ignore" />
+                        <ui:Label name="card-preview-text" class="card-preview__text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

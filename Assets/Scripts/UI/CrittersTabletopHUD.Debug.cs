@@ -38,6 +38,7 @@ namespace CrittersOfCalamity.UI
             else if (kb.f8Key.wasPressedThisFrame && _canvas != null) _canvas.enabled = !_canvas.enabled;
             else if (kb.f7Key.wasPressedThisFrame) DebugCycleCurlyTailGear();
             else if (kb.f6Key.wasPressedThisFrame) DebugLogUnderMouse();
+            else if (kb.f3Key.wasPressedThisFrame) OpenSettings();   // the gear sits where the editor's mouse can't reach
             else if (kb.f4Key.wasPressedThisFrame)
             {
                 bool can = _mpManager.CanUndo(_mpManager.UndoSeat, out var why);

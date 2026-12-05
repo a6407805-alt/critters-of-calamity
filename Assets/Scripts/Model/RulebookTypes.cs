@@ -113,7 +113,27 @@ namespace CrittersOfCalamity.Model
         Egg,             // The Carnivorous Queen (8 pieces)
         Snowfall1,       // The Glacier Kingdom Snowfall Token, Level 1 (3 pieces)
         Snowfall2,       // Level 2 (3 pieces)
-        Snowfall3        // Level 3 (3 pieces)
+        Snowfall3,       // Level 3, the Snowman (3 pieces)
+        ThornSeed        // The Briared Flower Thorn Seed Token (6 pieces)
+    }
+
+    /// <summary>The names players see for tokens (the enum names are kept for saved games and replays).</summary>
+    public static class TokenNames
+    {
+        public static string Of(TokenType t)
+        {
+            switch (t)
+            {
+                case TokenType.HolyRelic: return "Holy Relic";
+                case TokenType.SupplyLine: return "Supply Line";
+                case TokenType.InitiationRite: return "Invocation";
+                case TokenType.Snowfall1: return "Snowfall Level 1";
+                case TokenType.Snowfall2: return "Snowfall Level 2";
+                case TokenType.Snowfall3: return "Snowman";
+                case TokenType.ThornSeed: return "Thorn Seed";
+                default: return t.ToString();
+            }
+        }
     }
 
     [Serializable]
@@ -176,6 +196,8 @@ namespace CrittersOfCalamity.Model
         public int Gold;
         public int Charcoal;
         public int AnyResource;
+        /// <summary>The "any" part must be paid with Wood or Stone (Forest Clearing).</summary>
+        public bool WoodOrStone;
 
         public ResourceCost(int wood = 0, int stone = 0, int gold = 0, int any = 0, int charcoal = 0)
         {
@@ -193,7 +215,7 @@ namespace CrittersOfCalamity.Model
             if (Stone > 0) parts.Add($"{Stone} Stone");
             if (Gold > 0) parts.Add($"{Gold} Gold");
             if (Charcoal > 0) parts.Add($"{Charcoal} Charcoal");
-            if (AnyResource > 0) parts.Add($"{AnyResource} Any");
+            if (AnyResource > 0) parts.Add(WoodOrStone ? $"{AnyResource} Wood or Stone" : $"{AnyResource} Any");
             return parts.Count > 0 ? string.Join(", ", parts) : "Free";
         }
     }

@@ -56,32 +56,48 @@ tube([(-0.18, -0.10, 0.58), (-0.10, 0.20, 0.52), (0.0, 0.25, 0.50)], 0.012, "Woo
 T = export_groups({"Tanuki": cc.parts}, os.path.join(OUT_DIR, "Tanuki.fbx"), decimate_over=250, ratio=0.25)[0]
 T.location.x = 10
 
-# ======================= A Band of Troublemakers: pot-bellied drummer =======================
+# ======================= A Band of Troublemakers: three tanukis carrying each other, like a festival float =======================
+# Two tanukis shoulder the carrying poles of a little mikoshi platform; the third rides on top beating a taiko drum.
 cc.parts = []
-K = 1.3
-tanuki(K, belly=1.25)
-# leaf balanced on the head (the shapeshifter's trick)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(0.03, -0.04 * K, 0.93 * K))
-lf = bpy.context.object; lf.scale = (0.05, 0.14, 0.015); lf.rotation_euler = (math.radians(10), 0, math.radians(20)); finish(lf, "Leaf", 1)
-# taiko drum strapped across the belly, with drumsticks
-cyl((0, -0.37, 0.42), 0.23, 0.22, "Wood", rot=(90, 0, 0), subd=0)
-cyl((0, -0.48, 0.42), 0.21, 0.01, "Bone", rot=(90, 0, 0), subd=0)
-for y in (-0.27, -0.47):
-    torus((0, y, 0.42), 0.235, 0.012, "Blanket", rot=(90, 0, 0))
-for i in range(8):
-    a = i / 8 * 2 * math.pi
-    sphere((0.235 * math.cos(a), -0.47, 0.42 + 0.235 * math.sin(a)), (0.014, 0.014, 0.014), "Ink", subd=0)
-tube([(-0.30, -0.10, 0.70), (0, -0.20, 0.72), (0.30, -0.10, 0.70)], 0.02, "Blanket")       # drum strap
+def offset_parts(start, dx, dy, dz):
+    for o in cc.parts[start:]:
+        o.location.x += dx; o.location.y += dy; o.location.z += dz
+KB = 0.62
+for side in (-1, 1):
+    n0 = len(cc.parts)
+    tanuki(KB, belly=1.1)
+    tube([(-0.12, -0.08, 0.40), (0, -0.14, 0.36), (0.12, -0.08, 0.40)], 0.012, "Blanket")     # festival sash
+    offset_parts(n0, side * 0.26, 0.0, 0.0)
+    for s in (-1, 1):                                                                           # paws raised to the poles
+        limb((side * 0.26 + s * 0.15, -0.05, 0.30), (side * 0.26 + s * 0.13, -0.02, 0.62), 0.035, 0.03, "Ink")
+# carrying poles resting on their shoulders, and the platform on top
+for y in (-0.12, 0.12):
+    cyl((0, y, 0.64), 0.028, 1.15, "Wood", rot=(0, 90, 0), subd=0)
+    for x in (-0.575, 0.575):
+        sphere((x, y, 0.64), (0.035, 0.035, 0.035), "Gold", subd=0)                           # gold pole caps
+cube((0, 0, 0.70), (0.30, 0.22, 0.035), "Wood", bevel=0.01, subd=0)                           # platform
+for x in (-0.28, 0.28):
+    for y in (-0.20, 0.20):
+        cyl((x, y, 0.77), 0.014, 0.10, "Gold", subd=0)                                         # railing posts
+for y in (-0.20, 0.20):
+    cyl((0, y, 0.82), 0.010, 0.56, "Gold", rot=(0, 90, 0), subd=0)                             # gold rails
+# the rider: a smaller pot-bellied drummer standing on the platform, leaf on its head
+n0 = len(cc.parts)
+KR = 0.62
+tanuki(KR, belly=1.2)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(0.02, -0.03 * KR, 0.93 * KR))
+lf = bpy.context.object; lf.scale = (0.04, 0.10, 0.012); lf.rotation_euler = (math.radians(10), 0, math.radians(20)); finish(lf, "Leaf", 1)
+cyl((0, -0.24, 0.26), 0.14, 0.14, "Wood", rot=(90, 0, 0), subd=0)                             # taiko drum on the belly
+cyl((0, -0.315, 0.26), 0.13, 0.01, "Bone", rot=(90, 0, 0), subd=0)
+torus((0, -0.31, 0.26), 0.145, 0.009, "Blanket", rot=(90, 0, 0))
 for s in (-1, 1):
-    limb((s * 0.33, -0.17, 0.50), (s * 0.16, -0.56, 0.74), 0.016, 0.014, "Wood")
-    sphere((s * 0.16, -0.56, 0.74), (0.028, 0.028, 0.028), "Blanket", subd=0)
-# sake jug hanging at the hip
-cyl((0.33, 0.06, 0.28), 0.08, 0.16, "Rope", taper=0.7)
-cyl((0.33, 0.06, 0.38), 0.03, 0.05, "Wood")
+    limb((s * 0.17, -0.10, 0.32), (s * 0.08, -0.36, 0.44), 0.011, 0.010, "Wood")              # drumsticks raised
+    sphere((s * 0.08, -0.36, 0.44), (0.018, 0.018, 0.018), "Blanket", subd=0)
+offset_parts(n0, 0.0, 0.0, 0.72)
 B = export_groups({"BandOfTroublemakers": cc.parts}, os.path.join(OUT_DIR, "BandOfTroublemakers.fbx"), decimate_over=250, ratio=0.3)[0]
 
-T.location = (-0.85, 0.3, 0)
-c = T.copy(); c.data = T.data; bpy.context.scene.collection.objects.link(c); c.location = (1.05, 0.4, 0)
+T.location = (-1.25, 0.3, 0)
+c = T.copy(); c.data = T.data; bpy.context.scene.collection.objects.link(c); c.location = (1.35, 0.4, 0)
 B.location = (0.1, -0.1, 0)
-render_preview(OUT_PNG, (0.4, -4.0, 1.9), (0.05, 0.1, 0.55))
+render_preview(OUT_PNG, (0.4, -4.4, 2.1), (0.05, 0.1, 0.7))
 print("done")

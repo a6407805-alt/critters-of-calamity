@@ -83,7 +83,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (c.Stone > 0) parts.Add($"{c.Stone} Stone");
             if (c.Gold > 0) parts.Add($"{c.Gold} Gold");
             if (c.Charcoal > 0) parts.Add($"{c.Charcoal} Charcoal");
-            if (c.AnyResource > 0) parts.Add($"{c.AnyResource} any");
+            if (c.AnyResource > 0) parts.Add(c.WoodOrStone ? $"{c.AnyResource} Wood or Stone" : $"{c.AnyResource} any");
             return parts.Count == 0 ? "free" : string.Join(", ", parts);
         }
 

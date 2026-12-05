@@ -61,6 +61,7 @@ namespace CrittersOfCalamity.Model
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Effigy, 3));
                     break;
                 case FactionId.CarnivorousQueen: list.Add(new KeyValuePair<TokenType, int>(TokenType.Egg, 8)); break;
+                case FactionId.BriaredFlower: list.Add(new KeyValuePair<TokenType, int>(TokenType.ThornSeed, 6)); break;
                 case FactionId.GlacierKingdom:
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall1, 3));
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall2, 3));
@@ -94,7 +95,7 @@ namespace CrittersOfCalamity.Model
             return deck;
         }
 
-        /// <summary>The Goat Cabal's 14-card Grimoire (Faction 9). Milled one at a time; see CrittersGameEngine.Goat.cs.</summary>
+        /// <summary>The Goat Cabal's 14-card Grimoire (Faction 9). Read one at a time; see CrittersGameEngine.Goat.cs.</summary>
         public static List<FactionSubDeckCardDef> BuildGoatGrimoire14()
         {
             var texts = new[]
@@ -118,7 +119,7 @@ namespace CrittersOfCalamity.Model
             foreach (var t in texts)
             {
                 var parts = t.Split('|');
-                list.Add(new FactionSubDeckCardDef { Id = parts[0], DeckName = "Grimoire", Title = "Grimoire", Copies = 1, EffectText = "When milled: " + parts[1] });
+                list.Add(new FactionSubDeckCardDef { Id = parts[0], DeckName = "Grimoire", Title = "Grimoire", Copies = 1, EffectText = "When read: " + parts[1] });
             }
             return list;
         }
@@ -200,7 +201,7 @@ namespace CrittersOfCalamity.Model
                 new RelicCardDef
                 {
                     Id = "statue_of_the_goddess", Name = "Statue of the Goddess", CopiesInDeck = 2,
-                    Cost = new ResourceCost(stone: 2, gold: 1),
+                    Cost = new ResourceCost(stone: 1, gold: 1),
                     DisassembleGain = new ResourceCost(gold: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
                     EffectText = "When Crafted: Choose 1 tile with your units. Those units gain +1 Attack in their next battle. Until that battle, they can only move together."
@@ -243,7 +244,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Choose one: (A) discard 1 card of your choice from Hand to draw 2 resources; or (B) return any 2 burned resource cards to your Resource Pile. You can't craft it if you have no other card in your Hand to discard and nothing is burned."
+                    EffectText = "When Crafted: Choose one: (A) discard 1 card of your choice from Hand to draw 2 resources; or (B) return any 2 burned resources to your Resource Pile. You can't craft it if you have no other card in your Hand to discard and nothing is burned."
                 },
                 new RelicCardDef
                 {
@@ -260,7 +261,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(wood: 1, stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Choose another player. Take 1 random resource card from their Resource Pile (if they have 5 or more, take 2 instead)."
+                    EffectText = "When Crafted: Choose another player. Take 1 random resource from their Resource Pile (if they have 5 or more, take 2 instead)."
                 },
                 new RelicCardDef
                 {
@@ -297,10 +298,10 @@ namespace CrittersOfCalamity.Model
                 new RelicCardDef
                 {
                     Id = "forest_clearing", Name = "Forest Clearing", CopiesInDeck = 4,
-                    Cost = new ResourceCost(any: 1),
+                    Cost = new ResourceCost(any: 1) { WoodOrStone = true },
                     DisassembleGain = new ResourceCost(wood: 1, stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: You may pay 1 Wood or 1 Stone (your choice) to gain 1 Wood and 1 Stone."
+                    EffectText = "Pay 1 Wood or 1 Stone. When Crafted: Gain 1 Wood and 1 Stone."
                 }
             };
         }
@@ -340,7 +341,7 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Spoils of War: The first time you win a battle each turn, after the battle gain 1 Wood or 1 Stone (your choice) from the resource deck.",
-                        "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (you choose which resource cards Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
+                        "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (you choose which resources Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
                         "Momentum Meter (Attacker battles only): Attack win -> +1 Momentum. Attack loss -> Momentum and Hunger drop to 0, -2 Thirst for Glory."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -517,7 +518,7 @@ namespace CrittersOfCalamity.Model
                     BuildingRules = "The Necromouser has no building and cannot use the recruitment main phase action or the comeback mechanic.",
                     SpeciesTraits = new List<string>
                     {
-                        "Hoarder: You can hold up to 8 resource cards instead of 6.",
+                        "Hoarder: You can hold up to 8 resources instead of 6.",
                         "Plague: When you spend Gold on equipment, place 1 Miasma Tile directly adjacent to an existing Miasma Tile.",
                         "Undead Shackles: Once during your end phase, gain 1 Authority per 2 Dead in the Cauldron (cap 2 Authority per turn).",
                         "Cauldron: When a unit is removed on a Miasma Tile or an adjacent tile, place 1 removed unit from each faction onto the Cauldron as 'Dead'.",
@@ -538,7 +539,7 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "skeleton", Name = "Skeleton", Faction = FactionId.Necromouser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Arise trait or Miasma awakening", AbilitiesText = "Spread the Bad News: Once during your main phase, remove 1 Skeleton Unit from the board (does not go to Cauldron) to place a Miasma Tile on its tile." },
                         new UnitDef { Id = "necromouser", Name = "The Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 1 Skeleton on that tile (Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, lose 3 Authority, move 2 tiles away, place 3 adjacent Miasma Tiles." },
-                        new UnitDef { Id = "the_bloat", Name = "The Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource card." },
+                        new UnitDef { Id = "the_bloat", Name = "The Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
                         new UnitDef { Id = "the_vanguard", Name = "The Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
                         new UnitDef { Id = "the_brute", Name = "The Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 4 Dead from Cauldron -> Gain 4 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
                     },
@@ -563,7 +564,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Aggressive early game faction that burns down the forest and profits from the chaos, forcing enemies off tiles with fire and disrupting their resources.",
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 2 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 4 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
-                    SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile without any enemy pieces and not within 3 tiles of another faction's building. Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resource cards in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
+                    SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile without any enemy pieces and not within 3 tiles of another faction's building. Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
                     PrimaryColor = Palette.FromHex("#D62E1C"),
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
@@ -585,7 +586,7 @@ namespace CrittersOfCalamity.Model
                     MaterialsManifest = new List<string>
                     {
                         "15 Squirrel units", "1 Pyromaniac special unit",
-                        "6 Fire Tiles", "3 Oil Tokens", "3 Bunker Buildings", "6 Charcoal Resource Cards", "3 Acorn Firestarter Cards"
+                        "6 Fire Tiles", "3 Oil Tokens", "3 Bunker Buildings", "6 Charcoal Resources", "3 Acorn Firestarter Cards"
                     },
                     Units = new List<UnitDef>
                     {
@@ -612,7 +613,7 @@ namespace CrittersOfCalamity.Model
                     BuildingRules = "Wallow: Craft (1 Wood, 1 Stone) on a stream or forest tile with one of your Capybara units on it.",
                     SpeciesTraits = new List<string>
                     {
-                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. Each player with a Guest draws 1 resource card in their End phase. A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow.",
+                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. Each player with a Guest draws 1 resource in their End phase. A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow.",
                         "Customary Greeting: Once during your End phase, gain 1 Authority if any player has a Guest unit (at most 1 Authority per turn)."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -630,7 +631,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "capybara", Name = "Capybara", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 15, SummoningCondition = "Recruit at Wallows", AbilitiesText = "Forage: Once per Main phase on a stream tile, draw 1 relic deck card. Semiaquatic: For 1 Move action, move across 2 stream tiles." },
-                        new UnitDef { Id = "capybara_trader", Name = "Capybara Trader", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; if off board during Excavation phase, discard 2 relic cards of your choice from your Hand to place it at a Wallow.", AbilitiesText = "Traveling Caravan: Players with a unit on the Trader's tile can buy from the 3-card Traded Goods Stall, choosing which resource cards pay for it (+1 Auth to buyer & Capybara, buyer places 1 basic unit as Guest at a Wallow). Peddling: 1 free Move action each turn (up to 2 land or 3 stream tiles). Dredge: discard 1 relic card to remove 1 card from the Trader's stall, then replace it with any other Traded Good card from the deck. Buying is always optional." },
+                        new UnitDef { Id = "capybara_trader", Name = "Capybara Trader", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; if off board during Excavation phase, discard 2 relic cards of your choice from your Hand to place it at a Wallow.", AbilitiesText = "Traveling Caravan: Players with a unit on the Trader's tile can buy from the 3-card Traded Goods Stall, choosing which resources pay for it (+1 Auth to buyer & Capybara, buyer places 1 basic unit as Guest at a Wallow). Peddling: 1 free Move action each turn (up to 2 land or 3 stream tiles). Dredge: discard 1 relic card to remove 1 card from the Trader's stall, then replace it with any other Traded Good card from the deck. Buying is always optional." },
                         new UnitDef { Id = "riverkeeper", Name = "The Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 4, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 2 Gold to heal the Riverkeeper 1 HP (repeatable)." }
                     },
                     SubDeckCards = BuildCapybaraTradedGoodsDeck8()
@@ -644,36 +645,39 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 4,
                     ShortSummary = "Explosive special unit faction that scores Authority by hurling thorns across the board and scattering seeds in its wake.",
-                    HowToScoreAuthority = "Thistle Barrage (up to twice in your Main phase, spend Thorns and resources to hit enemy units within range of the Briar): 1 Authority for every 2 HP of damage. Furious Lashing (at 0 Thorns, once per Main phase, hit 1 enemy unit within 2 tiles): 1 Authority if it removes that unit. Bursting Into Bloom (remove a Thorned Seed to hit an enemy unit on its tile): 1 Authority if it removes that unit. Pollination (in your End phase, count the tiles with your Thorned Seeds): 1 Authority with 4 or more tiles, 2 with 7 or more. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Thistle Barrage (up to twice in your Main phase, spend Thorns and resources to hit enemy units within range of a Briar): 1 Authority for every 2 HP of damage. Furious Lashing (at 0 Thorns, once per Main phase, hit 1 enemy unit within 2 tiles): 1 Authority if it removes that unit. Bursting Into Bloom (remove a Thorned Sapling to hit an enemy unit on its tile): 1 Authority if it removes that unit. Pollination (in your End phase, count the tiles with your Thorned Saplings): 1 Authority with 4 or more tiles, 2 with 7 or more. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "Born with an instinctual hatred of other creatures, the Blooming Briar hurls its spines across the Continent so that its seedlings might take root, and when stripped bare, thrashes out one last fury.",
-                    SetupInstructions = "Place the Blooming Briar with 6 Thorns, 2 Thorned Seeds, and 1 Prickly Thicket on a forest tile with no enemy pieces within 4 tiles. Other factions cannot place their pieces within 4 tiles of any Briared Flower pieces during setup.",
+                    SetupInstructions = "Place the Blooming Briar with 6 Thorns, 2 Thorned Saplings, and 1 Prickly Thicket on a forest tile with no enemy pieces within 4 tiles. Other factions cannot place their pieces within 4 tiles of any Briared Flower pieces during setup.",
                     PrimaryColor = Palette.FromHex("#C2295A"),
                     SecondaryColor = Palette.FromHex("#5E8C31"),
                     PrimaryBuilding = BuildingType.PricklyThicket,
                     PrimaryBuildingCost = new ResourceCost(wood: 2),
-                    BuildingRules = "Prickly Thicket: Craft (2 Wood) on a forest tile with a Thorned Seed or Blooming Briar. Effect: Once per Main phase, if Blooming Briar is on a Prickly Thicket tile, remove the Prickly Thicket to give Blooming Briar +1 Thorn.",
+                    BuildingRules = "Prickly Thicket: Craft (2 Wood) on a forest tile with a Thorned Sapling or Blooming Briar. Effect: Once per Main phase, if Blooming Briar is on a Prickly Thicket tile, remove the Prickly Thicket to give Blooming Briar +1 Thorn.",
                     SpeciesTraits = new List<string>
                     {
-                        "In Half Bloom: During Main phase, remove 2 resources from Resource Pile and 3 Thorned Seeds from the board to place 1 Blooming Briar with 2 Thorns at a Prickly Thicket.",
+                        "In Half Bloom: During Main phase, remove 2 resources from Resource Pile and 3 Thorned Saplings from the board to place 1 Blooming Briar with 2 Thorns at a Prickly Thicket.",
                         "Branching Out: Thistle Barrage gains +1 tile range while the Blooming Briar is on one of your Prickly Thickets (3 tiles -> 4 tiles).",
                         "Rooted In Place: During your turn, the Blooming Briar can only move 1 tile for the entire turn. It cannot move or be moved onto stream tiles.",
-                        "Pollination: During your End phase, gain 1 Authority if you have Thorned Seeds on 4+ different tiles (gain 2 Authority if on 7+ different tiles)."
+                        "Pollination: During your End phase, gain 1 Authority if you have Thorned Saplings on 4+ different tiles (gain 2 Authority if on 7+ different tiles).",
+                        "Propagation: In your Main phase, use 1 Main Phase action (a recruitment action) to place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
+                        "Bloom Forth: In your Excavation phase, instead of anything else that phase, remove 2 of your Thorn Seed Tokens on a forest tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
+                        "Two Briars: each Blooming Briar has its own Thorns. Abilities spend or add Thorns on the Briar they use."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
                         "Removing a Prickly Thicket: 1 Authority.",
-                        "Removing the Blooming Briar: 2 Authority (triggers Propagation: 1HP damage + places 1 Thorned Seed on adjacent forest tile)."
+                        "Removing a Blooming Briar: 2 Authority (at 0 Thorns it triggers Last Gasp: 1 HP damage + places 1 Thorned Sapling on an adjacent forest tile)."
                     },
                     MaterialsManifest = new List<string>
                     {
                         "1 Thorn Meter",
-                        "1 Blooming Briar special unit", "20 Thorned Seed units",
-                        "4 Prickly Thicket Buildings", "6 Thorn Tokens (markers for the Blooming Briar's Thorned Body)"
+                        "2 Blooming Briar special units", "20 Thorned Sapling units", "6 Thorn Seed Tokens",
+                        "4 Prickly Thicket Buildings", "12 Thorn Tokens (markers for each Blooming Briar's Thorned Body)"
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "thorned_seed", Name = "Thorned Seed", Faction = FactionId.BriaredFlower, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Prickly Thickets or spawned via Thistle Barrage / Propagation", AbilitiesText = "Bursting Into Bloom: Once during your Main phase, remove 1 Thorned Seed from the board to deal 1HP damage to 1 enemy unit on its tile, then gain 1 Authority if you removed an enemy unit." },
-                        new UnitDef { Id = "blooming_briar", Name = "Blooming Briar", Faction = FactionId.BriaredFlower, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "Starts on board with 6 Thorns; respawns via In Half Bloom.", AbilitiesText = "With 1-6 Thorns: Thistle Barrage (up to 2x/Main phase, 3 tile range, 4 on a Prickly Thicket, 1 Thorn + 1 Res of your choice per unit -> 1HP each & spawn Seed; +1 Auth per 2HP dealt; or 1 Thorn to remove isolated enemy buildings/tokens within 3 tiles), Thorn Armor (1 Thorn blocks 1HP), Sun Eater (2 Seeds + 3 Res -> +2 Thorns). At 0 Thorns (Frenzied Bloom): Withered Blossom (+3 ATK, 2HP bypass), Furious Lashing (1HP to 1 enemy unit within 2 tiles; +1 Auth if it is removed), Propagation." }
+                        new UnitDef { Id = "thorned_seed", Name = "Thorned Sapling", Faction = FactionId.BriaredFlower, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Prickly Thickets or spawned via Thistle Barrage / Last Gasp", AbilitiesText = "Bursting Into Bloom: Once during your Main phase, remove 1 Thorned Sapling from the board to deal 1HP damage to 1 enemy unit on its tile, then gain 1 Authority if you removed an enemy unit." },
+                        new UnitDef { Id = "blooming_briar", Name = "Blooming Briar", Faction = FactionId.BriaredFlower, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 2, SummoningCondition = "The first starts on the board with 6 Thorns and respawns via In Half Bloom; the second can only be summoned with Bloom Forth (3 Thorns).", AbilitiesText = "Each Briar has its own Thorns. With 1-6 Thorns: Thistle Barrage (up to 2x/Main phase, 3 tile range, 4 on a Prickly Thicket, 1 Thorn + 1 resource of your choice per unit -> 1 HP each, the owner picks which units, & spawn Saplings; +1 Auth per 2 HP dealt; or 1 Thorn to remove isolated enemy buildings/tokens within 3 tiles), Thorn Armor (1 Thorn blocks 1 HP), Sun Eater (2 Saplings + 3 resources of your choice -> +2 Thorns). At 0 Thorns (Frenzied Bloom): Withered Blossom (+3 ATK, 2 HP bypass), Furious Lashing (1 HP to 1 enemy unit within 2 tiles; +1 Auth if it is removed), Last Gasp (when removed: 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile)." }
                     }
                 },
 
@@ -685,7 +689,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 9,
                     ShortSummary = "Occult faction that sacrifices its own flock, treasure and Authority to summon demons that reshape the Continent, so long as it keeps paying.",
-                    HowToScoreAuthority = "Starts with 5 Authority. Grimoire cards (milled each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when The Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (The Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Starts with 5 Authority. Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when The Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (The Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "When the Ananke vanished, an older force whispered in the shadows. The Cabal traded their souls for its favor, and now they trade everything else.",
                     SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 5 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
                     PrimaryColor = Palette.FromHex("#6B5788"),
@@ -696,7 +700,7 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Purgatory: Purged Goats go onto the Purgatory card, an off-board spot only you use.",
-                        "Secrets of the Ancients: In your Draw phase, after you draw, mill the top Grimoire card and apply it. If you can't pay its cost, the whole card fizzles.",
+                        "Secrets of the Ancients: In your Draw phase, after you draw, read the top Grimoire card and apply it. If you can't pay its cost, the whole card fizzles.",
                         "Kleptomancy: You can hold up to 10 Gold and 6 other resources.",
                         "Suspicion: Enemies can only move onto a Summoning Circle tile with at least as many units as there are Goats there.",
                         "Sparagmos: Once per Main phase, Purge 1 Goat from a Summoning Circle tile."
@@ -704,20 +708,20 @@ namespace CrittersOfCalamity.Model
                     EnemyAuthorityScoring = new List<string>
                     {
                         "Removing a demon: 2 Authority.",
-                        "Removing a Summoning Circle, Initiation Rite Token, or Effigy Token: 1 Authority."
+                        "Removing a Summoning Circle, Invocation Token, or Effigy Token: 1 Authority."
                     },
                     MaterialsManifest = new List<string>
                     {
                         "1 Purgatory Card",
                         "20 Goat Unit Pieces", "5 Demon Special Unit Pieces & Cards (Faust, The Midian, Serpentine Sovereign, The Lord of War, The Horned Beast)",
-                        "2 Initiation Rite Tokens", "3 Effigy Tokens", "3 Summoning Circle Buildings", "14 Card Grimoire Deck"
+                        "2 Invocation Tokens", "3 Effigy Tokens", "3 Summoning Circle Buildings", "14 Card Grimoire Deck"
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "goat", Name = "Goat", Faction = FactionId.GoatCabal, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Summoning Circles", AbilitiesText = "Invocation: Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone, 1 Gold to place an Initiation Rite Token on that Summoning Circle. Canto Inferno: once per Main phase, remove an Initiation Rite Token and pay a demon's cost to summon it there. Effigy: once per Excavation phase, return 1 Purged to supply to place an Effigy Token on a Summoning Circle." },
-                        new UnitDef { Id = "faust", Name = "Faust", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply, 1 Wood and 1 Stone.", AbilitiesText = "In the Pursuit of Knowledge: when summoned, mill 2 Grimoire cards. Bargain: once per turn, return 1 Purged to your supply to mill the top Grimoire card. Binding: lose 1 Gold in your End phase. Unbound: lose 3 Gold." },
-                        new UnitDef { Id = "the_midian", Name = "The Midian", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and 2 Gold.", AbilitiesText = "A Gift: when summoned, gain 1 Authority per Summoning Circle. All Turns to Gold: once per turn, discard 1 relic card from your Hand to gain 2 Gold. Binding: lose 2 Authority in your End phase. Unbound: roll a die (1: lose 2 random resources, 2-4: lose 2 Authority, 5-6: gain 2 Gold)." },
-                        new UnitDef { Id = "serpentine_sovereign", Name = "Serpentine Sovereign", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Royal Decree: when summoned, mark a tile up to 4 tiles away; at the start of your next Draw phase everything on it is removed. Binding: lose 2 Authority during your turn. Unbound: lose 2 Gold or 3 resources (else return 2 Purged to supply)." },
+                        new UnitDef { Id = "goat", Name = "Goat", Faction = FactionId.GoatCabal, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Summoning Circles", AbilitiesText = "Invocation: Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on that Summoning Circle. Canto Inferno: once per Main phase, remove an Invocation Token and pay a demon's cost to summon it there. Effigy: once per Excavation phase, return 1 Purged to supply to place an Effigy Token on a Summoning Circle." },
+                        new UnitDef { Id = "faust", Name = "Faust", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply, 1 Wood and 1 Stone.", AbilitiesText = "In the Pursuit of Knowledge: when summoned, read 2 Grimoire cards. Bargain: once per turn, return 1 Purged to your supply to read the top Grimoire card. Binding: lose 1 Gold in your End phase. Unbound: lose 3 Gold." },
+                        new UnitDef { Id = "the_midian", Name = "The Midian", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and discard 1 relic card from your Hand.", AbilitiesText = "A Gift: when summoned, gain 1 Authority per Summoning Circle. All Turns to Gold: once per turn, change 1 Wood or 1 Stone you have into 1 Gold. Binding: lose 2 Authority in your End phase. Unbound: roll a die (1: lose 2 random resources, 2-4: lose 2 Authority, 5-6: gain 2 Gold)." },
+                        new UnitDef { Id = "serpentine_sovereign", Name = "Serpentine Sovereign", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Royal Decree: in your Main phase, use 1 Main Phase action to mark a tile up to 4 tiles away; at the start of your next Draw phase everything on it is removed. You can use it again once it resolves. Binding: lose 2 Authority during your turn. Unbound: lose 2 Gold or 3 resources (else return 2 Purged to supply)." },
                         new UnitDef { Id = "lord_of_war", Name = "The Lord of War", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Fear: when summoned, all non-Goat units on its tile move to an adjacent tile. Onslaught: 3 free battles per Main phase. Greed: in each of its battles roll a die (even: +1 Authority, odd: lose 1 Gold). Binding: no enemy pieces on its tile in your End phase. Unbound: 1 HP damage to two of your units." },
                         new UnitDef { Id = "horned_beast", Name = "The Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 6, BaseMaxHP = 6, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns. Binding: each End phase discard 2 Gold, 1 random Hand card, lose 1 Authority and return 1 Purged, and have 3 Summoning Circles on the board. Unbound: lose 1 Main phase action next turn." }
                     },
@@ -788,7 +792,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Penguins who freeze the forest into an icy fortress, wall it off with icebergs, and send avalanches through anyone who comes close.",
-                    HowToScoreAuthority = "Cold Shoulder: 1 Authority each time a Glacier Kingdom effect moves another faction's units off a tile. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Cold Shoulder: 1 Authority each time a Glacier Kingdom effect moves another faction's units off a tile. Removing enemy buildings, tokens and special units. No, Snow Day! (building a Snowman with Buildup): 1 Authority.",
                     LoreDescription = "From the far North the Penguins arrived by iceberg, and the cold follows them across the board. The Kingdom does not chase its enemies; it freezes the forest into a fortress and lets the avalanches do the rest.",
                     SetupInstructions = "Place 2 Glacier Tiles next to each other on tiles with no enemy units. Place 2 Penguin units on each, and 1 Igloo on one of them.",
                     PrimaryColor = Palette.FromHex("#24466B"),
@@ -800,7 +804,8 @@ namespace CrittersOfCalamity.Model
                     {
                         "Ice Age: Once in your Draw phase, place 1 Glacier Tile next to a Glacier Tile already on the board.",
                         "Cold Shoulder: Each time a Glacier Kingdom effect (a new Glacier Tile, an Avalanche, Slip and Slide) moves another faction's units off a tile, gain 1 Authority.",
-                        "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level) or Cascade (remove a Level 3 token and push every unit within 2 tiles 1 tile).",
+                        "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level; a Level 2 token builds into a Snowman) or Cascade (remove a Snowman and push every unit within 2 tiles 1 tile).",
+                        "Avalanche: No, Snow Day!: when you build a Snowman, gain 1 Authority.",
                         "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",
                         "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn, and a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 Main phase action) for 1 or 2 Authority at random.",
                         "Huddle: each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."
@@ -819,7 +824,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (slide up to 2 Glacier Tiles in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (each Penguin on a tile with 3 or more of your Penguins has +1 Defense). Ice Fishing (only Penguins can loot Glacier Tiles: 1 Stone or 1 Gold, picked at random). Deep Sea Fishing (a Penguin on the Frozen Harbor's tile: 1 or 2 Authority at random). Iceberg Wall (twice per Excavation phase, free: 2 Stone for a wall on a Glacier Tile edge)." },
-                        new UnitDef { Id = "emperor_penguin", Name = "The Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 3, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Once per game, Main phase: discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
+                        new UnitDef { Id = "emperor_penguin", Name = "The Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Once per game, Main phase: discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
                     }
                 }
             };

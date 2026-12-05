@@ -324,7 +324,7 @@ namespace CrittersOfCalamity.Engine
             else if (token != null)
             {
                 tile.Tokens.Remove(token);
-                AwardAuthority(remover.PlayerIndex, 1 + crusade, $"Removed an enemy {token.Type} Token");
+                AwardAuthority(remover.PlayerIndex, 1 + crusade, $"Removed an enemy {TokenNames.Of(token.Type)} Token");
             }
         }
 
@@ -518,7 +518,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- Horde of the Millions ----------------
-        /// <summary>Disruption, after the player picked its 2 resource cards: burn the chosen Excavation card and 1 random card from each other player.</summary>
+        /// <summary>Disruption, after the player picked its 2 resources: burn the chosen Excavation card and 1 random card from each other player.</summary>
         private void FinishDisruption(PlayerState pl, int o, bool burnedGold)
         {
             int me = pl.PlayerIndex;
@@ -997,16 +997,16 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase: burn 2 of your resource cards to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
-                Check = pl => Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resource cards." : null,
+                Summary = "Once per Main phase: burn 2 of your resources to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
+                Check = pl => Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." : null,
                 Choices = (pl, a, b) => ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
                     : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     MarkUsed("disruption");
-                    // The player picks the 2 resource cards to burn, one at a time; then the rest resolves.
-                    var c = NewChoice("disruption_burn", me, "Disruption", "Choose the first resource card to burn.");
+                    // The player picks the 2 resources to burn, one at a time; then the rest resolves.
+                    var c = NewChoice("disruption_burn", me, "Disruption", "Choose the first resource to burn.");
                     AddResourceOptions(c, pl);
                     c.Number = o;
                     return true;
@@ -1263,31 +1263,39 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- The Briared Flower ----------------
+        /// <summary>The player's Blooming Briars on the board (up to 2), in a stable order.</summary>
+        public List<UnitInstance> BriarsOf(PlayerState p) =>
+            Board.Values.OrderBy(t => t.Coord.q).ThenBy(t => t.Coord.r).SelectMany(t => t.Units)
+                 .Where(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "blooming_briar").ToList();
+
         private void AddBriar(List<AbilitySpec> L, PlayerState p, int me)
         {
             Func<HexTileState, bool> ownThicket = t => t.Building != null && t.Building.Type == BuildingType.PricklyThicket && t.Building.OwnerPlayerIndex == me;
-            Func<int> barrageRange = () =>
-            {
-                var bt = TileOf(p, "blooming_briar");
-                return bt == null ? 0 : 3 + (ownThicket(bt) ? 1 : 0);   // base 3, +1 while the Briar is on your Prickly Thicket
-            };
+            // base 3, +1 while that Briar is on your Prickly Thicket
+            Func<UnitInstance, int> rangeOf = br => { var bt = FindUnitTile(br); return bt == null ? 0 : 3 + (ownThicket(bt) ? 1 : 0); };
+            Func<UnitInstance, HexTileState, int> dist = (br, t) => { var bt = FindUnitTile(br); return bt == null ? 99 : HexCoord.Distance(bt.Coord, t.Coord); };
+            // The Briar that acts on a tile: the one in range with the most Thorns
+            Func<HexTileState, int, int, UnitInstance> actingBriar = (t, range, minThorns) =>
+                BriarsOf(p).Where(br => br.Thorns >= minThorns && dist(br, t) <= (range < 0 ? rangeOf(br) : range))
+                           .OrderByDescending(br => br.Thorns).FirstOrDefault();
+            Func<HexTileState, UnitInstance> briarOn = t => t.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar").OrderByDescending(u => u.Thorns).FirstOrDefault();
+            Func<HexTileState, int> saplingsNear = bt => bt.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed") +
+                                                          Neighbors(bt).Sum(n => n.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed"));
 
             L.Add(new AbilitySpec
             {
                 Id = "barrage", Name = "Thistle Barrage", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Up to twice per Main phase (shared with the structure option), with 1+ Thorns: pick a tile with enemy units within 3 tiles of the Briar (4 while the Briar is on your Prickly Thicket). Spend 1 Thorn and 1 resource per unit to deal 1 HP each, then place that many Thorned Seeds on a forest tile next to it. 1 Authority per 2 HP dealt.",
-                Prompt1 = "Click a tile with enemy units in range of the Blooming Briar.",
-                Check = pl => !OnBoard(pl, "blooming_briar") ? "The Blooming Briar isn't on the board." : pl.BriaredFlowerThorns < 1 ? "Needs 1 Thorn." :
-                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : pl.ResourcePile.Count < 1 ? "Needs 1 resource card per target." : null,
-                Legal1 = (pl, t) =>
-                {
-                    var bt = TileOf(pl, "blooming_briar");
-                    return bt != null && HexCoord.Distance(bt.Coord, t.Coord) <= barrageRange() && HasEnemyUnits(t, me);
-                },
+                Summary = "Up to twice per Main phase (shared with the structure option), with 1+ Thorns: pick a tile with enemy units within 3 tiles of a Briar (4 while it is on your Prickly Thicket). Spend 1 of that Briar's Thorns and 1 resource per unit to deal 1 HP each (the owner chooses which of their units are hit), then place that many Thorned Saplings on a forest tile next to it. 1 Authority per 2 HP dealt.",
+                Prompt1 = "Click a tile with enemy units in range of a Blooming Briar.",
+                Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns >= 1) ? "Needs 1 Thorn." :
+                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : pl.ResourcePile.Count < 1 ? "Needs 1 resource per target." : null,
+                Legal1 = (pl, t) => HasEnemyUnits(t, me) && actingBriar(t, -1, 1) != null,
                 Choices = (pl, a, b) =>
                 {
                     if (!Board.TryGetValue(a, out var t)) return new List<string>();
-                    int max = Mathf.Min(t.Units.Count(u => u.OwnerPlayerIndex != me), Mathf.Min(pl.BriaredFlowerThorns, pl.ResourcePile.Count));
+                    var br = actingBriar(t, -1, 1);
+                    if (br == null) return new List<string>();
+                    int max = Mathf.Min(t.Units.Count(u => u.OwnerPlayerIndex != me), Mathf.Min(br.Thorns, pl.ResourcePile.Count));
                     var opts = new List<string>();
                     for (int k = max; k >= 1; k--) opts.Add(k == 1 ? "Hit 1 unit (1 Thorn, 1 resource)" : $"Hit {k} units ({k} Thorns, {k} resources)");
                     return opts;
@@ -1295,23 +1303,30 @@ namespace CrittersOfCalamity.Engine
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
+                    var br = actingBriar(t, -1, 1);
+                    if (br == null) return false;
                     var enemies = t.Units.Where(u => u.OwnerPlayerIndex != me).OrderBy(u => u.CurrentHP).ThenBy(u => u.Definition.IsSpecialUnit ? 0 : 1).ToList();
-                    int max = Mathf.Min(enemies.Count, Mathf.Min(pl.BriaredFlowerThorns, pl.ResourcePile.Count));
+                    int max = Mathf.Min(enemies.Count, Mathf.Min(br.Thorns, pl.ResourcePile.Count));
+                    if (max < 1) return false;
                     int k = Mathf.Clamp(max - o, 1, max);
                     MarkUsed("barrage");
-                    pl.BriaredFlowerThorns -= k;
-                    // The Briar player picks which resource cards pay for the barrage.
-                    var pay = NewChoice("barrage_pay", me, "Thistle Barrage", k == 1 ? "Choose the resource card to spend." : $"Choose resource card 1 of {k} to spend.");
+                    br.Thorns -= k;
+                    // The Briar player picks which resources pay for the barrage.
+                    var pay = NewChoice("barrage_pay", me, "Thistle Barrage", k == 1 ? "Choose the resource to spend." : $"Choose resource 1 of {k} to spend.");
                     AddResourceOptions(pay, pl);
                     pay.Number = k;
-                    foreach (var enemy in enemies.Take(k))
+                    // Each hit player picks which of their units take the hits (each on a different unit).
+                    int left = k;
+                    foreach (var grp in enemies.GroupBy(u => u.OwnerPlayerIndex).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).ToList())
                     {
-                        enemy.CurrentHP -= 1;
-                        if (enemy.CurrentHP <= 0) RemoveUnitFromBoard(t, enemy, me);
+                        if (left <= 0) break;
+                        int n = Mathf.Min(left, grp.Count());
+                        OfferBarrageTarget(Players[grp.Key], t, me, n, grp.Select(u => u.InstanceId).ToList());
+                        left -= n;
                     }
                     var seedTile = Neighbors(t).FirstOrDefault(n => n.EffectiveTerrain == TileTerrainType.Forest && CanAddUnitToTile(n, me));
                     if (seedTile != null) SpawnUnit(seedTile.Coord, "thorned_seed", pl, k);
-                    Log($"Thistle Barrage hit {k} unit(s) at {a}" + (seedTile != null ? $"; Thorned Seeds sprouted at {seedTile.Coord}." : "."));
+                    Log($"Thistle Barrage hit {k} unit(s) at {a}" + (seedTile != null ? $"; Thorned Saplings sprouted at {seedTile.Coord}." : "."));
                     ScoreThistleDamage(pl, k);
                     return true;
                 }
@@ -1320,21 +1335,22 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "barrage_clear", Name = "Thistle Barrage: clear structures", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Counts as a Thistle Barrage use: spend 1 Thorn to remove all enemy buildings and tokens on a tile within 3 tiles of the Briar when that faction has no units there (1 Authority each).",
-                Prompt1 = "Click a tile within 3 tiles with unguarded enemy buildings or tokens.",
-                Check = pl => !OnBoard(pl, "blooming_briar") ? "The Blooming Briar isn't on the board." : pl.BriaredFlowerThorns < 1 ? "Needs 1 Thorn." :
+                Summary = "Counts as a Thistle Barrage use: spend 1 of a Briar's Thorns to remove all enemy buildings and tokens on a tile within 3 tiles of it when that faction has no units there (1 Authority each).",
+                Prompt1 = "Click a tile within 3 tiles of a Briar with unguarded enemy buildings or tokens.",
+                Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns >= 1) ? "Needs 1 Thorn." :
                               Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : null,
                 Legal1 = (pl, t) =>
                 {
-                    var bt = TileOf(pl, "blooming_briar");
-                    if (bt == null || HexCoord.Distance(bt.Coord, t.Coord) > 3) return false;
+                    if (actingBriar(t, 3, 1) == null) return false;
                     return UnguardedStructures(t, me).Any() || (t.Building != null && t.Building.OwnerPlayerIndex != me && !t.Units.Any(u => u.OwnerPlayerIndex == t.Building.OwnerPlayerIndex));
                 },
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
+                    var br = actingBriar(t, 3, 1);
+                    if (br == null) return false;
                     MarkUsed("barrage");
-                    pl.BriaredFlowerThorns--;
+                    br.Thorns--;
                     if (t.Building != null && t.Building.OwnerPlayerIndex != me && !t.Units.Any(u => u.OwnerPlayerIndex == t.Building.OwnerPlayerIndex))
                         RemoveStructureForAuthority(t, null, true, pl);
                     foreach (var tk in UnguardedStructures(t, me).ToList())
@@ -1345,54 +1361,60 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "consume_thicket", Name = "Consume Prickly Thicket", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase, if the Blooming Briar is on a tile with a Prickly Thicket: remove the Thicket to give the Briar 1 Thorn.",
+                Id = "consume_thicket", Name = "Consume Prickly Thicket", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per Main phase, if a Blooming Briar is on a tile with your Prickly Thicket: remove the Thicket to give that Briar 1 Thorn.",
+                Prompt1 = "Click a Blooming Briar standing on your Prickly Thicket.",
                 Check = pl =>
                 {
                     if (Uses("consume_thicket") > 0) return "Already used this Main phase.";
-                    var bt = TileOf(pl, "blooming_briar");
-                    if (bt == null) return "The Blooming Briar isn't on the board.";
-                    if (!ownThicket(bt)) return "The Briar isn't on a Prickly Thicket.";
-                    return pl.BriaredFlowerThorns >= 6 ? "The Briar already has 6 Thorns." : null;
+                    if (BriarsOf(pl).Count == 0) return "The Blooming Briar isn't on the board.";
+                    return !BriarsOf(pl).Any(br => br.Thorns < 6 && ownThicket(FindUnitTile(br))) ? "No Briar with room for a Thorn is on a Prickly Thicket." : null;
                 },
+                Legal1 = (pl, t) => ownThicket(t) && t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns < 6),
                 Run = (pl, a, b, o) =>
                 {
-                    var bt = TileOf(pl, "blooming_briar");
+                    var bt = Board[a];
+                    var br = bt.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns < 6).OrderBy(u => u.Thorns).FirstOrDefault();
+                    if (br == null) return false;
                     bt.Building = null;
-                    pl.BriaredFlowerThorns = Mathf.Min(6, pl.BriaredFlowerThorns + 1);
+                    br.Thorns = Mathf.Min(6, br.Thorns + 1);
                     MarkUsed("consume_thicket");
-                    Log($"The Blooming Briar consumed its Prickly Thicket: {pl.BriaredFlowerThorns}/6 Thorns.");
+                    Log($"The Blooming Briar consumed its Prickly Thicket: {br.Thorns}/6 Thorns.");
                     return true;
                 }
             });
 
             L.Add(new AbilitySpec
             {
-                Id = "sun_eater", Name = "Sun Eater", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn, with 1+ Thorns: remove 2 Thorned Seeds on or next to the Briar's tile and 3 resource cards to gain 2 Thorns.",
+                Id = "sun_eater", Name = "Sun Eater", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per turn, for a Briar with 1 to 5 Thorns: remove 2 Thorned Saplings on or next to its tile and 3 resources (your choice) to give it 2 Thorns.",
+                Prompt1 = "Click a Blooming Briar.",
                 Check = pl =>
                 {
                     if (Uses("sun_eater") > 0) return "Already used this turn.";
-                    var bt = TileOf(pl, "blooming_briar");
-                    if (bt == null) return "The Blooming Briar isn't on the board.";
-                    if (pl.BriaredFlowerThorns < 1) return "Needs 1 Thorn (at 0 Thorns the Briar is in Frenzied Bloom).";
-                    if (pl.BriaredFlowerThorns >= 6) return "The Briar already has 6 Thorns.";
-                    if (pl.ResourcePile.Count < 3) return "Needs 3 resource cards.";
-                    int seeds = bt.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed") +
-                                Neighbors(bt).Sum(n => n.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed"));
-                    return seeds < 2 ? "Needs 2 Thorned Seeds on or next to the Briar's tile." : null;
+                    var briars = BriarsOf(pl);
+                    if (briars.Count == 0) return "The Blooming Briar isn't on the board.";
+                    if (!briars.Any(br => br.Thorns >= 1)) return "Needs 1 Thorn (at 0 Thorns the Briar is in Frenzied Bloom).";
+                    if (!briars.Any(br => br.Thorns >= 1 && br.Thorns < 6)) return "The Briar already has 6 Thorns.";
+                    if (pl.ResourcePile.Count < 3) return "Needs 3 resources.";
+                    return !briars.Any(br => br.Thorns >= 1 && br.Thorns < 6 && saplingsNear(FindUnitTile(br)) >= 2) ? "Needs 2 Thorned Saplings on or next to the Briar's tile." : null;
                 },
+                Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns >= 1 && u.Thorns < 6) && saplingsNear(t) >= 2,
                 Run = (pl, a, b, o) =>
                 {
-                    var bt = TileOf(pl, "blooming_briar");
+                    var bt = Board[a];
+                    var br = bt.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns >= 1 && u.Thorns < 6).OrderBy(u => u.Thorns).FirstOrDefault();
+                    if (br == null) return false;
                     int removed = 0;
                     foreach (var t in new[] { bt }.Concat(Neighbors(bt)))
                         while (removed < 2 && Has(t, pl, "thorned_seed"))
                         { t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed")); removed++; }
-                    DiscardCheapest(pl, 3);
-                    pl.BriaredFlowerThorns = Mathf.Min(6, pl.BriaredFlowerThorns + 2);
+                    var pay = NewChoice("barrage_pay", me, "Sun Eater", "Choose resource 1 of 3 to spend.");
+                    AddResourceOptions(pay, pl);
+                    pay.Number = 3;
+                    br.Thorns = Mathf.Min(6, br.Thorns + 2);
                     MarkUsed("sun_eater");
-                    Log($"Sun Eater: the Briar regrew to {pl.BriaredFlowerThorns}/6 Thorns.");
+                    Log($"Sun Eater: the Briar at {a} regrew to {br.Thorns}/6 Thorns.");
                     return true;
                 }
             });
@@ -1400,8 +1422,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "bloom", Name = "Bursting Into Bloom", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn: remove 1 Thorned Seed to deal 1 HP to 1 enemy unit on its tile. Gain 1 Authority if that removes the enemy unit.",
-                Prompt1 = "Click a tile with your Thorned Seed.",
+                Summary = "Once per turn: remove 1 Thorned Sapling to deal 1 HP to 1 enemy unit on its tile. Gain 1 Authority if that removes the enemy unit.",
+                Prompt1 = "Click a tile with your Thorned Sapling.",
                 Check = pl => Uses("bloom") >= 1 ? "Already used this turn." : null,
                 Legal1 = (pl, t) => Has(t, pl, "thorned_seed"),
                 Run = (pl, a, b, o) =>
@@ -1413,14 +1435,14 @@ namespace CrittersOfCalamity.Engine
                     if (victim != null)
                     {
                         victim.CurrentHP -= 1;
-                        Log($"A Thorned Seed burst at {a}: {victim.Definition.Name} took 1 HP.");
+                        Log($"A Thorned Sapling burst at {a}: {victim.Definition.Name} took 1 HP.");
                         if (victim.CurrentHP <= 0)
                         {
                             RemoveUnitFromBoard(t, victim, me);
                             if (Uses("bloom_scored") == 0) { MarkUsed("bloom_scored"); AwardAuthority(me, 1, "Bursting Into Bloom removed an enemy unit"); }
                         }
                     }
-                    else Log($"A Thorned Seed burst at {a} (no enemy units there).");
+                    else Log($"A Thorned Sapling burst at {a} (no enemy units there).");
                     return true;
                 }
             });
@@ -1428,15 +1450,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "lashing", Name = "Furious Lashing", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Frenzied Bloom (0 Thorns), once per Main phase: deal 1 HP to 1 enemy unit within 2 tiles of the Briar. If that unit is removed, gain 1 Authority.",
-                Prompt1 = "Click a tile with an enemy unit within 2 tiles of the Blooming Briar.",
-                Check = pl => !OnBoard(pl, "blooming_briar") ? "The Blooming Briar isn't on the board." : pl.BriaredFlowerThorns > 0 ? "Only at 0 Thorns (Frenzied Bloom)." :
+                Summary = "Frenzied Bloom (a Briar at 0 Thorns), once per Main phase: deal 1 HP to 1 enemy unit within 2 tiles of that Briar. If that unit is removed, gain 1 Authority.",
+                Prompt1 = "Click a tile with an enemy unit within 2 tiles of a Briar at 0 Thorns.",
+                Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns == 0) ? "Only at 0 Thorns (Frenzied Bloom)." :
                               Uses("lashing") > 0 ? "Already used this Main phase." : null,
-                Legal1 = (pl, t) =>
-                {
-                    var bt = TileOf(pl, "blooming_briar");
-                    return bt != null && HexCoord.Distance(bt.Coord, t.Coord) <= 2 && HasEnemyUnits(t, me);
-                },
+                Legal1 = (pl, t) => HasEnemyUnits(t, me) && BriarsOf(pl).Any(br => br.Thorns == 0 && dist(br, t) <= 2),
                 Choices = (pl, a, b) =>
                 {
                     if (!Board.TryGetValue(a, out var t)) return new List<string>();
@@ -1464,11 +1482,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "half_bloom", Name = "In Half Bloom", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "If the Briar isn't on the board: remove 2 resource cards and 3 Thorned Seeds to place the Blooming Briar with 2 Thorns on a Prickly Thicket.",
+                Summary = "If no Blooming Briar is on the board: remove 2 resources and 3 Thorned Saplings to place a Blooming Briar with 2 Thorns on a Prickly Thicket.",
                 Prompt1 = "Click one of your Prickly Thickets.",
-                Check = pl => OnBoard(pl, "blooming_briar") ? "The Blooming Briar is already on the board." : pl.ResourcePile.Count < 2 ? "Needs 2 resource cards." :
-                              AllUnits.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed") < 3 ? "Needs 3 Thorned Seeds on the board." : null,
-                Legal1 = (pl, t) => ownThicket(t),
+                Check = pl => BriarsOf(pl).Count > 0 ? "A Blooming Briar is already on the board." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." :
+                              AllUnits.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed") < 3 ? "Needs 3 Thorned Saplings on the board." : null,
+                Legal1 = (pl, t) => ownThicket(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     int removed = 0;
@@ -1476,9 +1494,50 @@ namespace CrittersOfCalamity.Engine
                         while (removed < 3 && Has(t, pl, "thorned_seed"))
                         { t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed")); removed++; }
                     DiscardCheapest(pl, 2);
-                    pl.BriaredFlowerThorns = 2;
-                    SpawnUnit(a, "blooming_briar", pl, 1);
+                    foreach (var br in SpawnUnit(a, "blooming_briar", pl, 1)) br.Thorns = 2;
                     Log($"In Half Bloom: the Blooming Briar rose again at {a} with 2 Thorns.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "propagation", Name = "Propagation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Uses 1 Main Phase action (a recruitment action): place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
+                Prompt1 = "Click a forest tile up to 2 tiles from a Blooming Briar.",
+                Check = pl => MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
+                              BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." :
+                              TokenSupplyLeft(pl, TokenType.ThornSeed) <= 0 ? "All 6 Thorn Seed Tokens are on the board." : null,
+                Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && CanPlaceTokenOn(t, TokenType.ThornSeed) &&
+                                    !t.Units.Any(u => u.OwnerPlayerIndex != me) &&
+                                    BriarsOf(pl).Any(br => dist(br, t) <= 2),
+                Run = (pl, a, b, o) =>
+                {
+                    MainPhaseActionsRemaining--;
+                    PlaceToken(a, TokenType.ThornSeed, pl);
+                    Log($"Propagation: {pl.DisplayName} planted a Thorn Seed Token at {a}.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "bloom_forth", Name = "Bloom Forth", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                Summary = "Takes your whole Excavation phase: remove 2 of your Thorn Seed Tokens on a forest tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
+                Prompt1 = "Click a forest tile with 2 of your Thorn Seed Tokens.",
+                Check = pl => UsedUnearthThisTurn || UsedAssembleThisTurn || UsedDisassembleThisTurn || UsedFactionCraftThisTurn ? "Bloom Forth takes your whole Excavation phase, and you already used part of it." :
+                              BriarsOf(pl).Count >= 2 ? "Both Blooming Briars are on the board." :
+                              !Board.Values.Any(t => t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2) ? "Needs 2 of your Thorn Seed Tokens on one forest tile." : null,
+                Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2 && CanAddUnitToTile(t, me),
+                Run = (pl, a, b, o) =>
+                {
+                    var t = Board[a];
+                    for (int i = 0; i < 2; i++) t.Tokens.Remove(t.Tokens.First(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me));
+                    var spawned = SpawnUnit(a, "blooming_briar", pl, 1);
+                    if (spawned.Count == 0) return false;
+                    foreach (var br in spawned) br.Thorns = 3;
+                    UsedUnearthThisTurn = UsedAssembleThisTurn = UsedDisassembleThisTurn = UsedFactionCraftThisTurn = true;   // the whole Excavation phase
+                    Log($"Bloom Forth: a Blooming Briar burst from the Thorn Seeds at {a} with 3 Thorns.");
                     return true;
                 }
             });

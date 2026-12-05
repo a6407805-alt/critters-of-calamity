@@ -319,7 +319,7 @@ namespace CrittersOfCalamity.Multiplayer
                     Mix(p.RelicHand.Count);
                     Mix(p.TableRelics.Count);
                     Mix(p.PlatypusFaith); Mix(p.PlatyPopeLevel); Mix(p.CrusadeTurnsRemaining);
-                    Mix(p.BriaredFlowerThorns); Mix(p.NecromouserCauldronDeadCount);
+                    Mix(p.NecromouserCauldronDeadCount);
                     Mix(p.PurchasedTradedGoods.Count); Mix(p.HorseHairBrushReady ? 1 : 0);
                     Mix(p.GoatPurged); Mix(p.Grimoire.Count); Mix(p.SubservienceTurnsLeft * 10 + p.SubservienceRestriction);
                     foreach (var kv in p.DemonStates.OrderBy(k => k.Key, StringComparer.Ordinal)) Mix(kv.Value);
@@ -329,7 +329,7 @@ namespace CrittersOfCalamity.Multiplayer
                 foreach (var tile in engine.Board.Values)
                 {
                     Mix(tile.Units.Count);
-                    foreach (var u in tile.Units) { Mix(u.OwnerPlayerIndex); Mix(u.CurrentHP); Mix(u.IsGuest ? 1 : 0); Mix(u.Frozen ? 1 : 0); }
+                    foreach (var u in tile.Units) { Mix(u.OwnerPlayerIndex); Mix(u.CurrentHP); Mix(u.IsGuest ? 1 : 0); Mix(u.Frozen ? 1 : 0); Mix(u.Thorns); }
                     Mix(tile.Building != null ? (int)tile.Building.Type + 1 : 0);
                     Mix(tile.Tokens.Count);
                     Mix((int)tile.Overlay);

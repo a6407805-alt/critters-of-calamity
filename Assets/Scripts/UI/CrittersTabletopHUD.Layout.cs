@@ -57,8 +57,14 @@ namespace CrittersOfCalamity.UI
                         p.CrusadeTurnsRemaining > 0 ? $"Crusade: {p.CrusadeTurnsRemaining} turn{(p.CrusadeTurnsRemaining == 1 ? "" : "s")} left." : null));
                     break;
                 case FactionId.BriaredFlower:
-                    m.Add(new MeterInfo("Thorns", p.BriaredFlowerThorns, 6,
-                        p.BriaredFlowerThorns == 0 ? "Frenzied Bloom is active." : "Thorned Body."));
+                {
+                    var briars = _engine.BriarsOf(p);
+                    if (briars.Count == 0) m.Add(new MeterInfo("Thorns", 0, 6, "The Blooming Briar isn't on the board."));
+                    for (int bi = 0; bi < briars.Count; bi++)
+                        m.Add(new MeterInfo(briars.Count > 1 ? $"Briar {bi + 1} Thorns" : "Thorns", briars[bi].Thorns, 6,
+                            briars[bi].Thorns == 0 ? "Frenzied Bloom is active." : "Thorned Body."));
+                    m.Add(new MeterInfo("Thorn Seeds in supply", _engine.TokenSupplyLeft(p, TokenType.ThornSeed), 6));
+                }
                     break;
                 case FactionId.CarnivorousQueen:
                     m.Add(new MeterInfo("Stage", p.QueenStage, 4, CrittersGameEngine.QueenStageNames[p.QueenStage]));

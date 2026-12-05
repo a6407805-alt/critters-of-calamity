@@ -19,7 +19,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly VisualElement _excavation, _hand, _disassemble;
         readonly Label _status;
         readonly VisualElement _preview, _previewArt, _window;
-        readonly Label _previewName, _previewMeta, _previewText;
+        readonly Label _previewName, _previewMeta, _previewText, _previewHint;
 
         public bool IsOpen { get; private set; }
 
@@ -36,6 +36,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _previewName = root.Q<Label>("card-preview-name");
             _previewMeta = root.Q<Label>("card-preview-meta");
             _previewText = root.Q<Label>("card-preview-text");
+            _previewHint = root.Q<Label>("card-preview-hint");
             _window = root.Q(className: "window");
             root.Q<Button>("craft-close").clicked += Close;
             _root.RegisterCallback<PointerDownEvent>(ev => { if (ev.target == _root) Close(); });   // click outside the window
@@ -139,7 +140,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 
         string _previewArtClass;
 
-        /// <summary>Shows the hovered card large, with its name, cost and full text, on the side of the window away from it.</summary>
+        /// <summary>Shows the hovered card large, with its name, cost and full text, in the pane on the right of the window.</summary>
         void ShowPreview(VisualElement over, RelicCardDef card, bool crafted, string cost)
         {
             if (_preview == null || card == null) return;
@@ -155,15 +156,14 @@ namespace CrittersOfCalamity.UI.Toolkit
             meta.Add(card.KeepOnTableWhenCrafted ? "Stays on your table when crafted" : "Used up when crafted");
             _previewMeta.text = string.Join("\n", meta);
             _previewText.text = card.EffectText ?? "";
-            bool cardOnRight = _window != null && over.worldBound.center.x > _window.worldBound.center.x;
-            _preview.EnableInClassList("card-preview--left", cardOnRight);
-            _preview.EnableInClassList("card-preview--right", !cardOnRight);
+            if (_previewHint != null) Ui.Hide(_previewHint, true);
             Ui.Hide(_preview, false);
         }
 
         void HidePreview()
         {
             if (_preview != null) Ui.Hide(_preview, true);
+            if (_previewHint != null) Ui.Hide(_previewHint, false);
         }
 
         VisualElement Item(RelicCardDef card, bool crafted, string cost, Act[] actions, bool enabled, string why)

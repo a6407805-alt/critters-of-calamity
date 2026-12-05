@@ -88,7 +88,7 @@ namespace CrittersOfCalamity.Visuals
                 case "crusader": if (!SculptedModel(body, "Models/Crusader", a, b, 0.50f, u)) { Platypus(body, a, b); Crusader(body, a, b); } break;
                 case "platy_pope": if (!SculptedModel(body, "Models/PlatyPope", a, b, 0.72f, u)) { Platypus(body, a, b); Mitre(body); } break;
                 case "tanuki": if (!SculptedModel(body, "Models/Tanuki", a, b, 0.48f, u)) Tanuki(body, a, b); break;
-                case "band_of_troublemakers": if (!SculptedModel(body, "Models/BandOfTroublemakers", a, b, 0.64f, u)) { Tanuki(body, a, b); BellyDrum(body, b); } break;
+                case "band_of_troublemakers": if (!SculptedModel(body, "Models/BandOfTroublemakers", a, b, 0.85f, u)) { Tanuki(body, a, b); BellyDrum(body, b); } break;
                 case "skeleton": if (!SculptedModel(body, "Models/Skeleton", a, b, 0.46f, u)) Mouse(body, Palette.BoneWhite, Palette.BoneWhite, a); break;
                 case "necromouser": if (!SculptedModel(body, "Models/Necromouser", a, b, 0.66f, u)) { Mouse(body, a, b, b); NecroHood(body, a, b); } break;
                 case "the_bloat": if (!SculptedModel(body, "Models/TheBloat", a, b, 0.52f, u)) Bloat(body, a, b); break;
@@ -110,7 +110,7 @@ namespace CrittersOfCalamity.Visuals
                     break;
                 case "thorned_seed": if (!SculptedModel(body, "Models/ThornedSeed", a, b, 0.40f, u)) Seed(body, a, b); break;
                 case "blooming_briar":
-                    if (!SculptedModel(body, "Models/BloomingBriar", a, b, 0.72f, u, owner.BriaredFlowerThorns)) Briar(body, a, b, owner.BriaredFlowerThorns);
+                    if (!SculptedModel(body, "Models/BloomingBriar", a, b, 0.72f, u, u.Thorns)) Briar(body, a, b, u.Thorns);
                     break;
                 case "goat": if (!SculptedModel(body, "Models/Goat", a, b, 0.48f, u)) Mouse(body, a, b, b); break;
                 case "faust": if (!SculptedModel(body, "Models/Faust", a, b, 0.68f, u)) Mouse(body, a, b, b); break;

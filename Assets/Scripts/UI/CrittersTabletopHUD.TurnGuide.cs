@@ -173,7 +173,7 @@ namespace CrittersOfCalamity.UI
                 var muts = p.Faction.Equipment.Where(e => !p.QueenMutations.Contains(e.Id)).ToList();
                 if (option < muts.Count) AttachTextHover(go, $"<size=20><b>{muts[option].Name}</b></size>  <color=#F2B83B>Mutation</color>\n\n{muts[option].EffectText}");
             }
-            else if ((abilityId == "all_turns_to_gold" || abilityId == "swarm_eggs") && option < p.RelicHand.Count)
+            else if (abilityId == "swarm_eggs" && option < p.RelicHand.Count)
                 AttachCardHover(go, p.RelicHand[option]);
         }
 
@@ -398,11 +398,19 @@ namespace CrittersOfCalamity.UI
                 () => { _tileAction = TileAction.MoveFrom; RefreshTurnGuide(); }, 44f, left > 0);
             GuideButton("<b>Battle</b>: fight another faction on a tile you share" + (extra > 0 ? " (uses your extra Battle first)" : ""), RuinTheme.Ember,
                 () => { _tileAction = TileAction.Battle; RefreshTurnGuide(); }, 44f, left > 0 || extra > 0);
-            GuideButton("<b>Loot</b>: gather from a tile with your units and no enemies", Palette.FromHex("#8A6E2F"),
+            // Loot is yellow with dark ink so it stays easy to read; Recruit is blue
+            var lootBtn = GuideButton("<b>Loot</b>: gather from a tile with your units and no enemies", Palette.FromHex("#D8B23C"),
                 () => { _tileAction = TileAction.Loot; RefreshTurnGuide(); }, 44f, left > 0);
+            RuinTheme.SetButtonFace(lootBtn, RuinTheme.ButtonGoldSprite);
+            var lootText = lootBtn.GetComponentInChildren<Text>();
+            if (lootText != null)
+            {
+                lootText.color = RuinTheme.Ink;
+                foreach (var sh in lootText.GetComponents<Shadow>()) sh.enabled = false;   // no light-text outline on the light button
+            }
             if (p.Faction.Id != FactionId.Necromouser)   // the Necromouser has no building and can't Recruit
-                GuideButton("<b>Recruit</b>: place a basic unit at each recruitment building", Palette.FromHex("#4E568C"),
-                    () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit)), 44f, left > 0);
+                RuinTheme.SetButtonFace(GuideButton("<b>Recruit</b>: place a basic unit at each recruitment building", Palette.FromHex("#2E6299"),
+                    () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit)), 44f, left > 0), RuinTheme.ButtonBlueSprite);
 
             BuildFactionAbilityOptions(p);
             BuildTableRelicOptions(p);
@@ -413,7 +421,7 @@ namespace CrittersOfCalamity.UI
         private void BuildDemonSummonList(PlayerState p)
         {
             int rites = _engine.TokensOnBoard(TokenType.InitiationRite, p.PlayerIndex);
-            GuideNote($"<b>Demon summoning</b> (Canto Inferno on an Initiation Rite Token; you have {rites} on the board, {p.GoatPurged} Purged):");
+            GuideNote($"<b>Demon summoning</b> (Canto Inferno on an Invocation Token; you have {rites} on the board, {p.GoatPurged} Purged):");
             foreach (var id in CrittersGameEngine.DemonIds)
             {
                 var def = p.Faction.Units.First(u => u.Id == id);

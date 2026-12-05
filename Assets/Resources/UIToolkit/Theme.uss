@@ -126,3 +126,8 @@
 .faction--queen { --faction: var(--faction-queen); }
 .faction--glacier { --faction: var(--faction-glacier); }
 .faction--none { --faction: var(--faction-none); }
+
+/* the Settings button on the top bar is a gear */
+.btn--gear { padding-left: 6px; padding-right: 6px; min-width: 40px; align-items: center; justify-content: center; }
+.btn-gear__icon { width: 24px; height: 24px; background-image: url("Textures/icon_gear.png"); -unity-background-scale-mode: scale-to-fit; }
+.btn--gear:hover .btn-gear__icon { rotate: 30deg; }
