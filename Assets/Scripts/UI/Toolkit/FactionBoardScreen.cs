@@ -35,7 +35,18 @@ namespace CrittersOfCalamity.UI.Toolkit
             root.Q<Button>("board-close").clicked += Close;
         }
 
-        public void Toggle() { if (IsOpen) Close(); else Open(); }
+        /// <summary>Another player's board (from the top bar's portrait strip); -1 is your own.</summary>
+        int _seat = -1;
+
+        public void Toggle() { if (IsOpen && _seat < 0) Close(); else { _seat = -1; Open(); } }
+
+        /// <summary>Opens another player's faction board (or closes it when it's already showing).</summary>
+        public void OpenFor(int seat)
+        {
+            if (IsOpen && _seat == seat) { Close(); return; }
+            _seat = seat;
+            Open();
+        }
 
         public void Open()
         {
@@ -44,7 +55,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             var e = _ui.Engine;
             if (e != null && e.Players.Count > 0)
             {
-                var p = e.Players[UnityEngine.Mathf.Clamp(_ui.Viewer, 0, e.Players.Count - 1)];
+                var p = e.Players[UnityEngine.Mathf.Clamp(_seat >= 0 ? _seat : _ui.Viewer, 0, e.Players.Count - 1)];
                 if (p.Faction != null) Refresh(e, p);
             }
         }
@@ -52,11 +63,13 @@ namespace CrittersOfCalamity.UI.Toolkit
         public void Close()
         {
             IsOpen = false;
+            _seat = -1;
             _panel.RemoveFromClassList("is-open");
         }
 
         public void Refresh(CrittersGameEngine e, PlayerState p)
         {
+            if (_seat >= 0 && _seat < e.Players.Count && e.Players[_seat].Faction != null) p = e.Players[_seat];
             _crest.SetFaction(p.Faction);
             _title.text = p.Faction.Name;
             _authority.text = $"{p.Authority} / {AuthorityTrack.Goal} Authority";

@@ -15,6 +15,8 @@
             </ui:VisualElement>
             <ui:VisualElement name="top-resources" class="top-bar__resources" />
             <ui:VisualElement name="track-host" class="top-bar__track" />
+            <!-- the other players: hover for their resources and relics, click for their faction board -->
+            <ui:VisualElement name="opponents" class="top-bar__opponents" />
             <ui:VisualElement class="top-bar__turn">
                 <ui:Label name="turn-round" class="top-bar__round t-number" text="R1 · T1" />
                 <ui:Label name="turn-who" class="top-bar__who" text="" />
@@ -28,6 +30,9 @@
                 <ui:Button name="btn-settings" class="btn btn--small btn--gear" text="" tooltip="Settings"><ui:VisualElement class="btn-gear__icon" picking-mode="Ignore" /></ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
+
+        <!-- the hovered opponent's details -->
+        <ui:VisualElement name="opponent-card" class="opponent-card surface-stone is-hidden" picking-mode="Ignore" />
 
         <!-- Every phase of a turn, the current one lit -->
         <ui:VisualElement name="phase-host" class="phase-host" picking-mode="Ignore" />

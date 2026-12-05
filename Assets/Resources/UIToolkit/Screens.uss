@@ -22,8 +22,36 @@
 .top-bar__faction.is-long { font-size: 16px; }
 .top-bar__player { font-size: var(--size-small); }
 .top-bar__resources { flex-direction: row; align-items: center; flex-shrink: 0; margin-right: 8px; }
-.top-bar__track { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; min-width: 240px; margin-right: 16px; }
-.top-bar__turn { flex-direction: column; align-items: flex-end; width: 200px; flex-shrink: 0; margin-right: 12px; }
+.top-bar__track { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; min-width: 360px; margin-right: 12px; }
+.top-bar__opponents { flex-direction: row; align-items: center; flex-shrink: 1; margin-right: 10px; }
+.opp-chip {
+    flex-direction: row; align-items: center; margin-left: 4px; padding: 2px 4px 2px 3px; border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.25); border-width: 1px; border-color: rgba(0, 0, 0, 0);
+}
+.opp-chip:hover { border-color: var(--gold-500); background-color: rgba(0, 0, 0, 0.45); }
+.opp-chip.is-turn { border-color: var(--sand-700); }
+.opp-chip__stats { flex-direction: column; margin-left: 4px; width: 38px; }
+.opp-chip__stat { flex-direction: row; align-items: center; }
+.opp-chip__icon { width: 14px; height: 14px; margin-right: 3px; -unity-background-scale-mode: scale-to-fit; }
+.opp-chip__icon--res { background-image: url("Textures/icon_wood.png"); }
+.opp-chip__icon--card { width: 10px; height: 13px; border-width: 1px; border-radius: 2px; border-color: var(--sand-100); background-color: var(--moss-700); margin-left: 2px; margin-right: 4px; }
+.opp-chip__num { font-size: 13px; color: var(--sand-100); -unity-font-style: bold; min-width: 0; padding: 0; margin: 0; }
+.opponent-card {
+    position: absolute; top: 92px; width: 330px;
+    padding: 22px 24px 20px 24px;
+    background-color: var(--moss-900);
+    -unity-slice-scale: 0.5px;
+}
+.opponent-card__head { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.opponent-card__names { flex-direction: column; margin-left: 10px; flex-shrink: 1; }
+.opponent-card__faction { font-size: var(--size-body); color: var(--sand-100); white-space: normal; }
+.opponent-card__player { font-size: var(--size-small); }
+.opponent-card__row { flex-direction: row; justify-content: space-between; margin-top: 3px; }
+.opponent-card__label { font-size: var(--size-small); color: var(--text-muted); }
+.opponent-card__value { font-size: var(--size-small); color: var(--text-strong); -unity-text-align: upper-right; white-space: normal; flex-shrink: 1; margin-left: 12px; }
+.opponent-card__section { font-size: var(--size-small); color: var(--gold-200); margin-top: 8px; }
+.opponent-card__line { font-size: 13px; color: var(--text); white-space: normal; }
+.top-bar__turn { flex-direction: column; align-items: flex-end; width: 170px; flex-shrink: 0; margin-right: 12px; }
 .top-bar__round { font-size: var(--size-body); color: var(--text-strong); white-space: nowrap; }
 .top-bar__who { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .top-bar__actions { flex-direction: row; align-items: center; flex-shrink: 0; }

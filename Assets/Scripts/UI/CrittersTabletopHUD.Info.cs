@@ -729,7 +729,7 @@ namespace CrittersOfCalamity.UI
                     return $"<color=#F2B83B>Was {was.DisplayName}'s {wdef?.Name ?? "unit"}</color>";
                 }
                 case "faust": return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 3 Gold</color>";
-                case "the_midian": return "<color=#D2462F>Binding: lose 2 Authority each End phase · Unbound: roll a die</color>";
+                case "the_midian": return "<color=#D2462F>Binding: purge 1 Goat on his tile each End phase · Unbound: roll a die</color>";
                 case "serpentine_sovereign":
                     return "<color=#D2462F>Binding: lose 2 Authority each turn · Unbound: lose 2 Gold or 3 resources" +
                            (p.RoyalDecreeArmed ? $" · Royal Decree on {p.RoyalDecreeTile}" : "") + "</color>";

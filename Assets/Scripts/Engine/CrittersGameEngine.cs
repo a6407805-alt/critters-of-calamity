@@ -3826,6 +3826,9 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Tutorial only: the next random resource draws, in order (taken from the deck when it has them).</summary>
         public List<ResourceType> ForcedResourceDraws = new List<ResourceType>();
 
+        /// <summary>How many times the resource deck ran out this game (for the simulator).</summary>
+        public int DeckRefills;
+
         public ResourceType DrawRandomResourceCard()
         {
             if (ForcedResourceDraws.Count > 0)
@@ -3838,7 +3841,21 @@ namespace CrittersOfCalamity.Engine
             }
             if (ResourceDeck.Count == 0)
             {
-                ResourceDeck = RulebookDatabase.BuildStandard50ResourceDeck();
+                DeckRefills++;
+                // The deck ran out: the Burned Area is shuffled back in (a fresh 50-card deck would add resources that
+                // are still in players' piles). Only if nothing is burned either does a new deck come out.
+                var back = BurnedResources.Where(r => r != ResourceType.Charcoal).ToList();
+                if (back.Count > 0)
+                {
+                    BurnedResources.RemoveAll(r => r != ResourceType.Charcoal);
+                    ResourceDeck.AddRange(back);
+                    Log($"The resource deck ran out: the {back.Count} burned resources were shuffled back in.");
+                }
+                else
+                {
+                    ResourceDeck = RulebookDatabase.BuildStandard50ResourceDeck();
+                    Log("The resource deck and the Burned Area were both empty: a new resource deck was shuffled.");
+                }
                 Shuffle(ResourceDeck);
             }
             var card = ResourceDeck[ResourceDeck.Count - 1];

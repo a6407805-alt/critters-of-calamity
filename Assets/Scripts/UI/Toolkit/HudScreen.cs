@@ -30,6 +30,9 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly Button _btnEnd, _btnPhase, _btnTrader, _btnUndo;
         readonly VisualElement _pileBoxes;
         string _pileKey;
+        readonly VisualElement _opponents, _oppCard;
+        string _oppKey;
+        int _oppHover = -1;
         string _handKey;
 
         public bool IsVisible { get; private set; }
@@ -46,6 +49,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             _who = root.Q<Label>("turn-who");
             _endSub = root.Q<Label>("end-turn-sub");
             _pileBoxes = root.Q("pile-boxes");
+            _opponents = root.Q("opponents");
+            _oppCard = root.Q("opponent-card");
 
             _crest = new FactionCrest();
             _crest.SetSize("lg");
@@ -135,7 +140,111 @@ namespace CrittersOfCalamity.UI.Toolkit
             Ui.Hide(_notifications, _ui.Hud.ToolkitActivityExpanded);
 
             RefreshPileBoxes(e);
+            RefreshOpponents(e, p);
             RefreshHand(p);
+        }
+
+        /// <summary>The portrait strip: a crest for every other player with their resource and relic counts.</summary>
+        void RefreshOpponents(CrittersGameEngine e, PlayerState viewer)
+        {
+            if (_opponents == null) return;
+            var others = e.Players.Where(x => x != viewer && x.Faction != null).ToList();
+            string key = string.Join("|", others.Select(x => $"{x.PlayerIndex}:{x.Faction.Id}:{x.ResourcePile.Count}:{x.RelicHand.Count}:{_ui.Hud.ToolkitCraftedCards(x).Count}:{(e.CurrentTurnPlayerIndex == x.PlayerIndex ? 1 : 0)}"));
+            if (key != _oppKey)
+            {
+                _oppKey = key;
+                _opponents.Clear();
+                foreach (var x in others)
+                {
+                    int seat = x.PlayerIndex;
+                    var chip = Ui.El("opp-chip");
+                    chip.EnableInClassList("is-turn", e.CurrentTurnPlayerIndex == seat);
+                    chip.tooltip = "";
+                    var crest = new FactionCrest();
+                    crest.SetSize("sm");
+                    crest.SetFaction(x.Faction);
+                    crest.pickingMode = PickingMode.Ignore;
+                    chip.Add(crest);
+                    var stats = Ui.El("opp-chip__stats");
+                    stats.pickingMode = PickingMode.Ignore;
+                    var r = Ui.El("opp-chip__stat"); r.pickingMode = PickingMode.Ignore;
+                    r.Add(Ui.El("opp-chip__icon", "opp-chip__icon--res"));
+                    r.Add(Ui.Text(x.ResourcePile.Count.ToString(), "opp-chip__num", "t-number"));
+                    var c = Ui.El("opp-chip__stat"); c.pickingMode = PickingMode.Ignore;
+                    c.Add(Ui.El("opp-chip__icon", "opp-chip__icon--card"));
+                    int crafted = _ui.Hud.ToolkitCraftedCards(x).Count;
+                    c.Add(Ui.Text(crafted > 0 ? $"{x.RelicHand.Count}+{crafted}" : x.RelicHand.Count.ToString(), "opp-chip__num", "t-number"));
+                    stats.Add(r); stats.Add(c);
+                    chip.Add(stats);
+                    foreach (var el in chip.Query<VisualElement>().ToList()) if (el != chip) el.pickingMode = PickingMode.Ignore;
+                    chip.RegisterCallback<PointerEnterEvent>(_ => { _oppHover = seat; ShowOpponentCard(chip, seat); });
+                    chip.RegisterCallback<PointerLeaveEvent>(_ => { if (_oppHover == seat) { _oppHover = -1; Ui.Hide(_oppCard, true); } });
+                    chip.RegisterCallback<ClickEvent>(_ => _ui.BoardView.OpenFor(seat));
+                    _opponents.Add(chip);
+                }
+            }
+            // keep an open card current as the numbers change
+            if (_oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden")) FillOpponentCard(e, _oppHover);
+        }
+
+        void ShowOpponentCard(VisualElement chip, int seat)
+        {
+            var e = _ui.Engine;
+            if (_oppCard == null || e == null || seat >= e.Players.Count) return;
+            FillOpponentCard(e, seat);
+            var local = _hud.WorldToLocal(new Vector2(chip.worldBound.center.x, chip.worldBound.yMax));
+            float w = 330f, maxLeft = Mathf.Max(0f, _hud.layout.width - w - 8f);
+            _oppCard.style.left = Mathf.Clamp(local.x - w * 0.5f, 8f, maxLeft);
+            _oppCard.style.top = local.y + 6f;
+            Ui.Hide(_oppCard, false);
+            _oppCard.BringToFront();
+        }
+
+        void FillOpponentCard(CrittersGameEngine e, int seat)
+        {
+            var x = e.Players[seat];
+            if (x.Faction == null) return;
+            _oppCard.Clear();
+            var head = Ui.El("opponent-card__head");
+            var crest = new FactionCrest(); crest.SetSize("md"); crest.SetFaction(x.Faction);
+            head.Add(crest);
+            var names = Ui.El("opponent-card__names");
+            names.Add(Ui.Text(x.Faction.Name, "opponent-card__faction", "t-display-heavy"));
+            var tag = Ui.Text(x.DisplayName + (e.CurrentTurnPlayerIndex == seat ? " (their turn)" : ""), "opponent-card__player", "player-tag");
+            Ui.SwapClass(tag, "faction--", Ui.FactionSlug(x.Faction.Id));
+            names.Add(tag);
+            head.Add(names);
+            _oppCard.Add(head);
+
+            void Row(string label, string value)
+            {
+                var row = Ui.El("opponent-card__row");
+                row.Add(Ui.Text(label, "opponent-card__label"));
+                row.Add(Ui.Text(value, "opponent-card__value", "t-number"));
+                _oppCard.Add(row);
+            }
+            Row("Authority", $"{x.Authority} / {AuthorityTrack.Goal}");
+            var parts = new List<string>();
+            foreach (var rt in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
+            {
+                int n = x.ResourcePile.Count(r => r == rt);
+                if (n > 0 || rt != ResourceType.Charcoal) parts.Add($"{n} {rt}");
+            }
+            Row("Resources", x.Faction.Id == FactionId.GoatCabal ? $"{x.ResourcePile.Count}" : $"{x.ResourcePile.Count} / {CrittersGameEngine.ResourceCap(x)}");
+            _oppCard.Add(Ui.Text(string.Join(", ", parts), "opponent-card__line"));
+            Row("Relic cards in hand", x.RelicHand.Count.ToString());
+            var crafted = _ui.Hud.ToolkitCraftedCards(x);
+            Row("Crafted relics", crafted.Count.ToString());
+            if (crafted.Count > 0)
+                _oppCard.Add(Ui.Text(string.Join(", ", crafted.GroupBy(c => c.Name).Select(g => g.Count() > 1 ? $"{g.Key} x{g.Count()}" : g.Key)), "opponent-card__line"));
+            string meters = System.Text.RegularExpressions.Regex.Replace(_ui.Hud.ToolkitMeterSummary(x) ?? "", "<.*?>", "").Trim();
+            if (meters.Length > 0 && !meters.StartsWith("Difficulty"))
+            {
+                _oppCard.Add(Ui.Text("Faction", "opponent-card__section", "t-strong"));
+                foreach (var line in meters.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4))
+                    _oppCard.Add(Ui.Text(line, "opponent-card__line"));
+            }
+            _oppCard.Add(Ui.Text("Click to open their faction board.", "opponent-card__section"));
         }
 
         /// <summary>A box for each Goat Cabal's Purgatory and each Necromouser's dead units, for everyone to see.</summary>

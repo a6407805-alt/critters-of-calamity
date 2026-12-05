@@ -251,6 +251,10 @@ namespace CrittersOfCalamity.Engine
             {
                 case "faust": return gold >= 1;
                 case "the_midian":
+                {
+                    var tile = TileOf(p, id);   // Binding: purge 1 Goat on his tile
+                    return tile != null && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "goat");
+                }
                 case "serpentine_sovereign": return auth >= 2;
                 case "lord_of_war":
                 {
@@ -273,6 +277,12 @@ namespace CrittersOfCalamity.Engine
                     Log($"Binding Faust: {p.DisplayName} lost 1 Gold.");
                     break;
                 case "the_midian":
+                {
+                    var tile = TileOf(p, id);
+                    PurgeGoatFrom(tile, p);
+                    Log($"Binding The Midian: {p.DisplayName} purged a Goat on his tile.");
+                    break;
+                }
                 case "serpentine_sovereign":
                     LoseAuthority(p, 2, $"binding {DemonName(p, id)}");
                     break;
@@ -307,7 +317,7 @@ namespace CrittersOfCalamity.Engine
             {
                 if (!CanMeetBinding(p, id, auth, gold, hand, purged)) { all = false; break; }
                 if (id == "faust") gold -= 1;
-                if (id == "the_midian" || id == "serpentine_sovereign") auth -= 2;
+                if (id == "serpentine_sovereign") auth -= 2;
                 if (id == "horned_beast") { gold -= 2; hand -= 1; auth -= 1; purged -= 1; }
             }
             if (all)
