@@ -206,7 +206,7 @@ namespace CrittersOfCalamity.Engine
                 case "plague":
                     if (!skip && MiasmaTilesLeft(p) > 0)
                     {
-                        PlaceOverlayTile(tile, p.NecromouserAwakened ? FactionOverlayTileType.Miasma_Revealed : FactionOverlayTileType.Miasma_Hidden, p.PlayerIndex);
+                        PlaceOverlayTile(tile, FactionOverlayTileType.Miasma_Revealed, p.PlayerIndex);
                         Log($"Plague: {p.DisplayName} spread a Miasma Tile to {tile}.");
                     }
                     break;
@@ -350,7 +350,7 @@ namespace CrittersOfCalamity.Engine
                 case "flameweaver_burn":
                 {
                     var card = c.Cards[Mathf.Clamp(option, 0, c.Cards.Count - 1)];
-                    if (p.RelicHand.Remove(card)) BurnedRelics.Add(card);
+                    if (p.RelicHand.Remove(card)) { BurnedRelics.Add(card); SquirrelsBurnedRelic(p, card); }
                     Log($"Flameweaver: {p.DisplayName} burned {card.Name}.");
                     break;
                 }
@@ -476,7 +476,7 @@ namespace CrittersOfCalamity.Engine
                 case "ignite_place":
                 {
                     var card = c.Cards[0];
-                    if (p.RelicHand.Remove(card)) BurnedRelics.Add(card);
+                    if (p.RelicHand.Remove(card)) { BurnedRelics.Add(card); SquirrelsBurnedRelic(p, card); }
                     RemoveFireTile(Board[c.Coord]);
                     PlaceFireTile(Board[tile], p.PlayerIndex);
                     Log($"Ignite: {p.DisplayName} burned {card.Name} and moved a Fire Tile from {c.Coord} to {tile}.");

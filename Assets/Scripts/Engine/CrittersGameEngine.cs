@@ -83,6 +83,7 @@ namespace CrittersOfCalamity.Engine
         public int UnderFireOwner = -1;
         /// <summary>How many of the Squirrels' End phases this Fire Tile has burned in. It burns out after 2.</summary>
         public int FireBurns = 0;
+        public bool FireSpread;        // a Fire Tile spreads only once in its life (it still burns twice)
 
         public TileTerrainType EffectiveTerrain
         {
@@ -115,6 +116,7 @@ namespace CrittersOfCalamity.Engine
         public int CurlyTailThirstForGlory = 0; // 0-4
         public int CurlyTailHunger = 0;         // 0-4
         public int CurlyTailMomentum = 0;       // 0-4
+        public int CurlyTailMomentumHp;         // the +1 HP Momentum 3+ currently gives Curly Tail (0 or 1)
         public bool CurlyTailWonBattleThisTurn = false;
         public bool CurlyTailSetAsideForRecruit = false;
         public HashSet<string> CraftedGoldenItemIds = new HashSet<string>(); // Only score When Crafted Authority first time
@@ -762,10 +764,10 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.Necromouser:
-                    // 3 Miasma Tiles facedown anywhere, 3 Dead start in the Cauldron
+                    // 3 Miasma Tiles (always faceup and active) anywhere, 3 Dead start in the Cauldron
                     p.NecromouserCauldronDeadCount = 3;
                     foreach (var c in picks.Take(3))
-                        PlaceOverlayTile(c, FactionOverlayTileType.Miasma_Hidden, p.PlayerIndex);
+                        PlaceOverlayTile(c, FactionOverlayTileType.Miasma_Revealed, p.PlayerIndex);
                     break;
 
                 case FactionId.FirestartingSquirrels:
@@ -1110,6 +1112,7 @@ namespace CrittersOfCalamity.Engine
             if (!paidFully)
             {
                 p.CurlyTailMomentum = Mathf.Max(0, p.CurlyTailMomentum - 2);
+                SyncMomentumHp(p);
                 p.CurlyTailThirstForGlory = Mathf.Max(0, p.CurlyTailThirstForGlory - 2);
                 Log($"{p.DisplayName} could not pay Hunger Level {p.CurlyTailHunger} -> Lost 2 Momentum and 2 Thirst for Glory.");
             }
@@ -1261,7 +1264,8 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.CapybaraCaravan:
                     int guestOwners = Players.Count(pl => pl.PlayerIndex != p.PlayerIndex && Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == pl.PlayerIndex && u.IsGuest));
-                    if (guestOwners > 0) AwardAuthority(p.PlayerIndex, guestOwners, $"Customary Greeting: {guestOwners} player(s) have a Guest unit");
+                    // capped at 1 Authority per turn however many players have a Guest
+                    if (guestOwners > 0) AwardAuthority(p.PlayerIndex, 1, $"Customary Greeting: {guestOwners} player(s) have a Guest unit (1 Authority per turn)");
                     else Log("Customary Greeting: no other player has a Guest unit, so nothing was scored.");
                     break;
 
@@ -1400,13 +1404,12 @@ namespace CrittersOfCalamity.Engine
                 u.Definition.Id == "pyromaniac" ||                                         // Affinity
                 (u.Faction == FactionId.FirestartingSquirrels && at.Building != null && at.Building.Type == BuildingType.Bunker);
 
-            // Deals 1 HP from the resolution, respecting the cap; returns true if dealt
-            Func<UnitInstance, HexTileState, bool, bool> Burn = (u, at, tarPitExtra) =>
+            // Deals 1 HP from the resolution, respecting the cap (1 per unit per End phase); returns true if dealt
+            Func<UnitInstance, HexTileState, bool> Burn = (u, at) =>
             {
                 if (Protected(u, at)) return false;
                 int dmg = 0;
                 if (!damagedThisEndPhase.Contains(u.InstanceId)) { dmg++; damagedThisEndPhase.Add(u.InstanceId); }
-                if (tarPitExtra) dmg++;
                 if (dmg == 0) return false;
                 u.CurrentHP -= dmg;
                 if (u.OwnerPlayerIndex != me) totalEnemyDamageDealt += dmg;
@@ -1418,7 +1421,6 @@ namespace CrittersOfCalamity.Engine
             {
                 if (ft.Overlay != FactionOverlayTileType.Fire) continue; // put out earlier this phase
                 BeginRemovalEvent();
-                bool tarPit = ft.Tokens.Any(tk => tk.Type == TokenType.Oil);
 
                 // 1. Clear Squirrels: return your Squirrels here to supply for 1 Charcoal each (Bunker squirrels are untouched)
                 foreach (var sq in ft.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "squirrel" && !Protected(u, ft)).ToList())
@@ -1436,15 +1438,16 @@ namespace CrittersOfCalamity.Engine
                     if (tk != null) ft.Tokens.Remove(tk);
                 }
 
-                // 3. Drive out enemies: each goes to an adjacent tile (the controller would pick; the game picks the
-                //    least harmful: no Fire, then stream/ruin over forest). Forest costs 1 HP (cap applies).
-                var drivenForest = new List<HexCoord>();
+                // 3. Drive out enemies: each goes to an adjacent tile (the game picks the least harmful: no Fire, then a
+                //    stream). A unit that ends on a Fire Tile, a forest tile or a ruin tile takes 1 HP (cap applies);
+                //    a stream that isn't on fire is safe.
+                Func<HexTileState, bool> hurts = at => at.Overlay == FactionOverlayTileType.Fire || at.EffectiveTerrain != TileTerrainType.Stream;
                 foreach (var enemy in ft.Units.Where(u => u.OwnerPlayerIndex != me).ToList())
                 {
                     if (drivenOutThisEndPhase.Contains(enemy.InstanceId) || Protected(enemy, ft) || !CanBeMovedByEnemyEffect(enemy))
                     {
-                        // already driven out once (or can't be moved): still burns where it stands if on forest
-                        if (ft.EffectiveTerrain != TileTerrainType.Stream) Burn(enemy, ft, false);
+                        // already driven out once (or can't be moved): it ends on this Fire Tile
+                        Burn(enemy, ft);
                         continue;
                     }
                     var dest = Neighbors(ft).Where(n => CanAddUnitToTile(n, enemy.OwnerPlayerIndex) &&
@@ -1452,29 +1455,24 @@ namespace CrittersOfCalamity.Engine
                         .OrderBy(n => n.Overlay == FactionOverlayTileType.Fire ? 1 : 0)
                         .ThenBy(n => n.EffectiveTerrain == TileTerrainType.Stream ? 0 : 1)
                         .FirstOrDefault();
-                    if (dest == null) continue; // no legal tile: stays (Part 10)
+                    if (dest == null) { Burn(enemy, ft); continue; } // no legal tile: it stays on the Fire Tile (Part 10)
                     RelocateUnits(ft, dest, new List<UnitInstance> { enemy });
                     drivenOutThisEndPhase.Add(enemy.InstanceId);
                     totalEnemiesDrivenOut++;
-                    if (dest.Overlay == FactionOverlayTileType.Fire)
-                        ApplyFireEntryDamage(dest, new List<UnitInstance> { enemy }, me); // entering another Fire Tile
-                    if (dest.EffectiveTerrain != TileTerrainType.Stream)   // forest and ruin tiles both burn; only streams are safe
-                    {
-                        if (!drivenForest.Contains(dest.Coord)) drivenForest.Add(dest.Coord);
-                        if (dest.Units.Contains(enemy)) Burn(enemy, dest, tarPit);
-                    }
+                    if (hurts(dest) && dest.Units.Contains(enemy)) Burn(enemy, dest);
                 }
 
-                // 4. Spread: the fire always spreads to a random adjacent tile that can take a Fire Tile, dealing 1 HP to every unit there
-                if (FireTilesLeft(squirrelPlayer) > 0)
+                // 4. Spread: once in its life, a Fire Tile spreads to a random adjacent tile that can take one, dealing 1 HP to every unit there
+                if (!ft.FireSpread && FireTilesLeft(squirrelPlayer) > 0)
                 {
                     var options = Neighbors(ft).Where(CanTakeFireTile).OrderBy(t => t.Coord.q).ThenBy(t => t.Coord.r).ToList();
                     if (options.Count > 0)
                     {
                         var spread = options[_rng.Next(options.Count)];
                         PlaceFireTile(spread, me);
+                        ft.FireSpread = true;
                         Log($"The fire spread from {ft.Coord} to {spread.Coord}!");
-                        foreach (var u in spread.Units.ToList()) Burn(u, spread, false);
+                        foreach (var u in spread.Units.ToList()) Burn(u, spread);
                     }
                     else Log($"The fire at {ft.Coord} had nowhere to spread.");
                 }
@@ -2226,16 +2224,7 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Oil Token check: costs 2 Main Phase actions for enemies to leave
-            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Oil) && p.Faction.Id != FactionId.FirestartingSquirrels)
-            {
-                if (MainPhaseActionsRemaining < 2)
-                {
-                    if (log) Nope("Oil Token requires 2 Main Phase actions to move off this tile!");
-                    return false;
-                }
-                actionCost = 2;
-            }
+
 
             // Gluttony Token check (Part 15 Faction 2 Line 491): blocks normal and Supply Line movement while a Millions unit is on tile
             if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Gluttony) &&
@@ -3347,11 +3336,13 @@ namespace CrittersOfCalamity.Engine
                     if (pb.AttackerWon)
                     {
                         attacker.CurlyTailMomentum = Mathf.Min(4, attacker.CurlyTailMomentum + 1);
+                        SyncMomentumHp(attacker);
                         Log($"{attacker.DisplayName} attacked and won -> Momentum rose to Level {attacker.CurlyTailMomentum}.");
                     }
                     else
                     {
                         attacker.CurlyTailMomentum = 0;
+                        SyncMomentumHp(attacker);
                         attacker.CurlyTailHunger = 0;
                         attacker.CurlyTailThirstForGlory = Mathf.Max(0, attacker.CurlyTailThirstForGlory - 2);
                         Log($"{attacker.DisplayName} attacked and lost -> Momentum and Hunger drop to 0, Thirst for Glory -2.");
@@ -3428,6 +3419,23 @@ namespace CrittersOfCalamity.Engine
         {
             var tile = FindUnitTile(u);
             return tile == null ? u.EffectiveDefense : GetUnitBattleDefense(Players[u.OwnerPlayerIndex], tile, u);
+        }
+
+        /// <summary>Momentum 3+ gives Curly Tail (only him) +1 HP; adds or takes it away as Momentum crosses 3.</summary>
+        private void SyncMomentumHp(PlayerState p)
+        {
+            if (p == null || p.Faction == null || p.Faction.Id != FactionId.CurlyTail) return;
+            int want = p.CurlyTailMomentum >= 3 ? 1 : 0;
+            if (want == p.CurlyTailMomentumHp) return;
+            int delta = want - p.CurlyTailMomentumHp;
+            p.CurlyTailMomentumHp = want;
+            foreach (var t in Board.Values)
+                foreach (var u in t.Units)
+                    if (u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "curly_tail")
+                    {
+                        u.MaxHP += delta;
+                        u.CurrentHP = delta > 0 ? u.CurrentHP + delta : Mathf.Max(1, Mathf.Min(u.CurrentHP, u.MaxHP));
+                    }
         }
 
         private int GetUnitBattleAttack(PlayerState owner, HexTileState tile, UnitInstance u)
@@ -3616,6 +3624,7 @@ namespace CrittersOfCalamity.Engine
 
                 tile.Units.Remove(u);
                 owner.CurlyTailHunger = 0; owner.CurlyTailMomentum = 0; owner.CurlyTailThirstForGlory = 0;
+                SyncMomentumHp(owner);
                 owner.CurlyTailSetAsideForRecruit = true;
                 _curlyTailRetreatUnit[owner.PlayerIndex] = u;
                 Log("Strategic Retreat! Curly Tail is set aside. Hunger, Momentum and Thirst for Glory drop to 0. He returns to a War Party at the start of your next Draw phase.");
@@ -3887,7 +3896,8 @@ namespace CrittersOfCalamity.Engine
 
             for (int i = 0; i < toSpawn; i++)
             {
-                int bonusHp = (owner.Faction.Id == FactionId.CurlyTail && owner.CurlyTailMomentum >= 3) ? 1 : 0;
+                // Momentum 3+: +1 HP for Curly Tail only (never his Warbands)
+                int bonusHp = (unitId == "curly_tail" && owner.CurlyTailMomentumHp > 0) ? 1 : 0;
                 var inst = new UnitInstance
                 {
                     InstanceId = $"{unitId}_{_unitUidCounter++}",

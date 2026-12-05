@@ -83,7 +83,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[]
                 {
                     S("Craft a Burrow", "1 Wood, on a tile with a Millions unit, no enemy building and fewer than 3 enemy units. Every pair of Burrows is 1 Authority every turn."),
-                    S("Craft a Catapult", "Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings Millions up to 3 tiles.")
+                    S("Craft a Catapult", "Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings 1 to 3 Millions (you choose how many) up to 3 tiles.")
                 },
                 Main = new[]
                 {
@@ -185,7 +185,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
-                    S("Miasma Tiles", "Start face down. The first removal near one brings out the Necromouser himself."),
+                    S("Miasma Tiles", "Always active. The first unit removed on or next to one brings out the Necromouser himself."),
                     S("Cowardice", "The Necromouser can't be attacked while your units share his tile.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
@@ -194,25 +194,24 @@ namespace CrittersOfCalamity.Model
             [FactionId.FirestartingSquirrels] = new Guide
             {
                 Description = "Arsonists who burn the forest down and profit from the chaos.",
-                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), and 1 per Gold card you burn.",
-                Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, and each Fire Tile burns out after 2 of your End phases, so keep lighting new ones.",
+                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.",
+                Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Craft an Acorn Firestarter", "Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it."),
+                    S("Craft an Acorn Firestarter", "Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it. It takes your whole Excavation phase: no unearthing, assembling or Bunker that turn."),
                     S("Craft a Bunker", "2 Stone on a tile with a Squirrel. Fire never harms the Bunker or the Squirrels on its tile.")
                 },
                 Main = new[]
                 {
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
-                    S("Oil Token", "1 Charcoal: on or next to a Squirrel. Fire there deals 1 extra HP, and enemies need 2 actions to leave."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
                     S("Disruption", "Burn 2 of your resource cards to burn 1 Excavation card and 1 card from every other player."),
-                    S("Pyromaniac", "Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil anywhere.")
+                    S("Pyromaniac", "Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
                 {
-                    S("Fire Tiles burn", "Each one burns a building or token, damages and drives out enemy units, spreads to an adjacent forest or Oil tile, and burns the top resource card."),
+                    S("Fire Tiles burn", "Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource card."),
                     S("Flames of War", "Score from the damage the fire did and the enemies it drove out."),
                     S("Burn out", "A Fire Tile that has burned in 2 of your End phases leaves the board.")
                 },
@@ -228,7 +227,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.CapybaraCaravan] = new Guide
             {
                 Description = "Peaceful hosts and traders who grow the river network and profit from everyone passing through.",
-                Objective = "Score 1 Authority each End phase for every player with a Guest at your Wallows (Customary Greeting), 1 for every Traded Good sold by your Trader, and 1 when a Guest on the Riverkeeper's tile takes Hospitality.",
+                Objective = "Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader.",
                 Engine = "Wallows on busy streams turn visitors into Guests, and Guests pay you every turn. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
@@ -241,10 +240,10 @@ namespace CrittersOfCalamity.Model
                     S("Peddling", "Once per turn, free: move the Trader 2 land tiles or 3 stream tiles, toward other players."),
                     S("Dredge", "Discard a relic card to swap a card in the Trader's stall for any Traded Good."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
-                    S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack, and Hospitality scores once per turn."),
+                    S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack."),
                     S("Recruit", "1 Capybara at every Wallow.")
                 },
-                End = new[] { S("Customary Greeting", "1 Authority for each player who has a Guest.") },
+                End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
                 Mechanics = new[]
                 {
                     S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it."),
@@ -316,7 +315,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.CarnivorousQueen] = new Guide
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.",
-                Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing and Feeding, so you evolve sooner.",
+                Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae (or an Ensnared) into healing and Feeding, so you evolve sooner.",
                 Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
                 Draw = new[]
                 {
@@ -330,7 +329,7 @@ namespace CrittersOfCalamity.Model
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
-                    S("Law of Nature", "1 Voracity: eat a Larvae or Chrysalis on her tile to heal 1 HP and gain 1 Feeding."),
+                    S("Law of Nature", "1 Voracity: eat a Larvae, Chrysalis or Ensnared on her tile to heal 1 HP and gain 1 Feeding."),
                     S("Nesting", "Discard a relic card for an Egg Token on a Chrysalis tile."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
                     S("Recruit", "1 Egg Token at every Chrysalis.")

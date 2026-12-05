@@ -70,15 +70,15 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             switch (f)
             {
-                case FactionId.CurlyTail: return 1;            // fight, forge gold, one meter (Momentum)
+                case FactionId.CurlyTail: return 2;            // fight, forge gold, one meter (Momentum)
                 case FactionId.HordeOfTheMillions: return 1;   // spread Burrows and units, Plague is passive
-                case FactionId.PlatypusPapacy: return 2;       // Faith, Pope levels and Crusades
+                case FactionId.PlatypusPapacy: return 1;       // Faith, Pope levels and Crusades
                 case FactionId.FirestartingSquirrels: return 2;// fire placement and timing, Charcoal
                 case FactionId.BriaredFlower: return 2;        // Thorns economy and seed spreading
                 case FactionId.CarnivorousQueen: return 2;     // one big piece, Voracity, evolution
                 case FactionId.Necromouser: return 2;          // Cauldron of Dead, Miasma, summons
-                case FactionId.TroubleMakingTanukis: return 3; // hidden traps, coins, Shrines
-                case FactionId.CapybaraCaravan: return 3;      // streams, Guests, the Trader
+                case FactionId.TroubleMakingTanukis: return 1; // hidden traps, coins, Shrines
+                case FactionId.CapybaraCaravan: return 2;      // streams, Guests, the Trader
                 case FactionId.GoatCabal: return 3;            // Purgatory, demons and their bindings, Grimoire
                 case FactionId.GlacierKingdom: return 3;       // Glacier Tiles, walls, Snowfall and Avalanches
             }

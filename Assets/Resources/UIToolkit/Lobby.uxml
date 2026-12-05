@@ -57,7 +57,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement name="lobby-right" class="lobby__right">
                         <ui:Label class="section-title t-strong" text="The eleven factions" />
-                        <ui:Label class="section-sub" text="Factions are picked once the game starts, in reverse turn order. Difficulty ratings are placeholders." />
+                        <ui:Label class="section-sub" text="Factions are picked once the game starts, in reverse turn order." />
                         <ui:ScrollView class="faction-grid-scroll">
                             <ui:VisualElement name="lobby-grid" class="faction-grid" />
                         </ui:ScrollView>

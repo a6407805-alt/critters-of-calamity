@@ -206,11 +206,13 @@ namespace CrittersOfCalamity.Engine
         private static bool CanTakeForestOverlay(HexTileState t) =>
             t.Overlay == FactionOverlayTileType.None && t.BaseTerrain == TileTerrainType.Forest;
 
-        /// <summary>A Fire Tile goes on a forest tile (even over Fallen Leaves), or on any tile that holds an Oil Token.</summary>
+        /// <summary>
+        /// A Fire Tile goes on a forest tile (even over Fallen Leaves), or on ANY tile that holds an Oil Token: ruins, streams and
+        /// any faction's unique tile included (that tile waits under the fire and comes back when it burns out).
+        /// </summary>
         private static bool CanTakeFireTile(HexTileState t) =>
             (t.BaseTerrain == TileTerrainType.Forest && (t.Overlay == FactionOverlayTileType.None || IsLeaves(t))) ||
-            ((t.Overlay == FactionOverlayTileType.None || t.Overlay == FactionOverlayTileType.CapybaraStream || IsLeaves(t)) &&
-             t.Tokens.Any(k => k.Type == TokenType.Oil));
+            (t.Overlay != FactionOverlayTileType.Fire && t.Tokens.Any(k => k.Type == TokenType.Oil));
 
         /// <summary>How many of a faction's unique tiles of a kind are on the board.</summary>
         private int OverlaysOnBoard(int ownerSeat, Func<HexTileState, bool> kind) =>
@@ -526,8 +528,8 @@ namespace CrittersOfCalamity.Engine
                 var card = ExcavationArea[Mathf.Clamp(o, 0, ExcavationArea.Count - 1)];
                 ExcavationArea.Remove(card);
                 BurnedRelics.Add(card);
-                if (card.DisassembleGain.Gold > 0) gold = true;
                 Log($"Disruption burned {card.Name} from the Excavation Area.");
+                SquirrelsBurnedRelic(pl, card);
             }
             foreach (var op in Players.Where(x => x.PlayerIndex != me && x.ResourcePile.Count > 0))
             {
@@ -539,6 +541,13 @@ namespace CrittersOfCalamity.Engine
                 Log($"Disruption burned 1 {r} from {op.DisplayName}.");
             }
             if (gold) AwardAuthority(me, 1, "Disruption burned Gold");
+        }
+
+        /// <summary>The Squirrels burned a relic card: 1 Authority if it costs Gold to craft.</summary>
+        private void SquirrelsBurnedRelic(PlayerState pl, RelicCardDef card)
+        {
+            if (pl.Faction.Id == FactionId.FirestartingSquirrels && card != null && card.Cost.Gold > 0)
+                AwardAuthority(pl.PlayerIndex, 1, $"Burned {card.Name}, a relic that costs Gold");
         }
 
         private static readonly ResourceType[] ResourceChoiceOrder = { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal };
@@ -879,7 +888,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     var t = Board[a];
                     t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "skeleton"));
-                    PlaceOverlayTile(a, pl.NecromouserAwakened ? FactionOverlayTileType.Miasma_Revealed : FactionOverlayTileType.Miasma_Hidden, me);
+                    PlaceOverlayTile(a, FactionOverlayTileType.Miasma_Revealed, me);
                     MarkUsed("bad_news");
                     Log($"{pl.DisplayName} spread a Miasma Tile to {a}.");
                     return true;
@@ -945,26 +954,11 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "tar_pit", Name = "Oil Token", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main phase: discard 1 Charcoal to place an Oil Token on or next to a tile with a Squirrel. Fire there deals +1 HP; enemies need 2 Main Phase actions to leave.",
-                Prompt1 = "Click a tile with (or next to) your Squirrel.",
-                Check = pl => Count(pl, ResourceType.Charcoal) < 1 ? "Needs 1 Charcoal." :
-                              TokenSupplyLeft(pl, TokenType.Oil) <= 0 ? "All 3 Oil Tokens are on the board." : null,
-                Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.Oil) && (Has(t, pl, "squirrel") || Neighbors(t).Any(n => Has(n, pl, "squirrel"))),
-                Run = (pl, a, b, o) =>
-                {
-                    RemoveResources(pl, ResourceType.Charcoal, 1);
-                    PlaceToken(a, TokenType.Oil, pl);
-                    Log($"{pl.DisplayName} placed an Oil Token at {a}.");
-                    return true;
-                }
-            });
-
-            L.Add(new AbilitySpec
-            {
                 Id = "craft_firestarter", Name = "Craft Acorn Firestarter", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None,
-                Summary = "Excavation phase, uses your Craft action: discard 1 Charcoal and 1 Wood to craft an Acorn Firestarter (you have 3 cards). It sits with your crafted cards.",
+                Summary = "Excavation phase, uses your Craft action: discard 1 Charcoal and 1 Wood to craft an Acorn Firestarter (you have 3 cards). It sits with your crafted cards. " +
+                          "It takes your whole Excavation phase: you can't also unearth, assemble or craft a Bunker that turn.",
                 Check = pl => UsedFactionCraftThisTurn && !QualifiesForComeback(pl) ? "You already used your Craft action." :
+                              UsedUnearthThisTurn || UsedAssembleThisTurn ? "You already unearthed or assembled this turn." :
                               pl.SquirrelsCraftedFirestarters >= 3 ? "All 3 Acorn Firestarters are crafted." :
                               !CanAfford(pl, new ResourceCost(wood: 1, charcoal: 1)) ? "Needs 1 Charcoal and 1 Wood." : null,
                 Run = (pl, a, b, o) =>
@@ -972,7 +966,9 @@ namespace CrittersOfCalamity.Engine
                     SpendResources(pl, new ResourceCost(wood: 1, charcoal: 1));
                     pl.SquirrelsCraftedFirestarters++;
                     UsedFactionCraftThisTurn = true;
-                    Log($"{pl.DisplayName} crafted an Acorn Firestarter ({pl.SquirrelsCraftedFirestarters} ready).");
+                    UsedUnearthThisTurn = true;     // a Firestarter takes the whole Excavation phase: no unearthing,
+                    UsedAssembleThisTurn = true;    // assembling or Bunker this turn
+                    Log($"{pl.DisplayName} crafted an Acorn Firestarter ({pl.SquirrelsCraftedFirestarters} ready); no unearthing, assembling or Bunker this turn.");
                     return true;
                 }
             });
@@ -1018,11 +1014,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase: burn 2 of your resource cards to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold (or a relic that disassembles for Gold) gains 1 Authority.",
+                Summary = "Once per Main phase: burn 2 of your resource cards to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
                 Check = pl => Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resource cards." : null,
                 Choices = (pl, a, b) => ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
-                    : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.DisassembleGain.Gold > 0 ? " (Gold)" : "")).ToList(),
+                    : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     MarkUsed("disruption");
@@ -1101,11 +1097,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "oil_spill", Name = "Oil Spill", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Pyromaniac: burn 1 Charcoal to place an Oil Token on any tile, even one with other factions' units, a stream or a ruin. A tile with an Oil Token can take a Fire Tile whatever its terrain.",
-                Prompt1 = "Click any tile.",
+                Summary = "Pyromaniac: burn 1 Charcoal to place an Oil Token on a tile next to the Pyromaniac, even one with other factions' units, a stream, a ruin or a faction's unique tile. " +
+                          "A tile with an Oil Token can become a Fire Tile whatever it is (Flameweaver, an Acorn Firestarter, or a fire spreading onto it).",
+                Prompt1 = "Click a tile next to the Pyromaniac.",
                 Check = pl => !OnBoard(pl, "pyromaniac") ? "The Pyromaniac isn't on the board." : Count(pl, ResourceType.Charcoal) < 1 ? "Needs 1 Charcoal." :
                               TokenSupplyLeft(pl, TokenType.Oil) <= 0 ? "All 3 Oil Tokens are on the board." : null,
-                Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.Oil),
+                Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.Oil) && Neighbors(t).Any(n => Has(n, pl, "pyromaniac")),
                 Run = (pl, a, b, o) =>
                 {
                     pl.ResourcePile.Remove(ResourceType.Charcoal);
@@ -1227,37 +1224,6 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(a, "riverkeeper", pl, 1);
                     WelcomeGuestsAtRiverkeeper(Board[a]);   // Watering Hole case 4
                     Log($"{pl.DisplayName} summoned the Riverkeeper at {a}.");
-                    return true;
-                }
-            });
-
-            L.Add(new AbilitySpec
-            {
-                Id = "hospitality", Name = "Hospitality", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Riverkeeper, once per Main phase: a guest on its tile draws 1 relic card and you gain 1 Authority.",
-                Check = pl =>
-                {
-                    if (Uses("hospitality") > 0) return "Already used this Main phase.";
-                    var rk = TileOf(pl, "riverkeeper");
-                    if (rk == null) return "The Riverkeeper isn't on the board.";
-                    return rk.Units.Any(u => u.OwnerPlayerIndex != me && u.IsGuest) ? null : "No guest on the Riverkeeper's tile.";
-                },
-                Choices = (pl, a, b) =>
-                {
-                    var rk = TileOf(pl, "riverkeeper");
-                    return rk == null ? new List<string>() :
-                        rk.Units.Where(u => u.OwnerPlayerIndex != me && u.IsGuest).Select(u => u.OwnerPlayerIndex).Distinct().Select(s => $"Host {Players[s].DisplayName}").ToList();
-                },
-                Run = (pl, a, b, o) =>
-                {
-                    var rk = TileOf(pl, "riverkeeper");
-                    var guests = rk.Units.Where(u => u.OwnerPlayerIndex != me && u.IsGuest).Select(u => u.OwnerPlayerIndex).Distinct().ToList();
-                    var guest = Players[guests[Mathf.Clamp(o, 0, guests.Count - 1)]];
-                    var drawn = DrawRelicCard();
-                    if (drawn != null) guest.RelicHand.Add(drawn);
-                    AwardAuthority(me, 1, "Hospitality");
-                    MarkUsed("hospitality");
-                    Log($"The Riverkeeper hosted {guest.DisplayName}, who drew a relic card.");
                     return true;
                 }
             });
@@ -1565,10 +1531,20 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
+                // What a Catapult can launch: you pick 1 to 3 units (the King counts as one). Encoded king*10 + Millions.
+                Func<HexTileState, List<int>> catapultLoads = t =>
+                {
+                    int mil = t.Units.Count(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions");
+                    bool king = t.Units.Any(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "king_of_the_millions");
+                    var loads = new List<int>();
+                    for (int n = 1; n <= Mathf.Min(3, mil); n++) loads.Add(n);
+                    if (king) for (int n = 0; n <= Mathf.Min(2, mil); n++) loads.Add(10 + n);
+                    return loads;
+                };
                 L.Add(new AbilitySpec
                 {
                     Id = "catapult_fire", Name = "Fire your Catapult", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles, General = true,
-                    Summary = "Free, once per turn per Catapult: launch up to 3 Millions units (and/or the King) from the Catapult's tile to any tile within 3 tiles (no straight line needed). Everyone except the Horde with a piece where they land draws a Forage card. Non-Horde owners gain 1 Authority.",
+                    Summary = "Free, once per turn per Catapult: launch 1 to 3 Millions units (and/or the King; you choose how many) from the Catapult's tile to any tile within 3 tiles (no straight line needed). Everyone except the Horde with a piece where they land draws a Forage card. Non-Horde owners gain 1 Authority.",
                     Prompt1 = "Click your Catapult's tile.", Prompt2 = "Click the landing tile (any tile within 3 tiles).",
                     Check = pl => !Board.Values.Any(t => t.Tokens.Any(k => k.Type == TokenType.Catapult && k.OwnerPlayerIndex == me)) ? "You don't own a Catapult on the board." : null,
                     Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Catapult && k.OwnerPlayerIndex == me) &&
@@ -1583,23 +1559,24 @@ namespace CrittersOfCalamity.Engine
                     Choices = (pl, a, b) =>
                     {
                         if (!Board.TryGetValue(a, out var t)) return new List<string>();
-                        bool king = t.Units.Any(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "king_of_the_millions");
-                        bool millions = t.Units.Any(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions");
-                        var opts = new List<string>();
-                        if (millions) opts.Add("Launch up to 3 Millions units");
-                        if (king) opts.Add(millions ? "Launch the King and up to 2 Millions units" : "Launch the King");
-                        return opts;
+                        return catapultLoads(t).Select(code =>
+                        {
+                            int n = code % 10;
+                            string mil = n == 0 ? "" : $"{n} Millions unit{(n == 1 ? "" : "s")}";
+                            return code >= 10 ? (n == 0 ? "Launch the King" : $"Launch the King and {mil}") : $"Launch {mil}";
+                        }).ToList();
                     },
                     Run = (pl, a, b, o) =>
                     {
                         var from = Board[a];
                         var to = Board[b];
-                        bool millions = from.Units.Any(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions");
-                        bool withKing = !millions || o == 1;
+                        var loads = catapultLoads(from);
+                        if (loads.Count == 0) return false;
+                        int load = loads[Mathf.Clamp(o, 0, loads.Count - 1)];
                         int room = RoomOnTile(to, hs);
                         var group = new List<UnitInstance>();
-                        if (withKing) group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "king_of_the_millions"));
-                        group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions"));
+                        if (load >= 10) group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "king_of_the_millions").Take(1));
+                        group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions").Take(load % 10));
                         group = group.Take(Mathf.Min(3, room)).ToList();
                         if (group.Count == 0) return false;
                         RelocateUnits(from, to, group);
@@ -1673,7 +1650,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "tg_silver_spoon", Name = "Silver Spoon (Traded Good)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None, General = true,
-                    Summary = "Add 2 relic cards from the Discard Area to your Hand; you and the Capybara player each gain 1 Authority.",
+                    Summary = "Add 2 relic cards from the Discard Area to your Hand.",
                     Check = pl => RelicDiscardPile.Count == 0 ? "The Discard Area is empty." : null,
                     Run = (pl, a, b, o) =>
                     {
@@ -1683,8 +1660,7 @@ namespace CrittersOfCalamity.Engine
                             RelicDiscardPile.RemoveAt(RelicDiscardPile.Count - 1);
                         }
                         spend("tg_silver_spoon");
-                        AwardAuthority(me, 1, "Silver Spoon");
-                        if (capy != null) AwardAuthority(capy.PlayerIndex, 1, "Silver Spoon");
+                        Log($"{pl.DisplayName} used the Silver Spoon: 2 relic cards from the Discard Area.");
                         return true;
                     }
                 });
@@ -1779,6 +1755,7 @@ namespace CrittersOfCalamity.Engine
             t.Overlay = FactionOverlayTileType.Fire;
             t.OverlayOwnerPlayerIndex = ownerSeat;
             t.FireBurns = 0;
+            t.FireSpread = false;
         }
 
         /// <summary>Puts out a Fire Tile: the tile goes back to what it was before the fire.</summary>
@@ -1790,6 +1767,7 @@ namespace CrittersOfCalamity.Engine
             t.UnderFireOverlay = FactionOverlayTileType.None;
             t.UnderFireOwner = -1;
             t.FireBurns = 0;
+            t.FireSpread = false;
         }
     }
 }

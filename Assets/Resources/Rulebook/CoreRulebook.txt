@@ -145,7 +145,7 @@ A turn, phase by phase
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft a Burrow: 1 Wood, on a tile with a Millions unit, no enemy building and fewer than 3 enemy units. Every pair of Burrows is 1 Authority every turn.
- • Craft a Catapult: Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings Millions up to 3 tiles.
+ • Craft a Catapult: Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings 1 to 3 Millions (you choose how many) up to 3 tiles.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Recruit: 1 Millions at every Burrow.
@@ -169,7 +169,7 @@ Watch out
 Upkeep grows with your Burrows. Keep enough Wood and Stone, or you lose Burrows two at a time.
 Units (Attack / Defense / HP)
  • Millions 0/0/1
- • King of the Millions 0/0/4, special
+ • King of the Millions 0/0/2, special
 How other players score against them
  • Removing a Burrow, Gluttony Token, or Catapult Token: 1 Authority.
  • Using your own Catapult (non-Horde players): 1 Authority per use.
@@ -291,7 +291,7 @@ A turn, phase by phase
 
 Words to know
  • Cauldron and Dead: An off-board pile. Each removal event near Miasma adds 1 Dead per faction.
- • Miasma Tiles: Start face down. The first removal near one brings out the Necromouser himself.
+ • Miasma Tiles: Always active. The first unit removed on or next to one brings out the Necromouser himself.
  • Cowardice: The Necromouser can't be attacked while your units share his tile.
 
 Watch out
@@ -310,28 +310,27 @@ Firestarting Squirrels (difficulty 6 of 10)
 Arsonists who burn the forest down and profit from the chaos.
 
 Objective
-Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), and 1 per Gold card you burn.
+Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.
 
 How it fits together
-Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and Oil Tokens. Firestarters start fires next to enemies; Oil makes fire hit harder, traps enemies and lets fire burn any terrain. The fire spreads on its own, and each Fire Tile burns out after 2 of your End phases, so keep lighting new ones.
+Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Craft an Acorn Firestarter: Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it.
+ • Craft an Acorn Firestarter: Uses your Craft action: 1 Charcoal and 1 Wood. It sits with your crafted cards until you light it. It takes your whole Excavation phase: no unearthing, assembling or Bunker that turn.
  • Craft a Bunker: 2 Stone on a tile with a Squirrel. Fire never harms the Bunker or the Squirrels on its tile.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
- • Oil Token: 1 Charcoal: on or next to a Squirrel. Fire there deals 1 extra HP, and enemies need 2 actions to leave.
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
  • Disruption: Burn 2 of your resource cards to burn 1 Excavation card and 1 card from every other player.
- • Pyromaniac: Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil anywhere.
+ • Pyromaniac: Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
- • Fire Tiles burn: Each one burns a building or token, damages and drives out enemy units, spreads to an adjacent forest or Oil tile, and burns the top resource card.
+ • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource card.
  • Flames of War: Score from the damage the fire did and the enemies it drove out.
  • Burn out: A Fire Tile that has burned in 2 of your End phases leaves the board.
 
@@ -355,7 +354,7 @@ The Capybara Caravan (difficulty 5 of 10)
 Peaceful hosts and traders who grow the river network and profit from everyone passing through.
 
 Objective
-Reach 30 Authority first. Score 1 Authority each End phase for every player with a Guest at your Wallows (Customary Greeting), 1 for every Traded Good sold by your Trader, and 1 when a Guest on the Riverkeeper's tile takes Hospitality.
+Reach 30 Authority first. Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader.
 
 How it fits together
 Wallows on busy streams turn visitors into Guests, and Guests pay you every turn. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.
@@ -372,11 +371,11 @@ A turn, phase by phase
  • Peddling: Once per turn, free: move the Trader 2 land tiles or 3 stream tiles, toward other players.
  • Dredge: Discard a relic card to swap a card in the Trader's stall for any Traded Good.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
- • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack, and Hospitality scores once per turn.
+ • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
  • Recruit: 1 Capybara at every Wallow.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resource cards. You choose which relic cards to discard; extra resource cards go back to the deck. The Excavation Area refills to 5.
- • Customary Greeting: 1 Authority for each player who has a Guest.
+ • Customary Greeting: 1 Authority if any player has a Guest (at most 1 per turn).
 
 
 Words to know
@@ -389,7 +388,7 @@ You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives en
 Units (Attack / Defense / HP)
  • Capybara 0/0/2
  • Capybara Trader 0/2/2, special
- • The Riverkeeper 2/4/3, special
+ • The Riverkeeper 3/4/2, special
 How other players score against them
  • Buying a Traded Good Card from the Capybara Trader: 1 Authority to Buyer and 1 Authority to Capybara player.
  • Removing the Capybara Trader or a Wallow: 1 Authority.
@@ -478,7 +477,7 @@ Units (Attack / Defense / HP)
  • Faust 0/2/2, special
  • The Midian 0/2/2, special
  • Serpentine Sovereign 0/2/3, special
- • The Lord of War 6/1/2, special
+ • The Lord of War 6/1/3, special
  • The Horned Beast 6/6/6, special
 How other players score against them
  • Removing a demon: 2 Authority.
@@ -488,7 +487,7 @@ The Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.
 
 Objective
-Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing and Feeding, so you evolve sooner.
+Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae (or an Ensnared) into healing and Feeding, so you evolve sooner.
 
 How it fits together
 Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.
@@ -506,7 +505,7 @@ A turn, phase by phase
  • Move: 1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1.
  • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding.
  • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
- • Law of Nature: 1 Voracity: eat a Larvae or Chrysalis on her tile to heal 1 HP and gain 1 Feeding.
+ • Law of Nature: 1 Voracity: eat a Larvae, Chrysalis or Ensnared on her tile to heal 1 HP and gain 1 Feeding.
  • Nesting: Discard a relic card for an Egg Token on a Chrysalis tile.
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.

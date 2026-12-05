@@ -82,7 +82,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 
             // faction actions
             _actions.Clear();
-            foreach (var a in e.GetFactionAbilities(p).Where(a => !a.IsGeneral))
+            foreach (var a in e.GetFactionAbilities(p).Where(a => !a.IsGeneral && a.Id != "frozen_harbor"))   // the Harbor is a building craft
             {
                 var row = Ui.El("action-row", a.Available ? "is-available" : "");
                 var head = Ui.El("action-row__head");

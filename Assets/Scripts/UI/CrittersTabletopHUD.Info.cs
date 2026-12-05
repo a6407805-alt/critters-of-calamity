@@ -543,7 +543,7 @@ namespace CrittersOfCalamity.UI
                     {
                         sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe).\n" +
                                       "• In the Squirrels' End phase it burns, in this order: Squirrels on it go back to supply for 1 Charcoal each; 1 building or token on it burns (never a Bunker or a Coin); " +
-                                      "other factions' units are driven to an adjacent tile and take 1 HP unless that tile is a stream; the fire spreads to a random adjacent tile that can take one, dealing 1 HP there; " +
+                                      "other factions' units are driven to an adjacent tile and take 1 HP if they end on a Fire, forest or ruin tile; the first time it burns, the fire spreads to a random adjacent tile that can take one, dealing 1 HP there (each Fire Tile spreads only once); " +
                                       "the top card of the resource deck burns.\n" +
                                       "• It burns out and leaves the board after it has burned in 2 of the Squirrels' End phases" +
                                       (tile.FireBurns > 0 ? $" (it has burned {tile.FireBurns} time{(tile.FireBurns == 1 ? "" : "s")}).\n" : ".\n") +
@@ -596,7 +596,7 @@ namespace CrittersOfCalamity.UI
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
                     lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
-                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis or Larvae on her tile to heal 1 HP and gain 1 Feeding.");
+                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume your Chrysalis, Larvae or Ensnared on her tile to heal 1 HP and gain 1 Feeding.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;
@@ -729,7 +729,7 @@ namespace CrittersOfCalamity.UI
                         "draw 1 resource card", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
                         "End phase: draw 1 resource card", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority every time you win a battle",
-                        "+1 maximum HP", "+1 Attack" });
+                        "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
                         string[] pay = { "nothing (you draw 1 resource card)", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
@@ -761,11 +761,11 @@ namespace CrittersOfCalamity.UI
             switch (type)
             {
                 case TokenType.Gluttony: return "While a Millions unit is here, enemy units can't use a Move action to leave this tile.";
-                case TokenType.Catapult: return "Its owner can launch up to 3 Millions (or the King) up to 3 tiles in a straight line, twice in total.";
+                case TokenType.Catapult: return "Its owner can launch 1 to 3 Millions (or the King), their choice how many, up to 3 tiles in a straight line, twice in total.";
                 case TokenType.HolyRelic: return "During the Papacy's End phase, each Holy Relic Token gives 1 Faith.";
                 case TokenType.SupplyLine: return "Linked War Parties and Supply Line Tokens let Curly Tail's units travel between them in one Move.";
                 case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move.";
-                case TokenType.Oil: return "Any tile with an Oil Token can take a Fire Tile (stream and ruin tiles too), so an Acorn Firestarter or the fire can light it. Fire Tiles here deal 1 extra HP. Enemies need two Main phase actions to leave this tile. Placed by a Squirrel (1 Charcoal) or by the Pyromaniac's Oil Spill (1 Charcoal, any tile, even with other factions' units).";
+                case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
                 case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then Level 3. Only a Level 3 token can Cascade.";

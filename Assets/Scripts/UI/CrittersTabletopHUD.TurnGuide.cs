@@ -322,6 +322,16 @@ namespace CrittersOfCalamity.UI
                     () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, string.IsNullOrEmpty(hint) ? 46f : 64f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
 
+            // The Glacier Kingdom's Frozen Harbor is a building: it is crafted here, next to the Igloo, not from the abilities list
+            var harbor = _engine.GetFactionAbilities(p).FirstOrDefault(x => x.Id == "frozen_harbor" && x.Phase == _engine.CurrentPhase);
+            if (harbor != null)
+            {
+                var hb = harbor;
+                string where = "\n<size=12><color=#C8B89A>   On an outer-ring tile (the sea) with your Penguin or one of your Glacier Tiles, or a Glacier Tile next to a stream.</color></size>";
+                GuideButton("<b>Craft</b> the Frozen Harbor (cost 1 Wood, 1 Stone)" + (hb.Available ? " - then click a green tile" : $"<size=14>\n   {hb.Blocked}</size>") + where,
+                    RuinTheme.DeepForest, () => BeginAbility(hb), 64f, hb.Available);
+            }
+
             bool noAssemble = queen;
             if (!noAssemble)
                 OptionHeader("assemble", $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn && !extra)}", "#6B4E8C", !_engine.UsedAssembleThisTurn || extra);
@@ -455,7 +465,7 @@ namespace CrittersOfCalamity.UI
         /// <summary>Faction abilities for the current phase (and general ones such as the Catapult), with why any are unavailable.</summary>
         private void BuildFactionAbilityOptions(PlayerState p)
         {
-            var abilities = _engine.GetFactionAbilities(p).Where(a => a.Phase == _engine.CurrentPhase || a.Phase2 == _engine.CurrentPhase).ToList();
+            var abilities = _engine.GetFactionAbilities(p).Where(a => (a.Phase == _engine.CurrentPhase || a.Phase2 == _engine.CurrentPhase) && !BuildingCrafts.Contains(a.Id)).ToList();
             if (abilities.Count == 0) return;
             bool drawPhase = _engine.CurrentPhase == TurnPhase.DrawPhase;
             string key = "faction";
@@ -470,6 +480,9 @@ namespace CrittersOfCalamity.UI
                     () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f), a.Available);
             }
         }
+
+        /// <summary>Abilities that are really building crafts, listed with the faction's building instead of its abilities.</summary>
+        private static readonly HashSet<string> BuildingCrafts = new HashSet<string> { "frozen_harbor" };
 
         private void BeginAbility(FactionAbility a)
         {
