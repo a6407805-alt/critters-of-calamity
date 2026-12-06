@@ -1780,7 +1780,23 @@ namespace CrittersOfCalamity.Engine
             return remaining >= cost.AnyResource;
         }
 
-        private void SpendForCraft(PlayerState p, RelicCardDef card, ResourceCost cost) => SpendResources(p, cost);
+        /// <summary>Forest Clearing's "1 Wood or 1 Stone" is still owed: the player picks which when it resolves.</summary>
+        private bool _forestClearingOwed;
+
+        private void SpendForCraft(PlayerState p, RelicCardDef card, ResourceCost cost)
+        {
+            _forestClearingOwed = false;
+            if (card != null && card.Id == "forest_clearing" && cost.WoodOrStone && cost.AnyResource > 0 &&
+                p.ResourcePile.Contains(ResourceType.Wood) && p.ResourcePile.Contains(ResourceType.Stone))
+            {
+                // holding both: the player chooses Wood or Stone (a choice right after it's crafted)
+                var rest = new ResourceCost(cost.Wood, cost.Stone, cost.Gold, cost.AnyResource - 1, cost.Charcoal) { WoodOrStone = true };
+                SpendResources(p, rest);
+                _forestClearingOwed = true;
+                return;
+            }
+            SpendResources(p, cost);
+        }
 
         public void SpendResources(PlayerState p, ResourceCost cost)
         {
@@ -2112,6 +2128,12 @@ namespace CrittersOfCalamity.Engine
                     if (r != null) p.RelicHand.Add(r);
                     break;
                 case "forest_clearing":
+                    if (_forestClearingOwed)
+                    {
+                        _forestClearingOwed = false;
+                        OfferForestClearingChoice(p);   // pay 1 Wood or 1 Stone, then gain 1 Wood and 1 Stone
+                        break;
+                    }
                     GainSpecificResourceFromDeck(p, ResourceType.Wood);
                     GainSpecificResourceFromDeck(p, ResourceType.Stone);
                     Log($"Forest Clearing: {p.DisplayName} gained 1 Wood and 1 Stone.");

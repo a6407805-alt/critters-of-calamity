@@ -58,11 +58,10 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Forest Clearing: pay 1 Wood or 1 Stone to gain 1 Wood and 1 Stone (or skip).</summary>
         private void OfferForestClearingChoice(PlayerState p)
         {
-            var c = NewChoice("forest_clearing", p.PlayerIndex, "Forest Clearing", "Pay 1 Wood or 1 Stone to gain 1 Wood and 1 Stone?");
-            AddOption(c, "Pay 1 Wood: gain 1 Wood and 1 Stone", p.ResourcePile.Contains(ResourceType.Wood));
-            AddOption(c, "Pay 1 Stone: gain 1 Wood and 1 Stone", p.ResourcePile.Contains(ResourceType.Stone));
-            c.CanSkip = true;
-            c.SkipLabel = "Don't pay";
+            var c = NewChoice("forest_clearing", p.PlayerIndex, "Forest Clearing", "Pay Forest Clearing's cost with 1 Wood or 1 Stone, then gain 1 Wood and 1 Stone.");
+            AddOption(c, "Pay 1 Wood", p.ResourcePile.Contains(ResourceType.Wood));
+            AddOption(c, "Pay 1 Stone", p.ResourcePile.Contains(ResourceType.Stone));
+            c.CanSkip = false;
         }
 
         /// <summary>Thistle Barrage: the hit player chooses which of their units on the tile takes the next 1 HP hit.</summary>
@@ -316,9 +315,9 @@ namespace CrittersOfCalamity.Engine
 
                 case "forest_clearing":
                 {
-                    if (skip) { Log($"Forest Clearing: {p.DisplayName} didn't pay."); break; }
                     var payWith = option == 1 ? ResourceType.Stone : ResourceType.Wood;
                     int idx = p.ResourcePile.IndexOf(payWith);
+                    if (idx < 0) { payWith = payWith == ResourceType.Wood ? ResourceType.Stone : ResourceType.Wood; idx = p.ResourcePile.IndexOf(payWith); }
                     if (idx < 0) break;
                     ReturnResourceToDeck(p.ResourcePile, idx);
                     GainSpecificResourceFromDeck(p, ResourceType.Wood);
