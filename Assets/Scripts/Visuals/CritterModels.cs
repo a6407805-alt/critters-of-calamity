@@ -140,11 +140,23 @@ namespace CrittersOfCalamity.Visuals
 
             // HP pips over multi-HP units (Part 11: damage stays until healed; hover shows exact numbers)
             if (special || u.MaxHP > 1)
+            {
+                // float the pips just above the top of this model, so tall models don't swallow them
+                float pipY = 0.62f;
+                float top = float.MinValue;
+                foreach (var r in body.GetComponentsInChildren<Renderer>())
+                    if (r.enabled && r.gameObject.activeInHierarchy) top = Mathf.Max(top, r.bounds.max.y);
+                if (top > float.MinValue)
+                {
+                    float localTop = root.InverseTransformPoint(new Vector3(root.position.x, top, root.position.z)).y;
+                    pipY = Mathf.Max(0.30f, localTop + 0.07f);
+                }
                 for (int hp = 0; hp < u.MaxHP; hp++)
                 {
                     float x = (hp - (u.MaxHP - 1) * 0.5f) * 0.075f;
-                    S(root, new Vector3(x, 0.62f, 0f), Vector3.one * 0.05f, hp < u.CurrentHP ? Palette.AuthorityGold : Palette.ShadowSlate);
+                    S(root, new Vector3(x, pipY, 0f), Vector3.one * 0.05f, hp < u.CurrentHP ? Palette.AuthorityGold : Palette.ShadowSlate);
                 }
+            }
         }
 
         /// <summary>
