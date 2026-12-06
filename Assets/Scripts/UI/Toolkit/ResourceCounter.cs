@@ -45,16 +45,23 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
         }
 
-        public int Value => _shown;
+        /// <summary>The value the counter shows or is ticking toward.</summary>
+        public int Value => _target;
+        int _target;
 
-        /// <summary>Shows a new value. animate: count from the old value to the new one over about half a second.</summary>
+        /// <summary>
+        /// Shows a new value. animate: count from what's on screen to the new value over about half a second. A new
+        /// value that arrives mid-count retargets the count, so quick changes (two loots in a row) are never dropped.
+        /// </summary>
         public void SetValue(int v, bool animate)
         {
+            _target = v;
             _tick?.Pause();
             if (!animate || v == _shown)
             {
                 _shown = v;
                 _value.text = v.ToString();
+                RemoveFromClassList("is-ticking");
                 return;
             }
             int from = _shown, to = v, step = 0;
@@ -65,7 +72,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 step++;
                 _shown = Mathf.RoundToInt(Mathf.Lerp(from, to, step / (float)steps));
                 _value.text = _shown.ToString();
-                if (step >= steps) RemoveFromClassList("is-ticking");
+                if (step >= steps) { _shown = to; _value.text = to.ToString(); RemoveFromClassList("is-ticking"); }
             }).Every(40).Until(() => step >= steps);
         }
 

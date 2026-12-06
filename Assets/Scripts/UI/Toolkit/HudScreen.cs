@@ -108,7 +108,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             foreach (var kv in _counters)
             {
                 int n = p.ResourcePile.Count(r => r == kv.Key);
-                if (!kv.Value.ClassListContains("is-ticking")) kv.Value.SetValue(n, n != kv.Value.Value);
+                if (n != kv.Value.Value) kv.Value.SetValue(n, true);   // retargets a count already running
             }
             Ui.Hide(_counters[ResourceType.Charcoal], p.Faction.Id != FactionId.FirestartingSquirrels);
             _pileCap.text = p.Faction.Id == FactionId.GoatCabal ? "" : $"{p.ResourcePile.Count}/{CrittersGameEngine.ResourceCap(p)}";
