@@ -23,6 +23,7 @@ namespace CrittersOfCalamity.Engine
 
         // working data for the choice
         public HexCoord Coord;
+        public HexCoord Coord2;              // slide_count: where the Penguins slide to
         public int Number;
         public List<RelicCardDef> Cards = new List<RelicCardDef>();
         public List<string> UnitIds = new List<string>();
@@ -290,6 +291,10 @@ namespace CrittersOfCalamity.Engine
                     if (skip) break;
                     SpawnUnit(tile, "millions", p, 1);
                     Log($"Plague: Sickness: {p.DisplayName} summoned 1 Millions at {tile}.");
+                    break;
+
+                case "slide_count":
+                    if (option >= 0) DoSlide(p, c.Coord, c.Coord2, option + 1);
                     break;
 
                 case "resource_limit":

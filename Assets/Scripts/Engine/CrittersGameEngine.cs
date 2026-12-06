@@ -167,6 +167,7 @@ namespace CrittersOfCalamity.Engine
         public int QueenVoracity;           // 0-15
         public int QueenFeeding;            // 0-7 (the evolution meter)
         public int QueenTempAttack;         // Law of Nature and Serrated Claws: until your End phase
+        public int QueenScaphismDefense;     // Scaphism: +1 Defense per use until the start of the Queen's next turn
         public bool QueenCarapaceUsed;      // Carapace: the first damage each turn is reduced by 1
         public List<string> QueenMutations = new List<string>();   // drafted Mutation ids (kept when she returns with Darwinism)
 
@@ -1726,6 +1727,12 @@ namespace CrittersOfCalamity.Engine
             OfferGuestPlacement(buyer, capyPlayer);
         }
 
+        /// <summary>Using a Traded Good's effect gives its owner 1 Authority.</summary>
+        internal void TradedGoodUsed(PlayerState p, FactionSubDeckCardDef g)
+        {
+            AwardAuthority(p.PlayerIndex, 1, $"Used Traded Good '{g.Title}'");
+        }
+
         /// <summary>
         /// The Capybara Trader arrives on a tile with enemy units: each of those players may buy one Traded Good
         /// before the Capybara player acts again.
@@ -2069,12 +2076,16 @@ namespace CrittersOfCalamity.Engine
             {
                 if (Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.TheCitadel && t.Building.OwnerPlayerIndex == p.PlayerIndex))
                 { reason = "The Citadel is already on the board."; return false; }
-                if (!CanAfford(p, new ResourceCost(wood: 2, stone: 2))) { reason = "Rebuilding the Citadel costs 2 Stone and 2 Wood."; return false; }
+                if (!CanAfford(p, ComebackCost)) { reason = "Rebuilding the Citadel costs 1 Wood and 1 Stone."; return false; }
                 return true;
             }
-            if (!CanAfford(p, p.Faction.PrimaryBuildingCost)) { reason = $"Costs {p.Faction.PrimaryBuildingCost}."; return false; }
+            var cost = comeback ? ComebackCost : p.Faction.PrimaryBuildingCost;
+            if (!CanAfford(p, cost)) { reason = comeback ? "A comeback costs 1 Wood and 1 Stone." : $"Costs {cost}."; return false; }
             return true;
         }
+
+        /// <summary>Every faction pays the same for a comeback (and the Papacy to rebuild its Citadel): 1 Wood and 1 Stone.</summary>
+        public static ResourceCost ComebackCost => new ResourceCost(wood: 1, stone: 1);
 
         public bool TryFactionCraftBuilding(HexCoord targetCoord)
         {
@@ -2085,7 +2096,7 @@ namespace CrittersOfCalamity.Engine
             if (!CanCraftBuildingNow(p, out var why) || !IsLegalBuildingTile(p, tile, out why)) return Nope(why);
 
             bool comeback = QualifiesForComeback(p);
-            var cost = p.Faction.Id == FactionId.PlatypusPapacy ? new ResourceCost(wood: 2, stone: 2) : p.Faction.PrimaryBuildingCost;
+            var cost = (p.Faction.Id == FactionId.PlatypusPapacy || comeback) ? ComebackCost : p.Faction.PrimaryBuildingCost;
             SpendResources(p, cost);
             // Glacier comeback: the Igloo needs ice under it
             if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
@@ -2095,7 +2106,7 @@ namespace CrittersOfCalamity.Engine
             {
                 var basic = p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
                 if (basic != null) SpawnUnit(targetCoord, basic.Id, p, 2);
-                Log($"{p.DisplayName} made a comeback at {targetCoord}: a {p.Faction.PrimaryBuilding} and 2 basic units (free craft).");
+                Log($"{p.DisplayName} made a comeback at {targetCoord}: a {p.Faction.PrimaryBuilding} and 2 basic units (free craft, 1 Wood and 1 Stone).");
             }
             else
             {
@@ -2620,6 +2631,7 @@ namespace CrittersOfCalamity.Engine
             {
                 p.PurchasedTradedGoods.Remove(shovel);
                 TradedGoodsDiscard.Add(shovel);
+                TradedGoodUsed(p, shovel);
                 for (int i = 0; i < 3; i++) p.ResourcePile.Add(DrawRandomResourceCard());
                 tile.LootedThisTurn = true;
                 MainPhaseActionsRemaining--;
@@ -3006,6 +3018,7 @@ namespace CrittersOfCalamity.Engine
                         if (fig == null) break;
                         player.PurchasedTradedGoods.Remove(fig);
                         TradedGoodsDiscard.Add(fig);
+                        TradedGoodUsed(player, fig);
                         var r = pb.Report;
                         int roll = RollD3();
                         if (player == pb.Attacker) pb.AttackerRoll = r.AttackerDice1 = roll;
@@ -3247,7 +3260,7 @@ namespace CrittersOfCalamity.Engine
                             report.WinnerDamageDealt = 1;
                             report.MandatoryLoserDamageDealt = 1;
                             pb.DamageToAttacker = pb.DamageToDefender = 1;
-                            if (MellowDefence(pb)) { pb.DamageToAttacker = 0; Log("Mellow: the Capybara Trader deals no damage back."); }
+                            if (MellowDefence(pb)) { pb.DamageToAttacker = 0; Log(pb.DefenderUnits.Any(u => u.Definition.Id == "chrysalis") ? "The Chrysalis deals no damage back." : "Mellow: the Capybara Trader deals no damage back."); }
                             break;
                         }
 
@@ -3273,7 +3286,7 @@ namespace CrittersOfCalamity.Engine
 
                         pb.DamageToAttacker = pb.AttackerWon ? pb.MandatoryLoserDamage : pb.FinalWinnerDamage;
                         pb.DamageToDefender = pb.AttackerWon ? pb.FinalWinnerDamage : pb.MandatoryLoserDamage;
-                        if (MellowDefence(pb) && pb.DamageToAttacker > 0) { pb.DamageToAttacker = 0; Log("Mellow: the Capybara Trader deals no damage back."); }
+                        if (MellowDefence(pb) && pb.DamageToAttacker > 0) { pb.DamageToAttacker = 0; Log(pb.DefenderUnits.Any(u => u.Definition.Id == "chrysalis") ? "The Chrysalis deals no damage back." : "Mellow: the Capybara Trader deals no damage back."); }
                         break;
 
                     // Brass Shield: either side may use it in any battle to reduce the damage its units take by 2. Attacker first.
@@ -3629,9 +3642,9 @@ namespace CrittersOfCalamity.Engine
             return def;
         }
 
-        /// <summary>Mellow: when the Capybara Trader is attacked (defending on his own), he deals no damage back.</summary>
+        /// <summary>Mellow (the Capybara Trader) and the Queen's Chrysalis deal no damage back when they are the ones attacked.</summary>
         private static bool MellowDefence(PendingBattleState pb) =>
-            pb.DefenderUnits.Count > 0 && pb.DefenderUnits.All(u => u.Definition.Id == "capybara_trader");
+            pb.DefenderUnits.Count > 0 && pb.DefenderUnits.All(u => u.Definition.Id == "capybara_trader" || u.Definition.Id == "chrysalis");
 
         /// <summary>The rolls, the points and the damage each side is about to take, for battle prompts.</summary>
         private string BattleSummaryForPrompt(PendingBattleState pb)

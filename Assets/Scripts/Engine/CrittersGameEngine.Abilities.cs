@@ -406,7 +406,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "war_axe_battle", Name = "Golden War Axe: free Battle", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Once per turn: start a Battle on Curly Tail's tile without using a Main phase action. Curly Tail fights in it.",
+                    Summary = "Free, once per turn: start a Battle on Curly Tail's tile (it costs no action). Curly Tail fights in it.",
                     Check = pl =>
                     {
                         if (Uses("war_axe_battle") > 0) return "Already used this turn.";
@@ -1422,9 +1422,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "bloom", Name = "Bursting Into Bloom", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn: remove 1 Thorned Sapling to deal 1 HP to 1 enemy unit on its tile. Gain 1 Authority if that removes the enemy unit.",
+                Summary = "Once per turn, uses 1 Main phase action: remove 1 Thorned Sapling to deal 1 HP to 1 enemy unit on its tile. Gain 1 Authority if that removes the enemy unit.",
                 Prompt1 = "Click a tile with your Thorned Sapling and an enemy unit.",
-                Check = pl => Uses("bloom") >= 1 ? "Already used this turn." :
+                Check = pl => Uses("bloom") >= 1 ? "Already used this turn." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                               !Board.Values.Any(t => Has(t, pl, "thorned_seed") && HasEnemyUnits(t, me)) ? "Needs a Thorned Sapling on a tile with an enemy unit." : null,
                 Legal1 = (pl, t) => Has(t, pl, "thorned_seed") && HasEnemyUnits(t, me),
                 Run = (pl, a, b, o) =>
@@ -1432,6 +1432,7 @@ namespace CrittersOfCalamity.Engine
                     var t = Board[a];
                     t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed"));
                     MarkUsed("bloom");
+                    MainPhaseActionsRemaining--;
                     var victim = t.Units.Where(u => u.OwnerPlayerIndex != me).OrderBy(u => u.CurrentHP).FirstOrDefault();
                     if (victim != null)
                     {
@@ -1451,11 +1452,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "lashing", Name = "Furious Lashing", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Frenzied Bloom (a Briar at 0 Thorns), once per Main phase: deal 1 HP to 1 enemy unit within 2 tiles of that Briar. If that unit is removed, gain 1 Authority.",
-                Prompt1 = "Click a tile with an enemy unit within 2 tiles of a Briar at 0 Thorns.",
+                Summary = "Frenzied Bloom (a Briar at 0 Thorns), once per Main phase: deal 1 HP to 1 enemy unit on or next to that Briar (within 1 tile). If that unit is removed, gain 1 Authority.",
+                Prompt1 = "Click a tile with an enemy unit within 1 tile of a Briar at 0 Thorns.",
                 Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns == 0) ? "Only at 0 Thorns (Frenzied Bloom)." :
                               Uses("lashing") > 0 ? "Already used this Main phase." : null,
-                Legal1 = (pl, t) => HasEnemyUnits(t, me) && BriarsOf(pl).Any(br => br.Thorns == 0 && dist(br, t) <= 2),
+                Legal1 = (pl, t) => HasEnemyUnits(t, me) && BriarsOf(pl).Any(br => br.Thorns == 0 && dist(br, t) <= 1),
                 Choices = (pl, a, b) =>
                 {
                     if (!Board.TryGetValue(a, out var t)) return new List<string>();
@@ -1674,6 +1675,7 @@ namespace CrittersOfCalamity.Engine
                 var g = p.PurchasedTradedGoods.First(x => x.Id == id);
                 p.PurchasedTradedGoods.Remove(g);
                 TradedGoodsDiscard.Add(g);
+                TradedGoodUsed(p, g);
             };
             var capy = Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CapybaraCaravan);
 

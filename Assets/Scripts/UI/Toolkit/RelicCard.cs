@@ -6,7 +6,7 @@ using CrittersOfCalamity.Visuals;
 namespace CrittersOfCalamity.UI.Toolkit
 {
     /// <summary>
-    /// A relic card. Crafted cards are "repaired" (a light green wash over the art); cards still in the hand or the Excavation
+    /// A relic card. Crafted cards are "repaired" (a light green outline, no cracks); cards still in the hand or the Excavation
     /// Area "need renovation" (cracks and moss). The art comes from the relic--{id} class in RelicArt.uss; cards without
     /// art show their name and effect text instead.
     /// </summary>

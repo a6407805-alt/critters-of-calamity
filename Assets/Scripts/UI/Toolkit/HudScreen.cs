@@ -168,16 +168,19 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             if (_opponents == null) return;
             var others = e.Players.Where(x => x != viewer && x.Faction != null).ToList();
-            string key = string.Join("|", others.Select(x => $"{x.PlayerIndex}:{x.Faction.Id}:{(e.CurrentTurnPlayerIndex == x.PlayerIndex ? 1 : 0)}"));
+            // rebuilt only when the seats change; the turn highlight is just a class, so the chips never jump under the mouse
+            string key = string.Join("|", others.Select(x => $"{x.PlayerIndex}:{x.Faction.Id}"));
             if (key != _oppKey)
             {
                 _oppKey = key;
+                _oppHover = -1;
+                if (_oppCard != null) Ui.Hide(_oppCard, true);
                 _opponents.Clear();
                 foreach (var x in others)
                 {
                     int seat = x.PlayerIndex;
                     var chip = Ui.El("opp-chip");
-                    chip.EnableInClassList("is-turn", e.CurrentTurnPlayerIndex == seat);
+                    chip.userData = seat;
                     chip.tooltip = "";
                     var crest = new FactionCrest();
                     crest.SetSize("sm");
@@ -191,6 +194,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                     _opponents.Add(chip);
                 }
             }
+            foreach (var chip in _opponents.Children())
+                if (chip.userData is int st) chip.EnableInClassList("is-turn", e.CurrentTurnPlayerIndex == st);
             // keep an open card current as the numbers change
             if (_oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden")) FillOpponentCard(e, _oppHover);
         }

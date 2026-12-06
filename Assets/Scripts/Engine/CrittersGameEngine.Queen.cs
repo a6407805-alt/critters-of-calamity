@@ -18,11 +18,11 @@ namespace CrittersOfCalamity.Engine
         public const int QueenVoracityPerEvolution = 5;
         // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
         public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
-                          MandiblesCost = 1, WingsCost = 1, ScaphismCost = 2;
+                          MandiblesCost = 1, WingsCost = 1, ScaphismCost = 1;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
-        static readonly string[] LawFoods = { "larvae", "ensnared" };
+        static readonly string[] LawFoods = { "larvae" };
         static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5 };
         static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2 };
         static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5 };
@@ -46,7 +46,7 @@ namespace CrittersOfCalamity.Engine
             int damage = q.MaxHP - q.CurrentHP;
             int s = Mathf.Clamp(p.QueenStage, 1, 4);
             q.BonusAttack = QueenStageAtk[s] - q.Definition.BaseAttack;
-            q.BonusDefense = QueenStageDef[s] - q.Definition.BaseDefense;
+            q.BonusDefense = QueenStageDef[s] - q.Definition.BaseDefense + p.QueenScaphismDefense;
             q.MaxHP = QueenStageHp[s] + (HasMutation(p, "mut_carapace") ? 1 : 0);
             q.CurrentHP = keepDamage ? Mathf.Clamp(q.MaxHP - damage, 1, q.MaxHP) : q.MaxHP;
             q.EquippedItems = p.Faction.Equipment.Where(e => p.QueenMutations.Contains(e.Id)).ToList();
@@ -138,6 +138,8 @@ namespace CrittersOfCalamity.Engine
         void QueenStartOfTurn(PlayerState p)
         {
             if (p.Faction.Id != FactionId.CarnivorousQueen) return;
+            // Scaphism's Defense lasts until the start of her next turn
+            if (p.QueenScaphismDefense != 0) { p.QueenScaphismDefense = 0; var qu = QueenUnit(p); if (qu != null) ApplyQueenStage(qu, p); }
             int n = 0;
             foreach (var t in Board.Values)
                 foreach (var e in t.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "ensnared").ToList())
@@ -208,6 +210,7 @@ namespace CrittersOfCalamity.Engine
                 ApplyQueenStage(u, p);
                 if (mutationId == "mut_carapace") u.CurrentHP = Mathf.Min(u.MaxHP, u.CurrentHP + 1);
             }
+            if (mutationId == "mut_carapace") AwardAuthority(p.PlayerIndex, 2, "Carapace drafted");
             GainVoracity(p, QueenVoracityPerEvolution, "she evolved");
             AwardAuthority(p.PlayerIndex, 2, "The Queen levelled up");
             var mut = p.Faction.Equipment.FirstOrDefault(e => e.Id == mutationId);
@@ -277,7 +280,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "swarm_eggs", Name = "Swarm: lay 2 Eggs (Thoracic Hinges)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once in your Draw phase: discard 1 relic card from your Hand to place 2 Egg Tokens on Chrysalis tiles (the second goes on another Chrysalis if this one is full).",
+                    Summary = "Once in your Draw phase: discard 1 relic card from your Hand to place 2 Egg Tokens on Chrysalis tiles (the second goes on another Chrysalis if this one is full) and gain 1 Authority.",
                     Prompt1 = "Click one of your Chrysalis tiles.",
                     Check = pl => Uses("swarm_eggs") > 0 ? "Already used this Draw phase." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." :
                                   TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
@@ -298,6 +301,7 @@ namespace CrittersOfCalamity.Engine
                             while (placed < 2 && TokenSupplyLeft(pl, TokenType.Egg) > 0 && CanPlaceTokenOn(t, TokenType.Egg)) { PlaceToken(t.Coord, TokenType.Egg, pl); placed++; }
                         MarkUsed("swarm_eggs");
                         Log($"{pl.DisplayName} discarded {c1.Name} to lay {placed} Egg Token(s) (Thoracic Hinges).");
+                        AwardAuthority(me, 1, "Thoracic Hinges");
                         return true;
                     }
                 });
@@ -366,16 +370,16 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "law_of_nature", Name = "Law of Nature", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Once per turn, spend {LawCost} Voracity: remove 1 of your Larvae or 1 Ensnared on the Queen's tile. She heals 1 HP and gains 1 Feeding.",
-                Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." : pl.QueenVoracity < LawCost ? $"Needs {LawCost} Voracity." :
-                              !Has(qTile(), pl, "larvae") && !Has(qTile(), pl, "ensnared") ? "No Larvae or Ensnared on the Queen's tile." : null),
+                Summary = "Once per turn: remove 1 of your Larvae on the Queen's tile. She heals 1 HP and gains 1 Feeding and 1 Voracity.",
+                Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." :
+                              !Has(qTile(), pl, "larvae") ? "No Larvae on the Queen's tile." : null),
                 Choices = (pl, a, b) =>
                 {
                     var o = new List<string>();
                     var t = qTile(); if (t == null) return o;
                     foreach (var food in LawFoods)
                         if (Has(t, pl, food))
-                            o.Add($"Consume {(food == "larvae" ? "a Larvae" : "an Ensnared")}: heal 1 HP and gain 1 Feeding");
+                            o.Add("Consume a Larvae: heal 1 HP, gain 1 Feeding and 1 Voracity");
                     return o;
                 },
                 Run = (pl, a, b, o) =>
@@ -385,12 +389,12 @@ namespace CrittersOfCalamity.Engine
                     if (foods.Count == 0) return false;
                     string food = foods[Mathf.Clamp(o, 0, foods.Count - 1)];
                     var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == food);
-                    pl.QueenVoracity -= LawCost;
                     MarkUsed("law_of_nature");
                     t.Units.Remove(u);
                     if (food == "chrysalis" && t.Building != null && t.Building.Type == BuildingType.Chrysalis) t.Building = null;
                     HealQueen(pl, 1);
                     pl.QueenFeeding = Mathf.Min(QueenFeedingMax, pl.QueenFeeding + 1);
+                    GainVoracity(pl, 1, "Law of Nature");
                     Log($"{pl.DisplayName}'s Queen consumed her own {u.Definition.Name} (Law of Nature): healed 1 HP, Feeding {pl.QueenFeeding}/{QueenFeedingMax}.");
                     return true;
                 }
@@ -423,9 +427,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "nesting", Name = "Nesting", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "In your Main phase: discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
+                Summary = "Once per turn in your Main phase: discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
                 Prompt1 = "Click one of your Chrysalis tiles.",
-                Check = pl => pl.RelicHand.Count == 0 ? "Needs a relic card in your Hand." :
+                Check = pl => Uses("nesting") > 0 ? "Already used this turn." : pl.RelicHand.Count == 0 ? "Needs a relic card in your Hand." :
                               TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
                 Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Egg),
                 Choices = (pl, a, b) => pl.RelicHand.Select(r => $"Discard {r.Name}").ToList(),
@@ -435,6 +439,7 @@ namespace CrittersOfCalamity.Engine
                     pl.RelicHand.Remove(card);
                     RelicDiscardPile.Add(card);
                     PlaceToken(a, TokenType.Egg, pl);
+                    MarkUsed("nesting");
                     Log($"{pl.DisplayName} discarded a relic card to lay an Egg Token at {a} (Nesting).");
                     return true;
                 }
@@ -490,20 +495,36 @@ namespace CrittersOfCalamity.Engine
             if (HasMutation(p, "mut_scaphism"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove every Ensnared from the board. Gain 1 Authority and heal the Queen 1 HP for each.",
-                    Check = pl => pl.QueenVoracity < ScaphismCost ? $"Needs {ScaphismCost} Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
-                                  !OnBoard(pl, "ensnared") ? "No Ensnared on the board." : null,
-                    Run = (pl, a, b, o) =>
+                    Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove 1 of your Ensnared or Larvae from the board. The Queen gains 1 Defense (until the start of your next turn) and you gain 1 Authority.",
+                    Prompt1 = "Click a tile with your Ensnared or Larvae.",
+                    Check = pl => needQueen() ?? (pl.QueenVoracity < ScaphismCost ? $"Needs {ScaphismCost} Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
+                                  !OnBoard(pl, "ensnared") && !OnBoard(pl, "larvae") ? "No Ensnared or Larvae on the board." : null),
+                    Legal1 = (pl, t) => Has(t, pl, "ensnared") || Has(t, pl, "larvae"),
+                    Choices = (pl, a2, b2) =>
                     {
-                        int n = 0;
-                        foreach (var t in Board.Values)
-                            n += t.Units.RemoveAll(u => u.OwnerPlayerIndex == me && u.Definition.Id == "ensnared");
+                        var o = new List<string>();
+                        if (!Board.TryGetValue(a2, out var t)) return o;
+                        if (Has(t, pl, "ensnared")) o.Add("Remove an Ensnared");
+                        if (Has(t, pl, "larvae")) o.Add("Remove a Larvae");
+                        return o;
+                    },
+                    Run = (pl, a2, b2, o) =>
+                    {
+                        var t = Board[a2];
+                        var kinds = new List<string>();
+                        if (Has(t, pl, "ensnared")) kinds.Add("ensnared");
+                        if (Has(t, pl, "larvae")) kinds.Add("larvae");
+                        if (kinds.Count == 0) return false;
+                        string kind = kinds[Mathf.Clamp(o, 0, kinds.Count - 1)];
+                        var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == kind);
+                        t.Units.Remove(u);
                         pl.QueenVoracity -= ScaphismCost;
                         MainPhaseActionsRemaining--;
-                        HealQueen(pl, n);
-                        AwardAuthority(me, n, "Scaphism");
-                        Log($"{pl.DisplayName}'s Queen fed on {n} Ensnared (Scaphism).");
+                        pl.QueenScaphismDefense++;
+                        var q = QueenUnit(pl); if (q != null) ApplyQueenStage(q, pl);
+                        AwardAuthority(me, 1, "Scaphism");
+                        Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +1 Defense until her next turn.");
                         return true;
                     }
                 });

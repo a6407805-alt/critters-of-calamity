@@ -79,7 +79,7 @@ Pieces and words
  • Remove: take a piece off the board, back to its owner's supply.
 
 If you're wiped out
-If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a forest tile with no enemy units for its normal cost (the Papacy rebuilds its Citadel instead, and the Necro-mouser has no building).
+If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).
 
 When a deck runs out, its discards are shuffled into a new deck.
 
@@ -190,7 +190,7 @@ A turn, phase by phase
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Platy-Pope returns: If he was removed and the Citadel stands, he comes back at the Citadel (Level 1, Faith 0).
- • Rebuild the Citadel: If it was destroyed: 2 Stone and 2 Wood, with 1 Pilgrim and 1 Crusader.
+ • Rebuild the Citadel: If it was destroyed: 1 Wood and 1 Stone, with 1 Pilgrim and 1 Crusader.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Recruit: At the Citadel: 1 Pilgrim, plus 1 Crusader from Level 1 and 2 more from Level 3.
@@ -380,7 +380,7 @@ A turn, phase by phase
 
 Words to know
  • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it.
- • Traded Goods Stall: 3 cards the Trader sells. Buyer and you each gain 1 Authority.
+ • Traded Goods Stall: 3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card.
  • Semiaquatic: One Move action carries Capybaras across 2 stream tiles.
 
 Watch out
@@ -415,8 +415,8 @@ A turn, phase by phase
  • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit.
  • Clear structures: A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn.
  • Sun Eater: Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns.
- • Bursting Into Bloom: Remove a Sapling on a tile with an enemy unit to deal it 1 HP.
- • Furious Lashing: At 0 Thorns: 1 HP to an enemy within 2 tiles.
+ • Bursting Into Bloom: 1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP.
+ • Furious Lashing: At 0 Thorns: 1 HP to an enemy on or next to the Briar.
  • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
  • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
  • Recruit: 1 Sapling at every Prickly Thicket.
@@ -489,7 +489,7 @@ The Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.
 
 Objective
-Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae (or an Ensnared) into healing and Feeding, so you evolve sooner.
+Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.
 
 How it fits together
 Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.
@@ -507,8 +507,8 @@ A turn, phase by phase
  • Move: 1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1.
  • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding.
  • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
- • Law of Nature: 1 Voracity: eat a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding.
- • Nesting: Discard a relic card for an Egg Token on a Chrysalis tile.
+ • Law of Nature: Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity.
+ • Nesting: Once per turn: discard a relic card for an Egg Token on a Chrysalis tile.
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.
 
@@ -540,22 +540,22 @@ Objective
 Reach 30 Authority first. Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.
 
 How it fits together
-Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles 1 tile away. The more ice, the further you reach.
+Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Ice Age: Place a Glacier Tile next to your ice; enemies on it are pushed off.
- • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every unit within 2 tiles is pushed 1 tile).
+ • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit within 2 tiles is pushed 1 tile; Penguins stay put).
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Igloo: 1 Wood and 1 Stone on a Glacier Tile with a Penguin.
  • Frozen Harbor: 1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn.
- • Iceberg Wall: Free, twice: 2 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.
+ • Iceberg Wall: Free, twice: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Slip and Slide: 1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile 1 or 2 tiles away in a straight line. They can shove enemies they land on.
+ • Slip and Slide: 1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile in a straight line, and choose how many Penguins slide. They can shove enemies they land on.
  • Ice Fishing: Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random.
- • Deep Sea Fishing: Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 or 2 Authority at random.
+ • Deep Sea Fishing: Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 Authority.
  • Emperor Penguin: Once per game, 2 Gold: Ice Age places 1 extra tile.
  • Recruit: 1 Penguin at every Igloo and the Frozen Harbor.
 

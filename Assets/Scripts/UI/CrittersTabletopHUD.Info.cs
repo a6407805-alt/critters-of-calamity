@@ -575,7 +575,7 @@ namespace CrittersOfCalamity.UI
                     else if (tile.Overlay == FactionOverlayTileType.Glacier)
                         sb.AppendLine("• Only the Glacier Kingdom can loot it: Ice Fishing gives a Penguin here 1 Stone or 1 Gold, picked at random.\n" +
                                       "• Other factions can't build, loot or place faction tiles here, and can't remove it.\n" +
-                                      "• Slip and Slide: Penguins slide any number of Glacier Tiles in a straight line for 1 Move action, stopping at enemy units and bumping them 1 tile on.\n" +
+                                      "• Slip and Slide: any number of your Penguins slide any number of Glacier Tiles in a straight line for 1 Move action, stopping at enemy units and bumping them 1 tile on.\n" +
                                       "• Iceberg Walls stand on its edges; nothing moves across a wall.\n" +
                                       "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
                     else if (tile.Overlay == FactionOverlayTileType.Fire)
@@ -637,7 +637,7 @@ namespace CrittersOfCalamity.UI
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
                     lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
-                    lines.Add($"Law of Nature: once per turn, {CrittersGameEngine.LawCost} Voracity. Consume a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding.");
+                    lines.Add("Law of Nature: once per turn, consume a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;
@@ -813,7 +813,7 @@ namespace CrittersOfCalamity.UI
                 case TokenType.ThornSeed: return "The Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
                 case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then into a Snowman. Only a Snowman can Cascade.";
                 case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can Cascade.";
-                case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every unit within 2 tiles of it, the Penguins' own too, " +
+                case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every enemy unit within 2 tiles of it (never the Penguins' own) " +
                                                  "is pushed 1 tile onto an adjacent tile the Glacier player picks. Enemies pushed onto a Glacier Tile melt it; a push through an Iceberg Wall breaks the wall and costs 1 unit 1 HP. " +
                                                  "Each enemy group pushed off its tile gives the Penguins 1 Authority (Cold Shoulder).";
             }
@@ -829,7 +829,7 @@ namespace CrittersOfCalamity.UI
                     return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. The Emperor Penguin can be summoned on its tile.";
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
-                           "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 or 2 Authority at random, and Recruit places 1 Penguin here.";
+                           "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
             }

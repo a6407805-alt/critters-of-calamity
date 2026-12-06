@@ -10,17 +10,17 @@
                 <ui:VisualElement name="crest-host" class="top-bar__crest" />
                 <ui:VisualElement class="top-bar__names">
                     <ui:Label name="faction-name" class="top-bar__faction t-display-heavy" text="Faction" />
-                    <ui:Label name="player-name" class="top-bar__player player-tag" text="Player" />
+                    <ui:VisualElement class="top-bar__player-row">
+                        <ui:Label name="player-name" class="top-bar__player player-tag" text="Player" />
+                        <ui:Label name="turn-round" class="top-bar__round t-number" text="Round 1 · Turn 1" />
+                    </ui:VisualElement>
+                    <ui:Label name="turn-who" class="top-bar__who" text="" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="top-resources" class="top-bar__resources" />
             <ui:VisualElement name="track-host" class="top-bar__track" />
             <!-- the other players: hover for their resources and relics, click for their faction board -->
             <ui:VisualElement name="opponents" class="top-bar__opponents" />
-            <ui:VisualElement class="top-bar__turn">
-                <ui:Label name="turn-round" class="top-bar__round t-number" text="R1 · T1" />
-                <ui:Label name="turn-who" class="top-bar__who" text="" />
-            </ui:VisualElement>
             <ui:VisualElement class="top-bar__actions">
                 <ui:Button name="btn-board" class="btn btn--small" text="Faction board" />
                 <ui:Button name="btn-relics" class="btn btn--small" text="Relics" />

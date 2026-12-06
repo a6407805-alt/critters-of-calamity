@@ -88,7 +88,7 @@ namespace CrittersOfCalamity.Model
 
             new Section("If you're wiped out",
                 "If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a " +
-                "forest tile with no enemy units for its normal cost (the Papacy rebuilds its Citadel instead, and the Necro-mouser has no building).\n\n" +
+                "forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).\n\n" +
                 "When a deck runs out, its discards are shuffled into a new deck.")
         };
     }

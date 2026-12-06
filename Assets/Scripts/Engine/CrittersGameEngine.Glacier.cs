@@ -191,6 +191,25 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Slip and Slide: the Penguins crashed into a faction's units at 'at'; they're bumped 1 tile on in the slide direction.</summary>
+        /// <summary>Slip and Slide: move this many Penguins from a to b (1 Move action) and bump enemies there.</summary>
+        internal bool DoSlide(PlayerState pl, HexCoord a, HexCoord b, int count)
+        {
+            int me = pl.PlayerIndex;
+            var from = Board[a]; var to = Board[b];
+            var movers = Sliders(from, me);
+            int room = RoomOnTile(to, me);
+            movers = movers.Take(Mathf.Min(count, room)).ToList();
+            if (movers.Count == 0) return false;
+            RelocateUnits(from, to, movers);
+            foreach (var u in movers) u.HasMovedThisTurn = true;
+            if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
+            Log($"{pl.DisplayName}'s {movers.Count} Penguin(s) slid from {a} to {b}.");
+            int dir = SlideDirection(a, b);
+            foreach (var seat in to.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
+                SlideBump(pl, b, seat, dir);
+            return true;
+        }
+
         void SlideBump(PlayerState p, HexCoord atCoord, int seat, int dir)
         {
             var at = Board[atCoord];
@@ -294,7 +313,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "cascade", Name = "Avalanche: Cascade", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every unit within 2 tiles of it, yours too, is pushed 1 tile: for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
+                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every enemy unit within 2 tiles of it is pushed 1 tile (your Penguins never are): for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
                 Prompt1 = "Click a tile with your Snowman.",
                 Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me && k.Type == TokenType.Snowfall3),
@@ -305,9 +324,9 @@ namespace CrittersOfCalamity.Engine
                     MarkUsed("avalanche");
                     _avalanchePushed.Clear();
                     Log($"AVALANCHE at {a}!");
-                    Announce("Avalanche!", $"{pl.DisplayName}'s Snowfall at {a} came down. Every unit within 2 tiles is pushed 1 tile.");
+                    Announce("Avalanche!", $"{pl.DisplayName}'s Snowfall at {a} came down. Every enemy unit within 2 tiles is pushed 1 tile.");
                     foreach (var src in Board.Values.Where(x => HexCoord.Distance(x.Coord, a) <= 2).OrderBy(x => HexCoord.Distance(x.Coord, a)).ThenBy(x => x.Coord.q).ThenBy(x => x.Coord.r).ToList())
-                        foreach (var seat in src.Units.Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
+                        foreach (var seat in src.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
                         {
                             var c = NewChoice("avalanche_push", me, "Avalanche",
                                 $"Push {Players[seat].DisplayName}'s units at {src.Coord}: click a green adjacent tile (their own tile leaves them where they are).");
@@ -324,16 +343,16 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "iceberg_wall", Name = "Iceberg Wall", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Free, twice per Excavation phase: discard 2 Stone to build an Iceberg Wall (0/0/2) on an edge of a Glacier Tile with a Penguin. No unit can move across it.",
+                Summary = "Free, twice per Excavation phase: discard 1 Stone to build an Iceberg Wall (0/0/2) on an edge of a Glacier Tile with a Penguin. No unit can move across it.",
                 Prompt1 = "Click one of your Glacier Tiles with a Penguin.",
                 Prompt2 = "Click the neighbouring tile: the wall goes on the edge between the two.",
-                Check = pl => Uses("iceberg_wall") >= 2 ? "Already built 2 walls this Excavation phase." : Count(pl, ResourceType.Stone) < 2 ? "Needs 2 Stone." :
+                Check = pl => Uses("iceberg_wall") >= 2 ? "Already built 2 walls this Excavation phase." : Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." :
                               WallsLeft(pl) <= 0 ? "All 16 Iceberg Walls are on the board." : null,
                 Legal1 = (pl, t) => IsGlacier(t) && t.OverlayOwnerPlayerIndex == me && Has(t, pl, "penguin") && Neighbors(t).Any(n => WallBetween(t.Coord, n.Coord) == null),
                 Legal2 = (pl, t1, t2) => HexCoord.Distance(t1.Coord, t2.Coord) == 1 && WallBetween(t1.Coord, t2.Coord) == null,
                 Run = (pl, a, b, o) =>
                 {
-                    RemoveResources(pl, ResourceType.Stone, 2);
+                    RemoveResources(pl, ResourceType.Stone, 1);
                     IcebergWalls.Add(new IcebergWall { A = a, B = b, HP = 2, OwnerPlayerIndex = me });
                     MarkUsed("iceberg_wall");
                     Log($"{pl.DisplayName} raised an Iceberg Wall between {a} and {b}.");
@@ -365,7 +384,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "deep_sea_fishing", Name = "Deep Sea Fishing", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase, uses 1 Main phase action: a Penguin standing on the Frozen Harbor's tile fishes the open sea and brings back 1 or 2 Authority (a random 50/50).",
+                Summary = "Once per Main phase, uses 1 Main phase action: a Penguin standing on the Frozen Harbor's tile fishes the open sea and brings back 1 Authority.",
                 Prompt1 = "Click the Frozen Harbor tile with your Penguin.",
                 Check = pl => Uses("deep_sea_fishing") > 0 ? "Already used this Main phase." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                               !HarborOnBoard(pl) ? "The Frozen Harbor isn't on the board." : null,
@@ -374,7 +393,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     MarkUsed("deep_sea_fishing");
                     MainPhaseActionsRemaining--;
-                    int gain = _rng.Next(1, 3);
+                    int gain = 1;
                     AwardAuthority(me, gain, $"Deep Sea Fishing: a Penguin fished from the Frozen Harbor at {a}");
                     Announce("Deep Sea Fishing", $"{pl.DisplayName}'s Penguin fished the deep sea from the Frozen Harbor and brought back {gain} Authority.");
                     return true;
@@ -385,7 +404,7 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "slide", Name = "Slip and Slide", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
                 Summary = "1 Move action. First click a Glacier Tile with your Penguins, then click a tile any distance away in a straight line (no turns). " +
-                          "Every tile they slide over and land on must be one of your Glacier Tiles, with no Iceberg Wall in the way. All your Penguins on the first tile slide together. " +
+                          "Every tile they slide over and land on must be one of your Glacier Tiles, with no Iceberg Wall in the way. You choose how many of your Penguins on the first tile slide; they all land on the same tile. " +
                           "If enemy units are in the way, the Penguins stop on their tile and bump those units 1 tile on in the same direction; bumped into an Iceberg Wall, 1 of them takes 1 HP instead.",
                 Prompt1 = "Click a Glacier Tile with your Penguins.",
                 Prompt2 = "Click a Glacier Tile in a straight line.",
@@ -397,17 +416,14 @@ namespace CrittersOfCalamity.Engine
                 Run = (pl, a, b, o) =>
                 {
                     var from = Board[a]; var to = Board[b];
-                    var movers = Sliders(from, me);
-                    int room = RoomOnTile(to, me);
-                    if (movers.Count > room) movers = movers.Take(room).ToList();
-                    if (movers.Count == 0) return false;
-                    RelocateUnits(from, to, movers);
-                    foreach (var u in movers) u.HasMovedThisTurn = true;
-                    if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
-                    Log($"{pl.DisplayName}'s {movers.Count} Penguin(s) slid from {a} to {b}.");
-                    int dir = SlideDirection(a, b);
-                    foreach (var seat in to.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
-                        SlideBump(pl, b, seat, dir);
+                    int max = Mathf.Min(Sliders(from, me).Count, RoomOnTile(to, me));
+                    if (max <= 0) return false;
+                    if (max == 1) return DoSlide(pl, a, b, 1);
+                    // choose how many Penguins slide (they all go to the same tile)
+                    var c = NewChoice("slide_count", me, "Slip and Slide", $"How many Penguins slide from {a} to {b}?");
+                    c.Coord = a; c.Coord2 = b;
+                    for (int n = 1; n <= max; n++) { c.Options.Add(n == max ? $"All {n} Penguins" : $"{n} Penguin{(n > 1 ? "s" : "")}"); c.OptionEnabled.Add(true); }
+                    c.CanSkip = true; c.SkipLabel = "Cancel";
                     return true;
                 }
             });

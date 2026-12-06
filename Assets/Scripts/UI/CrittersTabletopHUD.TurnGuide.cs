@@ -335,8 +335,8 @@ namespace CrittersOfCalamity.UI
             if (p.Faction.PrimaryBuilding != BuildingType.None && !citadelUp)
             {
                 string label = comeback
-                    ? $"<b>Comeback (free craft)</b>: place a {p.Faction.PrimaryBuilding} and 2 basic units"
-                    : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "2 Stone, 2 Wood" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn && !extra)}";
+                    ? $"<b>Comeback</b> (1 Wood, 1 Stone): place a {p.Faction.PrimaryBuilding} and 2 basic units"
+                    : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "1 Wood, 1 Stone" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn && !extra)}";
                 var where = FactionGuides.For(p.Faction.Id)?.BuildWhere;
                 string hint = string.IsNullOrEmpty(where) ? "" : $"\n<size=12><color=#C8B89A>   {where}</color></size>";
                 GuideButton(label + (canCraft ? " - then click a green tile" : $"<size=14>\n   {craftWhy}</size>") + hint, RuinTheme.DeepForest,
@@ -525,6 +525,7 @@ namespace CrittersOfCalamity.UI
         {
             var t = (summary ?? "").ToLowerInvariant();
             if (t.Contains("whole excavation")) return "Takes your Excavation phase";
+            if (t.StartsWith("free") || t.Contains("without using") || t.Contains("costs no action") || t.Contains("without an action")) return "Free action";
             if (t.Contains("move action")) return "Uses 1 Move action";
             if (t.Contains("battle action")) return "Uses 1 Battle action";
             if (t.Contains("main phase action") || t.Contains("recruitment action") || t.Contains("uses 1 action")) return "Uses 1 Main action";

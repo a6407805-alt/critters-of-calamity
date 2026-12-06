@@ -117,7 +117,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[]
                 {
                     S("Platy-Pope returns", "If he was removed and the Citadel stands, he comes back at the Citadel (Level 1, Faith 0)."),
-                    S("Rebuild the Citadel", "If it was destroyed: 2 Stone and 2 Wood, with 1 Pilgrim and 1 Crusader.")
+                    S("Rebuild the Citadel", "If it was destroyed: 1 Wood and 1 Stone, with 1 Pilgrim and 1 Crusader.")
                 },
                 Main = new[]
                 {
@@ -247,7 +247,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it."),
-                    S("Traded Goods Stall", "3 cards the Trader sells. Buyer and you each gain 1 Authority."),
+                    S("Traded Goods Stall", "3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
                 Watch = "You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives enemies Authority.",
@@ -266,8 +266,8 @@ namespace CrittersOfCalamity.Model
                     S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit."),
                     S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn."),
                     S("Sun Eater", "Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns."),
-                    S("Bursting Into Bloom", "Remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
-                    S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy within 2 tiles."),
+                    S("Bursting Into Bloom", "1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
+                    S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy on or next to the Briar."),
                     S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
                     S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
@@ -317,7 +317,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.CarnivorousQueen] = new Guide
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.",
-                Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae (or an Ensnared) into healing and Feeding, so you evolve sooner.",
+                Objective = "Ensnare enemy basic units on the Queen's tile (1 Authority and 1 Feeding each) and evolve (2 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.",
                 Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4 and 7 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger and drafts a Mutation. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
                 Draw = new[]
                 {
@@ -331,8 +331,8 @@ namespace CrittersOfCalamity.Model
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
-                    S("Law of Nature", "1 Voracity: eat a Larvae or an Ensnared on her tile to heal 1 HP and gain 1 Feeding."),
-                    S("Nesting", "Discard a relic card for an Egg Token on a Chrysalis tile."),
+                    S("Law of Nature", "Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity."),
+                    S("Nesting", "Once per turn: discard a relic card for an Egg Token on a Chrysalis tile."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
                     S("Recruit", "1 Egg Token at every Chrysalis.")
                 },
@@ -350,23 +350,23 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.",
                 Objective = "Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
-                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes everything within 2 tiles 1 tile away. The more ice, the further you reach.",
+                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.",
                 Draw = new[]
                 {
                     S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
-                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every unit within 2 tiles is pushed 1 tile).")
+                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit within 2 tiles is pushed 1 tile; Penguins stay put).")
                 },
                 Excavation = new[]
                 {
                     S("Craft an Igloo", "1 Wood and 1 Stone on a Glacier Tile with a Penguin."),
                     S("Frozen Harbor", "1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn."),
-                    S("Iceberg Wall", "Free, twice: 2 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
+                    S("Iceberg Wall", "Free, twice: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
                 },
                 Main = new[]
                 {
-                    S("Slip and Slide", "1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile 1 or 2 tiles away in a straight line. They can shove enemies they land on."),
+                    S("Slip and Slide", "1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile in a straight line, and choose how many Penguins slide. They can shove enemies they land on."),
                     S("Ice Fishing", "Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random."),
-                    S("Deep Sea Fishing", "Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 or 2 Authority at random."),
+                    S("Deep Sea Fishing", "Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 Authority."),
                     S("Emperor Penguin", "Once per game, 2 Gold: Ice Age places 1 extra tile."),
                     S("Recruit", "1 Penguin at every Igloo and the Frozen Harbor.")
                 },
