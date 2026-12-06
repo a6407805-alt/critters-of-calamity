@@ -193,9 +193,8 @@ namespace CrittersOfCalamity.Multiplayer
             engine.LastRejectReason = null;
             try
             {
-                bool ok = ApplyUnchecked(engine, cmd);
-                engine.EnforceResourceCaps();   // nobody holds more than their resource cap at any moment
-                return ok;
+                // resources over the limit are allowed during a turn; each player discards down at the end of their own turn
+                return ApplyUnchecked(engine, cmd);
             }
             catch (Exception ex)
             {

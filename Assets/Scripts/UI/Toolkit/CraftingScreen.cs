@@ -80,6 +80,17 @@ namespace CrittersOfCalamity.UI.Toolkit
 
             HidePreview();   // the cards are rebuilt below, so a hovered card's preview would go stale
 
+            // a used category's title says so and greys out
+            void Title(string name, string text, bool used)
+            {
+                if (!(_window.Q<Label>(name) is Label l)) return;
+                l.text = text + (used ? " (used)" : "");
+                l.EnableInClassList("is-used", used);
+            }
+            Title("craft-title-unearth", "Excavation Area · Unearth", e.UsedUnearthThisTurn && !extra);
+            Title("craft-title-assemble", "Your hand · Assemble", e.UsedAssembleThisTurn && !extra);
+            Title("craft-title-dis", "Hand and crafted · Disassemble", e.UsedDisassembleThisTurn && !extra);
+
             // Unearth
             _excavation.Clear();
             if (queen) _excavation.Add(Ui.Text("Lack of Humanity: the Carnivorous Queen can't Unearth relics.", "craft__empty"));

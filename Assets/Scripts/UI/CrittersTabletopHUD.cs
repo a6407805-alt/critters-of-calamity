@@ -791,7 +791,7 @@ namespace CrittersOfCalamity.UI
         {
             Id = "acorn_firestarter", Name = "Acorn Firestarter", Cost = new ResourceCost(wood: 1, charcoal: 1),
             DisassembleGain = new ResourceCost(),
-            EffectText = "Crafted card (Firestarting Squirrels). Once per Main phase, discard it to place a Fire Tile on a forest tile with a Squirrel."
+            EffectText = "Crafted card (Firestarting Squirrels). Once per Main phase, discard it to place a Fire Tile on a tile with a Squirrel or the Pyromaniac: a forest tile, or any tile with an Oil Token."
         };
 
         /// <summary>A compact hand card: name, cost and effect. (Assemble and Disassemble are in the Turn Guide.)</summary>

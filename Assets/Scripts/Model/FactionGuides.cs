@@ -97,7 +97,7 @@ namespace CrittersOfCalamity.Model
                     S("Burrow Effect", "1 Authority for every 2 Burrows."),
                     S("Burrow Upkeep", "Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows."),
                     S("Out of Hibernation", "Every Burrow with fewer than 3 Millions gets 1 more."),
-                    S("On the Search for Food", "1 Authority for every 3 Millions on a tile with enemy pieces, at most 2.")
+                    S("On the Search for Food", "1 Authority for every 3 Millions on a tile with enemy pieces, at most 1 a turn.")
                 },
                 Mechanics = new[]
                 {
@@ -168,7 +168,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.Necromouser] = new Guide
             {
                 Description = "A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.",
-                Objective = "Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1, 3 or 4 Authority when summoned.",
+                Objective = "Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1 or 3 Authority when summoned.",
                 Engine = "Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).",
                 Draw = new[] { S("Necrosis", "Explode a Bloat: 2 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).") },
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
@@ -176,7 +176,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Arise", "Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
-                    S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (4 Dead, 4 Authority)."),
+                    S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority)."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
                     S("Battle", "Fight near Miasma, where every removal fills the Cauldron.")
                 },
@@ -238,6 +238,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Peddling", "Once per turn, free: move the Trader 2 land tiles or 3 stream tiles, toward other players."),
                     S("Dredge", "Discard a relic card to swap a card in the Trader's stall for any Traded Good."),
+                    S("Mellow", "When the Trader is attacked, he deals no damage back."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
                     S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack."),
                     S("Recruit", "1 Capybara at every Wallow.")
@@ -265,10 +266,10 @@ namespace CrittersOfCalamity.Model
                     S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit."),
                     S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn."),
                     S("Sun Eater", "Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns."),
-                    S("Bursting Into Bloom", "Remove a Sapling to deal 1 HP to an enemy on its tile."),
+                    S("Bursting Into Bloom", "Remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy within 2 tiles."),
                     S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
-                    S("Propagation", "1 Main action: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar."),
+                    S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
                 End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
@@ -276,7 +277,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Thorns", "Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage."),
                     S("Frenzied Bloom", "At 0 Thorns the Briar gets +3 Attack and Furious Lashing."),
-                    S("Rooted in Place", "The Briar moves only 1 tile per turn and never onto streams.")
+                    S("Rooted in Place", "The Briar moves only 1 tile per turn. The Briar and Thorned Saplings only move onto forest tiles (never fire, stream, ruin or glacier).")
                 },
                 Watch = "Plan the Briar's position a turn ahead; it can't run.",
                 BuildWhere = "Prickly Thicket: on a forest tile with your Thorned Sapling or the Briar."

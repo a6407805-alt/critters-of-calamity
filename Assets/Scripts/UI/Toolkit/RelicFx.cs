@@ -8,7 +8,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 {
     /// <summary>
     /// The card animation when a relic is crafted or disassembled. Crafting: the card rises in the middle of the screen
-    /// with its cracks and moss, the gold seams fade in over it with a flash, then it drops away into the player's hand or
+    /// with its cracks and moss, a light green wash fades in over it with a flash, then it drops away into the player's hand or
     /// table. Disassembling: the card shakes, crumbles away, and the resources it gave fly up to the resource counters.
     /// </summary>
     public class RelicFx
@@ -93,7 +93,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             {
                 if (!disassemble)
                 {
-                    // repaired: the gold seams fade in with a flash
+                    // repaired: the green wash fades in with a flash
                     holder.schedule.Execute(() =>
                     {
                         rc.Bind(card, true, "");

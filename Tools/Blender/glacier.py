@@ -47,8 +47,6 @@ PG.location.x = 10
 cc.parts = []
 K = 1.4
 penguin(K, emperor=True)
-# royal mantle over the shoulders
-shell((0, 0.04 * K, 0.36 * K), (0.21 * K, 0.19 * K, 0.30 * K), "Royal", [((0, -0.02 * K, 0), (0, 1, 0)), ((0, 0, 0.12 * K), (0, 0, 1))], thick=0.025)
 torus((0, 0.0, 0.66 * K), 0.08 * K, 0.014 * K, "Ice")                                  # crown of ice
 for i in range(6):
     a = i / 6 * 2 * math.pi

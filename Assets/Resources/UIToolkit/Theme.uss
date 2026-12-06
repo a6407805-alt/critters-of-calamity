@@ -110,7 +110,8 @@
 .resource-counter--charcoal .resource-counter__icon { background-image: url("Textures/icon_charcoal.png"); }
 .authority-track__icon { background-image: url("Textures/icon_authority.png"); }
 
-.relic-card.is-repaired .relic-card__overlay { background-image: url("Textures/gold_seams.png"); }
+/* repaired (crafted): a light green wash over the art instead of cracks */
+.relic-card.is-repaired .relic-card__overlay { background-image: none; background-color: rgba(186, 236, 166, 0.30); opacity: 1; }
 .relic-card.needs-renovation .relic-card__overlay { background-image: url("Textures/cracks_moss.png"); }
 
 /* faction identity classes: set --faction for an element and its children */

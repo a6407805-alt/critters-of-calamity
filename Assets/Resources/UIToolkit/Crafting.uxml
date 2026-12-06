@@ -15,13 +15,13 @@
                 <ui:Label name="craft-status" class="craft__status" text="" />
                 <ui:VisualElement class="craft__body">
                 <ui:ScrollView class="craft__scroll">
-                    <ui:Label class="section-title t-strong" text="Excavation Area · Unearth" />
+                    <ui:Label name="craft-title-unearth" class="section-title t-strong" text="Excavation Area · Unearth" />
                     <ui:Label class="section-sub" text="Pay a card's cost to craft it right away. Once per Excavation phase." />
                     <ui:VisualElement name="craft-excavation" class="craft__row" />
-                    <ui:Label class="section-title t-strong" text="Your hand · Assemble" />
+                    <ui:Label name="craft-title-assemble" class="section-title t-strong" text="Your hand · Assemble" />
                     <ui:Label class="section-sub" text="Pay a card's cost to craft it from your hand. Once per Excavation phase." />
                     <ui:VisualElement name="craft-hand" class="craft__row" />
-                    <ui:Label class="section-title t-strong" text="Hand and crafted · Disassemble" />
+                    <ui:Label name="craft-title-dis" class="section-title t-strong" text="Hand and crafted · Disassemble" />
                     <ui:Label class="section-sub" text="Break a relic down for resources. Once per Excavation phase." />
                     <ui:VisualElement name="craft-disassemble" class="craft__row" />
                 </ui:ScrollView>

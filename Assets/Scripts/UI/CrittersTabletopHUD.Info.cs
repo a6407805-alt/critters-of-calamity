@@ -560,6 +560,14 @@ namespace CrittersOfCalamity.UI
                     }
                     if (tile.Overlay == FactionOverlayTileType.Fire)
                         sb.AppendLine($"Burned <b>{tile.FireBurns} of 2</b> times{(tile.FireBurns >= 1 ? " (burns out after the next burn)" : "")}.");
+                    bool miasma = tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden;
+                    if (miasma && !full)
+                        sb.AppendLine("Any unit removed on or next to it feeds the Necromouser's Cauldron. Skeletons rise here.");
+                    else if (miasma)
+                        sb.AppendLine("• Cauldron: when units are removed on this tile or a tile next to it, 1 removed unit from each faction goes into the Necromouser's Cauldron as Dead.\n" +
+                                      "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (twice per turn).\n" +
+                                      "• Plague and Spread the Bad News place more Miasma Tiles (6 in all).\n" +
+                                      "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
                         sb.AppendLine("Only the Glacier Kingdom can loot or use it.");
                     else if (tile.Overlay == FactionOverlayTileType.Fire && !full)
@@ -730,13 +738,13 @@ namespace CrittersOfCalamity.UI
                     var wdef = was.Faction?.Units.FirstOrDefault(x => x.Id == u.EnsnaredFromUnitId);
                     return $"<color=#F2B83B>Was {was.DisplayName}'s {wdef?.Name ?? "unit"}</color>";
                 }
-                case "faust": return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 3 Gold</color>";
-                case "the_midian": return "<color=#D2462F>Binding: purge 1 Goat on his tile each End phase · Unbound: roll a die</color>";
+                case "faust": return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 1 Authority</color>";
+                case "the_midian": return "<color=#D2462F>Binding: purge 1 Goat on his tile each End phase · Unbound: roll a die (1-3 lose 1 Gold, 4-6 lose 1 Authority)</color>";
                 case "serpentine_sovereign":
-                    return "<color=#D2462F>Binding: lose 2 Authority each turn · Unbound: lose 2 Gold or 3 resources" +
+                    return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 1 Authority" +
                            (p.RoyalDecreeArmed ? $" · Royal Decree on {p.RoyalDecreeTile}" : "") + "</color>";
-                case "lord_of_war": return "<color=#D2462F>Binding: no enemy pieces on its tile in your End phase · Unbound: 1 HP to two of your units</color>";
-                case "horned_beast": return "<color=#D2462F>Binding: 2 Gold, 1 Hand card, 1 Authority, 1 Purged each End phase, and 3 Summoning Circles · Unbound: lose 1 Main action</color>";
+                case "lord_of_war": return "<color=#D2462F>Binding: lose 1 Gold in your End phase · Unbound: lose 1 Authority</color>";
+                case "horned_beast": return "<color=#D2462F>Binding: lose 2 Gold in your End phase · Unbound: lose 1 Authority</color>";
             }
             return null;
         }

@@ -464,6 +464,9 @@ namespace CrittersOfCalamity.Visuals
             hexGo.GetComponent<MeshRenderer>().sharedMaterial = overlay ? GetOverlayMaterial(tile.Overlay) : GetTerrainMaterial(tile.BaseTerrain);
             if (_tileDecos.TryGetValue(tile.Coord, out var deco))
                 deco.SetActive(!overlay || tile.Overlay == FactionOverlayTileType.Miasma_Hidden);
+            // Royal Decree: the marked tile turns black until it explodes
+            if (_engine.Players.Any(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(tile.Coord)))
+                hexGo.GetComponent<MeshRenderer>().sharedMaterial = GetMaterial(new Color(0.04f, 0.04f, 0.05f), 0.15f);
             if (!overlay) return;
 
             var root = new GameObject($"FactionTile_{tile.Overlay}").transform;

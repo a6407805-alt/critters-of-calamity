@@ -191,7 +191,7 @@ namespace CrittersOfCalamity.UI
             sb.Append("• <b>Fallen Leaves:</b> 1 Wood.");
             if (p.Faction.Id == FactionId.FirestartingSquirrels) sb.Append("\n• <b>Fire Tile:</b> 1 Charcoal.");
             if (p.Faction.Id == FactionId.GlacierKingdom) sb.Append("\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor).");
-            sb.Append($"\nYou can hold {CrittersGameEngine.ResourceCap(p)} resources; extras go back to the deck.");
+            sb.Append($"\nYou can go over {CrittersGameEngine.ResourceCap(p)} resources during your turn; in your End phase you pick which extras go back to the deck.");
             return sb.ToString();
         }
 
@@ -315,13 +315,14 @@ namespace CrittersOfCalamity.UI
             if (!queen) OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
             if (_guideExpanded == "unearth" && !queen)
             {
+                bool unearthOpen = !_engine.UsedUnearthThisTurn || extra;   // once used, every card's button greys out
                 for (int i = 0; i < _engine.ExcavationArea.Count; i++)
                 {
                     int slot = i;
                     var card = _engine.ExcavationArea[i];
                     var ucost = _engine.RelicCostFor(p, card);
                     var ub = GuideButton($"   Unearth <b>{card.Name}</b> (pay {ucost} to craft it now)", new Color(0.18f, 0.24f, 0.32f, 1f),
-                        () => ConfirmAction($"Unearth {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot))), 40f, _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
+                        () => ConfirmAction($"Unearth {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot))), 40f, unearthOpen && _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
                     AttachCardHover(ub.gameObject, card);
                 }
             }
@@ -357,6 +358,7 @@ namespace CrittersOfCalamity.UI
                 OptionHeader("assemble", $"Assemble a relic from your hand{Used(_engine.UsedAssembleThisTurn && !extra)}", "#6B4E8C", !_engine.UsedAssembleThisTurn || extra);
             if (_guideExpanded == "assemble" && !noAssemble)
             {
+                bool assembleOpen = !_engine.UsedAssembleThisTurn || extra;
                 if (p.RelicHand.Count == 0) GuideNote("   Your hand is empty.");
                 for (int i = 0; i < p.RelicHand.Count; i++)
                 {
@@ -364,7 +366,7 @@ namespace CrittersOfCalamity.UI
                     var card = p.RelicHand[i];
                     var acost = _engine.RelicCostFor(p, card);
                     var ab = GuideButton($"   Assemble <b>{card.Name}</b> (cost {acost})", new Color(0.22f, 0.18f, 0.30f, 1f),
-                        () => ConfirmAction($"Assemble {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx))), 40f, _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
+                        () => ConfirmAction($"Assemble {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx))), 40f, assembleOpen && _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
                     AttachCardHover(ab.gameObject, card);
                 }
             }
@@ -372,6 +374,7 @@ namespace CrittersOfCalamity.UI
             OptionHeader("disassemble", $"Disassemble a relic for resources{Used(_engine.UsedDisassembleThisTurn && !extra)}", "#7A4E24", !_engine.UsedDisassembleThisTurn || extra);
             if (_guideExpanded == "disassemble")
             {
+                bool disOpen = !_engine.UsedDisassembleThisTurn || extra;
                 if (p.RelicHand.Count == 0 && p.TableRelics.Count == 0) GuideNote("   No relic cards in your Hand or on your Table.");
                 foreach (bool table in new[] { false, true })
                 {
@@ -385,16 +388,16 @@ namespace CrittersOfCalamity.UI
                         if (card.DisassembleChoiceWoodOrStone)
                         {
                             var d1 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Wood{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => ConfirmAction($"Disassemble {card.Name} for 1 Wood?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))));
+                                () => ConfirmAction($"Disassemble {card.Name} for 1 Wood?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))), 40f, disOpen);
                             AttachCardHover(d1.gameObject, card);
                             var d2 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Stone{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => ConfirmAction($"Disassemble {card.Name} for 1 Stone?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1))));
+                                () => ConfirmAction($"Disassemble {card.Name} for 1 Stone?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1))), 40f, disOpen);
                             AttachCardHover(d2.gameObject, card);
                         }
                         else
                         {
                             var d3 = GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => ConfirmAction($"Disassemble {card.Name} for {card.DisassembleGain}?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))));
+                                () => ConfirmAction($"Disassemble {card.Name} for {card.DisassembleGain}?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))), 40f, disOpen);
                             AttachCardHover(d3.gameObject, card);
                         }
                     }

@@ -26,6 +26,7 @@ namespace CrittersOfCalamity.Engine
         public int Number;
         public List<RelicCardDef> Cards = new List<RelicCardDef>();
         public List<string> UnitIds = new List<string>();
+        public List<ResourceType> Resources = new List<ResourceType>();
         public FactionSubDeckCardDef Good;   // a Traded Good being paid for
         public bool Flag;                    // hunger_pay: the Hunger effect is paid in full
         public int OtherPlayer = -1;         // barrage_target: the Briar player dealing the damage
@@ -290,6 +291,21 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(tile, "millions", p, 1);
                     Log($"Plague: Sickness: {p.DisplayName} summoned 1 Millions at {tile}.");
                     break;
+
+                case "resource_limit":
+                {
+                    var t = (option >= 0 && option < c.Resources.Count) ? c.Resources[option] : c.Resources.FirstOrDefault();
+                    int i = p.ResourcePile.IndexOf(t);
+                    if (i < 0 && p.ResourcePile.Count > 0) i = p.ResourcePile.Count - 1;
+                    if (i >= 0)
+                    {
+                        var gone = p.ResourcePile[i];
+                        ReturnResourceToDeck(p.ResourcePile, i);
+                        Log($"Resource limit: {p.DisplayName} put 1 {gone} back in the resource deck.");
+                    }
+                    ContinueEndPhase();
+                    break;
+                }
 
                 case "hand_limit":
                 {

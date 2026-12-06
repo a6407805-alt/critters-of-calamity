@@ -1,4 +1,5 @@
 /* Relic card art: one class per card that has illustrated art (Resources/RelicCards). */
+.relic--acorn_firestarter { background-image: url("../RelicCards/acorn_firestarter.png"); }
 .relic--abandoned_road { background-image: url("../RelicCards/abandoned_road.png"); }
 .relic--abandoned_well { background-image: url("../RelicCards/abandoned_well.png"); }
 .relic--bejeweled_chalice { background-image: url("../RelicCards/bejeweled_chalice.png"); }

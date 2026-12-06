@@ -21,6 +21,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly ToolkitUI _ui;
         readonly VisualElement _hud;
         readonly VisualElement _hand;
+        readonly VisualElement _handPreview;
+        readonly RelicCard _handPreviewCard;
         readonly VisualElement _notifications;
         readonly Label _factionName, _playerName, _round, _who, _endSub, _pileCap;
         readonly FactionCrest _crest;
@@ -42,6 +44,10 @@ namespace CrittersOfCalamity.UI.Toolkit
             _ui = ui;
             _hud = root.Q("hud");
             _hand = root.Q("hand");
+            _handPreview = root.Q("hand-preview");
+            _handPreviewCard = new RelicCard();
+            _handPreviewCard.pickingMode = PickingMode.Ignore;
+            _handPreview?.Add(_handPreviewCard);
             _notifications = root.Q("notifications");
             _factionName = root.Q<Label>("faction-name");
             _playerName = root.Q<Label>("player-name");
@@ -157,12 +163,12 @@ namespace CrittersOfCalamity.UI.Toolkit
         public Rect? CounterRect(ResourceType r) =>
             _counters.TryGetValue(r, out var c) && c.resolvedStyle.display != DisplayStyle.None ? c.worldBound : (Rect?)null;
 
-        /// <summary>The portrait strip: a crest for every other player with their resource and relic counts.</summary>
+        /// <summary>The portrait strip: a crest for every other player; hovering one shows their details.</summary>
         void RefreshOpponents(CrittersGameEngine e, PlayerState viewer)
         {
             if (_opponents == null) return;
             var others = e.Players.Where(x => x != viewer && x.Faction != null).ToList();
-            string key = string.Join("|", others.Select(x => $"{x.PlayerIndex}:{x.Faction.Id}:{x.ResourcePile.Count}:{x.RelicHand.Count}:{_ui.Hud.ToolkitCraftedCards(x).Count}:{(e.CurrentTurnPlayerIndex == x.PlayerIndex ? 1 : 0)}"));
+            string key = string.Join("|", others.Select(x => $"{x.PlayerIndex}:{x.Faction.Id}:{(e.CurrentTurnPlayerIndex == x.PlayerIndex ? 1 : 0)}"));
             if (key != _oppKey)
             {
                 _oppKey = key;
@@ -178,17 +184,6 @@ namespace CrittersOfCalamity.UI.Toolkit
                     crest.SetFaction(x.Faction);
                     crest.pickingMode = PickingMode.Ignore;
                     chip.Add(crest);
-                    var stats = Ui.El("opp-chip__stats");
-                    stats.pickingMode = PickingMode.Ignore;
-                    var r = Ui.El("opp-chip__stat"); r.pickingMode = PickingMode.Ignore;
-                    r.Add(Ui.El("opp-chip__icon", "opp-chip__icon--res"));
-                    r.Add(Ui.Text(x.ResourcePile.Count.ToString(), "opp-chip__num", "t-number"));
-                    var c = Ui.El("opp-chip__stat"); c.pickingMode = PickingMode.Ignore;
-                    c.Add(Ui.El("opp-chip__icon", "opp-chip__icon--card"));
-                    int crafted = _ui.Hud.ToolkitCraftedCards(x).Count;
-                    c.Add(Ui.Text(crafted > 0 ? $"{x.RelicHand.Count}+{crafted}" : x.RelicHand.Count.ToString(), "opp-chip__num", "t-number"));
-                    stats.Add(r); stats.Add(c);
-                    chip.Add(stats);
                     foreach (var el in chip.Query<VisualElement>().ToList()) if (el != chip) el.pickingMode = PickingMode.Ignore;
                     chip.RegisterCallback<PointerEnterEvent>(_ => { _oppHover = seat; ShowOpponentCard(chip, seat); });
                     chip.RegisterCallback<PointerLeaveEvent>(_ => { if (_oppHover == seat) { _oppHover = -1; Ui.Hide(_oppCard, true); } });
@@ -321,6 +316,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 
         void BuildHand(PlayerState p, List<RelicCardDef> crafted, bool dealing)
         {
+            HideHandPreview();
             _hand.Clear();
             var cards = p.RelicHand.Select(c => (c, false)).Concat(crafted.Select(c => (c, true))).ToList();
             int n = cards.Count;
@@ -335,9 +331,30 @@ namespace CrittersOfCalamity.UI.Toolkit
                 k = Mathf.Clamp(k, -6, 6);
                 rc.AddToClassList("fan--" + (k < 0 ? "m" + (-k) : "p" + k));
                 if (dealing) rc.AddToClassList("deal-delay--" + Mathf.Min(i, 11));
-                rc.Clicked += _ => _ui.Crafting.Open();
+                rc.Clicked += _ => { HideHandPreview(); _ui.Crafting.Open(); };
+                rc.RegisterCallback<PointerEnterEvent>(_ => ShowHandPreview(rc));
+                rc.RegisterCallback<PointerLeaveEvent>(_ => HideHandPreview());
                 _hand.Add(rc);
             }
+        }
+
+        /// <summary>Hovering a hand card shows it full size above the hand.</summary>
+        void ShowHandPreview(RelicCard rc)
+        {
+            if (_handPreview == null || rc.Card == null) return;
+            _handPreviewCard.Bind(rc.Card, rc.Crafted, "");
+            Ui.Hide(_handPreview, false);
+            var parent = _handPreview.parent;
+            if (parent == null) return;
+            // centred over the hovered card, kept on screen
+            float cx = parent.WorldToLocal(rc.worldBound.center).x;
+            float w = 300f, max = parent.layout.width - w - 12f;
+            _handPreview.style.left = Mathf.Clamp(cx - w / 2f, 12f, Mathf.Max(12f, max));
+        }
+
+        void HideHandPreview()
+        {
+            if (_handPreview != null) Ui.Hide(_handPreview, true);
         }
 
         /// <summary>

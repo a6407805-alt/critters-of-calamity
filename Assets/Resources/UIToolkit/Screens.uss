@@ -91,6 +91,14 @@
 .hand:hover .relic-card { margin-left: 6px; }
 .hand:hover .relic-card.is-first { margin-left: 0; }
 .hand .relic-card.hand-card:hover { translate: 0 -54px; scale: 1.22 1.22; rotate: 0deg; }
+/* the hovered hand card shown full size above the hand */
+.hand-preview { position: absolute; bottom: 236px; width: 300px; flex-direction: column; align-items: center; }
+.hand-preview .relic-card { width: 300px; height: 420px; border-width: 4px; border-radius: 12px; rotate: 0deg; translate: 0 0; scale: 1 1; }
+.hand-preview .relic-card__name { font-size: var(--size-heading); }
+.hand-preview .relic-card__effect { font-size: var(--size-body); margin-top: 10px; }
+.hand-preview .relic-card__plate { left: 18px; right: 18px; top: 20px; bottom: 44px; }
+.hand-preview .relic-card__state { font-size: 14px; left: 10px; bottom: 10px; }
+.hand-preview .relic-card.needs-renovation .relic-card__overlay { opacity: 0.22; }
 .hand.is-prep .relic-card { translate: 0 280px; opacity: 0; transition-duration: 0s; transition-delay: 0s; }
 
 /* End Phase / End Turn: the one thing you can't miss */
@@ -217,7 +225,7 @@
 .card-preview__hint { font-size: var(--size-body); color: var(--text-muted); white-space: normal; -unity-text-align: middle-center; flex-grow: 1; }
 .card-preview { flex-direction: column; }
 .card-preview__art { width: 260px; height: 364px; align-self: center; border-radius: 10px; border-width: 3px; border-color: var(--sand-700); background-color: var(--moss-800); -unity-background-scale-mode: scale-to-fit; }
-.card-preview__art.is-repaired { border-color: var(--gold-500); }
+.card-preview__art.is-repaired { border-color: rgb(150, 214, 128); -unity-background-image-tint-color: rgb(222, 248, 210); }
 .card-preview__name { font-size: var(--size-heading); color: var(--sand-100); white-space: normal; margin-top: 12px; }
 .card-preview__meta { font-size: var(--size-small); color: var(--gold-200); white-space: normal; margin-top: 4px; }
 .card-preview__text { font-size: var(--size-body); color: var(--text); white-space: normal; margin-top: 8px; }
@@ -321,3 +329,5 @@
 .score-row__points { font-size: 28px; color: var(--gold-200); width: 70px; -unity-text-align: middle-right; }
 
 .top-bar__cap { font-size: 13px; color: var(--text-muted); margin-left: -4px; }
+
+.section-title.is-used { color: var(--text-muted); opacity: 0.6; }

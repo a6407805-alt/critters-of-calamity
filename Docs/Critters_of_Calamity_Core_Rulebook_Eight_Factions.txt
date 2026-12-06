@@ -22,7 +22,7 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 
 3. Main. Take 3 actions, any mix, repeats allowed: Move, Battle, Loot, Recruit. Abilities called free don't use an action.
 
-4. End. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 relic cards (crafted cards count), and the Excavation Area refills to 5.
+4. End. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 resources (you pick which go back) and 6 relic cards (crafted cards count), and the Excavation Area refills to 5.
 
 Press End Phase to move on to the next phase, or the red End Turn button to finish the whole turn.
 
@@ -51,13 +51,13 @@ Loot a tile that has your units and no enemy pieces, once per tile per turn:
 Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles).
 
 Relic cards and resources
-Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). You can never hold more than 6 resources (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). Anything over the cap goes straight back to the resource deck.
+Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). During your turn you can gather more than the cap, but in your End phase you keep at most 6 resources (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). You choose which ones go back to the resource deck.
 
 Relic cards are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:
  • When Crafted cards do their effect once and are discarded.
- • Effect cards stay with you as crafted cards (bronze frame, Crafted band) until you use them.
+ • Effect cards stay with you as crafted cards (light green frame, Repaired band) until you use them.
 
-You hold at most 6 relic cards at the end of your turn, crafted and uncrafted together, and you choose which to discard.
+You can hold more during your turn, but in your End phase you keep at most 6 relic cards, crafted and uncrafted together, and you choose which to discard.
 
 On the table: the Excavation Area (5 faceup cards you can Unearth), the Relic Deck, the Discarded Relics pile (click it to see every discarded card) and, when the Squirrels play, the Burned Area.
 
@@ -157,7 +157,7 @@ A turn, phase by phase
  • Burrow Effect: 1 Authority for every 2 Burrows.
  • Burrow Upkeep: Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows.
  • Out of Hibernation: Every Burrow with fewer than 3 Millions gets 1 more.
- • On the Search for Food: 1 Authority for every 3 Millions on a tile with enemy pieces, at most 2.
+ • On the Search for Food: 1 Authority for every 3 Millions on a tile with enemy pieces, at most 1 a turn.
 
 
 Words to know
@@ -265,7 +265,7 @@ The Necro-mouser (difficulty 6 of 10)
 A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.
 
 Objective
-Reach 30 Authority first. Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1, 3 or 4 Authority when summoned.
+Reach 30 Authority first. Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1 or 3 Authority when summoned.
 
 How it fits together
 Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).
@@ -280,7 +280,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Arise: Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
- • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (4 Dead, 4 Authority).
+ • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority).
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
  • Battle: Fight near Miasma, where every removal fills the Cauldron.
 
@@ -369,6 +369,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Peddling: Once per turn, free: move the Trader 2 land tiles or 3 stream tiles, toward other players.
  • Dredge: Discard a relic card to swap a card in the Trader's stall for any Traded Good.
+ • Mellow: When the Trader is attacked, he deals no damage back.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
  • Recruit: 1 Capybara at every Wallow.
@@ -414,10 +415,10 @@ A turn, phase by phase
  • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit.
  • Clear structures: A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn.
  • Sun Eater: Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns.
- • Bursting Into Bloom: Remove a Sapling to deal 1 HP to an enemy on its tile.
+ • Bursting Into Bloom: Remove a Sapling on a tile with an enemy unit to deal it 1 HP.
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy within 2 tiles.
  • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
- • Propagation: 1 Main action: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
+ • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
@@ -427,7 +428,7 @@ A turn, phase by phase
 Words to know
  • Thorns: Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage.
  • Frenzied Bloom: At 0 Thorns the Briar gets +3 Attack and Furious Lashing.
- • Rooted in Place: The Briar moves only 1 tile per turn and never onto streams.
+ • Rooted in Place: The Briar moves only 1 tile per turn. The Briar and Thorned Saplings only move onto forest tiles (never fire, stream, ruin or glacier).
 
 Watch out
 Plan the Briar's position a turn ahead; it can't run.

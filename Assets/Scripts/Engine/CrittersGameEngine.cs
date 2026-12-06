@@ -1214,7 +1214,7 @@ namespace CrittersOfCalamity.Engine
                             Log($"Out of Hibernation: 1 Millions came out of the Burrow at {bt.Coord}.");
                         }
                     }
-                    // On the Search for Food: +1 Authority per 3 Millions on tiles with enemy pieces (max 2/turn) (Line 485)
+                    // On the Search for Food: +1 Authority per 3 Millions on tiles with enemy pieces (max 1/turn) (Line 485)
                     int foodAuth = 0, foodTiles = 0, foodMillions = 0;
                     foreach (var tile in Board.Values)
                     {
@@ -1226,8 +1226,8 @@ namespace CrittersOfCalamity.Engine
                         { foodAuth += (mHere / 3); foodTiles++; foodMillions += mHere; }
                     }
                     if (foodAuth > 0)
-                        AwardAuthority(p.PlayerIndex, Mathf.Min(2, foodAuth),
-                            $"On the Search for Food: {foodMillions} Millions share {foodTiles} tile(s) with other factions' pieces, and every 3 Millions on such a tile give 1 Authority (at most 2 a turn)");
+                        AwardAuthority(p.PlayerIndex, Mathf.Min(1, foodAuth),
+                            $"On the Search for Food: {foodMillions} Millions share {foodTiles} tile(s) with other factions' pieces, and every 3 Millions on such a tile give 1 Authority (at most 1 a turn)");
                     else
                         Log("On the Search for Food: no tile has 3 or more Millions together with another faction's pieces, so nothing was scored.");
                     break;
@@ -1357,6 +1357,22 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>The kinds of resource the player could discard to get down to their limit (empty when within it).</summary>
+        public List<ResourceType> ResourceTypesOverLimit(PlayerState p)
+        {
+            var list = new List<ResourceType>();
+            if (p?.Faction == null) return list;
+            if (p.Faction.Id == FactionId.GoatCabal)
+            {
+                if (p.ResourcePile.Count(r => r == ResourceType.Gold) > 10) { list.Add(ResourceType.Gold); return list; }
+                if (p.ResourcePile.Count(r => r != ResourceType.Gold) > 6)
+                    list.AddRange(p.ResourcePile.Where(r => r != ResourceType.Gold).Distinct().OrderBy(r => r));
+                return list;
+            }
+            if (p.ResourcePile.Count > ResourceCap(p)) list.AddRange(p.ResourcePile.Distinct().OrderBy(r => r));
+            return list;
+        }
+
         /// <summary>Applies the resource cap to every player (after each action).</summary>
         public void EnforceResourceCaps()
         {
@@ -1366,8 +1382,21 @@ namespace CrittersOfCalamity.Engine
         /// <summary>The End phase after its effects: hand limits, refilling the Excavation Area, and passing the turn.</summary>
         private void FinishEndPhase(PlayerState p)
         {
-            // Step 3: the resource cap (it also holds at every other moment) and 6 relic cards
-            EnforceResourceCap(p);
+            // Step 3: the resource limit and 6 relic cards. You can go over either during a turn; at the end of your
+            // own turn you choose what to discard, one card at a time.
+            var overTypes = ResourceTypesOverLimit(p);
+            if (overTypes.Count > 0)
+            {
+                int max = ResourceCap(p);
+                bool goatGold = p.Faction.Id == FactionId.GoatCabal && p.ResourcePile.Count(r => r == ResourceType.Gold) > 10;
+                var rc = NewChoice("resource_limit", p.PlayerIndex, $"Resource limit: {(goatGold ? "10 Gold" : max.ToString())}",
+                    goatGold ? $"You hold {p.ResourcePile.Count(r => r == ResourceType.Gold)} Gold. Kleptomancy keeps 10. Discard 1 Gold."
+                             : $"You hold {(p.Faction.Id == FactionId.GoatCabal ? p.ResourcePile.Count(r => r != ResourceType.Gold) : p.ResourcePile.Count)} resources and can keep {max}. Pick one to put back in the resource deck.");
+                foreach (var t in overTypes) { AddOption(rc, $"Discard 1 {t} (you have {p.ResourcePile.Count(r => r == t)})", true); rc.Resources.Add(t); }
+                rc.CanSkip = false;
+                OnStateChanged?.Invoke();
+                return;
+            }
             if (RelicCardsHeld(p) > RelicHandLimit)
             {
                 // The player picks which card goes, crafted or not, one at a time
@@ -1930,7 +1959,7 @@ namespace CrittersOfCalamity.Engine
             }
             NoteRelicFx(p, card, true, p.ResourcePile.Skip(before));
             if (p.ResourcePile.Count > ResourceCap(p) && p.Faction.Id != FactionId.GoatCabal)
-                Log($"{p.DisplayName} is over the {ResourceCap(p)}-resource limit, so the extra goes back to the resource deck.");
+                Log($"{p.DisplayName} is over the {ResourceCap(p)}-resource limit and will put the extras back in the End phase.");
             OnStateChanged?.Invoke();
             return true;
         }
@@ -2222,6 +2251,8 @@ namespace CrittersOfCalamity.Engine
         public List<HexCoord> LegalMoveDestinations(HexCoord fromCoord, ICollection<string> onlyUnitIds = null) =>
             Board.Keys.Where(c => ValidateMove(fromCoord, c, onlyUnitIds, false, out _, out _)).ToList();
 
+        static bool IsPlant(UnitInstance u) => u.Definition.Id == "blooming_briar" || u.Definition.Id == "thorned_seed";
+
         private bool ValidateMove(HexCoord fromCoord, HexCoord toCoord, ICollection<string> onlyUnitIds, bool log,
                                   out List<UnitInstance> movableUnits, out int actionCost)
         {
@@ -2240,6 +2271,18 @@ namespace CrittersOfCalamity.Engine
                 !IsRooted(u) &&                                                  // the Chrysalis and Ensnared never move themselves
                 (onlyUnitIds == null || onlyUnitIds.Count == 0 || onlyUnitIds.Contains(u.InstanceId)) // "any number of your units"
             ).ToList();
+
+            // The Blooming Briar and its Thorned Saplings are plants: they only move onto plain forest tiles
+            bool forestForPlants = toTile.EffectiveTerrain == TileTerrainType.Forest && toTile.Overlay != FactionOverlayTileType.Fire && !IsGlacier(toTile);
+            if (!forestForPlants && movableUnits.Any(IsPlant))
+            {
+                movableUnits = movableUnits.Where(u => !IsPlant(u)).ToList();
+                if (movableUnits.Count == 0)
+                {
+                    if (log) Nope("the Blooming Briar and Thorned Saplings can only move onto forest tiles (not fire, stream, ruin or glacier tiles).");
+                    return false;
+                }
+            }
 
             if (movableUnits.Count == 0)
             {
@@ -2923,22 +2966,25 @@ namespace CrittersOfCalamity.Engine
                     case BattleDecisionKind.OvergrownWall:
                         if (DiscardTableRelic(player, "overgrown_wall"))
                         {
-                            pb.Report.AttackerDiceBonus -= 2;
-                            Log($"{player.DisplayName} discarded Overgrown Wall (-2 to Attacker dice roll).");
+                            int r = RollD6();
+                            pb.Report.AttackerDiceBonus -= r;
+                            Log($"{player.DisplayName} discarded Overgrown Wall and rolled {r}: -{r} to the Attacker's dice roll.");
                         }
                         break;
                     case BattleDecisionKind.IronHalberd:
                         if (DiscardTableRelic(player, "iron_halberd"))
                         {
-                            pb.Report.AttackerDiceBonus += 2;
-                            Log($"{player.DisplayName} discarded Iron Halberd (+2 to Attacker dice roll).");
+                            int r = RollD6();
+                            pb.Report.AttackerDiceBonus += r;
+                            Log($"{player.DisplayName} discarded Iron Halberd and rolled {r}: +{r} to the Attacker's dice roll.");
                         }
                         break;
                     case BattleDecisionKind.PoliticalTreatise:
                         if (DiscardTableRelic(player, "political_treatise"))
                         {
-                            pb.Report.DefenderDiceBonus += 2;
-                            Log($"{player.DisplayName} discarded Political Treatise (+2 to Defender dice roll).");
+                            int r = RollD6();
+                            pb.Report.DefenderDiceBonus += r;
+                            Log($"{player.DisplayName} discarded Political Treatise and rolled {r}: +{r} to the Defender's dice roll.");
                         }
                         break;
                     case BattleDecisionKind.BrassShield:
@@ -3153,7 +3199,7 @@ namespace CrittersOfCalamity.Engine
                         if (HasTableRelic(attacker, "iron_halberd"))
                         {
                             AskBattleDecision(BattleDecisionKind.IronHalberd, attacker, "Iron Halberd",
-                                DescribeBattleTotals(pb) + "\nDiscard Iron Halberd to add 2 to your dice roll?");
+                                DescribeBattleTotals(pb) + "\nDiscard Iron Halberd to roll a six-sided die and add it to your dice roll?");
                         }
                         break;
 
@@ -3172,7 +3218,7 @@ namespace CrittersOfCalamity.Engine
                         if (HasTableRelic(defender, "overgrown_wall"))
                         {
                             AskBattleDecision(BattleDecisionKind.OvergrownWall, defender, "Overgrown Wall",
-                                DescribeBattleTotals(pb) + "\nDiscard Overgrown Wall so the Attacker subtracts 2 from their dice roll?");
+                                DescribeBattleTotals(pb) + "\nDiscard Overgrown Wall to roll a six-sided die; the Attacker subtracts it from their dice roll?");
                         }
                         break;
 
@@ -3181,7 +3227,7 @@ namespace CrittersOfCalamity.Engine
                         if (HasTableRelic(defender, "political_treatise"))
                         {
                             AskBattleDecision(BattleDecisionKind.PoliticalTreatise, defender, "Political Treatise",
-                                DescribeBattleTotals(pb) + "\nDiscard Political Treatise to add 2 to your dice roll?");
+                                DescribeBattleTotals(pb) + "\nDiscard Political Treatise to roll a six-sided die and add it to your dice roll?");
                         }
                         break;
 
@@ -3201,6 +3247,7 @@ namespace CrittersOfCalamity.Engine
                             report.WinnerDamageDealt = 1;
                             report.MandatoryLoserDamageDealt = 1;
                             pb.DamageToAttacker = pb.DamageToDefender = 1;
+                            if (MellowDefence(pb)) { pb.DamageToAttacker = 0; Log("Mellow: the Capybara Trader deals no damage back."); }
                             break;
                         }
 
@@ -3226,6 +3273,7 @@ namespace CrittersOfCalamity.Engine
 
                         pb.DamageToAttacker = pb.AttackerWon ? pb.MandatoryLoserDamage : pb.FinalWinnerDamage;
                         pb.DamageToDefender = pb.AttackerWon ? pb.FinalWinnerDamage : pb.MandatoryLoserDamage;
+                        if (MellowDefence(pb) && pb.DamageToAttacker > 0) { pb.DamageToAttacker = 0; Log("Mellow: the Capybara Trader deals no damage back."); }
                         break;
 
                     // Brass Shield: either side may use it in any battle to reduce the damage its units take by 2. Attacker first.
@@ -3581,6 +3629,10 @@ namespace CrittersOfCalamity.Engine
             return def;
         }
 
+        /// <summary>Mellow: when the Capybara Trader is attacked (defending on his own), he deals no damage back.</summary>
+        private static bool MellowDefence(PendingBattleState pb) =>
+            pb.DefenderUnits.Count > 0 && pb.DefenderUnits.All(u => u.Definition.Id == "capybara_trader");
+
         /// <summary>The rolls, the points and the damage each side is about to take, for battle prompts.</summary>
         private string BattleSummaryForPrompt(PendingBattleState pb)
         {
@@ -3809,7 +3861,7 @@ namespace CrittersOfCalamity.Engine
                         Players[removerPlayerIndex].ResourcePile.Add(DrawRandomResourceCard());
                     }
                     else if (u.Definition.Id == "the_vanguard") authGain = 3;
-                    else if (u.Definition.Id == "the_brute") authGain = 4;
+                    else if (u.Definition.Id == "the_brute") authGain = 3;
                 }
                 else if (u.Definition.Id == "capybara_trader")
                 {

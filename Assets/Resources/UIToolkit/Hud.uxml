@@ -46,6 +46,9 @@
             <ui:VisualElement name="hand" class="hand" />
         </ui:VisualElement>
 
+        <!-- the hovered hand card, full size -->
+        <ui:VisualElement name="hand-preview" class="hand-preview is-hidden" picking-mode="Ignore" />
+
         <!-- End Phase / End Turn -->
         <ui:VisualElement name="end-cluster" class="end-cluster" picking-mode="Ignore">
             <!-- Purgatory (the Goat Cabal) and the Cauldron's dead units (the Necromouser) -->

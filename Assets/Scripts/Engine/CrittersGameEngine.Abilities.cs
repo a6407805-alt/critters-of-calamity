@@ -878,7 +878,7 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            foreach (var entry in new[] { ("the_bloat", "The Bloat", 1), ("the_vanguard", "The Vanguard", 3), ("the_brute", "The Brute", 4) })
+            foreach (var entry in new[] { ("the_bloat", "The Bloat", 1), ("the_vanguard", "The Vanguard", 3), ("the_brute", "The Brute", 3) })
             {
                 string uid = entry.Item1, uname = entry.Item2; int cost = entry.Item3;
                 L.Add(new AbilitySpec
@@ -1423,9 +1423,10 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "bloom", Name = "Bursting Into Bloom", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "Once per turn: remove 1 Thorned Sapling to deal 1 HP to 1 enemy unit on its tile. Gain 1 Authority if that removes the enemy unit.",
-                Prompt1 = "Click a tile with your Thorned Sapling.",
-                Check = pl => Uses("bloom") >= 1 ? "Already used this turn." : null,
-                Legal1 = (pl, t) => Has(t, pl, "thorned_seed"),
+                Prompt1 = "Click a tile with your Thorned Sapling and an enemy unit.",
+                Check = pl => Uses("bloom") >= 1 ? "Already used this turn." :
+                              !Board.Values.Any(t => Has(t, pl, "thorned_seed") && HasEnemyUnits(t, me)) ? "Needs a Thorned Sapling on a tile with an enemy unit." : null,
+                Legal1 = (pl, t) => Has(t, pl, "thorned_seed") && HasEnemyUnits(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
@@ -1503,9 +1504,10 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "propagation", Name = "Propagation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Uses 1 Main Phase action (a recruitment action): place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
+                Summary = "Uses 1 Main Phase action (a recruitment action) and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
                 Prompt1 = "Click a forest tile up to 2 tiles from a Blooming Briar.",
                 Check = pl => MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
+                              !pl.ResourcePile.Contains(ResourceType.Wood) ? "Needs 1 Wood." :
                               BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." :
                               TokenSupplyLeft(pl, TokenType.ThornSeed) <= 0 ? "All 6 Thorn Seed Tokens are on the board." : null,
                 Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && CanPlaceTokenOn(t, TokenType.ThornSeed) &&
@@ -1514,6 +1516,7 @@ namespace CrittersOfCalamity.Engine
                 Run = (pl, a, b, o) =>
                 {
                     MainPhaseActionsRemaining--;
+                    RemoveResources(pl, ResourceType.Wood, 1);
                     PlaceToken(a, TokenType.ThornSeed, pl);
                     Log($"Propagation: {pl.DisplayName} planted a Thorn Seed Token at {a}.");
                     return true;

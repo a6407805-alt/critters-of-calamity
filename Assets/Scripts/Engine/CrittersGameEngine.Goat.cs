@@ -255,15 +255,9 @@ namespace CrittersOfCalamity.Engine
                     var tile = TileOf(p, id);   // Binding: purge 1 Goat on his tile
                     return tile != null && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "goat");
                 }
-                case "serpentine_sovereign": return auth >= 2;
-                case "lord_of_war":
-                {
-                    var tile = TileOf(p, id);
-                    return tile != null && !tile.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) &&
-                           !(tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) &&
-                           !tile.Tokens.Any(k => k.OwnerPlayerIndex != p.PlayerIndex);
-                }
-                case "horned_beast": return gold >= 2 && hand >= 1 && auth >= 1 && purged >= 1 && GoatCircles(p) >= 3;
+                case "serpentine_sovereign": return gold >= 1;
+                case "lord_of_war": return gold >= 1;
+                case "horned_beast": return gold >= 2;
             }
             return true;
         }
@@ -284,17 +278,14 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
                 case "serpentine_sovereign":
-                    LoseAuthority(p, 2, $"binding {DemonName(p, id)}");
+                case "lord_of_war":
+                    RemoveResources(p, ResourceType.Gold, 1);
+                    Log($"Binding {DemonName(p, id)}: {p.DisplayName} lost 1 Gold.");
                     break;
                 case "horned_beast":
-                {
                     RemoveResources(p, ResourceType.Gold, 2);
-                    int k = _rng.Next(p.RelicHand.Count);
-                    RelicDiscardPile.Add(p.RelicHand[k]); p.RelicHand.RemoveAt(k);
-                    LoseAuthority(p, 1, "binding The Horned Beast");
-                    ReturnPurged(p, 1);
+                    Log($"Binding {DemonName(p, id)}: {p.DisplayName} lost 2 Gold.");
                     break;
-                }
             }
             _bindingsHandled.Add(id);
             Log($"{DemonName(p, id)} stays bound.");
@@ -316,9 +307,8 @@ namespace CrittersOfCalamity.Engine
             foreach (var id in left.OrderBy(id => id == "horned_beast" ? 1 : 0))
             {
                 if (!CanMeetBinding(p, id, auth, gold, hand, purged)) { all = false; break; }
-                if (id == "faust") gold -= 1;
-                if (id == "serpentine_sovereign") auth -= 2;
-                if (id == "horned_beast") { gold -= 2; hand -= 1; auth -= 1; purged -= 1; }
+                if (id == "faust" || id == "serpentine_sovereign" || id == "lord_of_war") gold -= 1;
+                if (id == "horned_beast") gold -= 2;
             }
             if (all)
             {
@@ -354,56 +344,24 @@ namespace CrittersOfCalamity.Engine
             switch (id)
             {
                 case "faust":
-                {
-                    int g = Mathf.Min(3, Count(p, ResourceType.Gold));
-                    RemoveResources(p, ResourceType.Gold, g);
-                    Log($"Unbound Faust: {p.DisplayName} lost {g} Gold.");
+                case "serpentine_sovereign":
+                case "lord_of_war":
+                case "horned_beast":
+                    if (id == "serpentine_sovereign") p.RoyalDecreeArmed = false;
+                    LoseAuthority(p, 1, $"Unbound {DemonName(p, id)}");
                     break;
-                }
                 case "the_midian":
                 {
                     int roll = RollD6();
-                    if (roll == 1)
+                    if (roll <= 3)
                     {
-                        int n = 0;
-                        for (; n < 2 && p.ResourcePile.Count > 0; n++) ReturnResourceToDeck(p.ResourcePile, _rng.Next(p.ResourcePile.Count));
-                        Log($"Unbound Midian rolled 1: {p.DisplayName} lost {n} random resource(s).");
+                        int g = Mathf.Min(1, Count(p, ResourceType.Gold));
+                        RemoveResources(p, ResourceType.Gold, g);
+                        Log($"Unbound Midian rolled {roll}: {p.DisplayName} lost {g} Gold.");
                     }
-                    else if (roll <= 4) { Log($"Unbound Midian rolled {roll}."); LoseAuthority(p, 2, "Unbound Midian"); }
-                    else
-                    {
-                        GainSpecificResourceFromDeck(p, ResourceType.Gold); GainSpecificResourceFromDeck(p, ResourceType.Gold);
-                        Log($"Unbound Midian rolled {roll}: {p.DisplayName} gained 2 Gold.");
-                    }
+                    else { Log($"Unbound Midian rolled {roll}."); LoseAuthority(p, 1, "Unbound Midian"); }
                     break;
                 }
-                case "serpentine_sovereign":
-                {
-                    p.RoyalDecreeArmed = false;
-                    int nonGold = p.ResourcePile.Count(r => r != ResourceType.Gold);
-                    if (nonGold >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resources."); }
-                    else if (Count(p, ResourceType.Gold) >= 2) { RemoveResources(p, ResourceType.Gold, 2); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 2 Gold."); }
-                    else if (p.ResourcePile.Count >= 3) { DiscardCheapest(p, 3); Log($"Unbound Serpentine Sovereign: {p.DisplayName} lost 3 resources."); }
-                    else { ReturnPurged(p, 2); Log($"Unbound Serpentine Sovereign: {p.DisplayName} couldn't pay and returned 2 Purged to supply."); }
-                    break;
-                }
-                case "lord_of_war":
-                {
-                    // 1 HP to two of your units (Goats first)
-                    var mine = Board.Values.SelectMany(t => t.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex).Select(u => new { t, u }))
-                        .OrderBy(x => x.u.Definition.IsSpecialUnit ? 1 : 0).Take(2).ToList();
-                    foreach (var x in mine)
-                    {
-                        x.u.CurrentHP -= 1;
-                        if (x.u.CurrentHP <= 0) RemoveUnitFromBoard(x.t, x.u, -1);
-                    }
-                    Log($"Unbound Lord of War: {mine.Count} of {p.DisplayName}'s units took 1 HP damage.");
-                    break;
-                }
-                case "horned_beast":
-                    p.LoseMainActionNextTurn = true;
-                    Log($"Unbound Horned Beast: {p.DisplayName} loses 1 Main phase action next turn.");
-                    break;
             }
         }
 

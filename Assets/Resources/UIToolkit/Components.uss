@@ -142,8 +142,8 @@
     font-size: 11px; padding: 1px 6px; border-radius: 6px;
     background-color: var(--moss-950); color: var(--sand-300);
 }
-.relic-card.is-repaired { border-color: var(--gold-500); }
-.relic-card.is-repaired .relic-card__state { background-color: var(--gold-500); color: var(--text-on-gold); }
+.relic-card.is-repaired { border-color: rgb(150, 214, 128); }
+.relic-card.is-repaired .relic-card__state { background-color: rgb(150, 214, 128); color: rgb(28, 44, 22); }
 .relic-card__cost {
     position: absolute; right: 6px; top: 6px;
     font-size: 12px; padding: 1px 6px; border-radius: 6px;
@@ -277,7 +277,7 @@
 .relic-fx__holder { align-items: center; }
 .relic-fx__glow {
     position: absolute; left: -14px; right: -14px; top: -14px; bottom: -14px; border-radius: 16px;
-    border-width: 6px; border-color: var(--gold-400); background-color: rgba(255, 215, 120, 0.25); opacity: 0;
+    border-width: 6px; border-color: rgb(170, 226, 146); background-color: rgba(186, 236, 166, 0.25); opacity: 0;
 }
 .relic-fx__caption {
     position: absolute; top: 346px; left: -120px; right: -120px; -unity-text-align: middle-center;
