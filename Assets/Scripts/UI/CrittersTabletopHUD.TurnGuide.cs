@@ -81,6 +81,9 @@ namespace CrittersOfCalamity.UI
             _guideEndButton = CreateButton(root, "BtnEndPhase", "End Phase", new Vector2(0.05f, 0.015f), new Vector2(0.95f, 0.08f),
                 Palette.UIButtonWarm, () =>
                 {
+                    // a double click would end two phases: ignore a second click that comes right after
+                    if (Time.unscaledTime - _lastPhaseEndClick < 0.6f) return;
+                    _lastPhaseEndClick = Time.unscaledTime;
                     CancelTileAction();
                     _guideExpanded = null;
                     _mpManager.Submit(GameCommand.Make(GameCommandType.AdvancePhase));
@@ -175,6 +178,21 @@ namespace CrittersOfCalamity.UI
             }
             else if (abilityId == "swarm_eggs" && option < p.RelicHand.Count)
                 AttachCardHover(go, p.RelicHand[option]);
+        }
+
+        /// <summary>What looting each kind of tile gives (shown under the Loot button and while picking a tile).</summary>
+        private string LootRulesText(PlayerState p)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<b>Looting</b> uses 1 Main action. Each tile can be looted once per turn, and you need your units on it with no enemy pieces.\n");
+            sb.Append("• <b>Forest:</b> draw 1 random resource from the deck.\n");
+            sb.Append("• <b>Stream:</b> roll a die. Odd: 1 Stone. Even: 1 Gold.\n");
+            sb.Append("• <b>Ruin:</b> roll a die. Odd: draw 1 relic card. Even: 1 Gold.\n");
+            sb.Append("• <b>Fallen Leaves:</b> 1 Wood.");
+            if (p.Faction.Id == FactionId.FirestartingSquirrels) sb.Append("\n• <b>Fire Tile:</b> 1 Charcoal.");
+            if (p.Faction.Id == FactionId.GlacierKingdom) sb.Append("\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor).");
+            sb.Append($"\nYou can hold {CrittersGameEngine.ResourceCap(p)} resources; extras go back to the deck.");
+            return sb.ToString();
         }
 
         private void GuideNote(string text)
@@ -303,7 +321,7 @@ namespace CrittersOfCalamity.UI
                     var card = _engine.ExcavationArea[i];
                     var ucost = _engine.RelicCostFor(p, card);
                     var ub = GuideButton($"   Unearth <b>{card.Name}</b> (pay {ucost} to craft it now)", new Color(0.18f, 0.24f, 0.32f, 1f),
-                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot)), 40f, _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
+                        () => ConfirmAction($"Unearth {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot))), 40f, _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
                     AttachCardHover(ub.gameObject, card);
                 }
             }
@@ -346,7 +364,7 @@ namespace CrittersOfCalamity.UI
                     var card = p.RelicHand[i];
                     var acost = _engine.RelicCostFor(p, card);
                     var ab = GuideButton($"   Assemble <b>{card.Name}</b> (cost {acost})", new Color(0.22f, 0.18f, 0.30f, 1f),
-                        () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx)), 40f, _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
+                        () => ConfirmAction($"Assemble {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx))), 40f, _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
                     AttachCardHover(ab.gameObject, card);
                 }
             }
@@ -367,16 +385,16 @@ namespace CrittersOfCalamity.UI
                         if (card.DisassembleChoiceWoodOrStone)
                         {
                             var d1 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Wood{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
+                                () => ConfirmAction($"Disassemble {card.Name} for 1 Wood?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))));
                             AttachCardHover(d1.gameObject, card);
                             var d2 = GuideButton($"   Disassemble <b>{card.Name}</b> for 1 Stone{where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1)));
+                                () => ConfirmAction($"Disassemble {card.Name} for 1 Stone?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 1))));
                             AttachCardHover(d2.gameObject, card);
                         }
                         else
                         {
                             var d3 = GuideButton($"   Disassemble <b>{card.Name}</b> (gain {card.DisassembleGain}){where}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                                () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0)));
+                                () => ConfirmAction($"Disassemble {card.Name} for {card.DisassembleGain}?", () => _mpManager.Submit(GameCommand.Disassemble(idx, fromTable, 0))));
                             AttachCardHover(d3.gameObject, card);
                         }
                     }
@@ -408,9 +426,10 @@ namespace CrittersOfCalamity.UI
                 lootText.color = RuinTheme.Ink;
                 foreach (var sh in lootText.GetComponents<Shadow>()) sh.enabled = false;   // no light-text outline on the light button
             }
+            AttachTextHover(lootBtn.gameObject, LootRulesText(p));   // hover the Loot button for what each tile gives
             if (p.Faction.Id != FactionId.Necromouser)   // the Necromouser has no building and can't Recruit
                 RuinTheme.SetButtonFace(GuideButton("<b>Recruit</b>: place a basic unit at each recruitment building", Palette.FromHex("#2E6299"),
-                    () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit)), 44f, left > 0), RuinTheme.ButtonBlueSprite);
+                    () => ConfirmAction("Recruit? This uses 1 Main Phase action.", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit))), 44f, left > 0), RuinTheme.ButtonBlueSprite);
 
             BuildFactionAbilityOptions(p);
             BuildTableRelicOptions(p);
@@ -450,7 +469,7 @@ namespace CrittersOfCalamity.UI
             if (_guideExpanded != "relics") return;
             if (road)
                 GuideButton("   <b>Rally</b>: discard it for 1 extra Battle action this turn (not one of your 3)",
-                    new Color(0.30f, 0.20f, 0.12f, 1f), () => _mpManager.Submit(GameCommand.UseTableRelic("abandoned_road")), 48f);
+                    new Color(0.30f, 0.20f, 0.12f, 1f), () => ConfirmAction("Use the Abandoned Road?", () => _mpManager.Submit(GameCommand.UseTableRelic("abandoned_road"))), 48f);
             if (bow)
             {
                 GuideNote("   <b>Ceremonial Bow and Arrow</b>: pick another player's facedown Table card to make them discard it:");
@@ -460,7 +479,7 @@ namespace CrittersOfCalamity.UI
                     {
                         int target = other.PlayerIndex, index = i;
                         GuideButton($"      {other.DisplayName}'s facedown card #{i + 1}", new Color(0.30f, 0.20f, 0.12f, 1f),
-                            () => _mpManager.Submit(GameCommand.UseTableRelic("ceremonial_bow_and_arrow", target, index)), 36f);
+                            () => ConfirmAction("Use the Ceremonial Bow and Arrow on that card?", () => _mpManager.Submit(GameCommand.UseTableRelic("ceremonial_bow_and_arrow", target, index))), 36f);
                     }
                 }
             }
@@ -485,7 +504,9 @@ namespace CrittersOfCalamity.UI
             {
                 var a = ab;
                 string tag = a.IsGeneral ? " <size=13>(any faction)</size>" : "";
-                string text = $"   <b>{a.Name}</b>{tag}<size=14>\n   {a.Summary}" + (a.Available ? "" : $"\n   <color=#E0A060>{a.Blocked}</color>") + "</size>";
+                string cost = AbilityActionCost(a.Summary);
+                string costTag = cost == "Free action" ? $" <size=13><color=#9FD889>[{cost}]</color></size>" : $" <size=13><color=#F2B83B>[{cost}]</color></size>";
+                string text = $"   <b>{a.Name}</b>{costTag}{tag}<size=14>\n   {a.Summary}" + (a.Available ? "" : $"\n   <color=#E0A060>{a.Blocked}</color>") + "</size>";
                 GuideButton(text, a.Available ? new Color(0.30f, 0.18f, 0.38f, 1f) : new Color(0.20f, 0.18f, 0.22f, 1f),
                     () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f), a.Available);
             }
@@ -493,6 +514,19 @@ namespace CrittersOfCalamity.UI
 
         /// <summary>Abilities that are really building crafts, listed with the faction's building instead of its abilities.</summary>
         private static readonly HashSet<string> BuildingCrafts = new HashSet<string> { "frozen_harbor" };
+
+        private float _lastPhaseEndClick = -10f;
+
+        /// <summary>What an ability costs in actions, read from its description: free, or which action it uses.</summary>
+        public static string AbilityActionCost(string summary)
+        {
+            var t = (summary ?? "").ToLowerInvariant();
+            if (t.Contains("whole excavation")) return "Takes your Excavation phase";
+            if (t.Contains("move action")) return "Uses 1 Move action";
+            if (t.Contains("battle action")) return "Uses 1 Battle action";
+            if (t.Contains("main phase action") || t.Contains("recruitment action") || t.Contains("uses 1 action")) return "Uses 1 Main action";
+            return "Free action";
+        }
 
         private void BeginAbility(FactionAbility a)
         {
@@ -525,9 +559,14 @@ namespace CrittersOfCalamity.UI
         private void SubmitAbility(int option)
         {
             var id = _ability.Id;
+            var name = _ability.Name;
+            bool noBoard = _ability.Target == AbilityTarget.None;
             var c1 = _abilityFirst; var c2 = _abilitySecond;
             ClearTileState();
-            _mpManager.Submit(GameCommand.Ability(id, c1, c2, option));
+            System.Action go = () => { _mpManager.Submit(GameCommand.Ability(id, c1, c2, option)); RefreshTurnGuide(); };
+            // no board click went into it: ask first, so a double click can't fire it by accident
+            if (noBoard) ConfirmAction($"Use {name}?", go);
+            else go();
             RefreshTurnGuide();
         }
 
@@ -575,7 +614,10 @@ namespace CrittersOfCalamity.UI
                     break;
                 }
                 case TileAction.Battle: _guideHint.text = "<b>Battle:</b> click a green tile where your units and an enemy are."; break;
-                case TileAction.Loot: _guideHint.text = "<b>Loot:</b> click a green tile with your units and no enemy pieces."; break;
+                case TileAction.Loot:
+                    _guideHint.text = "<b>Loot:</b> click a green tile with your units and no enemy pieces.";
+                    GuideNote(LootRulesText(p));
+                    break;
                 case TileAction.Craft: _guideHint.text = $"<b>Craft:</b> click a green tile for your {p.Faction.PrimaryBuilding}."; break;
                 case TileAction.Ability:
                     if (_abilityChoiceList != null)

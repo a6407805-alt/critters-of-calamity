@@ -94,6 +94,13 @@ namespace CrittersOfCalamity.UI
 
         private Button _confirmYesLabel, _confirmNoLabel;
 
+        /// <summary>A confirmation popup is open (the toolkit windows drop under it).</summary>
+        public bool ConfirmOpen => _confirmPopup != null && _confirmPopup.activeSelf;
+
+        /// <summary>Actions that don't need a board click ask first, so an accidental double click can't take one.</summary>
+        public void ConfirmAction(string what, System.Action act) =>
+            ShowConfirm("Confirm", what, act, "Yes, do it", "Cancel");
+
         private void ShowConfirm(string title, string body, System.Action onYes, string yesLabel = "Yes, leave", string noLabel = "Stay")
         {
             if (_confirmPopup == null) { onYes?.Invoke(); return; }

@@ -92,7 +92,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                     var cost = e.RelicCostFor(p, card);
                     string why = !can ? null : (e.UsedUnearthThisTurn && !extra) ? "Already unearthed this turn." :
                                  !e.CanAfford(p, cost) ? "You can't pay this yet." : Cap(e.CraftEffectProblem(p, card, false));
-                    _excavation.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Unearth", () => Send(GameCommand.Make(GameCommandType.Unearth, slot))) },
+                    _excavation.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Unearth", () => Confirm($"Unearth {card.Name} for {Ui.CostText(cost)}?", GameCommand.Make(GameCommandType.Unearth, slot))) },
                                          can && why == null, why));
                 }
 
@@ -108,7 +108,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                     var cost = e.RelicCostFor(p, card);
                     string why = !can ? null : (e.UsedAssembleThisTurn && !extra) ? "Already assembled this turn." :
                                  !e.CanAfford(p, cost) ? "You can't pay this yet." : Cap(e.CraftEffectProblem(p, card, true));
-                    _hand.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Assemble", () => Send(GameCommand.Make(GameCommandType.Assemble, idx))) },
+                    _hand.Add(Item(card, false, Ui.CostText(cost), new[] { new Act("Assemble", () => Confirm($"Assemble {card.Name} for {Ui.CostText(cost)}?", GameCommand.Make(GameCommandType.Assemble, idx))) },
                                    can && why == null, why));
                 }
 
@@ -129,10 +129,10 @@ namespace CrittersOfCalamity.UI.Toolkit
                     var actions = new List<Act>();
                     if (card.DisassembleChoiceWoodOrStone)
                     {
-                        actions.Add(new Act("For 1 Wood", () => Send(GameCommand.Disassemble(idx, fromTable, 0))));
-                        actions.Add(new Act("For 1 Stone", () => Send(GameCommand.Disassemble(idx, fromTable, 1))));
+                        actions.Add(new Act("For 1 Wood", () => Confirm($"Disassemble {card.Name} for 1 Wood?", GameCommand.Disassemble(idx, fromTable, 0))));
+                        actions.Add(new Act("For 1 Stone", () => Confirm($"Disassemble {card.Name} for 1 Stone?", GameCommand.Disassemble(idx, fromTable, 1))));
                     }
-                    else actions.Add(new Act($"For {Ui.CostText(card.DisassembleGain)}", () => Send(GameCommand.Disassemble(idx, fromTable, 0))));
+                    else actions.Add(new Act($"For {Ui.CostText(card.DisassembleGain)}", () => Confirm($"Disassemble {card.Name} for {Ui.CostText(card.DisassembleGain)}?", GameCommand.Disassemble(idx, fromTable, 0))));
                     _disassemble.Add(Item(card, table, "", actions.ToArray(), can && disWhy == null, disWhy));
                 }
             }
@@ -182,6 +182,12 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
             if (!string.IsNullOrEmpty(why)) box.Add(Ui.Text(why, "craft-item__note"));
             return box;
+        }
+
+        void Confirm(string what, GameCommand c)
+        {
+            if (!_ui.CanAct) return;
+            _ui.Hud.ConfirmAction(what, () => Send(c));
         }
 
         void Send(GameCommand c)

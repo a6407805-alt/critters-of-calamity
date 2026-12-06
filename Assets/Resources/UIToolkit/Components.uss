@@ -272,3 +272,24 @@
 .difficulty-pip.is-off { background-color: var(--sand-900); }
 .faction-tile__summary { font-size: 13px; color: var(--text); white-space: normal; }
 .faction-tile__status { font-size: 12px; color: var(--gold-200); margin-top: 4px; }
+
+/* the relic craft / disassemble animation */
+.relic-fx__holder { align-items: center; }
+.relic-fx__glow {
+    position: absolute; left: -14px; right: -14px; top: -14px; bottom: -14px; border-radius: 16px;
+    border-width: 6px; border-color: var(--gold-400); background-color: rgba(255, 215, 120, 0.25); opacity: 0;
+}
+.relic-fx__caption {
+    position: absolute; top: 346px; left: -120px; right: -120px; -unity-text-align: middle-center;
+    font-size: var(--size-body); color: var(--sand-100); background-color: rgba(20, 16, 10, 0.75); border-radius: 6px; padding: 4px 10px;
+}
+.relic-fx__res { -unity-background-scale-mode: scale-to-fit; }
+.relic-fx__res--wood { background-image: url("Textures/icon_wood.png"); }
+.relic-fx__res--stone { background-image: url("Textures/icon_stone.png"); }
+.relic-fx__res--gold { background-image: url("Textures/icon_gold.png"); }
+.relic-fx__res--charcoal { background-image: url("Textures/icon_charcoal.png"); }
+
+/* faction pick: the selected faction, and the Lock in row */
+.faction-tile.is-selected { border-color: var(--gold-400); border-width: 4px; translate: 0 -3px; }
+.pick-lock { flex-direction: row; align-items: center; justify-content: flex-end; margin-top: 12px; }
+.pick-lock__label { flex-grow: 1; font-size: var(--size-body); color: var(--sand-100); white-space: normal; }

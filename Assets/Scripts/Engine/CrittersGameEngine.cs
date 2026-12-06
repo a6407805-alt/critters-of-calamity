@@ -1910,6 +1910,8 @@ namespace CrittersOfCalamity.Engine
             var pile = fromTable ? p.TableRelics : p.RelicHand;
             if (handIndex < 0 || handIndex >= pile.Count) return false;
 
+            if (ResourcesObtainable() == 0) return Nope("the resource deck is empty, so disassembling would give you nothing.");
+            int before = p.ResourcePile.Count;
             var card = pile[handIndex];
             pile.RemoveAt(handIndex);
             RelicDiscardPile.Add(card);
@@ -1926,6 +1928,9 @@ namespace CrittersOfCalamity.Engine
                 GrantResourceCostToPile(p, card.DisassembleGain);
                 Log($"{p.DisplayName} disassembled '{card.Name}' for {card.DisassembleGain}.");
             }
+            NoteRelicFx(p, card, true, p.ResourcePile.Skip(before));
+            if (p.ResourcePile.Count > ResourceCap(p) && p.Faction.Id != FactionId.GoatCabal)
+                Log($"{p.DisplayName} is over the {ResourceCap(p)}-resource limit, so the extra goes back to the resource deck.");
             OnStateChanged?.Invoke();
             return true;
         }
@@ -2091,9 +2096,24 @@ namespace CrittersOfCalamity.Engine
             return targets.Count > 0 && UseFactionAbility(equip, targets[0], default(HexCoord), 0);
         }
 
+        /// <summary>The last relic crafted or disassembled, for the card animation (not part of the game state).</summary>
+        public int RelicFxCount;
+        public RelicCardDef RelicFxCard;
+        public bool RelicFxDisassemble;
+        public int RelicFxPlayer;
+        public List<ResourceType> RelicFxGain = new List<ResourceType>();
+
+        void NoteRelicFx(PlayerState p, RelicCardDef card, bool disassemble, IEnumerable<ResourceType> gain)
+        {
+            RelicFxCount++;
+            RelicFxCard = card; RelicFxDisassemble = disassemble; RelicFxPlayer = p.PlayerIndex;
+            RelicFxGain = gain != null ? gain.ToList() : new List<ResourceType>();
+        }
+
         private void ResolveCraftedRelic(PlayerState p, RelicCardDef card, string verb)
         {
             Log($"{p.DisplayName} {verb} '{card.Name}'.");
+            NoteRelicFx(p, card, false, null);
             if (card.KeepOnTableWhenCrafted)
             {
                 p.TableRelics.Add(card);
@@ -3866,14 +3886,7 @@ namespace CrittersOfCalamity.Engine
                 DeckRefills++;
                 // The deck ran out: the Burned Area is shuffled back in (a fresh 50-card deck would add resources that
                 // are still in players' piles). Only if nothing is burned either does a new deck come out.
-                var back = BurnedResources.Where(r => r != ResourceType.Charcoal).ToList();
-                if (back.Count > 0)
-                {
-                    BurnedResources.RemoveAll(r => r != ResourceType.Charcoal);
-                    ResourceDeck.AddRange(back);
-                    Log($"The resource deck ran out: the {back.Count} burned resources were shuffled back in.");
-                }
-                else
+                if (!RecycleBurnedIntoDeck("The resource deck ran out"))
                 {
                     ResourceDeck = RulebookDatabase.BuildStandard50ResourceDeck();
                     Log("The resource deck and the Burned Area were both empty: a new resource deck was shuffled.");
@@ -3891,8 +3904,32 @@ namespace CrittersOfCalamity.Engine
         /// - If no Gold is left when you would gain Gold, roll 1d6: odd -> gain 1 Stone, even -> gain 1 Wood.
         /// - If no Stone or no Wood is left when you would gain it, gain the other basic resource instead.
         /// </summary>
+        /// <summary>Shuffles the Burned Area (all but Charcoal) back into the resource deck. False when nothing is burned.</summary>
+        bool RecycleBurnedIntoDeck(string why)
+        {
+            var back = BurnedResources.Where(r => r != ResourceType.Charcoal).ToList();
+            if (back.Count == 0) return false;
+            BurnedResources.RemoveAll(r => r != ResourceType.Charcoal);
+            ResourceDeck.AddRange(back);
+            Shuffle(ResourceDeck);
+            Log($"{why}: the {back.Count} burned resources were shuffled back into the resource deck.");
+            return true;
+        }
+
+        /// <summary>How many resources can still come from the deck (the deck plus the Burned Area, which is shuffled back in when needed).</summary>
+        public int ResourcesObtainable() => ResourceDeck.Count + BurnedResources.Count(r => r != ResourceType.Charcoal);
+
         public void GainSpecificResourceFromDeck(PlayerState p, ResourceType requested)
         {
+            // Neither the card nor its fallback is in the deck: bring the burned resources back first
+            if (!ResourceDeck.Contains(requested))
+            {
+                bool fallbackInDeck = requested == ResourceType.Gold
+                    ? ResourceDeck.Contains(ResourceType.Wood) || ResourceDeck.Contains(ResourceType.Stone)
+                    : ResourceDeck.Contains(requested == ResourceType.Stone ? ResourceType.Wood : ResourceType.Stone);
+                if (BurnedResources.Contains(requested) || !fallbackInDeck)
+                    RecycleBurnedIntoDeck($"No {requested} left in the resource deck");
+            }
             int idx = ResourceDeck.IndexOf(requested);
             if (idx >= 0)
             {

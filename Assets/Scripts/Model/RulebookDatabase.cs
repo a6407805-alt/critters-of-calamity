@@ -7,7 +7,7 @@ namespace CrittersOfCalamity.Model
     /// <summary>
     /// Complete, verbatim database for Critters of Calamity - Core Rulebook: Eight Faction Edition:
     /// - 40 Relic Deck cards (Part 14)
-    /// - 50 Resource Deck cards (20 Stone, 20 Wood, 10 Gold - Part 2)
+    /// - 64 Resource Deck cards (24 Stone, 24 Wood, 16 Gold)
     /// - 8-card Forage Deck (3 Plague + 5 Rummage; used cards go to a discard pile, reshuffled when the deck runs out)
     /// - 8-card Traded Goods Deck (Part 15 Faction 7)
     /// - The 8 Core Factions (Part 15):
@@ -88,10 +88,11 @@ namespace CrittersOfCalamity.Model
 
         public static List<ResourceType> BuildStandard50ResourceDeck()
         {
-            var deck = new List<ResourceType>(50);
-            for (int i = 0; i < 20; i++) deck.Add(ResourceType.Stone);
-            for (int i = 0; i < 20; i++) deck.Add(ResourceType.Wood);
-            for (int i = 0; i < 10; i++) deck.Add(ResourceType.Gold);
+            // 64 cards: 24 Stone, 24 Wood, 16 Gold
+            var deck = new List<ResourceType>(64);
+            for (int i = 0; i < 24; i++) deck.Add(ResourceType.Stone);
+            for (int i = 0; i < 24; i++) deck.Add(ResourceType.Wood);
+            for (int i = 0; i < 16; i++) deck.Add(ResourceType.Gold);
             return deck;
         }
 

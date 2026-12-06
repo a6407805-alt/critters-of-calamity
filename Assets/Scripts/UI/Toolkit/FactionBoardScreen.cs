@@ -100,7 +100,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var row = Ui.El("action-row", a.Available ? "is-available" : "");
                 var head = Ui.El("action-row__head");
                 head.Add(Ui.Text(a.Name, "action-row__name", "t-strong"));
-                string when = Ui.PhaseName(a.Phase) + (a.Phase2.HasValue ? " or " + Ui.PhaseName(a.Phase2.Value) : "") + " phase";
+                string when = Ui.PhaseName(a.Phase) + (a.Phase2.HasValue ? " or " + Ui.PhaseName(a.Phase2.Value) : "") + " phase" +
+                              " · " + CrittersTabletopHUD.AbilityActionCost(a.Summary);
                 head.Add(Ui.Text(when, "action-row__phase"));
                 row.Add(head);
                 row.Add(Ui.Text(a.Summary, "action-row__summary"));

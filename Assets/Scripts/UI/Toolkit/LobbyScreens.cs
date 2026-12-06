@@ -155,8 +155,11 @@ namespace CrittersOfCalamity.UI.Toolkit
     {
         readonly ToolkitUI _ui;
         readonly VisualElement _root, _grid;
-        readonly Label _title, _sub;
+        readonly Label _title, _sub, _selectedLabel;
+        readonly Button _lock;
         readonly Dictionary<FactionId, FactionTile> _tiles = new Dictionary<FactionId, FactionTile>();
+        FactionId? _selected;
+        int _selectedFor = -1;
 
         public bool IsVisible { get; private set; }
 
@@ -167,6 +170,9 @@ namespace CrittersOfCalamity.UI.Toolkit
             _grid = root.Q("pick-grid");
             _title = root.Q<Label>("pick-title");
             _sub = root.Q<Label>("pick-sub");
+            _selectedLabel = root.Q<Label>("pick-selected");
+            _lock = root.Q<Button>("pick-lock");
+            if (_lock != null) _lock.clicked += LockIn;
             foreach (var f in RulebookDatabase.GetAllFactions())
             {
                 var tile = new FactionTile();
@@ -198,11 +204,24 @@ namespace CrittersOfCalamity.UI.Toolkit
             _title.text = mine ? $"{who.DisplayName}, pick your faction" : $"{who.DisplayName} is picking a faction";
             var order = e.FactionPickOrder.Select(s => e.Players[s].DisplayName);
             _sub.text = $"Pick order (reverse turn order): {string.Join(", ", order)}. Each faction can be picked once.";
+            if (picker != _selectedFor) { _selected = null; _selectedFor = picker; }   // a new player is picking
+            if (_selected.HasValue && !e.CanPickFaction(picker, _selected.Value)) _selected = null;
             foreach (var kv in _tiles)
             {
                 var owner = e.Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == kv.Key);
                 bool can = mine && e.CanPickFaction(picker, kv.Key);
-                kv.Value.SetState(owner != null ? $"Taken by {owner.DisplayName}" : (can ? "Click to pick" : null), can, owner != null);
+                bool sel = _selected.HasValue && _selected.Value == kv.Key;
+                kv.Value.SetState(owner != null ? $"Taken by {owner.DisplayName}" : (sel ? "Selected" : can ? "Click to select" : null), can, owner != null);
+                kv.Value.EnableInClassList("is-selected", sel);
+            }
+            if (_selectedLabel != null)
+                _selectedLabel.text = !mine ? $"Waiting for {who.DisplayName} to lock in a faction." :
+                                      _selected.HasValue ? $"Selected: {RulebookDatabase.GetAllFactions().First(f => f.Id == _selected.Value).Name}. Lock it in to confirm." :
+                                      "Click a faction to select it, then lock it in.";
+            if (_lock != null)
+            {
+                Ui.Hide(_lock, !mine);
+                _lock.SetEnabled(mine && _selected.HasValue);
             }
         }
 
@@ -212,7 +231,20 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (e == null || tile.Faction == null) return;
             int picker = Picker(e);
             if (!Controls(picker) || !e.CanPickFaction(picker, tile.Faction.Id)) return;
-            _ui.Session.Submit(GameCommand.PickFaction(tile.Faction.Id), picker);
+            _selected = tile.Faction.Id;   // selecting only: Lock in confirms
+            _selectedFor = picker;
+            Refresh(e);
+        }
+
+        void LockIn()
+        {
+            var e = _ui.Engine;
+            if (e == null || !_selected.HasValue) return;
+            int picker = Picker(e);
+            if (!Controls(picker) || !e.CanPickFaction(picker, _selected.Value)) return;
+            var f = _selected.Value;
+            _selected = null;
+            _ui.Session.Submit(GameCommand.PickFaction(f), picker);
         }
     }
 }

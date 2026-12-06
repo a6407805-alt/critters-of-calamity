@@ -558,6 +558,8 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine(mine ? $"Facedown. Only you know: it's a <b>{(tile.LeafIsTrap ? "Trap Leaf" : "Prank Leaf")}</b>."
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
+                    if (tile.Overlay == FactionOverlayTileType.Fire)
+                        sb.AppendLine($"Burned <b>{tile.FireBurns} of 2</b> times{(tile.FireBurns >= 1 ? " (burns out after the next burn)" : "")}.");
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
                         sb.AppendLine("Only the Glacier Kingdom can loot or use it.");
                     else if (tile.Overlay == FactionOverlayTileType.Fire && !full)

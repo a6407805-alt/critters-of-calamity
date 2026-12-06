@@ -12,6 +12,11 @@
                 <ui:ScrollView class="faction-grid-scroll">
                     <ui:VisualElement name="pick-grid" class="faction-grid faction-grid--wide" />
                 </ui:ScrollView>
+                <!-- click a faction to select it, then lock it in -->
+                <ui:VisualElement class="pick-lock">
+                    <ui:Label name="pick-selected" class="pick-lock__label" text="Click a faction to select it." />
+                    <ui:Button name="pick-lock" class="btn btn--gold" text="Lock in" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

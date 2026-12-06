@@ -80,11 +80,11 @@ namespace CrittersOfCalamity.UI.Toolkit
             root.Q<Button>("btn-overview").clicked += () => { if (_ui.Board != null) _ui.Board.ResetCameraToOverview(); };
             root.Q<Button>("btn-settings").clicked += () => _ui.Hud.ToolkitOpenSettings();
             _btnEnd = root.Q<Button>("btn-end-turn");
-            _btnEnd.clicked += () => { if (_ui.CanAct) _ui.Hud.ToolkitEndTurn(); };
+            _btnEnd.clicked += () => { if (_ui.CanAct && NotDoubleClick()) _ui.Hud.ToolkitEndTurn(); };
             _btnUndo = root.Q<Button>("btn-undo");
             _btnUndo.clicked += () => _ui.Session.RequestUndo();
             _btnPhase = root.Q<Button>("btn-next-phase");
-            _btnPhase.clicked += () => { if (_ui.CanAct) _ui.Session.Submit(GameCommand.Make(GameCommandType.AdvancePhase)); };
+            _btnPhase.clicked += () => { if (_ui.CanAct && NotDoubleClick()) _ui.Session.Submit(GameCommand.Make(GameCommandType.AdvancePhase)); };
 
             SetVisible(false);
         }
@@ -143,6 +143,19 @@ namespace CrittersOfCalamity.UI.Toolkit
             RefreshOpponents(e, p);
             RefreshHand(p);
         }
+
+        float _lastEndClick = -10f;
+        /// <summary>The phase and turn buttons ignore a second click right after the first (a double click would end two phases).</summary>
+        bool NotDoubleClick()
+        {
+            if (Time.unscaledTime - _lastEndClick < 0.6f) return false;
+            _lastEndClick = Time.unscaledTime;
+            return true;
+        }
+
+        /// <summary>Where a resource counter sits on screen (the disassemble animation flies resources to it).</summary>
+        public Rect? CounterRect(ResourceType r) =>
+            _counters.TryGetValue(r, out var c) && c.resolvedStyle.display != DisplayStyle.None ? c.worldBound : (Rect?)null;
 
         /// <summary>The portrait strip: a crest for every other player with their resource and relic counts.</summary>
         void RefreshOpponents(CrittersGameEngine e, PlayerState viewer)

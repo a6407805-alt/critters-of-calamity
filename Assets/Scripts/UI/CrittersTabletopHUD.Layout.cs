@@ -186,6 +186,10 @@ namespace CrittersOfCalamity.UI
             rt.offsetMax = new Vector2(rt.offsetMax.x, top);
         }
 
+        /// <summary>Splits a paragraph into its sentences (for the Objective's bullet points).</summary>
+        private static System.Collections.Generic.IEnumerable<string> Sentences(string text) =>
+            System.Text.RegularExpressions.Regex.Split(text ?? "", @"(?<=[.!?])\s+(?=[A-Z(])").Where(x => x.Trim().Length > 0).Select(x => x.Trim());
+
         private void ApplyRightColumnLayout()
         {
             if (_objectivePanel == null) return;
@@ -241,9 +245,12 @@ namespace CrittersOfCalamity.UI
             sb.AppendLine();
             if (guide != null)
             {
-                sb.AppendLine($"<b>How you win.</b> {guide.Objective}");
+                // bullet points, one per sentence, so each way to score stands on its own
+                sb.AppendLine("<b>How you win</b>");
+                foreach (var line in Sentences(guide.Objective)) sb.AppendLine($"• {line}");
                 sb.AppendLine();
-                sb.AppendLine($"<b>How it fits together.</b> {guide.Engine}");
+                sb.AppendLine("<b>How it fits together</b>");
+                foreach (var line in Sentences(guide.Engine)) sb.AppendLine($"• {line}");
             }
             sb.AppendLine();
             sb.Append("<size=12><color=#C8B89A>Factions in the top bar explains every faction in this game, turn by turn.</color></size>");

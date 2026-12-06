@@ -45,6 +45,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         int _previewScreen;
         bool _previewLobby;
         int _logSeen = -1;
+        int _fxSeen = -1;
+        RelicFx _fx;
         int _revealTurn = -1, _revealPlayer = -1;
         readonly Queue<BattleReport> _battles = new Queue<BattleReport>();
 
@@ -87,10 +89,11 @@ namespace CrittersOfCalamity.UI.Toolkit
             Combat = new CombatScreen(this, Load("Combat"));
             Score = new ScoreboardScreen(this, Load("Scoreboard"));
             Lobby = new LobbyScreen(this, Load("Lobby"));
+            _fx = new RelicFx(Root, r => HudView.CounterRect(r));
 
             Session.OnMatchStarted += _ => { BindEngine(Session.Engine); ResetMatchState(); };
             // after Take back the game is rebuilt: rebind quietly (no turn reveal, no repeat notifications)
-            Session.OnEngineReplaced += () => { BindEngine(Session.Engine); _logSeen = Engine != null ? Engine.LogTotal : -1; _dirty = true; };
+            Session.OnEngineReplaced += () => { BindEngine(Session.Engine); _logSeen = Engine != null ? Engine.LogTotal : -1; _fxSeen = Engine != null ? Engine.RelicFxCount : -1; _dirty = true; };
             Session.OnReturnedToMenu += _ => { BindEngine(null); ResetMatchState(); CloseAll(); };
             Session.OnSessionUpdated += () => _dirty = true;
             Session.OnCommandApplied += (c, ok) => _dirty = true;
@@ -128,6 +131,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             _scoreShown = false;
             _logSeen = Engine != null ? Engine.LogTotal : -1;
+            _fxSeen = Engine != null ? Engine.RelicFxCount : -1;
             _revealTurn = _revealPlayer = -1;
             _battles.Clear();
             HudView.ClearNotifications();
@@ -231,7 +235,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             {
                 var e = Engine;
                 bool window = Crafting.IsOpen || BoardView.IsOpen || Combat.IsOpen || Score.IsOpen;
-                bool choiceWaiting = e != null && (e.PendingChoice != null || e.PendingBattle != null);
+                bool choiceWaiting = (e != null && (e.PendingChoice != null || e.PendingBattle != null)) || (Hud != null && Hud.ConfirmOpen);
                 int want = window && !choiceWaiting ? OverUgui : UnderUgui;
                 if (_ps.sortingOrder != want) _ps.sortingOrder = want;
             }
@@ -264,6 +268,14 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (p.Faction == null) return;
 
             ProcessLog(e, viewer);
+            // a relic was just crafted or disassembled: play its card animation
+            if (_fxSeen < 0) _fxSeen = e.RelicFxCount;
+            else if (e.RelicFxCount != _fxSeen)
+            {
+                _fxSeen = e.RelicFxCount;
+                if (e.RelicFxCard != null && e.RelicFxPlayer >= 0 && e.RelicFxPlayer < e.Players.Count)
+                    _fx.Play(e.RelicFxCard, e.RelicFxDisassemble, e.RelicFxGain, e.Players[e.RelicFxPlayer].DisplayName);
+            }
             HudView.Refresh(e, p);
             if (BoardView.IsOpen) BoardView.Refresh(e, p);
             if (Crafting.IsOpen) Crafting.Refresh(e, p);
