@@ -16,7 +16,7 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 
 2. Excavation. You may do each of these once, in any order:
  • Unearth: pay a card's cost to craft it straight from the Excavation Area on the table.
- • Craft: pay for your faction's building and place it on a legal tile (the Turn Guide says where).
+ • Craft: pay for your faction's building and place it on a legal tile with no enemy units (the Turn Guide says where).
  • Assemble: pay a card's cost to craft it from your hand.
  • Disassemble: scrap a relic card for the resources printed on it.
 
@@ -109,7 +109,7 @@ A turn, phase by phase
  • Taunt: At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
  • Recruit: 1 Warband at every War Party.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.
  • Momentum 0: With Momentum at 0 you draw 1 resource in your End phase.
 
@@ -144,7 +144,7 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Craft a Burrow: 1 Wood, on a tile with a Millions unit, no enemy building and fewer than 3 enemy units. Every pair of Burrows is 1 Authority every turn.
+ • Craft a Burrow: 1 Wood, on a tile with a Millions unit and no enemy units. Every pair of Burrows is 1 Authority every turn.
  • Craft a Catapult: Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings 1 to 3 Millions (you choose how many) up to 3 tiles.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
@@ -153,7 +153,7 @@ A turn, phase by phase
  • Other People's Gluttony: Discard 1 Gold to put a Gluttony Token on a Millions tile: enemy units there can't Move away while a Millions unit is on it.
  • Summon the King: 1 Gold, 1 Stone, 1 Wood: the King appears at a Burrow and every other player draws a Forage card. With the King on the board, Multiply places 1 Millions anywhere once per turn.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Burrow Effect: 1 Authority for every 2 Burrows.
  • Burrow Upkeep: Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows.
  • Out of Hibernation: Every Burrow with fewer than 3 Millions gets 1 more.
@@ -161,7 +161,7 @@ A turn, phase by phase
 
 
 Words to know
- • Forage: Another player who ends their turn sharing a tile with Millions draws a Forage card. Plague cards move 1 Authority from them to you.
+ • Forage: Another player who ends their turn sharing a tile with Millions draws a Forage card. Plague: Tribute gives you 2 Authority; other Plague cards spread Millions or sickness.
  • Prolific Creatures: At the start of the next player's Main phase, every tile with your Millions and an enemy piece gets 1 more Millions (up to 3).
  • Oblivious to Danger: When the Horde loses a battle it doesn't take the loser's 1 HP of damage.
 
@@ -200,7 +200,7 @@ A turn, phase by phase
  • Holy Relic Token: With a Crusader on the board: 1 Wood, 1 Stone, 1 Gold for 1 Authority now and 1 Faith every End phase.
  • Conversion, Crucifixion, Faith to Authority: Level 3: turn an enemy basic unit into a Pilgrim for 2 Faith. Level 4: remove a Pilgrim for 1 Faith. Level 5: spend 5 Faith for 1 Authority.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Holy Relics: Each Holy Relic Token gives 1 Faith (5 at most).
 
 
@@ -242,7 +242,7 @@ A turn, phase by phase
  • Summon the Band: 3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3).
  • Recruit: 1 Tanuki at every Shrine.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 
@@ -284,7 +284,7 @@ A turn, phase by phase
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
  • Battle: Fight near Miasma, where every removal fills the Cauldron.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Undead Shackles: 1 Authority for every 2 Dead in the Cauldron, at most 2.
 
 
@@ -302,14 +302,14 @@ Units (Attack / Defense / HP)
  • The Vanguard 0/2/2, special
  • The Brute 2/0/2, special
 How other players score against them
- • Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/4) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).
+ • Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/3) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).
  • Removing an isolated Miasma Tile: Attacker gains 1 Authority, Necromouser adds 1 Skeleton from supply to Cauldron.
 
 Firestarting Squirrels (difficulty 6 of 10)
 Arsonists who burn the forest down and profit from the chaos.
 
 Objective
-Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.
+Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.
 
 How it fits together
 Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.
@@ -328,7 +328,7 @@ A turn, phase by phase
  • Disruption: Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
  • Pyromaniac: Once per game: 1 Gold and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
  • Flames of War: Score from the damage the fire did and the enemies it drove out.
  • Burn out: A Fire Tile that has burned in 2 of your End phases leaves the board.
@@ -374,7 +374,7 @@ A turn, phase by phase
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
  • Recruit: 1 Capybara at every Wallow.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Customary Greeting: 1 Authority if any player has a Guest (at most 1 per turn).
 
 
@@ -421,7 +421,7 @@ A turn, phase by phase
  • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
  • Recruit: 1 Sapling at every Prickly Thicket.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Pollination: Count the tiles with your Saplings.
 
 
@@ -463,7 +463,7 @@ A turn, phase by phase
  • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand.
  • Recruit: 1 Goat at every Summoning Circle.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Bindings: Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.
 
 
@@ -512,7 +512,7 @@ A turn, phase by phase
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 
@@ -559,7 +559,7 @@ A turn, phase by phase
  • Emperor Penguin: Once per game, 2 Gold: Ice Age places 1 extra tile.
  • Recruit: 1 Penguin at every Igloo and the Frozen Harbor.
 
-4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
 

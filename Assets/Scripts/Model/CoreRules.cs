@@ -29,7 +29,7 @@ namespace CrittersOfCalamity.Model
                 "<b>1. Draw.</b> Draw 1 relic card. Some factions have Draw phase abilities too.\n\n" +
                 "<b>2. Excavation.</b> You may do each of these once, in any order:\n" +
                 " • <b>Unearth:</b> pay a card's cost to craft it straight from the Excavation Area on the table.\n" +
-                " • <b>Craft:</b> pay for your faction's building and place it on a legal tile (the Turn Guide says where).\n" +
+                " • <b>Craft:</b> pay for your faction's building and place it on a legal tile with no enemy units (the Turn Guide says where).\n" +
                 " • <b>Assemble:</b> pay a card's cost to craft it from your hand.\n" +
                 " • <b>Disassemble:</b> scrap a relic card for the resources printed on it.\n\n" +
                 "<b>3. Main.</b> Take 3 actions, any mix, repeats allowed: <b>Move</b>, <b>Battle</b>, <b>Loot</b>, <b>Recruit</b>. Abilities called free don't use an action.\n\n" +

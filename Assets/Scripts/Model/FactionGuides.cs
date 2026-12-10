@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Model
         public const string Objective = "Be the first player to reach 30 Authority. The game ends the moment anyone gets there.";
 
         /// <summary>The rule every faction shares at the end of a turn.</summary>
-        public const string EndCleanup = "Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.";
+        public const string EndCleanup = "Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.";
 
         static Step S(string n, string w) => new Step(n, w);
 
@@ -82,7 +82,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Craft a Burrow", "1 Wood, on a tile with a Millions unit, no enemy building and fewer than 3 enemy units. Every pair of Burrows is 1 Authority every turn."),
+                    S("Craft a Burrow", "1 Wood, on a tile with a Millions unit and no enemy units. Every pair of Burrows is 1 Authority every turn."),
                     S("Craft a Catapult", "Any player: 1 Stone and 1 Wood on a tile with Millions and your units. It flings 1 to 3 Millions (you choose how many) up to 3 tiles.")
                 },
                 Main = new[]
@@ -101,12 +101,12 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Forage", "Another player who ends their turn sharing a tile with Millions draws a Forage card. Plague cards move 1 Authority from them to you."),
+                    S("Forage", "Another player who ends their turn sharing a tile with Millions draws a Forage card. Plague: Tribute gives you 2 Authority; other Plague cards spread Millions or sickness."),
                     S("Prolific Creatures", "At the start of the next player's Main phase, every tile with your Millions and an enemy piece gets 1 more Millions (up to 3)."),
                     S("Oblivious to Danger", "When the Horde loses a battle it doesn't take the loser's 1 HP of damage.")
                 },
                 Watch = "Upkeep grows with your Burrows. Keep enough Wood and Stone, or you lose Burrows two at a time.",
-                BuildWhere = "Burrow: on a tile with your Millions, no enemy building, and fewer than 3 enemy units."
+                BuildWhere = "Burrow: on a tile with your Millions and no enemy units."
             },
             [FactionId.PlatypusPapacy] = new Guide
             {
@@ -193,7 +193,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.FirestartingSquirrels] = new Guide
             {
                 Description = "Arsonists who burn the forest down and profit from the chaos.",
-                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 2 HP of fire damage or 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.",
+                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.",
                 Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]

@@ -1557,8 +1557,8 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Flames of War: 1 Authority per 2 HP dealt to enemies and per 2 enemy units moved (max 4 per End phase)
-            int flamesAuth = Mathf.Min(4, (totalEnemyDamageDealt / 2) + (totalEnemiesDrivenOut / 2));
+            // Flames of War: 1 Authority per 1 HP dealt to enemies and per 2 enemy units moved (max 4 per End phase)
+            int flamesAuth = Mathf.Min(4, totalEnemyDamageDealt + (totalEnemiesDrivenOut / 2));
             if (flamesAuth > 0)
                 AwardAuthority(me, flamesAuth, "Flames of War");
         }
@@ -3783,10 +3783,9 @@ namespace CrittersOfCalamity.Engine
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
                                 Players[removerPlayerIndex].CrusadeActive) ? 1 : 0;
 
-            // 1. Necro-mouser Cowardice (Line 678): When isolated and removed, lose 3 Authority, move 2 tiles away, place 3 adjacent Miasma Tiles
+            // 1. Necro-mouser Cowardice: when isolated and removed, he moves 2 tiles away and places 3 adjacent Miasma Tiles (no Authority lost)
             if (u.Definition.Id == "necromouser")
             {
-                if (WinnerPlayerIndex < 0) owner.Authority = Mathf.Max(0, owner.Authority - 3);
                 u.CurrentHP = 1;
                 tile.Units.Remove(u);
                 var escapeTile = Board.Values.FirstOrDefault(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)) ?? tile;
@@ -3800,7 +3799,7 @@ namespace CrittersOfCalamity.Engine
                         mPlaced++;
                     }
                 }
-                Log($"Cowardice! The Necromouser lost 3 Authority and fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
+                Log($"Cowardice! The Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
                 return;
             }
 

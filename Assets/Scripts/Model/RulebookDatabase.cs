@@ -380,7 +380,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 2,
                     ShortSummary = "Mid game faction made up of an endless swarm of rabbits that wins by spreading plague and being impossible to remove.",
-                    HowToScoreAuthority = "Burrow Effect (at the start of your End phase, count your Burrows on the board): 1 Authority for every 2 Burrows. On the Search for Food (in your End phase, count Millions on each tile that has enemy pieces): 1 Authority for every 3 Millions on such a tile, at most 1 per turn. Plague card (an enemy who shares a tile with Millions draws from the Forage deck in their End phase; attacking the Horde does not make anyone Forage): one Plague card moves 1 Authority from that player to you. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Burrow Effect (at the start of your End phase, count your Burrows on the board): 1 Authority for every 2 Burrows. On the Search for Food (in your End phase, count Millions on each tile that has enemy pieces): 1 Authority for every 3 Millions on such a tile, at most 1 per turn. Plague card (an enemy who shares a tile with Millions draws from the Forage deck in their End phase; attacking the Horde does not make anyone Forage): Plague: Tribute gives you 2 Authority. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Millions are a horde of hungry rabbits that do not seek to conquer the Continent so much as fill it. Burrow by burrow they multiply, and while rummaging for food they accidentally spread sickness.",
                     SetupInstructions = "Place 2 Burrows on 2 separate forest tiles with no enemy units. A Burrow can't go within 2 tiles of another faction's building. Then place 2 Millions units on each of those tiles. During setup, no other player may set up within 2 tiles of a Burrow.",
                     PrimaryColor = Palette.FromHex("#D99B66"),
@@ -388,7 +388,7 @@ namespace CrittersOfCalamity.Model
                     SecondaryColor = Palette.FromHex("#F5E6D3"),
                     PrimaryBuilding = BuildingType.Burrow,
                     PrimaryBuildingCost = new ResourceCost(wood: 1),
-                    BuildingRules = "Burrow: Craft (1 Wood) on a tile with a Millions unit, no enemy buildings, and < 3 enemy units. Start of End Phase: +1 Authority per 2 Burrows. End Phase Upkeep: Discard 1 Wood or 1 Stone of your choice per 2 Burrows (or remove 2 Burrows per unpaid Wood).",
+                    BuildingRules = "Burrow: Craft (1 Wood) on a tile with a Millions unit and no enemy units. Start of End Phase: +1 Authority per 2 Burrows. End Phase Upkeep: Discard 1 Wood or 1 Stone of your choice per 2 Burrows (or remove 2 Burrows per unpaid Wood).",
                     SpeciesTraits = new List<string>
                     {
                         "Out of Hibernation: During your End phase, at each Burrow tile with fewer than 3 Millions units, place 1 Millions unit.",
@@ -509,7 +509,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Late game faction that harvests the dead from every battle, hoards resources, and spends fallen units to summon powerful undead horrors.",
-                    HowToScoreAuthority = "Undead Shackles (once in your End phase, count the Dead in your Cauldron, which fills from every battle): 1 Authority for every 2 Dead, at most 2 per turn. Summoning special units (remove Dead from the Cauldron while the Necromouser is on the board): The Bloat 1, The Vanguard 3, The Brute 4. Ring of Favor (equipment: when the Bloat explodes): 2 more Authority. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Undead Shackles (once in your End phase, count the Dead in your Cauldron, which fills from every battle): 1 Authority for every 2 Dead, at most 2 per turn. Summoning special units (remove Dead from the Cauldron while the Necromouser is on the board): The Bloat 1, The Vanguard 3, The Brute 3. Ring of Favor (equipment: when the Bloat explodes): 2 more Authority. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The incarnate of death came to the Continent long before the other factions did. Where armies clash he seeds his creeping miasma, and the fallen of every banner rise again in his service.",
                     SetupInstructions = "At the very end of setup (after any Tanuki Coin Tokens), place 3 Miasma Tiles faceup on any tiles, ignoring other factions' setup restrictions (except the Citadel's); they can be next to each other. Start with 2 Dead in the Cauldron.",
                     PrimaryColor = Palette.FromHex("#7B46B8"),
@@ -527,7 +527,7 @@ namespace CrittersOfCalamity.Model
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
-                        "Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/4) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).",
+                        "Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/3) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).",
                         "Removing an isolated Miasma Tile: Attacker gains 1 Authority, Necromouser adds 1 Skeleton from supply to Cauldron."
                     },
                     MaterialsManifest = new List<string>
@@ -539,7 +539,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "skeleton", Name = "Skeleton", Faction = FactionId.Necromouser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Arise trait or Miasma awakening", AbilitiesText = "Spread the Bad News: Once during your main phase, remove 1 Skeleton Unit from the board (does not go to Cauldron) to place a Miasma Tile on its tile." },
-                        new UnitDef { Id = "necromouser", Name = "The Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, lose 3 Authority, move 2 tiles away, place 3 adjacent Miasma Tiles." },
+                        new UnitDef { Id = "necromouser", Name = "The Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move 2 tiles away and place 3 adjacent Miasma Tiles." },
                         new UnitDef { Id = "the_bloat", Name = "The Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
                         new UnitDef { Id = "the_vanguard", Name = "The Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
                         new UnitDef { Id = "the_brute", Name = "The Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
@@ -563,7 +563,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Aggressive early game faction that burns down the forest and profits from the chaos, forcing enemies off tiles with fire and disrupting their resources.",
-                    HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 2 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 4 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 4 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
                     SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile without any enemy pieces and not within 3 tiles of another faction's building. Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
                     PrimaryColor = Palette.FromHex("#D62E1C"),
@@ -574,8 +574,9 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Unquenchable Spirit: Once per Main phase, a Squirrel or the Pyromaniac on a Fire Tile can use a Main Phase action to loot the Fire Tile for 1 Charcoal card. Only the Squirrels can loot Fire Tiles, and only for Charcoal.",
-                        "Flames of War: End of Fire Tile resolutions -> +1 Authority per 2HP damage dealt to enemies, +1 Authority per 2 enemies moved by Fire (max 4/turn).",
+                        "Flames of War: End of Fire Tile resolutions -> +1 Authority per 1 HP damage dealt to enemies, +1 Authority per 2 enemies moved by Fire (max 4/turn).",
                         "Burn Out: a Fire Tile leaves the board after it has burned in 2 of your End phases. It spreads only once in its life.",
+                        "Thaw: at the start of your Draw phase, every Glacier Tile next to one of your Fire Tiles melts back into the tile it was before.",
                         "Disruption: Once per Main phase -> Burn 2 cards of your choice in your Resource Pile to burn 1 Excavation card and 1 card from each player's Resource Pile (+1 Authority if any Gold burned, and +1 if the burned relic costs Gold to craft)."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -678,7 +679,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "thorned_seed", Name = "Thorned Sapling", Faction = FactionId.BriaredFlower, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Prickly Thickets or spawned via Thistle Barrage / Last Gasp", AbilitiesText = "Bursting Into Bloom: Once during your Main phase, use 1 Main phase action to remove 1 Thorned Sapling on a tile with an enemy unit to deal 1HP damage to 1 enemy unit there, then gain 1 Authority if you removed an enemy unit." },
-                        new UnitDef { Id = "blooming_briar", Name = "Blooming Briar", Faction = FactionId.BriaredFlower, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 2, SummoningCondition = "The first starts on the board with 6 Thorns and respawns via In Half Bloom; the second can only be summoned with Bloom Forth (3 Thorns).", AbilitiesText = "Each Briar has its own Thorns. With 1-6 Thorns: Thistle Barrage (up to 2x/Main phase, 3 tile range, 4 on a Prickly Thicket, 1 Thorn + 1 resource of your choice per unit -> 1 HP each, the owner picks which units, & spawn Saplings; +1 Auth per 2 HP dealt; or 1 Thorn to remove isolated enemy buildings/tokens within 3 tiles), Thorn Armor (1 Thorn blocks 1 HP), Sun Eater (2 Saplings + 3 resources of your choice -> +2 Thorns). At 0 Thorns (Frenzied Bloom): Withered Blossom (+3 ATK, 2 HP bypass), Furious Lashing (1 HP to 1 enemy unit within 2 tiles; +1 Auth if it is removed), Last Gasp (when removed: 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile)." }
+                        new UnitDef { Id = "blooming_briar", Name = "Blooming Briar", Faction = FactionId.BriaredFlower, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 2, SummoningCondition = "The first starts on the board with 6 Thorns and respawns via In Half Bloom; the second can only be summoned with Bloom Forth (3 Thorns).", AbilitiesText = "Each Briar has its own Thorns. With 1-6 Thorns: Thistle Barrage (up to 2x/Main phase, 3 tile range, 4 on a Prickly Thicket, 1 Thorn + 1 resource of your choice per unit -> 1 HP each, the owner picks which units, & spawn Saplings; +1 Auth per 2 HP dealt; or 1 Thorn to remove isolated enemy buildings/tokens within 3 tiles), Thorn Armor (1 Thorn blocks 1 HP), Sun Eater (2 Saplings + 3 resources of your choice -> +2 Thorns). At 0 Thorns (Frenzied Bloom): Withered Blossom (+3 ATK, 2 HP bypass), Furious Lashing (1 HP to 1 enemy unit within 1 tile; +1 Auth if it is removed), Last Gasp (when removed: 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile)." }
                     }
                 },
 
@@ -809,7 +810,8 @@ namespace CrittersOfCalamity.Model
                         "Avalanche: No, Snow Day!: when you build a Snowman, gain 1 Authority.",
                         "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",
                         "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn, and a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 Main phase action) for 1 Authority.",
-                        "Huddle: each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."
+                        "Huddle: each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending.",
+                        "Thaw: in the Firestarting Squirrels' Draw phase, every Glacier Tile next to one of their Fire Tiles melts back into the tile it was before."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
