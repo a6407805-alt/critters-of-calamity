@@ -185,12 +185,20 @@ namespace CrittersOfCalamity.UI
         {
             var sb = new System.Text.StringBuilder();
             sb.Append("<b>Looting</b> uses 1 Main action. Each tile can be looted once per turn, and you need your units on it with no enemy pieces.\n");
-            sb.Append("• <b>Forest:</b> draw 1 random resource from the deck.\n");
-            sb.Append("• <b>Stream:</b> roll a die. Odd: 1 Stone. Even: 1 Gold.\n");
-            sb.Append("• <b>Ruin:</b> roll a die. Odd: draw 1 relic card. Even: 1 Gold.\n");
-            sb.Append("• <b>Fallen Leaves:</b> 1 Wood.");
-            if (p.Faction.Id == FactionId.FirestartingSquirrels) sb.Append("\n• <b>Fire Tile:</b> 1 Charcoal.");
-            if (p.Faction.Id == FactionId.GlacierKingdom) sb.Append("\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor).");
+            // Only the tiles that exist in this game (its board and the factions playing)
+            var tiles = _engine.Board.Values.ToList();
+            bool Has(FactionId f) => _engine.Players.Any(o => o.Faction != null && o.Faction.Id == f);
+            sb.Append("• <b>Forest:</b> draw 1 random resource from the deck.");
+            if (tiles.Any(t => t.BaseTerrain == TileTerrainType.Stream) || Has(FactionId.CapybaraCaravan))
+                sb.Append("\n• <b>Stream:</b> roll a die. Odd: 1 Stone. Even: 1 Gold." + (Has(FactionId.CapybaraCaravan) ? " The Capybaras' Stream Tiles count as streams." : ""));
+            if (tiles.Any(t => t.BaseTerrain == TileTerrainType.Ruin))
+                sb.Append("\n• <b>Ruin:</b> roll a die. Odd: draw 1 relic card. Even: 1 Gold.");
+            if (Has(FactionId.TroubleMakingTanukis))
+                sb.Append("\n• <b>Fallen Leaves:</b> 1 Wood.");
+            if (Has(FactionId.FirestartingSquirrels))
+                sb.Append(p.Faction.Id == FactionId.FirestartingSquirrels ? "\n• <b>Fire Tile:</b> 1 Charcoal." : "\n• <b>Fire Tile:</b> only the Squirrels can loot it.");
+            if (Has(FactionId.GlacierKingdom))
+                sb.Append(p.Faction.Id == FactionId.GlacierKingdom ? "\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor)." : "\n• <b>Glacier Tile:</b> only the Glacier Kingdom can loot it.");
             sb.Append($"\nYou can go over {CrittersGameEngine.ResourceCap(p)} resources during your turn; in your End phase you pick which extras go back to the deck.");
             return sb.ToString();
         }
@@ -461,8 +469,23 @@ namespace CrittersOfCalamity.UI
                                (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "");
                 var b = GuideButton(label, new Color(0.24f, 0.14f, 0.20f, 1f), () => { }, 34f);
                 SetFontSize(b.GetComponentInChildren<Text>(), 13);
-                AttachTextHover(b.gameObject, $"<size=20><b>{def.Name}</b></size>  {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}\n<color=#F2B83B>Summon:</color> {def.SummoningCondition}\n\n{def.AbilitiesText}");
+                AttachTextHover(b.gameObject, DemonHoverText(def));
             }
+        }
+
+        /// <summary>A demon's hover card: summoning cost, abilities, then its Binding and Unbound penalty on their own lines.</summary>
+        private static string DemonHoverText(UnitDef def)
+        {
+            string text = def.AbilitiesText ?? "", binding = null, unbound = null;
+            int ub = text.IndexOf("Unbound:", System.StringComparison.Ordinal);
+            if (ub >= 0) { unbound = text.Substring(ub + 8).Trim(); text = text.Substring(0, ub).Trim(); }
+            int bi = text.IndexOf("Binding:", System.StringComparison.Ordinal);
+            if (bi >= 0) { binding = text.Substring(bi + 8).Trim(); text = text.Substring(0, bi).Trim(); }
+            string summon = (def.SummoningCondition ?? "").Replace("Canto Inferno: ", "");
+            return $"<size=20><b>{def.Name}</b></size>  {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}\n" +
+                   $"<color=#F2B83B>Summon:</color> {summon}\n\n{text}" +
+                   (binding != null ? $"\n\n<color=#F2B83B><b>Binding</b> (paid every End phase while it's on the board):</color> {binding}" : "") +
+                   (unbound != null ? $"\n<color=#E06060><b>Unbound penalty</b> (if you can't or don't pay the Binding, it leaves the board):</color> {unbound}" : "");
         }
 
         /// <summary>Relic cards on your Table that can be used now, on your own turn (Rally, Ceremonial Bow and Arrow).</summary>

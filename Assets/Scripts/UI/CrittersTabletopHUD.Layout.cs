@@ -141,6 +141,7 @@ namespace CrittersOfCalamity.UI
             Pin(_objectiveMinBtn, -46f, -20f);
             _objectiveText = CreateScrollingText(_objectivePanel, "ObjectiveText", new Vector2(0.04f, 0.03f), new Vector2(0.96f, 1f), 15, RuinTheme.Parchment);
             ((RectTransform)_objectiveText.transform.parent).offsetMax = new Vector2(0f, -52f);
+            ((RectTransform)_objectiveText.transform.parent).offsetMin = new Vector2(0f, 10f);   // clear of the carved frame
             _metersRoot = new GameObject("MetersView", typeof(RectTransform)).GetComponent<RectTransform>();
             _metersRoot.SetParent(_objectivePanel, false);
             _metersRoot.anchorMin = new Vector2(0.06f, 0.03f); _metersRoot.anchorMax = new Vector2(0.94f, 1f);
@@ -155,7 +156,7 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.05f, 1f), new Vector2(0.78f, 1f), new Vector2(0f, -48f), new Vector2(0f, -18f), RuinTheme.Bronze);
             _activityTitle.font = RuinTheme.Heading;
             _activityMinBtn = CreateButton(_activityPanelRt, "BtnMin", "Hide", new Vector2(0.81f, 1f), new Vector2(0.96f, 1f),
-                Palette.UIPanelMid, () => { _activityMin = !_activityMin; ApplyRightColumnLayout(); });
+                Palette.UIPanelMid, () => { _activityMin = !_activityMin; ApplyRightColumnLayout(); FitObjectiveToText(); });
             Pin(_activityMinBtn, -46f, -20f);
             _selectedHexHeader = CreateText(_activityPanelRt, "TileHeader", "", 13, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 1f), new Vector2(0.95f, 1f), new Vector2(0f, -72f), new Vector2(0f, -50f), RuinTheme.Bronze);
@@ -194,7 +195,10 @@ namespace CrittersOfCalamity.UI
         {
             if (_objectivePanel == null) return;
             const float header = 0.06f;   // tall enough that the title sits clear of the carved frame
-            float objBottom = _objectiveMinimized ? RightColTop - header : 0.60f;
+            // the Objective grows to fit its text (so nothing is cut off), down to a floor that keeps room for the
+            // Activity panel (or, with Activity hidden, the faction counters above End Turn)
+            float floor = _activityMin ? 0.40f : 0.48f;
+            float objBottom = _objectiveMinimized ? RightColTop - header : Mathf.Clamp(_objectiveWantBottom, floor, 0.60f);
             _objectivePanel.anchorMin = new Vector2(RightColLeft, objBottom);
             _objectivePanel.anchorMax = new Vector2(RightColRight, RightColTop);
             _objectiveText.transform.parent.gameObject.SetActive(!_objectiveMinimized && !_objectiveDetails);
@@ -211,6 +215,38 @@ namespace CrittersOfCalamity.UI
             _gameLogText.transform.parent.gameObject.SetActive(!_activityMin);
             _activityMinBtn.GetComponentInChildren<Text>().text = _activityMin ? "Show" : "Hide";
             foreach (var rt in new[] { _objectivePanel, _activityPanelRt }) { rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }
+        }
+
+        private float _objectiveWantBottom = 0.60f;
+
+        /// <summary>Works out how tall the Objective panel has to be to show all of its text, then relays the column.</summary>
+        private void FitObjectiveToText()
+        {
+            var cv = _objectivePanel.GetComponentInParent<Canvas>();
+            var canvasRt = cv != null ? cv.rootCanvas.transform as RectTransform : null;
+            float canvasH = canvasRt != null ? canvasRt.rect.height : 0f;
+            float want = 0.60f;
+            if (canvasH > 1f && !_objectiveDetails)
+            {
+                var viewRt = (RectTransform)_objectiveText.transform.parent;
+                float width = viewRt.rect.width - 16f;   // the text's side insets
+                if (width > 10f)
+                {
+                    // shrink the type a step at a time until all of it fits above the floor
+                    float floor = _activityMin ? 0.40f : 0.48f;
+                    int full = 15 + FontBump, smallest = 12 + FontBump;
+                    for (int size = full; size >= smallest; size--)
+                    {
+                        _objectiveText.fontSize = size;
+                        var settings = _objectiveText.GetGenerationSettings(new Vector2(width, 0f));
+                        float textH = _objectiveText.cachedTextGeneratorForLayout.GetPreferredHeight(_objectiveText.text, settings) / _objectiveText.pixelsPerUnit;
+                        float panelH = textH * 1.04f + 52f + 34f;   // header above, carved frame below, a little slack
+                        want = RightColTop - panelH / canvasH;
+                        if (want >= floor) break;
+                    }
+                }
+            }
+            if (Mathf.Abs(want - _objectiveWantBottom) > 0.002f) { _objectiveWantBottom = want; ApplyRightColumnLayout(); }
         }
 
         /// <summary>Objective (or meters), the selected tile, and the log.</summary>
@@ -252,9 +288,8 @@ namespace CrittersOfCalamity.UI
                 sb.AppendLine("<b>How it fits together</b>");
                 foreach (var line in Sentences(guide.Engine)) sb.AppendLine($"• {line}");
             }
-            sb.AppendLine();
-            sb.Append("<size=12><color=#C8B89A>Factions in the top bar explains every faction in this game, turn by turn.</color></size>");
-            _objectiveText.text = sb.ToString();
+            _objectiveText.text = sb.ToString().TrimEnd();
+            FitObjectiveToText();
 
             // End Turn: only for the player whose turn it is (on this screen)
             bool myTurn = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
