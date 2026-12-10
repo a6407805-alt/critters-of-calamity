@@ -134,7 +134,7 @@ Horde of the Millions (difficulty 2 of 10)
 An endless swarm of rabbits. Weak one by one, impossible to clear out, and it spreads plague to anyone nearby.
 
 Objective
-Reach 30 Authority first. Every 2 Burrows on the board give 1 Authority at the start of each of your End phases. Groups of 3 Millions on tiles with enemy pieces give up to 2 more each turn. Plague cards take Authority from players who share tiles with you.
+Reach 30 Authority first. Every 2 Burrows on the board give 1 Authority at the start of each of your End phases. Groups of 3 Millions on tiles with enemy pieces give up to 1 more each turn. A Plague: Tribute card drawn by a player who shares a tile with you gives you 2 Authority.
 
 How it fits together
 Burrows make Millions for free every turn (Out of Hibernation) and through Recruit. Millions crowd onto enemy tiles, where they multiply on their own (Prolific Creatures), score On the Search for Food and make enemies draw Forage cards. More Burrows means more income and more rabbits.

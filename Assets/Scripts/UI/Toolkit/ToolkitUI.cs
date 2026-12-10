@@ -138,7 +138,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _dirty = true;
         }
 
-        void MarkDirty() => _dirty = true;
+        public void MarkDirty() => _dirty = true;
         void QueueBattle(BattleReport r) { if (r != null) _battles.Enqueue(r); }
 
         public void OpenLobby() { _lobbyOpen = true; Lobby.Open(); _dirty = true; }

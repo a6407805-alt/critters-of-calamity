@@ -51,6 +51,24 @@ namespace CrittersOfCalamity.UI
 #endif
             }
             else if (kb.f5Key.wasPressedThisFrame) { _objectiveDetails = !_objectiveDetails; ApplyRightColumnLayout(); RefreshRightColumn(); }
+            else if (kb.f2Key.wasPressedThisFrame && _toolkit != null && _toolkit.HudView != null) _toolkit.HudView.DebugCycleOpponentCard();
+            else if (kb.f1Key.wasPressedThisFrame) DebugPanelStates();
+        }
+
+        /// <summary>F1: puts every panel that only shows up mid-game on screen (a Crusade, a Horned Beast restriction on everyone) to check the layout.</summary>
+        private void DebugPanelStates()
+        {
+            if (_engine == null || _engine.Players.Count == 0) return;
+            if (_crusadePanel != null && _crusadePanel.activeSelf) { _crusadeMinimized = !_crusadeMinimized; RefreshCrusadePanel(); return; }   // pressed again: flip the strip
+            foreach (var p in _engine.Players)
+            {
+                if (p.Faction != null && p.Faction.Id == FactionId.PlatypusPapacy) { p.CrusadeActive = true; p.CrusadeTurnsRemaining = 2; }
+                p.SubservienceRestriction = 1 + (p.PlayerIndex % 4); p.SubservienceTurnsLeft = 2;
+            }
+            if (!_engine.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.PlatypusPapacy))
+            { var p0 = _engine.Players[0]; p0.CrusadeTurnsRemaining = 2; _debugCrusadeAny = true; }
+            RefreshCrusadePanel(); RefreshTurnGuide(); RefreshRightColumn();
+            _toolkit?.MarkDirty();
         }
 
         /// <summary>F6: logs every UI object under the mouse (uGUI and UI Toolkit), top first, to find what eats clicks.</summary>

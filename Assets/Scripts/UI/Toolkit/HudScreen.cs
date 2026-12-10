@@ -200,6 +200,18 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (_oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden")) FillOpponentCard(e, _oppHover);
         }
 
+        /// <summary>Debug (F2): show the next opponent's hover card as if its crest were hovered; past the last, hide it.</summary>
+        internal void DebugCycleOpponentCard()
+        {
+            var chips = _opponents?.Children().ToList();
+            if (chips == null || chips.Count == 0) return;
+            int idx = chips.FindIndex(c => c.userData is int st && st == _oppHover);
+            if (idx + 1 >= chips.Count) { _oppHover = -1; Ui.Hide(_oppCard, true); return; }
+            var chip = chips[idx + 1];
+            _oppHover = (int)chip.userData;
+            ShowOpponentCard(chip, _oppHover);
+        }
+
         /// <summary>True while an opponent's hover card is showing (the toolkit panel is raised above the uGUI panels then).</summary>
         internal bool OpponentCardOpen => _oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden");
 

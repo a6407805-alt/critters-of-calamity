@@ -23,6 +23,7 @@ namespace CrittersOfCalamity.UI
         private GameObject _crusadePanel;
         private Text _crusadeText;
         private bool _crusadeMinimized;
+        private bool _debugCrusadeAny;   // F1 debug: show the Crusade panel even without a Papacy player
         private RectTransform _crusadeRt;
         private Text _crusadeToggleLabel;
 
@@ -56,6 +57,7 @@ namespace CrittersOfCalamity.UI
             _crusadePanel = cru.gameObject;
             _crusadeText = CreateText(cru, "Text", "", 14, TextAnchor.UpperLeft, new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.96f),
                 Vector2.zero, Vector2.zero, Color.white);
+            _crusadeText.resizeTextForBestFit = true; _crusadeText.resizeTextMaxSize = 14;
             _crusadeText.resizeTextMinSize = 9;
             _crusadeText.raycastTarget = false;
             cru.GetComponent<Image>().raycastTarget = false;
@@ -151,7 +153,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_crusadePanel == null) return;
             var pope = _engine != null && !_engine.IsPreGame
-                ? _engine.Players.FirstOrDefault(p => p.Faction != null && p.Faction.Id == FactionId.PlatypusPapacy && (p.CrusadeActive || p.CrusadeTurnsRemaining > 0))
+                ? _engine.Players.FirstOrDefault(p => p.Faction != null && (p.Faction.Id == FactionId.PlatypusPapacy || _debugCrusadeAny) && (p.CrusadeActive || p.CrusadeTurnsRemaining > 0))
                 : null;
             _crusadePanel.SetActive(pope != null);
             if (pope == null) return;
@@ -160,11 +162,13 @@ namespace CrittersOfCalamity.UI
             {
                 // under the UI Toolkit phase tracker
                 // kept below the phase tracker's boxes (which end at about 0.834) so its border never cuts the text
-                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.765f) : new Vector2(0.585f, 0.59f);
+                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.75f) : new Vector2(0.585f, 0.62f);
                 _crusadeRt.anchorMax = new Vector2(0.745f, 0.822f);
                 var tr = _crusadeToggleLabel != null ? _crusadeToggleLabel.transform.parent as RectTransform : null;
                 if (tr != null) { tr.anchorMin = _crusadeMinimized ? new Vector2(0.86f, 0.08f) : new Vector2(0.86f, 0.80f); tr.anchorMax = new Vector2(0.99f, _crusadeMinimized ? 0.92f : 0.99f); }
-                _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.84f : 0.85f, 0.96f);
+                // inset from the panel's edges so no line runs under the border
+                _crusadeText.rectTransform.anchorMin = new Vector2(0.05f, _crusadeMinimized ? 0.08f : 0.04f);
+                _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.84f : 0.85f, _crusadeMinimized ? 0.92f : 0.93f);
             }
             if (_crusadeToggleLabel != null) _crusadeToggleLabel.text = _crusadeMinimized ? "+" : "-";
             if (_crusadeMinimized)
