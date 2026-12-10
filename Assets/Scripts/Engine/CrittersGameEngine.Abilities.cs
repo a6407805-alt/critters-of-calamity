@@ -804,6 +804,18 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
+        /// <summary>Bursting Into Bloom's 1 HP hit; removing the unit scores 1 Authority (once per turn).</summary>
+        internal void BloomHit(HexTileState t, UnitInstance victim, int briar)
+        {
+            victim.CurrentHP -= 1;
+            Log($"A Thorned Sapling burst at {t.Coord}: {victim.Definition.Name} took 1 HP.");
+            if (victim.CurrentHP <= 0)
+            {
+                RemoveUnitFromBoard(t, victim, briar);
+                if (Uses("bloom_scored") == 0) { MarkUsed("bloom_scored"); AwardAuthority(briar, 1, "Bursting Into Bloom removed an enemy unit"); }
+            }
+        }
+
         // ---------------- The Necro-mouser ----------------
         private void AddNecromouser(List<AbilitySpec> L, PlayerState p, int me)
         {
@@ -1017,15 +1029,14 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "summon_pyromaniac", Name = "Summon the Pyromaniac", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "When the Pyromaniac isn't on the board: burn 1 Wood, 1 Stone, 1 Gold and 1 Charcoal to summon the Pyromaniac on a Fire Tile.",
+                Summary = "When the Pyromaniac isn't on the board: burn 1 Gold and 1 Charcoal to summon the Pyromaniac on a Fire Tile.",
                 Prompt1 = "Click a Fire Tile.",
                 Check = pl => OnBoard(pl, "pyromaniac") ? "The Pyromaniac is already on the board." :
-                              !CanAfford(pl, new ResourceCost(wood: 1, stone: 1, gold: 1, charcoal: 1)) ? "Needs 1 Wood, 1 Stone, 1 Gold and 1 Charcoal." : null,
+                              !CanAfford(pl, new ResourceCost(gold: 1, charcoal: 1)) ? "Needs 1 Gold and 1 Charcoal." : null,
                 Legal1 = (pl, t) => fire(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
-                    foreach (var r in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold })
-                    { pl.ResourcePile.Remove(r); BurnedResources.Add(r); }
+                    pl.ResourcePile.Remove(ResourceType.Gold); BurnedResources.Add(ResourceType.Gold);
                     pl.ResourcePile.Remove(ResourceType.Charcoal);   // spent Charcoal goes back to the Charcoal supply
                     pl.PyromaniacSummonedOnce = true;
                     SpawnUnit(a, "pyromaniac", pl, 1);
@@ -1433,18 +1444,15 @@ namespace CrittersOfCalamity.Engine
                     t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed"));
                     MarkUsed("bloom");
                     MainPhaseActionsRemaining--;
-                    var victim = t.Units.Where(u => u.OwnerPlayerIndex != me).OrderBy(u => u.CurrentHP).FirstOrDefault();
-                    if (victim != null)
-                    {
-                        victim.CurrentHP -= 1;
-                        Log($"A Thorned Sapling burst at {a}: {victim.Definition.Name} took 1 HP.");
-                        if (victim.CurrentHP <= 0)
-                        {
-                            RemoveUnitFromBoard(t, victim, me);
-                            if (Uses("bloom_scored") == 0) { MarkUsed("bloom_scored"); AwardAuthority(me, 1, "Bursting Into Bloom removed an enemy unit"); }
-                        }
-                    }
-                    else Log($"A Thorned Sapling burst at {a} (no enemy units there).");
+                    // the hit player chooses which of their units takes the 1 HP
+                    var first = t.Units.Where(u => u.OwnerPlayerIndex != me).OrderBy(u => u.CurrentHP).FirstOrDefault();
+                    if (first == null) { Log($"A Thorned Sapling burst at {a} (no enemy units there)."); return true; }
+                    var theirs = t.Units.Where(u => u.OwnerPlayerIndex == first.OwnerPlayerIndex).ToList();
+                    if (theirs.Count == 1) { BloomHit(t, theirs[0], me); return true; }
+                    var c = NewChoice("bloom_target", first.OwnerPlayerIndex, "Bursting Into Bloom",
+                        $"A Thorned Sapling burst at {a}. Choose which of your units takes 1 HP of damage.");
+                    c.Coord = a; c.OtherPlayer = me;
+                    foreach (var u in theirs) { c.UnitIds.Add(u.InstanceId); c.Options.Add($"{u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)"); c.OptionEnabled.Add(true); }
                     return true;
                 }
             });
@@ -1553,6 +1561,22 @@ namespace CrittersOfCalamity.Engine
         // ---------------- Abilities any player can use ----------------
         private void AddGeneral(List<AbilitySpec> L, PlayerState p, int me)
         {
+            // War Horn (crafted relic): discard it in your Main phase for 1 free Move action this turn
+            if (HasTableRelic(p, "war_horn"))
+                L.Add(new AbilitySpec
+                {
+                    Id = "war_horn", Name = "Sound the War Horn", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
+                    Summary = "Free: discard your crafted War Horn to gain 1 free Move action this turn.",
+                    Check = pl => HasTableRelic(pl, "war_horn") ? null : "You have no crafted War Horn.",
+                    Run = (pl, a, b, o) =>
+                    {
+                        if (!DiscardTableRelic(pl, "war_horn")) return false;
+                        FreeMoveActions++;
+                        Log($"{pl.DisplayName} sounded the War Horn: 1 free Move action this turn.");
+                        return true;
+                    }
+                });
+
             var horde = Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.HordeOfTheMillions);
             if (horde != null)
             {

@@ -190,25 +190,30 @@ namespace CrittersOfCalamity.Engine
                 else Log("Royal Decree lapsed: the Serpentine Sovereign is no longer bound.");
             }
 
-            // Subservience restriction 4: give the Goat player 1 Gold or 3 random resources
-            if (p.SubservienceTurnsLeft > 0 && p.SubservienceRestriction == 4)
+            // Subservience restrictions 3 and 4 are paid in the restricted player's Draw phase
+            if (p.SubservienceTurnsLeft > 0 && (p.SubservienceRestriction == 3 || p.SubservienceRestriction == 4))
             {
                 var goat = Players.FirstOrDefault(o => o.Faction != null && o.Faction.Id == FactionId.GoatCabal && o.PlayerIndex != p.PlayerIndex);
-                if (goat != null)
+                if (goat != null && p.SubservienceRestriction == 3)
                 {
-                    int gi = p.ResourcePile.IndexOf(ResourceType.Gold);
-                    if (gi >= 0) { p.ResourcePile.RemoveAt(gi); goat.ResourcePile.Add(ResourceType.Gold); Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} 1 Gold."); }
-                    else
+                    // 3: give the Goat player a relic card from your Hand; if you can't, they gain 1 Authority
+                    if (p.RelicHand.Count > 0)
                     {
-                        int n = 0;
-                        for (; n < 3 && p.ResourcePile.Count > 0; n++)
-                        {
-                            int k = _rng.Next(p.ResourcePile.Count);
-                            goat.ResourcePile.Add(p.ResourcePile[k]);
-                            p.ResourcePile.RemoveAt(k);
-                        }
-                        Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} {n} random resource(s).");
+                        int k = _rng.Next(p.RelicHand.Count);
+                        var card = p.RelicHand[k];
+                        p.RelicHand.RemoveAt(k);
+                        goat.RelicHand.Add(card);
+                        Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} a relic card ({card.Name}).");
                     }
+                    else AwardAuthority(goat.PlayerIndex, 1, $"Subservience: {p.DisplayName} had no relic card to give");
+                }
+                else if (goat != null)
+                {
+                    // 4: give up to 3 random resources
+                    int n = 0;
+                    for (; n < 3; n++)
+                        if (!StealRandomResource(p, goat)) break;
+                    Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} {n} random resource(s).");
                 }
             }
         }
@@ -380,22 +385,13 @@ namespace CrittersOfCalamity.Engine
                     if (circles > 0) AwardAuthority(p.PlayerIndex, circles, "A Gift (The Midian)");
                     break;
                 }
-                case "lord_of_war":
-                {
-                    if (!t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) break;
-                    var c = NewChoice("lord_fear", p.PlayerIndex, "Fear", "Click an adjacent tile. Every non-Goat unit on the Lord of War's tile moves there.");
-                    c.Coord = t.Coord;
-                    c.Tiles = Neighbors(t).Select(x => x.Coord).ToList();
-                    if (c.Tiles.Count == 0) { if (PendingChoice == c) PendingChoice = null; else QueuedChoices.Remove(c); }
-                    break;
-                }
                 case "horned_beast":
                 {
                     var c = NewChoice("subservience", p.PlayerIndex, "Subservience", "Choose a restriction for every other player during their next two turns.");
                     AddOption(c, "1: Movements cost 1 more action");
-                    AddOption(c, "2: No unearth, assemble, disassemble, or trading relic cards");
-                    AddOption(c, "3: Attackers roll 1 die instead of 2");
-                    AddOption(c, "4: In their Draw phase they give you 1 Gold or 3 random resources");
+                    AddOption(c, "2: No unearthing, assembling or disassembling relic cards");
+                    AddOption(c, "3: In their Draw phase they give you a relic card (if they can't, you gain 1 Authority)");
+                    AddOption(c, "4: In their Draw phase they give you up to 3 random resources");
                     break;
                 }
             }
@@ -465,8 +461,24 @@ namespace CrittersOfCalamity.Engine
 
         private bool HasRestriction(PlayerState p, int r) => p.SubservienceTurnsLeft > 0 && p.SubservienceRestriction == r;
 
-        /// <summary>Restriction 2: no unearth, assemble, disassemble, or trading relic deck cards.</summary>
+        /// <summary>Restriction 2: no unearthing, assembling or disassembling relic cards.</summary>
         public bool RelicActionsBlocked(PlayerState p) => HasRestriction(p, 2);
+
+        /// <summary>The Horned Beast's restriction on this player, in words, with the turns it has left (null when none).</summary>
+        public static string SubservienceText(PlayerState p)
+        {
+            if (p == null || p.SubservienceTurnsLeft <= 0) return null;
+            string what;
+            switch (p.SubservienceRestriction)
+            {
+                case 1: what = "every Move costs 1 more action"; break;
+                case 2: what = "no unearthing, assembling or disassembling"; break;
+                case 3: what = "in your Draw phase you give the Goat Cabal a relic card (or they gain 1 Authority)"; break;
+                case 4: what = "in your Draw phase you give the Goat Cabal up to 3 random resources"; break;
+                default: return null;
+            }
+            return $"Horned Beast's Subservience: {what} ({p.SubservienceTurnsLeft} turn{(p.SubservienceTurnsLeft == 1 ? "" : "s")} left)";
+        }
 
         // ---------------- Abilities ----------------
 
@@ -553,12 +565,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "effigy", Name = "Effigy", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Excavation phase: return 1 Purged to your supply to place an Effigy Token on a Summoning Circle.",
+                Summary = "Once per Excavation phase: return 1 Purged to your supply to place an Effigy Token on a Summoning Circle (at most 1 Effigy per tile).",
                 Prompt1 = "Click a Summoning Circle.",
                 Check = pl => Uses("effigy") > 0 ? "Already used this Excavation phase." :
                               pl.GoatPurged < 1 ? "Needs 1 Purged." :
                               TokenSupplyLeft(pl, TokenType.Effigy) <= 0 ? "All 3 Effigy Tokens are on the board." : null,
-                Legal1 = (pl, t) => ownCircle(t) && CanPlaceTokenOn(t, TokenType.Effigy),
+                Legal1 = (pl, t) => ownCircle(t) && CanPlaceTokenOn(t, TokenType.Effigy) && !t.Tokens.Any(k => k.Type == TokenType.Effigy),
                 Run = (pl, a, b, o) =>
                 {
                     ReturnPurged(pl, 1);
@@ -606,29 +618,15 @@ namespace CrittersOfCalamity.Engine
             if (bound("the_midian"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
+                    Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
-                    Summary = "Once per turn: change 1 Wood or 1 Stone you have into 1 Gold.",
-                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this turn." :
-                                  !pl.ResourcePile.Contains(ResourceType.Wood) && !pl.ResourcePile.Contains(ResourceType.Stone) ? "Needs 1 Wood or 1 Stone." : null,
-                    Choices = (pl, a, b) =>
-                    {
-                        var opts = new List<string>();
-                        if (pl.ResourcePile.Contains(ResourceType.Wood)) opts.Add("Change 1 Wood into 1 Gold");
-                        if (pl.ResourcePile.Contains(ResourceType.Stone)) opts.Add("Change 1 Stone into 1 Gold");
-                        return opts;
-                    },
+                    Summary = "Free, once per Main phase: gain 1 Gold.",
+                    Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this Main phase." : null,
                     Run = (pl, a, b, o) =>
                     {
-                        var have = new List<ResourceType>();
-                        if (pl.ResourcePile.Contains(ResourceType.Wood)) have.Add(ResourceType.Wood);
-                        if (pl.ResourcePile.Contains(ResourceType.Stone)) have.Add(ResourceType.Stone);
-                        if (have.Count == 0) return false;
-                        var give = have[Mathf.Clamp(o, 0, have.Count - 1)];
-                        ReturnResourceToDeck(pl.ResourcePile, pl.ResourcePile.IndexOf(give));
                         GainSpecificResourceFromDeck(pl, ResourceType.Gold);
                         MarkUsed("all_turns_to_gold");
-                        Log($"All Turns to Gold: {pl.DisplayName} changed 1 {give} into 1 Gold.");
+                        Log($"All Turns to Gold: {pl.DisplayName} gained 1 Gold.");
                         return true;
                     }
                 });

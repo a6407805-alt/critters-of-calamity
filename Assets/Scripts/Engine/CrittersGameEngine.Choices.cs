@@ -91,6 +91,19 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>Move 1 random resource from one player to another. Only the Firestarting Squirrels ever hold Charcoal,
+        /// so another faction can't take a Charcoal card. Returns false if there was nothing to take.</summary>
+        internal bool StealRandomResource(PlayerState from, PlayerState to)
+        {
+            var idxs = Enumerable.Range(0, from.ResourcePile.Count)
+                .Where(i => from.ResourcePile[i] != ResourceType.Charcoal || to.Faction.Id == FactionId.FirestartingSquirrels).ToList();
+            if (idxs.Count == 0) return false;
+            int idx = idxs[_rng.Next(idxs.Count)];
+            to.ResourcePile.Add(from.ResourcePile[idx]);
+            from.ResourcePile.RemoveAt(idx);
+            return true;
+        }
+
         private void OpenNextQueuedChoice()
         {
             if (PendingChoice != null || PendingBattle != null || QueuedChoices.Count == 0) return;
@@ -199,11 +212,9 @@ namespace CrittersOfCalamity.Engine
                     var target = others[Mathf.Clamp(option, 0, others.Count - 1)];
                     int take = target.ResourcePile.Count >= 5 ? 2 : 1;
                     int took = 0;
-                    for (int i = 0; i < take && target.ResourcePile.Count > 0; i++)
+                    for (int i = 0; i < take; i++)
                     {
-                        int idx = _rng.Next(target.ResourcePile.Count);
-                        p.ResourcePile.Add(target.ResourcePile[idx]);
-                        target.ResourcePile.RemoveAt(idx);
+                        if (!StealRandomResource(target, p)) break;
                         took++;
                     }
                     Log($"Underground Passage: {p.DisplayName} took {took} random resource(s) from {target.DisplayName}.");
@@ -285,6 +296,10 @@ namespace CrittersOfCalamity.Engine
 
                 case "vault_disassemble":
                     VaultDisassemble(p, skip ? 0 : option);
+                    break;
+
+                case "necro_awaken":
+                    NecroAwaken(p, c.Tiles.Contains(tile) ? tile : c.Tiles[0]);
                     break;
 
                 case "plague_summon":
@@ -411,6 +426,16 @@ namespace CrittersOfCalamity.Engine
                     Log($"Thistle Barrage: {p.DisplayName} took the hit on {hit.Definition.Name} ({Mathf.Max(0, hit.CurrentHP)}/{hit.MaxHP} HP).");
                     if (hit.CurrentHP <= 0) RemoveUnitFromBoard(bt, hit, c.OtherPlayer);
                     if (c.Number > 1) OfferBarrageTarget(p, bt, c.OtherPlayer, c.Number - 1, c.UnitIds.Where(id => id != hit.InstanceId).ToList());
+                    break;
+                }
+
+                case "bloom_target":
+                {
+                    if (!Board.TryGetValue(c.Coord, out var bt2)) break;
+                    var mine = bt2.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && c.UnitIds.Contains(u.InstanceId)).ToList();
+                    if (mine.Count == 0) break;
+                    var hit = (!skip && option >= 0 && option < c.UnitIds.Count) ? mine.FirstOrDefault(u => u.InstanceId == c.UnitIds[option]) : null;
+                    BloomHit(bt2, hit ?? mine.OrderBy(u => u.CurrentHP).First(), c.OtherPlayer);
                     break;
                 }
 

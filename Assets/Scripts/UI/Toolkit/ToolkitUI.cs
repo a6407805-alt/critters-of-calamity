@@ -236,7 +236,9 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var e = Engine;
                 bool window = Crafting.IsOpen || BoardView.IsOpen || Combat.IsOpen || Score.IsOpen;
                 bool choiceWaiting = (e != null && (e.PendingChoice != null || e.PendingBattle != null)) || (Hud != null && Hud.ConfirmOpen);
-                int want = window && !choiceWaiting ? OverUgui : UnderUgui;
+                // an opponent's hover card from the top bar must sit over the Objective and Crusade panels
+                bool hoverCard = HudView != null && HudView.OpponentCardOpen;
+                int want = (window && !choiceWaiting) || hoverCard ? OverUgui : UnderUgui;
                 if (_ps.sortingOrder != want) _ps.sortingOrder = want;
             }
             if (!_dirty) return;

@@ -51,6 +51,7 @@
 .opponent-card__value { font-size: var(--size-small); color: var(--text-strong); -unity-text-align: upper-right; white-space: normal; flex-shrink: 1; margin-left: 12px; }
 .opponent-card__section { font-size: var(--size-small); color: var(--gold-200); margin-top: 8px; }
 .opponent-card__line { font-size: 13px; color: var(--text); white-space: normal; }
+.opponent-card__restriction { color: rgb(232, 130, 106); -unity-font-style: bold; margin-top: 6px; }
 .top-bar__turn { flex-direction: column; align-items: flex-end; width: 170px; flex-shrink: 0; margin-right: 12px; }
 .top-bar__player-row { flex-direction: row; align-items: center; }
 .top-bar__round { font-size: var(--size-small); color: var(--text-strong); white-space: nowrap; margin-left: 10px; }

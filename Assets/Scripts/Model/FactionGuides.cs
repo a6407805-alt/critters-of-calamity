@@ -66,7 +66,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Momentum", "Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority."),
+                    S("Momentum", "Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority and unlocks Pillage: draw 1 resource card after each win."),
                     S("Hunger", "Rises every turn. Curly Tail eats that many resources. Losing a battle resets it."),
                     S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
                     S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
@@ -184,7 +184,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
-                    S("Miasma Tiles", "Always active. The first unit removed on or next to one brings out the Necromouser himself."),
+                    S("Miasma Tiles", "Always active. The first unit removed on or next to one brings out the Necromouser himself, with 2 Skeletons, on a tile next to where it fell (you pick)."),
                     S("Cowardice", "The Necromouser can't be attacked while your units share his tile.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
@@ -206,7 +206,7 @@ namespace CrittersOfCalamity.Model
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
                     S("Disruption", "Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player."),
-                    S("Pyromaniac", "Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
+                    S("Pyromaniac", "Once per game: 1 Gold and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
                 {
@@ -294,7 +294,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[]
                 {
                     S("Effigy Offering", "Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority."),
-                    S("Effigy", "Return 1 Purged to place the Effigy Token on a Summoning Circle."),
+                    S("Effigy", "Return 1 Purged to place an Effigy Token on a Summoning Circle (1 Effigy per tile)."),
                     S("Craft a Summoning Circle", "On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.")
                 },
                 Main = new[]

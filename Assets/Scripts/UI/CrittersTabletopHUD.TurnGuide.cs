@@ -251,6 +251,10 @@ namespace CrittersOfCalamity.UI
                 .Select(p => p == phase ? $"<color=#F2B83B><b>{PhaseName(p).Replace(" Phase", "")}</b></color>"
                     : (int)p < (int)phase ? $"{PhaseName(p).Replace(" Phase", "")} (done)" : PhaseName(p).Replace(" Phase", "")));
 
+            // the Horned Beast's restriction on the player whose turn it is, and how long it lasts
+            var subs = CrittersGameEngine.SubservienceText(turnPlayer);
+            if (subs != null) GuideNote($"<color=#E8826A><b>{subs}</b></color>");
+
             // A battle waiting on someone's decision blocks everything else.
             if (_engine.IsBattlePending)
             {

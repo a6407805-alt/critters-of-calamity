@@ -159,8 +159,9 @@ namespace CrittersOfCalamity.UI
             if (_crusadeRt != null)
             {
                 // under the UI Toolkit phase tracker
-                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.805f) : new Vector2(0.585f, 0.62f);
-                _crusadeRt.anchorMax = new Vector2(0.745f, 0.85f);
+                // kept below the phase tracker's boxes (which end at about 0.834) so its border never cuts the text
+                _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.765f) : new Vector2(0.585f, 0.59f);
+                _crusadeRt.anchorMax = new Vector2(0.745f, 0.822f);
                 var tr = _crusadeToggleLabel != null ? _crusadeToggleLabel.transform.parent as RectTransform : null;
                 if (tr != null) { tr.anchorMin = _crusadeMinimized ? new Vector2(0.86f, 0.08f) : new Vector2(0.86f, 0.80f); tr.anchorMax = new Vector2(0.99f, _crusadeMinimized ? 0.92f : 0.99f); }
                 _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.84f : 0.85f, 0.96f);

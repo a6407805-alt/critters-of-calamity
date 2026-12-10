@@ -200,6 +200,9 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (_oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden")) FillOpponentCard(e, _oppHover);
         }
 
+        /// <summary>True while an opponent's hover card is showing (the toolkit panel is raised above the uGUI panels then).</summary>
+        internal bool OpponentCardOpen => _oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden");
+
         void ShowOpponentCard(VisualElement chip, int seat)
         {
             var e = _ui.Engine;
@@ -257,6 +260,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                 foreach (var line in meters.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4))
                     _oppCard.Add(Ui.Text(line, "opponent-card__line"));
             }
+            var subs = CrittersGameEngine.SubservienceText(x);
+            if (subs != null) _oppCard.Add(Ui.Text(subs, "opponent-card__line", "opponent-card__restriction"));
             _oppCard.Add(Ui.Text("Click to open their faction board.", "opponent-card__section"));
         }
 

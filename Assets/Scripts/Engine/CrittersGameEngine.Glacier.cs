@@ -152,7 +152,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Where the Frozen Harbor can go: the outer ring (the sea) with your Penguin or your Glacier Tile, or your Glacier Tile next to a stream.</summary>
         bool HarborSpot(HexTileState t, PlayerState pl)
         {
-            if (t.Building != null) return false;
+            if (t.Building != null || HasEnemyUnits(t, pl.PlayerIndex)) return false;
             bool myIce = IsGlacier(t) && t.OverlayOwnerPlayerIndex == pl.PlayerIndex;
             if (t.IsBoardEdge && (myIce || Has(t, pl, "penguin")) && t.Units.All(u => u.OwnerPlayerIndex == pl.PlayerIndex)) return true;
             return myIce && Neighbors(t).Any(n => n.EffectiveTerrain == TileTerrainType.Stream);

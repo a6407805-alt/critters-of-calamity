@@ -115,7 +115,7 @@ A turn, phase by phase
 
 
 Words to know
- • Momentum: Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority.
+ • Momentum: Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority and unlocks Pillage: draw 1 resource card after each win.
  • Hunger: Rises every turn. Curly Tail eats that many resources. Losing a battle resets it.
  • Thirst for Glory: Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt.
  • Strategic Retreat: When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.
@@ -290,7 +290,7 @@ A turn, phase by phase
 
 Words to know
  • Cauldron and Dead: An off-board pile. Each removal event near Miasma adds 1 Dead per faction.
- • Miasma Tiles: Always active. The first unit removed on or next to one brings out the Necromouser himself.
+ • Miasma Tiles: Always active. The first unit removed on or next to one brings out the Necromouser himself, with 2 Skeletons, on a tile next to where it fell (you pick).
  • Cowardice: The Necromouser can't be attacked while your units share his tile.
 
 Watch out
@@ -326,7 +326,7 @@ A turn, phase by phase
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
  • Disruption: Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
- • Pyromaniac: Once per game: 1 Wood, Stone, Gold and Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
+ • Pyromaniac: Once per game: 1 Gold and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard; extra resources go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
@@ -454,7 +454,7 @@ A turn, phase by phase
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Effigy Offering: Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.
- • Effigy: Return 1 Purged to place the Effigy Token on a Summoning Circle.
+ • Effigy: Return 1 Purged to place an Effigy Token on a Summoning Circle (1 Effigy per tile).
  • Craft a Summoning Circle: On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.

@@ -239,7 +239,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Saplings and a Prickly Thicket.";
-                case FactionId.CarnivorousQueen: return "Click a forest tile with no enemy units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
+                case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
             }
@@ -309,6 +309,13 @@ namespace CrittersOfCalamity.Engine
                      t.Tokens.Any(k => k.OwnerPlayerIndex != p.PlayerIndex) ||
                      (t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex && t.Overlay != FactionOverlayTileType.CapybaraStream))))
             { reason = "The Glacier Kingdom must set up at least 3 tiles away from every other player's pieces."; return false; }
+
+            // The Carnivorous Queen keeps 2 tiles from everyone's units during setup, and everyone keeps 2 tiles from hers.
+            if (p.Faction.Id == FactionId.CarnivorousQueen && Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 && t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)))
+            { reason = "The Carnivorous Queen sets up at least 3 tiles away from every other player's units."; return false; }
+            if (p.Faction.Id != FactionId.CarnivorousQueen && Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 &&
+                    t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex && Players[u.OwnerPlayerIndex].Faction?.Id == FactionId.CarnivorousQueen)))
+            { reason = "Too close to the Carnivorous Queen (no one sets up within 2 tiles of her units)."; return false; }
 
             // Nobody else may set up within 4 tiles of Curly Tail.
             if (p.Faction.Id != FactionId.CurlyTail && NearCurlyTail(p.PlayerIndex, c))

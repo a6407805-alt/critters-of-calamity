@@ -167,7 +167,8 @@ namespace CrittersOfCalamity.Engine
         public int QueenVoracity;           // 0-15
         public int QueenFeeding;            // 0-7 (the evolution meter)
         public int QueenTempAttack;         // Law of Nature and Serrated Claws: until your End phase
-        public int QueenScaphismDefense;     // Scaphism: +1 Defense per use until the start of the Queen's next turn
+        public int QueenScaphismDefense;
+        public bool NecroHelmetUsed;           // Anankian Helmet: once per game, take 1 HP less in a battle     // Scaphism: +1 Defense per use until the start of the Queen's next turn
         public bool QueenCarapaceUsed;      // Carapace: the first damage each turn is reduced by 1
         public List<string> QueenMutations = new List<string>();   // drafted Mutation ids (kept when she returns with Darwinism)
 
@@ -222,6 +223,7 @@ namespace CrittersOfCalamity.Engine
         OvergrownWall,     // Defender, start of Attack and Defense Points (after the dice)
         PoliticalTreatise, // Defender, start of Attack and Defense Points (after the dice)
         BrassShield,       // Either side, Damage Calculation
+        AnankianHelmet,    // Necromouser, once per game: take 1 HP less
         AssignDamage,      // The owner picks which of their units take the HP damage
         QuickFeet,         // Trouble Making Tanukis trait, after 0 HP units are removed
         CopperFigurine,    // Traded Good: after the dice are rolled, re-roll 1 die
@@ -253,6 +255,8 @@ namespace CrittersOfCalamity.Engine
         DamageCalculation,
         BrassAttackerWindow,
         BrassDefenderWindow,
+        HelmetAttackerWindow,
+        HelmetDefenderWindow,
         AssignDamage,
         ApplyDamage,
         QuickFeetWindow,
@@ -771,8 +775,8 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.Necromouser:
-                    // 3 Miasma Tiles (always faceup and active) anywhere, 3 Dead start in the Cauldron
-                    p.NecromouserCauldronDeadCount = 3;
+                    // 3 Miasma Tiles (always faceup and active) anywhere, 2 Dead start in the Cauldron
+                    p.NecromouserCauldronDeadCount = 2;
                     foreach (var c in picks.Take(3))
                         PlaceOverlayTile(c, FactionOverlayTileType.Miasma_Revealed, p.PlayerIndex);
                     break;
@@ -978,6 +982,7 @@ namespace CrittersOfCalamity.Engine
             _drawStartRes = new List<ResourceType>(p.ResourcePile);
             Log($"{p.DisplayName} began turn {TurnNumber} (1. Draw Phase).");
             GoatStartOfDrawPhase(p);
+            if (p.Faction.Id == FactionId.FirestartingSquirrels) MeltGlaciersNearFire(p);
             if (!OfferPropheticVision(p))
                 FinishDrawPhaseDraw(p);
             OnStateChanged?.Invoke();
@@ -1430,6 +1435,19 @@ namespace CrittersOfCalamity.Engine
             BeginTurn(nextPlayer);
         }
 
+        /// <summary>The Squirrels' Draw phase: every Glacier Tile next to one of their Fire Tiles melts back into the tile it was before.</summary>
+        private void MeltGlaciersNearFire(PlayerState squirrels)
+        {
+            var melt = Board.Values.Where(t => t.Overlay == FactionOverlayTileType.Glacier &&
+                                               Neighbors(t).Any(n => n.Overlay == FactionOverlayTileType.Fire && n.OverlayOwnerPlayerIndex == squirrels.PlayerIndex)).ToList();
+            foreach (var t in melt)
+            {
+                t.Overlay = FactionOverlayTileType.None;
+                t.OverlayOwnerPlayerIndex = -1;
+                Log($"The fire melted the Glacier Tile at {t.Coord}; it is a {t.EffectiveTerrain} tile again.");
+            }
+        }
+
         private void ResolveSquirrelsFireTilesEndPhase(PlayerState squirrelPlayer)
         {
             // Part 15 Faction 6: resolve each Fire Tile one at a time, steps 1-5 in order.
@@ -1574,8 +1592,7 @@ namespace CrittersOfCalamity.Engine
             switch (card.Id)
             {
                 case "plague_authority":
-                    if (WinnerPlayerIndex < 0) drawingPlayer.Authority = Mathf.Max(0, drawingPlayer.Authority - 1);
-                    if (millionsPlayer != null) AwardAuthority(millionsPlayer.PlayerIndex, 1, "Forage Plague");
+                    if (millionsPlayer != null) AwardAuthority(millionsPlayer.PlayerIndex, 2, "Forage Plague: Tribute");
                     break;
                 case "plague_infest":
                     if (drawingPlayer.ResourcePile.Count > 0)
@@ -2004,6 +2021,7 @@ namespace CrittersOfCalamity.Engine
             if (t.Overlay == FactionOverlayTileType.Fire) { reason = "Nothing but Oil Tokens can go on a Fire Tile."; return false; }
             if (IsGlacier(t) && t.OverlayOwnerPlayerIndex != me) { reason = "Enemies can't build on a Glacier Tile."; return false; }
             if (BuildingSupplyLeft(p, type) <= 0) { reason = $"All your {type} pieces are on the board."; return false; }
+            if (HasEnemyUnits(t, me)) { reason = "You can't build on a tile with an enemy unit."; return false; }
 
             bool forest = t.EffectiveTerrain == TileTerrainType.Forest;
             bool stream = t.EffectiveTerrain == TileTerrainType.Stream;
@@ -2024,7 +2042,6 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.Burrow:
                     if (!Has(t, p, "millions")) { reason = "A Burrow goes on a tile with a Millions unit."; return false; }
-                    if (t.Units.Count(u => u.OwnerPlayerIndex != me) >= 3) { reason = "That tile has 3 or more enemy units."; return false; }
                     return true;
                 case BuildingType.TheCitadel:
                     if (!forest && !stream) { reason = "The Citadel goes on a forest or stream tile."; return false; }
@@ -2374,9 +2391,9 @@ namespace CrittersOfCalamity.Engine
             // Platypus Crusader Lv3+: Move action made only with Crusaders may move up to 2 tiles (Line 575)
             if (p.Faction.Id == FactionId.PlatypusPapacy && p.PlatyPopeLevel >= 3 && movableUnits.All(u => u.Definition.Id == "crusader"))
                 maxDist = 2;
-            // Leather Boots on The Brute: only when every unit moving has the extra movement
-            if (movableUnits.All(u => u.EquippedItems.Any(e => e.BonusMove > 0)))
-                maxDist = Mathf.Max(maxDist, 2);
+            // Leather Boots on The Brute: every unit moving off his tile gets +1 tile
+            if (fromTile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.EquippedItems.Any(e => e.BonusMove > 0)))
+                maxDist += 1;
             // Clay Edict: +1 tile movement when every moving unit has it
             if (movableUnits.All(u => u.ClayEdictTurns > 0))
                 maxDist += 1;
@@ -3009,6 +3026,16 @@ namespace CrittersOfCalamity.Engine
                             Log($"{player.DisplayName} discarded Brass Shield (damage taken {before}HP -> {after}HP).");
                         }
                         break;
+                    case BattleDecisionKind.AnankianHelmet:
+                    {
+                        player.NecroHelmetUsed = true;
+                        bool atk = player == pb.Attacker;
+                        int before = atk ? pb.DamageToAttacker : pb.DamageToDefender;
+                        int after = Mathf.Max(0, before - 1);
+                        if (atk) pb.DamageToAttacker = after; else pb.DamageToDefender = after;
+                        Log($"{player.DisplayName} used the Anankian Helmet (damage taken {before}HP -> {after}HP).");
+                        break;
+                    }
                     case BattleDecisionKind.QuickFeet:
                         ExecuteQuickFeet(pb, player);
                         break;
@@ -3170,11 +3197,6 @@ namespace CrittersOfCalamity.Engine
                         pb.AttackerRoll = report.AttackerDice1 = RollD3();
                         pb.DefenderRoll = report.DefenderDice1 = RollD3();
                         report.AttackerDice2 = report.DefenderDice2 = 0;
-                        if (HasRestriction(attacker, 3))
-                        {
-                            pb.AttackerRoll = report.AttackerDice1 = 1;   // Subservience: the attacker's roll counts as 1
-                            Log($"Subservience: {attacker.DisplayName}'s roll counts as 1.");
-                        }
                         // The Lord of War's Greed: roll a die for each battle it is in
                         foreach (var side in new[] { pb.AttackerUnits, pb.DefenderUnits })
                         {
@@ -3216,14 +3238,8 @@ namespace CrittersOfCalamity.Engine
                         }
                         break;
 
-                    case PendingBattleStage.WarHornWindow:
+                    case PendingBattleStage.WarHornWindow:   // the War Horn is now a Main phase card (a free Move action)
                         pb.Stage = PendingBattleStage.OvergrownWallWindow;
-                        if (HasTableRelic(defender, "war_horn") && CanAddUnitToTile(tile, defender.PlayerIndex) &&
-                            defender.Faction.Units.Any(u => !u.IsSpecialUnit))
-                        {
-                            AskBattleDecision(BattleDecisionKind.WarHorn, defender, "War Horn",
-                                DescribeBattleTotals(pb) + "\nDiscard War Horn to place 1 basic unit from your supply on the battle tile? It joins the battle.");
-                        }
                         break;
 
                     case PendingBattleStage.OvergrownWallWindow:
@@ -3299,11 +3315,28 @@ namespace CrittersOfCalamity.Engine
                         break;
 
                     case PendingBattleStage.BrassDefenderWindow:
-                        pb.Stage = PendingBattleStage.AssignDamage;
+                        pb.Stage = PendingBattleStage.HelmetAttackerWindow;
                         if (pb.DamageToDefender > 0 && HasTableRelic(defender, "brass_shield"))
                             AskBattleDecision(BattleDecisionKind.BrassShield, defender, "Brass Shield",
                                 BattleSummaryForPrompt(pb) + $"\n\nYour units are about to take {pb.DamageToDefender}HP.\n" +
                                 "Discard Brass Shield to reduce the damage your units take by 2 (to a minimum of 0)?");
+                        break;
+
+                    // Anankian Helmet: once per game the Necromouser can take 1 HP less (a helmeted unit must be in the battle)
+                    case PendingBattleStage.HelmetAttackerWindow:
+                        pb.Stage = PendingBattleStage.HelmetDefenderWindow;
+                        if (pb.DamageToAttacker > 0 && CanUseHelmet(attacker, pb.AttackerUnits))
+                            AskBattleDecision(BattleDecisionKind.AnankianHelmet, attacker, "Anankian Helmet",
+                                BattleSummaryForPrompt(pb) + $"\n\nYour units are about to take {pb.DamageToAttacker}HP.\n" +
+                                "Use the Anankian Helmet (once per game) to take 1 HP less?");
+                        break;
+
+                    case PendingBattleStage.HelmetDefenderWindow:
+                        pb.Stage = PendingBattleStage.AssignDamage;
+                        if (pb.DamageToDefender > 0 && CanUseHelmet(defender, pb.DefenderUnits))
+                            AskBattleDecision(BattleDecisionKind.AnankianHelmet, defender, "Anankian Helmet",
+                                BattleSummaryForPrompt(pb) + $"\n\nYour units are about to take {pb.DamageToDefender}HP.\n" +
+                                "Use the Anankian Helmet (once per game) to take 1 HP less?");
                         break;
 
                     // Each player chooses which of their units take the HP damage (when not every unit is hit).
@@ -3502,7 +3535,13 @@ namespace CrittersOfCalamity.Engine
 
                 // Phase 5 Step 3: Resolve "after a battle" effects (Spoils of War, Pillage, Crusade Faith - Line 216)
                 if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 2)
+                {
                     AwardAuthority(winner.PlayerIndex, 1, "Momentum Level 2+: Curly Tail's Warband won a battle");
+                    // Momentum Level 2 unlocks Pillage: draw 1 resource card after every win
+                    var loot = DrawRandomResourceCard();
+                    winner.ResourcePile.Add(loot);
+                    Log($"Pillage (Momentum Level 2+): {winner.DisplayName} drew 1 resource ({loot}).");
+                }
                 if (winner.Faction.Id == FactionId.CurlyTail)
                 {
                     if (!winner.CurlyTailWonBattleThisTurn)
@@ -3639,8 +3678,14 @@ namespace CrittersOfCalamity.Engine
             {
                 def += 1;
             }
+            // Fear: enemy units on the Lord of War's tile lose 1 Defense
+            if (tile.Units.Any(x => x.Definition.Id == "lord_of_war" && x.OwnerPlayerIndex != owner.PlayerIndex))
+                def = Mathf.Max(0, def - 1);
             return def;
         }
+
+        private static bool CanUseHelmet(PlayerState p, List<UnitInstance> units) =>
+            !p.NecroHelmetUsed && units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.EquippedItems.Any(e => e.Id == "anankian_helmet"));
 
         /// <summary>Mellow (the Capybara Trader) and the Queen's Chrysalis deal no damage back when they are the ones attacked.</summary>
         private static bool MellowDefence(PendingBattleState pb) =>
@@ -3900,13 +3945,35 @@ namespace CrittersOfCalamity.Engine
                         necroPlayer.NecromouserCauldronDeadCount++;
                     if (!necroPlayer.NecromouserAwakened)
                     {
+                        // he rises on a tile next to where the unit fell (the Necromouser player picks), with 2 Skeletons
                         necroPlayer.NecromouserAwakened = true;
-                        SpawnUnit(tile.Coord, "necromouser", necroPlayer, 1);
-                        SpawnUnit(tile.Coord, "skeleton", necroPlayer, 1);
-                        Log($"THE NECROMOUSER AWAKENS at {tile.Coord} with 1 Skeleton!");
+                        int ns = necroPlayer.PlayerIndex;
+                        var spots = tile.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && NecroAwakenSpot(Board[n], ns)).ToList();
+                        if (spots.Count == 0) spots = tile.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && CanAddUnitToTile(Board[n], ns)).ToList();
+                        if (spots.Count == 1) NecroAwaken(necroPlayer, spots[0]);
+                        else if (spots.Count > 1)
+                        {
+                            var ac = NewChoice("necro_awaken", ns, "The Necromouser awakens",
+                                $"A unit fell at {tile.Coord}. Click a green tile next to it: the Necromouser rises there with 2 Skeletons.");
+                            ac.Tiles = spots; ac.CanSkip = false;
+                        }
+                        else NecroAwaken(necroPlayer, tile.Coord);
                     }
                 }
             }
+        }
+
+        /// <summary>A tile the Necromouser can rise on: room for him and 2 Skeletons, and not a Fire Tile.</summary>
+        private bool NecroAwakenSpot(HexTileState t, int seat) =>
+            t.Overlay != FactionOverlayTileType.Fire && !IsGlacier(t) && t.Units.Count(u => u.OwnerPlayerIndex == seat) <= MaxUnitsPerFactionPerTile - 3 &&
+            t.Units.Count <= MaxUnitsPerTile - 3 && CanAddUnitToTile(t, seat);
+
+        internal void NecroAwaken(PlayerState necro, HexCoord at)
+        {
+            SpawnUnit(at, "necromouser", necro, 1);
+            int sk = Mathf.Min(2, UnitSupplyLeft(necro, "skeleton"));
+            if (sk > 0) SpawnUnit(at, "skeleton", necro, sk);
+            Log($"THE NECROMOUSER AWAKENS at {at} with {sk} Skeleton(s)!");
         }
 
         // =====================================================================
@@ -4039,7 +4106,8 @@ namespace CrittersOfCalamity.Engine
             for (int i = 0; i < gain.Wood; i++) GainSpecificResourceFromDeck(p, ResourceType.Wood);
             for (int i = 0; i < gain.Stone; i++) GainSpecificResourceFromDeck(p, ResourceType.Stone);
             for (int i = 0; i < gain.Gold; i++) GainSpecificResourceFromDeck(p, ResourceType.Gold);
-            for (int i = 0; i < gain.Charcoal; i++) p.ResourcePile.Add(ResourceType.Charcoal);
+            if (p.Faction.Id == FactionId.FirestartingSquirrels)   // only the Squirrels ever hold Charcoal
+                for (int i = 0; i < gain.Charcoal; i++) p.ResourcePile.Add(ResourceType.Charcoal);
         }
 
         public RelicCardDef DrawRelicCard()

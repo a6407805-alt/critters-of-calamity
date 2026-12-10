@@ -131,20 +131,20 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero, Palette.UIPanelDark);
             RuinTheme.MakeWindow(_objectivePanel, moss: false, draggable: false);
             _objectiveTitle = CreateText(_objectivePanel, "Title", "Objective", 15, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 1f), new Vector2(0.60f, 1f), new Vector2(0f, -38f), new Vector2(0f, -6f), RuinTheme.Bronze);
+                new Vector2(0.05f, 1f), new Vector2(0.60f, 1f), new Vector2(0f, -48f), new Vector2(0f, -18f), RuinTheme.Bronze);
             _objectiveTitle.font = RuinTheme.Heading;
             _objectiveDetailsBtn = CreateButton(_objectivePanel, "BtnDetails", "Meters", new Vector2(0.60f, 1f), new Vector2(0.80f, 1f),
                 Palette.UIPanelMid, () => { _objectiveDetails = !_objectiveDetails; RefreshRightColumn(); });
-            Pin(_objectiveDetailsBtn, -36f, -8f);
+            Pin(_objectiveDetailsBtn, -46f, -20f);
             _objectiveMinBtn = CreateButton(_objectivePanel, "BtnMin", "Hide", new Vector2(0.81f, 1f), new Vector2(0.96f, 1f),
                 Palette.UIPanelMid, () => { _objectiveMinimized = !_objectiveMinimized; ApplyRightColumnLayout(); RefreshRightColumn(); });
-            Pin(_objectiveMinBtn, -36f, -8f);
+            Pin(_objectiveMinBtn, -46f, -20f);
             _objectiveText = CreateScrollingText(_objectivePanel, "ObjectiveText", new Vector2(0.04f, 0.03f), new Vector2(0.96f, 1f), 15, RuinTheme.Parchment);
-            ((RectTransform)_objectiveText.transform.parent).offsetMax = new Vector2(0f, -42f);
+            ((RectTransform)_objectiveText.transform.parent).offsetMax = new Vector2(0f, -52f);
             _metersRoot = new GameObject("MetersView", typeof(RectTransform)).GetComponent<RectTransform>();
             _metersRoot.SetParent(_objectivePanel, false);
             _metersRoot.anchorMin = new Vector2(0.06f, 0.03f); _metersRoot.anchorMax = new Vector2(0.94f, 1f);
-            _metersRoot.offsetMin = Vector2.zero; _metersRoot.offsetMax = new Vector2(0f, -48f);
+            _metersRoot.offsetMin = Vector2.zero; _metersRoot.offsetMax = new Vector2(0f, -56f);
 
             // ACTIVITY (the log, battles included, and the selected tile)
             _activityPanelRt = CreatePanel(canvas, "ActivityPanel", new Vector2(RightColLeft, 0.125f), new Vector2(RightColRight, 0.592f),
@@ -152,15 +152,15 @@ namespace CrittersOfCalamity.UI
             RuinTheme.MakeWindow(_activityPanelRt, moss: false, draggable: false);
             _activityPanel = _activityPanelRt.gameObject;
             _activityTitle = CreateText(_activityPanelRt, "Title", "Activity", 15, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 1f), new Vector2(0.78f, 1f), new Vector2(0f, -38f), new Vector2(0f, -6f), RuinTheme.Bronze);
+                new Vector2(0.05f, 1f), new Vector2(0.78f, 1f), new Vector2(0f, -48f), new Vector2(0f, -18f), RuinTheme.Bronze);
             _activityTitle.font = RuinTheme.Heading;
             _activityMinBtn = CreateButton(_activityPanelRt, "BtnMin", "Hide", new Vector2(0.81f, 1f), new Vector2(0.96f, 1f),
                 Palette.UIPanelMid, () => { _activityMin = !_activityMin; ApplyRightColumnLayout(); });
-            Pin(_activityMinBtn, -36f, -8f);
+            Pin(_activityMinBtn, -46f, -20f);
             _selectedHexHeader = CreateText(_activityPanelRt, "TileHeader", "", 13, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 1f), new Vector2(0.95f, 1f), new Vector2(0f, -62f), new Vector2(0f, -40f), RuinTheme.Bronze);
+                new Vector2(0.05f, 1f), new Vector2(0.95f, 1f), new Vector2(0f, -72f), new Vector2(0f, -50f), RuinTheme.Bronze);
             _selectedHexText = CreateText(_activityPanelRt, "SelectedTile", "", 13, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 1f), new Vector2(0f, 0f), new Vector2(0f, -62f), RuinTheme.Parchment);
+                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 1f), new Vector2(0f, 0f), new Vector2(0f, -72f), RuinTheme.Parchment);
             _selectedHexText.resizeTextMinSize = 10;
             _gameLogText = CreateScrollingText(_activityPanelRt, "Log", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.55f), 13, RuinTheme.Parchment);
             _gameLogText.lineSpacing = 1.05f;
@@ -193,7 +193,7 @@ namespace CrittersOfCalamity.UI
         private void ApplyRightColumnLayout()
         {
             if (_objectivePanel == null) return;
-            const float header = 0.045f;
+            const float header = 0.06f;   // tall enough that the title sits clear of the carved frame
             float objBottom = _objectiveMinimized ? RightColTop - header : 0.60f;
             _objectivePanel.anchorMin = new Vector2(RightColLeft, objBottom);
             _objectivePanel.anchorMax = new Vector2(RightColRight, RightColTop);

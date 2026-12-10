@@ -770,7 +770,7 @@ namespace CrittersOfCalamity.UI
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
                         "draw 1 resource", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "End phase: draw 1 resource", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority every time you win a battle",
+                        "End phase: draw 1 resource", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority and Pillage (draw 1 resource) every time you win a battle",
                         "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
