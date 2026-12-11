@@ -465,9 +465,21 @@ namespace CrittersOfCalamity.Visuals
             if (_tileDecos.TryGetValue(tile.Coord, out var deco))
                 deco.SetActive(!overlay || tile.Overlay == FactionOverlayTileType.Miasma_Hidden);
             // Royal Decree: the marked tile turns black until it explodes
-            if (_engine.Players.Any(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(tile.Coord)))
+            bool decree = _engine.Players.Any(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(tile.Coord));
+            if (decree)
                 hexGo.GetComponent<MeshRenderer>().sharedMaterial = GetMaterial(new Color(0.04f, 0.04f, 0.05f), 0.15f);
-            if (!overlay) return;
+            if (!overlay)
+            {
+                if (decree)
+                {
+                    // the black tile can be hovered and clicked to read what the Royal Decree will do
+                    var mark = new GameObject("RoyalDecreeMark").transform;
+                    mark.SetParent(_piecesRoot, false);
+                    mark.localPosition = tile.Coord.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness, 0f);
+                    TagPiece(mark.gameObject, PieceKind.FactionTile, tile.Coord, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f * K, 0.06f, 1.6f * K));
+                }
+                return;
+            }
 
             var root = new GameObject($"FactionTile_{tile.Overlay}").transform;
             root.SetParent(_piecesRoot, false);

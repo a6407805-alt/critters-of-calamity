@@ -24,6 +24,7 @@ namespace CrittersOfCalamity.Model
             public string Engine;        // how the abilities feed each other
             public Step[] Draw, Excavation, Main, End;
             public Step[] Mechanics;     // words and pieces only this faction uses
+            public Step[] OffTurn;       // abilities that go off on other players' turns
             public string Watch;         // the mistake to avoid
             public string BuildWhere;    // where its building can go (Turn Guide hint)
 
@@ -44,7 +45,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "A warband led by a ferocious boar. Strong early, it wins by attacking and by dressing Curly Tail in golden gear.",
                 Objective = "Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "Battles you start and win raise Momentum and Pillage you resources and relics. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.",
+                Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.",
                 Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.") },
                 Excavation = new[]
                 {
@@ -54,7 +55,7 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
-                    S("Spoils of War and Pillager", "Your first win each turn gives 1 Wood or Stone, and Curly Tail draws a resource (plus a relic at Momentum 1+) after every win he takes part in."),
+                    S("Spoils of War and Pillage", "Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win."),
                     S("Supply Line", "Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move."),
                     S("Taunt", "At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
                     S("Recruit", "1 Warband at every War Party.")
@@ -66,10 +67,15 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Momentum", "Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority and unlocks Pillage: draw 1 resource card after each win."),
+                    S("Momentum", "Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority."),
                     S("Hunger", "Rises every turn. Curly Tail eats that many resources. Losing a battle resets it."),
                     S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
                     S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
+                },
+                OffTurn = new[]
+                {
+                    S("Strategic Retreat", "If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase."),
+                    S("Winning on defense", "Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started.")
                 },
                 Watch = "Losing a battle you started resets Momentum and Hunger. Attack when the numbers are on your side.",
                 BuildWhere = "War Party: on a tile with one of your Warbands."
@@ -105,6 +111,11 @@ namespace CrittersOfCalamity.Model
                     S("Prolific Creatures", "At the start of the next player's Main phase, every tile with your Millions and an enemy piece gets 1 more Millions (up to 3)."),
                     S("Oblivious to Danger", "When the Horde loses a battle it doesn't take the loser's 1 HP of damage.")
                 },
+                OffTurn = new[]
+                {
+                    S("Forage", "In each other player's End phase, if they have units on a tile with a Millions, they draw a Forage card and it happens to them (Plague cards can summon Millions onto their tiles or pay you Authority)."),
+                    S("Swarming the King and Catapults", "When the King is summoned or a Catapult lands Millions on someone's pieces, those players draw Forage cards too.")
+                },
                 Watch = "Upkeep grows with your Burrows. Keep enough Wood and Stone, or you lose Burrows two at a time.",
                 BuildWhere = "Burrow: on a tile with your Millions and no enemy units."
             },
@@ -135,6 +146,11 @@ namespace CrittersOfCalamity.Model
                     S("Crusade", "Lasts your next 2 turns: Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith."),
                     S("Unyielding", "The Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.")
                 },
+                OffTurn = new[]
+                {
+                    S("Crusade Faith", "During a Crusade, every battle your side wins gives 1 Faith, even one someone else started."),
+                    S("The Platy-Pope falls", "If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.")
+                },
                 Watch = "Keep the Citadel safe. Without it the Platy-Pope can't come back and you can't Recruit.",
                 BuildWhere = "The Citadel: rebuild it on a forest or stream tile if it was destroyed."
             },
@@ -162,6 +178,12 @@ namespace CrittersOfCalamity.Model
                     S("Fallen Leaves", "Face down they are Prank or Trap. An enemy ending a move on one flips it: Prank drops a Coin, Trap freezes their units for a turn."),
                     S("Quick Feet", "When Tanukis are hit on a crowded tile, the survivors scatter and leave leaves behind.")
                 },
+                OffTurn = new[]
+                {
+                    S("Fallen Leaves flip", "When an enemy group ends a move on a hidden Fallen Leaves tile, it flips. A Trap Leaf stops those units moving for the rest of that turn and their next turn; a Prank Leaf drops a Coin Token there."),
+                    S("Quick Feet", "When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind."),
+                    S("No Honor Amongst Troublemakers", "If the Band is removed, it splits into up to 3 Tanukis on the forest and Fallen Leaves tiles around it.")
+                },
                 Watch = "An unguarded Shrine is easy Authority for enemies. Keep a Tanuki on it or nearby.",
                 BuildWhere = "Shrine: on a forest or Fallen Leaves tile with a Tanuki or the Band."
             },
@@ -174,7 +196,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
                 Main = new[]
                 {
-                    S("Arise", "Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile."),
+                    S("Arise", "Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
                     S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority)."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
@@ -186,6 +208,12 @@ namespace CrittersOfCalamity.Model
                     S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
                     S("Miasma Tiles", "Always active. The first unit removed on or next to one brings out the Necromouser himself, with 2 Skeletons, on a tile next to where it fell (you pick)."),
                     S("Cowardice", "The Necromouser can't be attacked while your units share his tile.")
+                },
+                OffTurn = new[]
+                {
+                    S("The Cauldron", "Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron."),
+                    S("The Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
+                    S("Cowardice", "If the Necromouser drops to 0 HP he flees 2 tiles away at 1 HP and places up to 3 Miasma Tiles around him, with no Authority lost.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
                 BuildWhere = "The Necromouser has no building."
@@ -205,7 +233,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
-                    S("Disruption", "Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player."),
+                    S("Disruption", "At most 3 times per game: burn 2 of your resources to burn 1 Excavation card and 1 card from every other player."),
                     S("Pyromaniac", "Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
@@ -219,6 +247,11 @@ namespace CrittersOfCalamity.Model
                     S("Fire Tile", "Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds."),
                     S("Burned Area", "Cards burned by Squirrel effects leave the game. See them on the table."),
                     S("Charcoal", "A resource only Squirrels use.")
+                },
+                OffTurn = new[]
+                {
+                    S("Fire Tiles hurt", "When other players move onto one of your Fire Tiles, 1 of the units that entered takes 1 HP."),
+                    S("Thaw", "At the start of your Draw phase, Glacier Tiles next to your Fire Tiles melt back into the tiles they were.")
                 },
                 Watch = "Fire hurts your own units too unless they're in a Bunker or are the Pyromaniac.",
                 BuildWhere = "Bunker: on a tile with one of your Squirrels."
@@ -246,9 +279,14 @@ namespace CrittersOfCalamity.Model
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
                 Mechanics = new[]
                 {
-                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it."),
+                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there."),
                     S("Traded Goods Stall", "3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
+                },
+                OffTurn = new[]
+                {
+                    S("Watering Hole", "Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests. Each player with a Guest draws 1 resource in their End phase, and you score Customary Greeting for them."),
+                    S("Guests never block you", "Guests don't stop you looting their tile or building a Wallow there.")
                 },
                 Watch = "You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives enemies Authority.",
                 BuildWhere = "Wallow: on a stream or forest tile with one of your Capybaras on it."
@@ -260,7 +298,7 @@ namespace CrittersOfCalamity.Model
                 Engine = "Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range."),
-                    S("Bloom Forth", "Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).") },
+                    S("Bloom Forth", "Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest or Fallen Leaves tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).") },
                 Main = new[]
                 {
                     S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit."),
@@ -269,7 +307,7 @@ namespace CrittersOfCalamity.Model
                     S("Bursting Into Bloom", "1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy on or next to the Briar."),
                     S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
-                    S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar."),
+                    S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Briar."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
                 End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
@@ -277,7 +315,12 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Thorns", "Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage."),
                     S("Frenzied Bloom", "At 0 Thorns the Briar gets +3 Attack and Furious Lashing."),
-                    S("Rooted in Place", "The Briar moves only 1 tile per turn. The Briar and Thorned Saplings only move onto forest tiles (never fire, stream, ruin or glacier).")
+                    S("Rooted in Place", "The Briar moves only 1 tile per turn. The Briar, Thorned Saplings and Thorn Seed Tokens can only be placed, recruited, moved or pushed onto forest or Fallen Leaves tiles (never Fire, stream, ruin, Glacier or Capybara Stream Tiles).")
+                },
+                OffTurn = new[]
+                {
+                    S("Last Gasp", "If the Blooming Briar is removed at 0 Thorns, it deals 1 HP to an enemy unit on its tile and a Thorned Sapling sprouts on an adjacent forest or Fallen Leaves tile."),
+                    S("Rooted", "Your plants can only ever be on forest or Fallen Leaves tiles. An effect that would push them anywhere else leaves them where they are.")
                 },
                 Watch = "Plan the Briar's position a turn ahead; it can't run.",
                 BuildWhere = "Prickly Thicket: on a forest tile with your Thorned Sapling or the Briar."
@@ -285,7 +328,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.GoatCabal] = new Guide
             {
                 Description = "An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.",
-                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.",
+                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from The Midian, Greed from The Lord of War.",
                 Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
                 Draw = new[]
                 {
@@ -301,7 +344,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
                     S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle."),
-                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand."),
+                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
                     S("Recruit", "1 Goat at every Summoning Circle.")
                 },
                 End = new[] { S("Bindings", "Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.") },
@@ -310,6 +353,12 @@ namespace CrittersOfCalamity.Model
                     S("Purgatory", "An off-board card where Purged Goats wait. Demons are paid for by returning Purged Goats to your supply."),
                     S("Grimoire", "Your own deck, read one card per Draw phase."),
                     S("Suspicion", "Enemies need at least as many units as there are Goats to move onto a Summoning Circle.")
+                },
+                OffTurn = new[]
+                {
+                    S("Greed (The Lord of War)", "Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold."),
+                    S("Fear (The Lord of War)", "Enemy units on his tile have -1 Defense."),
+                    S("Subservience (The Horned Beast)", "A player under a Subservience restriction pays it in their own Draw phase.")
                 },
                 Watch = "Some Grimoire cards and Bindings cost Authority. Keep a cushion.",
                 BuildWhere = "Summoning Circle: on a tile with 5 or more of your Goats (Purge 1)."
@@ -343,13 +392,19 @@ namespace CrittersOfCalamity.Model
                     S("Feeding", "Rises when she removes or Ensnares units. It decides when she evolves."),
                     S("Ensnared", "A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.")
                 },
+                OffTurn = new[]
+                {
+                    S("Membranous Wings", "If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
+                    S("Ensnared turn back", "If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit."),
+                    S("Scaphism", "Its +1 Defense lasts until the start of your next turn, so it protects the Queen through everyone else's turns.")
+                },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
                 BuildWhere = "Chrysalis: on a forest tile at least 2 tiles away from every enemy unit."
             },
             [FactionId.GlacierKingdom] = new Guide
             {
                 Description = "Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.",
-                Objective = "Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
+                Objective = "Score 1 Authority every time one of your effects pushes another faction's units or tokens off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
                 Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.",
                 Draw = new[]
                 {
@@ -376,6 +431,12 @@ namespace CrittersOfCalamity.Model
                     S("Glacier Tiles", "Enemies can't loot, build or place faction tiles on them, and can't remove them."),
                     S("Huddle", "Each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."),
                     S("Frozen", "Units pushed into walls or melting ice are frozen for a turn.")
+                },
+                OffTurn = new[]
+                {
+                    S("Huddle", "Penguins on a tile with 3 or more of your Penguins get +1 Defense, defending too."),
+                    S("Iceberg Walls", "Nothing moves across them on anyone's turn, and units pushed into one take 1 HP instead of moving."),
+                    S("Thaw", "In the Squirrels' Draw phase, your Glacier Tiles next to their Fire Tiles melt.")
                 },
                 Watch = "Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.",
                 BuildWhere = "Igloo: on one of your Glacier Tiles with a Penguin."
@@ -404,6 +465,12 @@ namespace CrittersOfCalamity.Model
             AppendPhase(sb, "2. Excavation phase", "You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).", g.Excavation);
             AppendPhase(sb, "3. Main phase", "You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.", g.Main);
             AppendPhase(sb, "4. End phase", EndCleanup, g.End);
+            if (g.OffTurn != null && g.OffTurn.Length > 0)
+            {
+                sb.AppendLine("<b><color=#C9A85C>On other players' turns</color></b>  <size=13><color=#C8B89A>These go off by themselves, and everyone gets a popup when they do.</color></size>");
+                foreach (var o in g.OffTurn) sb.AppendLine($" • <b>{o.Name}:</b> {o.When}");
+                sb.AppendLine();
+            }
             sb.AppendLine();
             sb.AppendLine("<b><color=#C9A85C>Words to know</color></b>");
             foreach (var m in g.Mechanics) sb.AppendLine($" • <b>{m.Name}:</b> {m.When}");

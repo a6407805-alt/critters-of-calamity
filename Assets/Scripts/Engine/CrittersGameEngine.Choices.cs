@@ -691,9 +691,9 @@ namespace CrittersOfCalamity.Engine
             if (MiasmaTilesLeft(p) <= 0) return;
             var tiles = Board.Values.Where(t => t.Overlay == FactionOverlayTileType.None && Neighbors(t).Any(IsMiasma)).Select(t => t.Coord).ToList();
             if (tiles.Count == 0) return;
-            var c = NewChoice("plague", p.PlayerIndex, "Plague", "You spent Gold on equipment. Click a tile next to a Miasma Tile to spread Miasma there.");
+            var c = NewChoice("plague", p.PlayerIndex, "Plague", "You spent Gold on equipment, so Miasma must spread: click a tile next to a Miasma Tile.");
             c.Tiles = tiles;
-            c.CanSkip = true;
+            c.CanSkip = false;   // Plague is mandatory
         }
 
         /// <summary>Ignite (Squirrels' End phase): legal tiles for the new Fire Tile after removing one.</summary>

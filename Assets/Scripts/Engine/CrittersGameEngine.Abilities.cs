@@ -188,6 +188,11 @@ namespace CrittersOfCalamity.Engine
         // A frozen unit can't use its abilities (The Glacier Kingdom), so it doesn't count as being there for them
         private static bool Has(HexTileState t, PlayerState p, string unitId) => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId && !u.Frozen);
         private static bool HasEnemyUnits(HexTileState t, int seat) => t.Units.Any(u => u.OwnerPlayerIndex != seat);
+
+        /// <summary>Enemy units that stop looting and building. The Capybaras' guests don't count for the Capybara player:
+        /// if guests are the only other units on a tile with Capybara units, the Capybaras can still loot it and build a Wallow there.</summary>
+        public bool HasBlockingEnemyUnits(HexTileState t, PlayerState p) =>
+            t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex && !(p.Faction != null && p.Faction.Id == FactionId.CapybaraCaravan && u.IsGuest));
         private IEnumerable<HexTileState> Neighbors(HexTileState t) =>
             t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).Select(n => Board[n]);
         private int Count(PlayerState p, ResourceType r) => p.ResourcePile.Count(x => x == r);
@@ -279,15 +284,17 @@ namespace CrittersOfCalamity.Engine
             if (victim == null) return;
             victim.CurrentHP -= 1;
             Log($"{victim.Definition.Name} took 1 HP entering the Fire Tile at {tile.Coord}.");
+            if (tile.OverlayOwnerPlayerIndex >= 0)
+                Reaction(Players[tile.OverlayOwnerPlayerIndex], "Fire Tile", $"{Players[victim.OwnerPlayerIndex].DisplayName}'s {victim.Definition.Name} took 1 HP moving onto the Fire Tile at {tile.Coord}.");
             if (victim.CurrentHP <= 0) RemoveUnitFromBoard(tile, victim, tile.OverlayOwnerPlayerIndex);
         }
 
         /// <summary>Moves units by an effect (not a Move action), keeping guest status and Tanuki coins right.</summary>
         private void RelocateUnits(HexTileState from, HexTileState to, List<UnitInstance> units)
         {
-            // The Blooming Briar can't be moved onto a stream tile: it stays where it is
-            if (to.EffectiveTerrain == TileTerrainType.Stream && units.Any(u => u.Definition.Id == "blooming_briar"))
-                units = units.Where(u => u.Definition.Id != "blooming_briar").ToList();
+            // The Briar's plants can't be moved onto anything but a forest or Fallen Leaves tile: they stay where they are
+            if (!IsBriarGround(to) && units.Any(IsPlant))
+                units = units.Where(u => !IsPlant(u)).ToList();
             foreach (var u in units)
             {
                 from.Units.Remove(u);
@@ -857,9 +864,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "arise", Name = "Arise", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Twice per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile.",
+                Summary = "Once per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile.",
                 Prompt1 = "Click a Miasma Tile.",
-                Check = pl => Uses("arise") >= 2 ? "Already used twice this turn." : pl.NecromouserCauldronDeadCount < 1 ? "The Cauldron is empty." :
+                Check = pl => Uses("arise") >= 1 ? "Already used this turn." : pl.NecromouserCauldronDeadCount < 1 ? "The Cauldron is empty." :
                               UnitSupplyLeft(pl, "skeleton") <= 0 ? "No Skeletons left in your supply." : null,
                 Legal1 = (pl, t) => IsMiasma(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
@@ -1009,14 +1016,17 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase: burn 2 of your resources to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
-                Check = pl => Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." : null,
+                Summary = "Once per Main phase, at most 3 times per game: burn 2 of your resources to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
+                Check = pl => pl.DisruptionsUsed >= 3 ? "Disruption can only be used 3 times per game, and you've used all 3." :
+                              Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." : null,
                 Choices = (pl, a, b) => ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
                     : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     MarkUsed("disruption");
+                    pl.DisruptionsUsed++;
+                    Log($"Disruption: {pl.DisplayName} has used {pl.DisruptionsUsed} of 3 this game.");
                     // The player picks the 2 resources to burn, one at a time; then the rest resolves.
                     var c = NewChoice("disruption_burn", me, "Disruption", "Choose the first resource to burn.");
                     AddResourceOptions(c, pl);
@@ -1335,7 +1345,7 @@ namespace CrittersOfCalamity.Engine
                         OfferBarrageTarget(Players[grp.Key], t, me, n, grp.Select(u => u.InstanceId).ToList());
                         left -= n;
                     }
-                    var seedTile = Neighbors(t).FirstOrDefault(n => n.EffectiveTerrain == TileTerrainType.Forest && CanAddUnitToTile(n, me));
+                    var seedTile = Neighbors(t).FirstOrDefault(n => IsBriarGround(n) && CanAddUnitToTile(n, me));
                     if (seedTile != null) SpawnUnit(seedTile.Coord, "thorned_seed", pl, k);
                     Log($"Thistle Barrage hit {k} unit(s) at {a}" + (seedTile != null ? $"; Thorned Saplings sprouted at {seedTile.Coord}." : "."));
                     ScoreThistleDamage(pl, k);
@@ -1513,13 +1523,13 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "propagation", Name = "Propagation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Uses 1 Main Phase action (a recruitment action) and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
-                Prompt1 = "Click a forest tile up to 2 tiles from a Blooming Briar.",
+                Summary = "Uses 1 Main Phase action (a recruitment action) and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
+                Prompt1 = "Click a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
                 Check = pl => MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
                               !pl.ResourcePile.Contains(ResourceType.Wood) ? "Needs 1 Wood." :
                               BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." :
                               TokenSupplyLeft(pl, TokenType.ThornSeed) <= 0 ? "All 6 Thorn Seed Tokens are on the board." : null,
-                Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && CanPlaceTokenOn(t, TokenType.ThornSeed) &&
+                Legal1 = (pl, t) => IsBriarGround(t) && CanPlaceTokenOn(t, TokenType.ThornSeed) &&
                                     !t.Units.Any(u => u.OwnerPlayerIndex != me) &&
                                     BriarsOf(pl).Any(br => dist(br, t) <= 2),
                 Run = (pl, a, b, o) =>
@@ -1535,12 +1545,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "bloom_forth", Name = "Bloom Forth", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
-                Summary = "Takes your whole Excavation phase: remove 2 of your Thorn Seed Tokens on a forest tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
-                Prompt1 = "Click a forest tile with 2 of your Thorn Seed Tokens.",
+                Summary = "Takes your whole Excavation phase: remove 2 of your Thorn Seed Tokens on a forest or Fallen Leaves tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
+                Prompt1 = "Click a forest or Fallen Leaves tile with 2 of your Thorn Seed Tokens.",
                 Check = pl => UsedUnearthThisTurn || UsedAssembleThisTurn || UsedDisassembleThisTurn || UsedFactionCraftThisTurn ? "Bloom Forth takes your whole Excavation phase, and you already used part of it." :
                               BriarsOf(pl).Count >= 2 ? "Both Blooming Briars are on the board." :
                               !Board.Values.Any(t => t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2) ? "Needs 2 of your Thorn Seed Tokens on one forest tile." : null,
-                Legal1 = (pl, t) => t.EffectiveTerrain == TileTerrainType.Forest && t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2 && CanAddUnitToTile(t, me),
+                Legal1 = (pl, t) => IsBriarGround(t) && t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2 && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];

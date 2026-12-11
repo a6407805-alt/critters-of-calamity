@@ -165,7 +165,7 @@ namespace CrittersOfCalamity.UI
             return btn;
         }
 
-        /// <summary>Hover text for an ability's options: Disruption shows each Excavation card, Survival of the Fittest each Mutation.</summary>
+        /// <summary>Hover text for an ability's options: Disruption shows each Excavation card, Survival of the Fittest each Mutation, Dredge each stall card.</summary>
         private void AttachChoiceHover(GameObject go, string abilityId, int option)
         {
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
@@ -178,6 +178,12 @@ namespace CrittersOfCalamity.UI
             }
             else if (abilityId == "swarm_eggs" && option < p.RelicHand.Count)
                 AttachCardHover(go, p.RelicHand[option]);
+            else if (abilityId == "dredge" && option < _engine.TradedGoodsStall.Count)
+            {
+                var g = _engine.TradedGoodsStall[option];
+                AttachTextHover(go, $"<size=20><b>{g.Title}</b></size>  <color=#F2B83B>Traded Good in the stall</color>\n<color=#F2B83B>Cost:</color> {g.Cost}\n\n{g.EffectText}\n\n" +
+                                    "<color=#C8B89A>Dredge takes this card out of the stall; you then pick any other Traded Good from the deck to replace it.</color>");
+            }
         }
 
         /// <summary>What looting each kind of tile gives (shown under the Loot button and while picking a tile).</summary>
@@ -466,15 +472,16 @@ namespace CrittersOfCalamity.UI
                 string cost = _engine.DemonCostLabel(p, id);
                 bool can = _engine.CanAffordDemon(p, id);
                 string label = $"   <b>{def.Name}</b> ({def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}): {state}" +
-                               (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "");
+                               (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "") +
+                               (p.DemonsEverSummoned.Contains(id) ? "" : "  <color=#7CE07C>+2 Authority first time</color>");
                 var b = GuideButton(label, new Color(0.24f, 0.14f, 0.20f, 1f), () => { }, 34f);
                 SetFontSize(b.GetComponentInChildren<Text>(), 13);
-                AttachTextHover(b.gameObject, DemonHoverText(def));
+                AttachTextHover(b.gameObject, DemonHoverText(def, !p.DemonsEverSummoned.Contains(id)));
             }
         }
 
         /// <summary>A demon's hover card: summoning cost, abilities, then its Binding and Unbound penalty on their own lines.</summary>
-        private static string DemonHoverText(UnitDef def)
+        private static string DemonHoverText(UnitDef def, bool firstTime)
         {
             string text = def.AbilitiesText ?? "", binding = null, unbound = null;
             int ub = text.IndexOf("Unbound:", System.StringComparison.Ordinal);
@@ -483,7 +490,9 @@ namespace CrittersOfCalamity.UI
             if (bi >= 0) { binding = text.Substring(bi + 8).Trim(); text = text.Substring(0, bi).Trim(); }
             string summon = (def.SummoningCondition ?? "").Replace("Canto Inferno: ", "");
             return $"<size=20><b>{def.Name}</b></size>  {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}\n" +
-                   $"<color=#F2B83B>Summon:</color> {summon}\n\n{text}" +
+                   $"<color=#F2B83B>Summon:</color> {summon}\n" +
+                   (firstTime ? "<color=#7CE07C>First summoning: +2 Authority</color> (each demon pays this once per game)\n" : "<color=#C8B89A>Already summoned once, so no first-summoning bonus.</color>\n") +
+                   $"\n{text}" +
                    (binding != null ? $"\n\n<color=#F2B83B><b>Binding</b> (paid every End phase while it's on the board):</color> {binding}" : "") +
                    (unbound != null ? $"\n<color=#E06060><b>Unbound penalty</b> (if you can't or don't pay the Binding, it leaves the board):</color> {unbound}" : "");
         }

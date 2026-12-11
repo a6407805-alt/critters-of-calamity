@@ -524,12 +524,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "canto_inferno", Name = "Canto Inferno", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase: remove an Invocation Token and pay a demon's summoning cost to summon it there (rebinding costs only the Purged).",
+                Summary = "Once per Main phase: remove an Invocation Token and pay a demon's summoning cost to summon it there (rebinding costs only the Purged). The first time you summon each demon, gain 2 Authority.",
                 Prompt1 = "Click your Invocation Token.",
                 Check = pl => Uses("canto_inferno") > 0 ? "Already used this Main phase." :
                               !DemonIds.Any(id => CanAffordDemon(pl, id)) ? "You can't pay any demon's summoning cost." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.InitiationRite && k.OwnerPlayerIndex == me) && CanAddUnitToTile(t, me),
-                Choices = (pl, a, b) => DemonIds.Where(id => CanAffordDemon(pl, id)).Select(id => $"{DemonName(pl, id)} ({DemonCostLabel(pl, id)})").ToList(),
+                Choices = (pl, a, b) => DemonIds.Where(id => CanAffordDemon(pl, id)).Select(id => $"{DemonName(pl, id)} ({DemonCostLabel(pl, id)})" + (pl.DemonsEverSummoned.Contains(id) ? "" : " +2 Authority")).ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     var ids = DemonIds.Where(d => CanAffordDemon(pl, d)).ToList();
@@ -556,6 +556,11 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(a, demonId, pl, 1);
                     pl.DemonStates[demonId] = DemonBound;
                     MarkUsed("canto_inferno");
+                    if (!pl.DemonsEverSummoned.Contains(demonId))
+                    {
+                        pl.DemonsEverSummoned.Add(demonId);
+                        AwardAuthority(me, 2, $"First summoning of {DemonName(pl, demonId)}");
+                    }
                     Log($"Canto Inferno: {pl.DisplayName} {(rebind ? "rebound" : "summoned")} {DemonName(pl, demonId)} at {a}!");
                     OnDemonSummoned(pl, demonId, t);
                     return true;

@@ -156,7 +156,6 @@ namespace CrittersOfCalamity.UI
             _mpManager.OnLocalNotice += ShowLocalNotice;
             _mpManager.OnReturnedToMenu += HandleReturnedToMenu;
 
-            SetupMusic();
             ShowMainMenu();
         }
 

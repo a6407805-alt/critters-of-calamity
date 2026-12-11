@@ -173,7 +173,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Recruit 1 basic unit at each of your recruitment buildings. Those units cannot move this turn, but they can loot and battle."
+                    EffectText = "When Crafted: Recruit 1 basic unit at each of your recruitment buildings. Those units cannot move this turn, but they can loot and battle. You can only craft it if you have a building on the board to recruit at."
                 },
                 new RelicCardDef
                 {
@@ -331,7 +331,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Snowballing early game faction led by a ferocious boar. Race to forge golden armor and secure supply lines to quickly cross the map.",
-                    HowToScoreAuthority = "Golden Arms and Armor (Forge: once in your Excavation phase, pay Gold to craft a golden item and equip it to Curly Tail): 2 Authority each, the first time each item is crafted. Momentum Level 2+ (Momentum rises each time your side attacks and wins): 1 Authority every time you win a battle, and Pillage draws you 1 resource card. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Golden Arms and Armor (Forge: once in your Excavation phase, pay Gold to craft a golden item and equip it to Curly Tail): 2 Authority each, the first time each item is crafted. Momentum Level 2+ (Momentum rises each time your side attacks and wins): 1 Authority every time you win a battle. (From Momentum Level 1, Pillage draws you 1 resource card after every win.) Removing enemy buildings, tokens and special units.",
                     LoreDescription = "Curly Tail, a boar warlord, stumbled upon the old political treatises of the Ananke and admired their indomitable warrior spirit. His loyal Warband pillages to forge golden arms from plundered wealth, stretching supply lines across the Continent like a closing fist.",
                     SetupInstructions = "Place Curly Tail, 4 Warband units, and 1 War Party on a forest or ruin tile at least 4 tiles away from every other player's pieces. Other players cannot set up within 4 tiles of Curly Tail. Set all three meters to Level 0.",
                     PrimaryColor = Palette.FromHex("#4A4D52"),
@@ -343,7 +343,7 @@ namespace CrittersOfCalamity.Model
                     {
                         "Spoils of War: The first time you win a battle each turn, after the battle gain 1 Wood or 1 Stone (your choice) from the resource deck.",
                         "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (you choose which resources Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
-                        "Momentum Meter (Attacker battles only): Attack win -> +1 Momentum. Attack loss -> Momentum and Hunger drop to 0, -2 Thirst for Glory."
+                        "Momentum Meter (Attacker battles only): Attack win -> +1 Momentum. Attack loss -> Momentum and Hunger drop to 0, -2 Thirst for Glory. Level 1+: Pillage, draw 1 random resource after every battle you win (never more than 1, and no relic card).",
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -360,7 +360,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "warband", Name = "Warband", Faction = FactionId.CurlyTail, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at War Parties", AbilitiesText = "Supply Line (free action, up to 2x/Main phase): Discard 1 Wood -> place a Supply Line Token on a forest tile with Curly Tail or a Warband unit, adjacent to a War Party or Supply Line Token (linked network movement). Forge (free craft, 1x/Excavation): Pay Gold to craft & equip 1 Golden Equipment to Curly Tail." },
-                        new UnitDef { Id = "curly_tail", Name = "Curly Tail, the Tyrannical", Faction = FactionId.CurlyTail, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board. Strategic Retreat: when removed he is set aside (returning 2 equipped items to supply, Hunger, Momentum and Thirst for Glory drop to 0) and comes back at 1 HP on a War Party with 1 Warband at the start of your next Draw phase.", AbilitiesText = "Pillager: Free Pillage (draw 1 resource; +1 relic at Momentum Lv1+) after winning a battle he took part in. Taunt (Glory Lv3+): Pull enemy within 2 tiles 1 tile closer; if on Curly Tail's tile, start a free battle." }
+                        new UnitDef { Id = "curly_tail", Name = "Curly Tail, the Tyrannical", Faction = FactionId.CurlyTail, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board. Strategic Retreat: when removed he is set aside (returning 2 equipped items to supply, Hunger, Momentum and Thirst for Glory drop to 0) and comes back at 1 HP on a War Party with 1 Warband at the start of your next Draw phase.", AbilitiesText = "Taunt (Glory Lv3+): Pull enemy within 2 tiles 1 tile closer; if on Curly Tail's tile, start a free battle." }
                     },
                     Equipment = new List<EquipmentDef>
                     {
@@ -496,7 +496,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Scampering: once per Main phase, place a random Fallen Leaves tile on a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood." },
+                        new UnitDef { Id = "tanuki", Name = "Tanuki", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Shrines", AbilitiesText = "Scampering: once per Main phase, place a random Fallen Leaves tile on a forest tile with a Tanuki unit. Any player can Loot a Fallen Leaves tile for 1 Wood. Quick Feet (on any turn): when 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind." },
                         new UnitDef { Id = "band_of_troublemakers", Name = "A Band of Troublemakers", Faction = FactionId.TroubleMakingTanukis, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "During Main phase, if 3+ Tanukis are on the same tile, remove 3 Tanukis and discard 1 Gold to place the Band. You can only have one Band at a time.", AbilitiesText = "Belly Drums (Draw phase): Place a Fallen Leaves tile on up to 2 forest tiles with a Coin Token and no enemy units. No Honor Amongst Troublemakers: On 0 HP, return to supply and place 1 Tanuki on up to 3 adjacent forest/Fallen Leaves tiles (remover gains 2 Authority)." }
                     }
                 },
@@ -520,10 +520,10 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Hoarder: You can hold up to 8 resources instead of 6.",
-                        "Plague: When you spend Gold on equipment, place 1 Miasma Tile directly adjacent to an existing Miasma Tile.",
+                        "Plague: When you spend Gold on equipment, you must place 1 Miasma Tile directly adjacent to an existing Miasma Tile (if one is left and a tile is free).",
                         "Undead Shackles: Once during your end phase, gain 1 Authority per 2 Dead in the Cauldron (cap 2 Authority per turn).",
                         "Cauldron: When a unit is removed on a Miasma Tile or an adjacent tile, place 1 removed unit from each faction onto the Cauldron as 'Dead'.",
-                        "Arise: Twice per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile."
+                        "Arise: Once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -577,7 +577,7 @@ namespace CrittersOfCalamity.Model
                         "Flames of War: End of Fire Tile resolutions -> +1 Authority per 1 HP damage dealt to enemies, +1 Authority per 2 enemies moved by Fire (max 4/turn).",
                         "Burn Out: a Fire Tile leaves the board after it has burned in 2 of your End phases. It spreads only once in its life.",
                         "Thaw: at the start of your Draw phase, every Glacier Tile next to one of your Fire Tiles melts back into the tile it was before.",
-                        "Disruption: Once per Main phase -> Burn 2 cards of your choice in your Resource Pile to burn 1 Excavation card and 1 card from each player's Resource Pile (+1 Authority if any Gold burned, and +1 if the burned relic costs Gold to craft)."
+                        "Disruption: Once per Main phase, at most 3 times per game -> Burn 2 cards of your choice in your Resource Pile to burn 1 Excavation card and 1 card from each player's Resource Pile (+1 Authority if any Gold burned, and +1 if the burned relic costs Gold to craft)."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -615,7 +615,7 @@ namespace CrittersOfCalamity.Model
                     BuildingRules = "Wallow: Craft (1 Wood, 1 Stone) on a stream or forest tile with one of your Capybara units on it.",
                     SpeciesTraits = new List<string>
                     {
-                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. Each player with a Guest draws 1 resource in their End phase. A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow.",
+                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. Each player with a Guest draws 1 resource in their End phase. A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow. Guests never stop the Capybaras from looting a tile or building a Wallow on it.",
                         "Customary Greeting: Once during your End phase, gain 1 Authority if any player has a Guest unit (at most 1 Authority per turn)."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -632,7 +632,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "capybara", Name = "Capybara", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 15, SummoningCondition = "Recruit at Wallows", AbilitiesText = "Forage: Once per Main phase on a stream tile, draw 1 relic deck card. Semiaquatic: For 1 Move action, move across 2 stream tiles." },
+                        new UnitDef { Id = "capybara", Name = "Capybara", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 15, SummoningCondition = "Recruit at Wallows", AbilitiesText = "Forage: Once per Main phase on a stream tile, draw 1 relic deck card. Semiaquatic: For 1 Move action, move across 2 stream tiles. Watering Hole (on any turn): enemy units that move onto a tile with your Wallow and a Capybara become Guests." },
                         new UnitDef { Id = "capybara_trader", Name = "Capybara Trader", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; if off board during Excavation phase, discard 2 relic cards of your choice from your Hand to place it at a Wallow.", AbilitiesText = "Traveling Caravan: Players with a unit on the Trader's tile can buy from the 3-card Traded Goods Stall, choosing which resources pay for it (+1 Auth to buyer & Capybara, buyer places 1 basic unit as Guest at a Wallow). Using a Traded Good's effect gives its owner 1 Authority. Peddling: 1 free Move action each turn (up to 2 land or 3 stream tiles). Dredge: discard 1 relic card to remove 1 card from the Trader's stall, then replace it with any other Traded Good card from the deck. Buying is always optional. Mellow: when attacked, he deals no damage back." },
                         new UnitDef { Id = "riverkeeper", Name = "The Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 4, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 2 Gold to heal the Riverkeeper 1 HP (repeatable)." }
                     },
@@ -661,7 +661,8 @@ namespace CrittersOfCalamity.Model
                         "Branching Out: Thistle Barrage gains +1 tile range while the Blooming Briar is on one of your Prickly Thickets (3 tiles -> 4 tiles).",
                         "Rooted In Place: During your turn, the Blooming Briar can only move 1 tile for the entire turn. The Blooming Briar and Thorned Saplings can only move onto forest tiles (not fire, stream, ruin or glacier tiles), and the Briar cannot be moved onto stream tiles.",
                         "Pollination: During your End phase, gain 1 Authority if you have Thorned Saplings on 4+ different tiles (gain 2 Authority if on 7+ different tiles).",
-                        "Propagation: In your Main phase, use 1 Main Phase action (a recruitment action) and pay 1 Wood to place a Thorn Seed Token on a forest tile up to 2 tiles from a Blooming Briar.",
+                        "Propagation: In your Main phase, use 1 Main Phase action (a recruitment action) and pay 1 Wood to place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
+                        "Rooted: the Blooming Briar, Thorned Saplings and Thorn Seed Tokens can only be placed, recruited, moved or pushed onto forest or Fallen Leaves tiles (never Fire, stream, ruin, Glacier or Capybara Stream Tiles). An effect that would push them anywhere else leaves them where they are.",
                         "Bloom Forth: In your Excavation phase, instead of anything else that phase, remove 2 of your Thorn Seed Tokens on a forest tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
                         "Two Briars: each Blooming Briar has its own Thorns. Abilities spend or add Thorns on the Briar they use."
                     },
@@ -691,7 +692,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 9,
                     ShortSummary = "Occult faction that sacrifices its own flock, treasure and Authority to summon demons that reshape the Continent, so long as it keeps paying.",
-                    HowToScoreAuthority = "Starts with 5 Authority. Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when The Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (The Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Starts with 5 Authority. First summoning of each demon: 2 Authority (once per demon per game). Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when The Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (The Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "When the Ananke vanished, an older force whispered in the shadows. The Cabal traded their souls for its favor, and now they trade everything else.",
                     SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 5 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
                     PrimaryColor = Palette.FromHex("#6B5788"),
@@ -770,7 +771,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "larvae", Name = "Larvae", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 6, SummoningCondition = "Swarming: once in your Draw phase, Swarm hatches 1 of your Egg Tokens into a Larvae where the Egg was. Also, each Ensnared turns into a Larvae at the start of your Draw phase.", AbilitiesText = "Summoned by Swarming (an Egg Token hatches into a Larvae in your Draw phase) or when an Ensnared hatches. Food for the Queen: Law of Nature, Darwinism and Verdant Voracity use your Larvae." },
-                        new UnitDef { Id = "carnivorous_queen", Name = "The Carnivorous Queen", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Darwinism brings her back.", AbilitiesText = "Stage 1 Lurker 2/1/3, Stage 2 Stalker 3/1/3, Stage 3 Cryptid Nightmare 4/2/4, Stage 4 Apex Predator 5/2/5. Ensnare, Verdant Voracity, Law of Nature, Survival of the Fittest." },
+                        new UnitDef { Id = "carnivorous_queen", Name = "The Carnivorous Queen", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Darwinism brings her back.", AbilitiesText = "Stage 1 Lurker 2/1/3, Stage 2 Stalker 3/1/3, Stage 3 Cryptid Nightmare 4/2/4, Stage 4 Apex Predator 5/2/5. Ensnare, Verdant Voracity, Law of Nature, Survival of the Fittest. On other players' turns: Membranous Wings (if drafted) lets her fly up to 2 tiles after a battle she survives, and Scaphism's +1 Defense lasts until your next turn." },
                         new UnitDef { Id = "ensnared", Name = "Ensnared", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 8, SummoningCondition = "Ensnare: replaces a removed enemy unit", AbilitiesText = "Can't move, attack or use abilities. Can be attacked, moved by effects, and defends in battles. At the start of the Queen player's Draw phase it turns into a Larvae. If the player whose unit it was attacks it first, it turns back into their unit." },
                         new UnitDef { Id = "chrysalis", Name = "Chrysalis", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Built in your Excavation phase", AbilitiesText = "Acts like a building. Can't move, be moved or attack. Defends in battles and can be attacked, but deals no damage back." }
                     },
@@ -794,7 +795,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Penguins who freeze the forest into an icy fortress, wall it off with icebergs, and send avalanches through anyone who comes close.",
-                    HowToScoreAuthority = "Cold Shoulder: 1 Authority each time a Glacier Kingdom effect moves another faction's units off a tile. Removing enemy buildings, tokens and special units. No, Snow Day! (building a Snowman with Buildup): 1 Authority.",
+                    HowToScoreAuthority = "Cold Shoulder: 1 Authority each time a Glacier Kingdom effect moves another faction's units or tokens off a tile (buildings never move). Removing enemy buildings, tokens and special units. No, Snow Day! (building a Snowman with Buildup): 1 Authority.",
                     LoreDescription = "From the far North the Penguins arrived by iceberg, and the cold follows them across the board. The Kingdom does not chase its enemies; it freezes the forest into a fortress and lets the avalanches do the rest.",
                     SetupInstructions = "Place 2 Glacier Tiles next to each other on tiles with no enemy units. Place 2 Penguin units on each, and 1 Igloo on one of them.",
                     PrimaryColor = Palette.FromHex("#24466B"),
@@ -805,7 +806,7 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Ice Age: Once in your Draw phase, place 1 Glacier Tile next to a Glacier Tile already on the board.",
-                        "Cold Shoulder: Each time a Glacier Kingdom effect (a new Glacier Tile, an Avalanche, Slip and Slide) moves another faction's units off a tile, gain 1 Authority.",
+                        "Cold Shoulder: Each time a Glacier Kingdom effect (a new Glacier Tile, an Avalanche, Slip and Slide) moves another faction's units or tokens off a tile, gain 1 Authority. Buildings are never moved.",
                         "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level; a Level 2 token builds into a Snowman) or Cascade (remove a Snowman and push every enemy unit within 2 tiles 1 tile; your Penguins are never pushed).",
                         "Avalanche: No, Snow Day!: when you build a Snowman, gain 1 Authority.",
                         "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",

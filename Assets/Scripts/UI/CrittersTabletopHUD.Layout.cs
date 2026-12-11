@@ -316,6 +316,7 @@ namespace CrittersOfCalamity.UI
             var logView = (RectTransform)_gameLogText.transform.parent;
             logView.anchorMax = new Vector2(0.97f, hasTile ? 0.55f : 1f);
             logView.offsetMax = new Vector2(0f, hasTile ? 0f : -42f);
+            logView.offsetMin = new Vector2(0f, 12f);   // keep the last line clear of the carved frame
             _selectedHexText.gameObject.SetActive(hasTile && !_activityMin);
             _selectedHexHeader.gameObject.SetActive(hasTile && !_activityMin);
         }

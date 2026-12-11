@@ -121,19 +121,24 @@ namespace CrittersOfCalamity.Engine
             int room = RoomOnTile(to, seat);
             if (movers.Count > room) movers = movers.Take(Mathf.Max(0, room)).ToList();
             if (movers.Count > 0) RelocateUnits(from, to, movers);
+            int tokensMoved = 0;
             if (tokensToo)
                 foreach (var k in from.Tokens.Where(x => x.OwnerPlayerIndex == seat).ToList())
-                    if (to.Tokens.Count < 2) { from.Tokens.Remove(k); to.Tokens.Add(k); }
+                {
+                    if (k.Type == TokenType.ThornSeed && !IsBriarGround(to)) continue;   // Thorn Seeds only sit on forest or Fallen Leaves
+                    if (to.Tokens.Count < 2) { from.Tokens.Remove(k); to.Tokens.Add(k); tokensMoved++; }
+                }
             var g = GlacierPlayer;
-            if (g != null && seat != g.PlayerIndex && movers.Count > 0) ColdShoulder(g, seat, movers.Count, from.Coord);
+            if (g != null && seat != g.PlayerIndex && movers.Count + tokensMoved > 0) ColdShoulder(g, seat, movers.Count, from.Coord, tokensMoved);
             return movers;
         }
 
-        /// <summary>Cold Shoulder: each time a Glacier Kingdom effect moves another faction's units off a tile, gain 1 Authority.</summary>
-        void ColdShoulder(PlayerState g, int seat, int count, HexCoord from)
+        /// <summary>Cold Shoulder: each time a Glacier Kingdom effect moves another faction's units or tokens off a tile (never buildings), gain 1 Authority.</summary>
+        void ColdShoulder(PlayerState g, int seat, int count, HexCoord from, int tokens = 0)
         {
-            AwardAuthority(g.PlayerIndex, 1, $"Cold Shoulder: the Glacier Kingdom moved {count} of {Players[seat].DisplayName}'s units off {from}");
-            Announce("Cold Shoulder", $"{g.DisplayName} gained 1 Authority: their Glacier Kingdom moved {count} of {Players[seat].DisplayName}'s unit(s) off the tile at {from}.");
+            string what = count > 0 && tokens > 0 ? $"{count} unit(s) and {tokens} token(s)" : count > 0 ? $"{count} unit(s)" : $"{tokens} token(s)";
+            AwardAuthority(g.PlayerIndex, 1, $"Cold Shoulder: the Glacier Kingdom moved {what} of {Players[seat].DisplayName}'s off {from}");
+            Announce("Cold Shoulder", $"{g.DisplayName} gained 1 Authority: their Glacier Kingdom moved {what} of {Players[seat].DisplayName}'s off the tile at {from}.");
         }
 
         /// <summary>The Glacier player's Draw phase: the cold of the last round lifts.</summary>

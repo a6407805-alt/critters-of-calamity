@@ -92,7 +92,7 @@ Objective
 Reach 30 Authority first. Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.
 
 How it fits together
-Battles you start and win raise Momentum and Pillage you resources and relics. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.
+Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -104,7 +104,7 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Move and Battle: Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0.
- • Spoils of War and Pillager: Your first win each turn gives 1 Wood or Stone, and Curly Tail draws a resource (plus a relic at Momentum 1+) after every win he takes part in.
+ • Spoils of War and Pillage: Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win.
  • Supply Line: Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move.
  • Taunt: At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
  • Recruit: 1 Warband at every War Party.
@@ -113,9 +113,13 @@ A turn, phase by phase
  • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.
  • Momentum 0: With Momentum at 0 you draw 1 resource in your End phase.
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Strategic Retreat: If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase.
+ • Winning on defense: Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started.
+
 
 Words to know
- • Momentum: Goes up when your side attacks and wins. At Level 2, every win is worth 1 Authority and unlocks Pillage: draw 1 resource card after each win.
+ • Momentum: Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority.
  • Hunger: Rises every turn. Curly Tail eats that many resources. Losing a battle resets it.
  • Thirst for Glory: Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt.
  • Strategic Retreat: When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.
@@ -158,6 +162,10 @@ A turn, phase by phase
  • Burrow Upkeep: Discard 1 Wood or Stone for every 2 Burrows; each one you can't pay removes 2 Burrows.
  • Out of Hibernation: Every Burrow with fewer than 3 Millions gets 1 more.
  • On the Search for Food: 1 Authority for every 3 Millions on a tile with enemy pieces, at most 1 a turn.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Forage: In each other player's End phase, if they have units on a tile with a Millions, they draw a Forage card and it happens to them (Plague cards can summon Millions onto their tiles or pay you Authority).
+ • Swarming the King and Catapults: When the King is summoned or a Catapult lands Millions on someone's pieces, those players draw Forage cards too.
 
 
 Words to know
@@ -203,6 +211,10 @@ A turn, phase by phase
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Holy Relics: Each Holy Relic Token gives 1 Faith (5 at most).
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Crusade Faith: During a Crusade, every battle your side wins gives 1 Faith, even one someone else started.
+ • The Platy-Pope falls: If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.
+
 
 Words to know
  • Faith: A meter from 0 to 5. Anything above 5 is lost, so spend it.
@@ -245,6 +257,11 @@ A turn, phase by phase
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Fallen Leaves flip: When an enemy group ends a move on a hidden Fallen Leaves tile, it flips. A Trap Leaf stops those units moving for the rest of that turn and their next turn; a Prank Leaf drops a Coin Token there.
+ • Quick Feet: When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind.
+ • No Honor Amongst Troublemakers: If the Band is removed, it splits into up to 3 Tanukis on the forest and Fallen Leaves tiles around it.
+
 
 Words to know
  • Coin Tokens: Can't be destroyed. A Coin on a tile with your Tanukis always travels with them.
@@ -278,7 +295,7 @@ A turn, phase by phase
  • No building: You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Arise: Twice per turn: 1 Dead becomes a Skeleton on a Miasma Tile.
+ • Arise: Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
  • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority).
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
@@ -286,6 +303,11 @@ A turn, phase by phase
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Undead Shackles: 1 Authority for every 2 Dead in the Cauldron, at most 2.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • The Cauldron: Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron.
+ • The Necromouser awakens: The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile.
+ • Cowardice: If the Necromouser drops to 0 HP he flees 2 tiles away at 1 HP and places up to 3 Miasma Tiles around him, with no Authority lost.
 
 
 Words to know
@@ -325,13 +347,17 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
- • Disruption: Burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
+ • Disruption: At most 3 times per game: burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
  • Pyromaniac: Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
  • Flames of War: Score from the damage the fire did and the enemies it drove out.
  • Burn out: A Fire Tile that has burned in 2 of your End phases leaves the board.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Fire Tiles hurt: When other players move onto one of your Fire Tiles, 1 of the units that entered takes 1 HP.
+ • Thaw: At the start of your Draw phase, Glacier Tiles next to your Fire Tiles melt back into the tiles they were.
 
 
 Words to know
@@ -377,9 +403,13 @@ A turn, phase by phase
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Customary Greeting: 1 Authority if any player has a Guest (at most 1 per turn).
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Watering Hole: Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests. Each player with a Guest draws 1 resource in their End phase, and you score Customary Greeting for them.
+ • Guests never block you: Guests don't stop you looting their tile or building a Wallow there.
+
 
 Words to know
- • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it.
+ • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there.
  • Traded Goods Stall: 3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card.
  • Semiaquatic: One Move action carries Capybaras across 2 stream tiles.
 
@@ -409,7 +439,7 @@ A turn, phase by phase
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft a Prickly Thicket: 2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range.
- • Bloom Forth: Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).
+ • Bloom Forth: Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest or Fallen Leaves tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit.
@@ -418,17 +448,21 @@ A turn, phase by phase
  • Bursting Into Bloom: 1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP.
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy on or next to the Briar.
  • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
- • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest tile up to 2 tiles from a Briar.
+ • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Briar.
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Pollination: Count the tiles with your Saplings.
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Last Gasp: If the Blooming Briar is removed at 0 Thorns, it deals 1 HP to an enemy unit on its tile and a Thorned Sapling sprouts on an adjacent forest or Fallen Leaves tile.
+ • Rooted: Your plants can only ever be on forest or Fallen Leaves tiles. An effect that would push them anywhere else leaves them where they are.
+
 
 Words to know
  • Thorns: Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage.
  • Frenzied Bloom: At 0 Thorns the Briar gets +3 Attack and Furious Lashing.
- • Rooted in Place: The Briar moves only 1 tile per turn. The Briar and Thorned Saplings only move onto forest tiles (never fire, stream, ruin or glacier).
+ • Rooted in Place: The Briar moves only 1 tile per turn. The Briar, Thorned Saplings and Thorn Seed Tokens can only be placed, recruited, moved or pushed onto forest or Fallen Leaves tiles (never Fire, stream, ruin, Glacier or Capybara Stream Tiles).
 
 Watch out
 Plan the Briar's position a turn ahead; it can't run.
@@ -443,7 +477,7 @@ The Goat Cabal (difficulty 9 of 10)
 An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.
 
 Objective
-Reach 30 Authority first. You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: A Gift from The Midian, Greed from The Lord of War.
+Reach 30 Authority first. You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from The Midian, Greed from The Lord of War.
 
 How it fits together
 Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.
@@ -460,11 +494,16 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Sparagmos: Once per turn: Purge 1 Goat from a Summoning Circle.
  • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle.
- • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand.
+ • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
  • Recruit: 1 Goat at every Summoning Circle.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Bindings: Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Greed (The Lord of War): Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold.
+ • Fear (The Lord of War): Enemy units on his tile have -1 Defense.
+ • Subservience (The Horned Beast): A player under a Subservience restriction pays it in their own Draw phase.
 
 
 Words to know
@@ -515,6 +554,11 @@ A turn, phase by phase
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
 
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Membranous Wings: If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority.
+ • Ensnared turn back: If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit.
+ • Scaphism: Its +1 Defense lasts until the start of your next turn, so it protects the Queen through everyone else's turns.
+
 
 Words to know
  • Voracity: Up to 15. Spent on abilities; only evolving refills it.
@@ -537,7 +581,7 @@ The Glacier Kingdom (difficulty 6 of 10)
 Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.
 
 Objective
-Reach 30 Authority first. Score 1 Authority every time one of your effects pushes another faction's units off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.
+Reach 30 Authority first. Score 1 Authority every time one of your effects pushes another faction's units or tokens off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.
 
 How it fits together
 Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.
@@ -561,6 +605,11 @@ A turn, phase by phase
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Nothing special: Your End phase is only the shared cleanup.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • Huddle: Penguins on a tile with 3 or more of your Penguins get +1 Defense, defending too.
+ • Iceberg Walls: Nothing moves across them on anyone's turn, and units pushed into one take 1 HP instead of moving.
+ • Thaw: In the Squirrels' Draw phase, your Glacier Tiles next to their Fire Tiles melt.
 
 
 Words to know

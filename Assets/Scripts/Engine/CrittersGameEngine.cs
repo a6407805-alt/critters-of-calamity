@@ -158,6 +158,8 @@ namespace CrittersOfCalamity.Engine
         public List<FactionSubDeckCardDef> GrimoireDiscard = new List<FactionSubDeckCardDef>();
         public string LastGrimoireText;
         public Dictionary<string, int> DemonStates = new Dictionary<string, int>(); // see CrittersGameEngine.Demon* constants
+        public List<string> DemonsEverSummoned = new List<string>();
+        public int DisruptionsUsed;                                                 // Disruption: at most 3 times per game                 // first summon of each demon gives 2 Authority (once per game)
         public bool RoyalDecreeArmed;
         public HexCoord RoyalDecreeTile;
         public bool LoseMainActionNextTurn;                           // The Horned Beast unbound
@@ -687,6 +689,20 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        /// <summary>Distance from a tile to the nearest piece (unit, building, token or faction tile) of any other player; 99 if none.</summary>
+        int DistanceToOtherPieces(HexCoord c, int seat)
+        {
+            int best = 99;
+            foreach (var t in Board.Values)
+            {
+                bool other = t.Units.Any(u => u.OwnerPlayerIndex != seat) || (t.Building != null && t.Building.OwnerPlayerIndex != seat) ||
+                             t.Tokens.Any(k => k.OwnerPlayerIndex != seat) ||
+                             (t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != seat);
+                if (other) best = Mathf.Min(best, HexCoord.Distance(c, t.Coord));
+            }
+            return best;
+        }
+
         /// <summary>Tiles an automatic setup uses for a faction, starting from an anchor tile.</summary>
         private List<HexCoord> AutoSetupPicks(PlayerState p, HexCoord home)
         {
@@ -708,7 +724,8 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
                 case FactionId.GlacierKingdom:
-                    foreach (var n in home.GetNeighbors())
+                    // the second Glacier Tile goes on the neighbour farthest from everyone else
+                    foreach (var n in home.GetNeighbors().OrderByDescending(x => DistanceToOtherPieces(x, p.PlayerIndex)))
                         if (picks.Count < 2 && Board.ContainsKey(n) && Board[n].Units.Count == 0 && Board[n].Overlay == FactionOverlayTileType.None)
                             picks.Add(n);
                     break;
@@ -1446,6 +1463,8 @@ namespace CrittersOfCalamity.Engine
                 t.OverlayOwnerPlayerIndex = -1;
                 Log($"The fire melted the Glacier Tile at {t.Coord}; it is a {t.EffectiveTerrain} tile again.");
             }
+            if (melt.Count > 0)
+                Announce("Thaw (Firestarting Squirrels)", $"{melt.Count} Glacier Tile(s) next to {squirrels.DisplayName}'s Fire Tiles melted at the start of their Draw phase and turned back into the tiles they were.");
         }
 
         private void ResolveSquirrelsFireTilesEndPhase(PlayerState squirrelPlayer)
@@ -1509,7 +1528,7 @@ namespace CrittersOfCalamity.Engine
                         continue;
                     }
                     var dest = Neighbors(ft).Where(n => CanAddUnitToTile(n, enemy.OwnerPlayerIndex) &&
-                                                        !(enemy.Definition.Id == "blooming_briar" && n.EffectiveTerrain == TileTerrainType.Stream))
+                                                        !(IsPlant(enemy) && !IsBriarGround(n)))
                         .OrderBy(n => n.Overlay == FactionOverlayTileType.Fire ? 1 : 0)
                         .ThenBy(n => n.EffectiveTerrain == TileTerrainType.Stream ? 0 : 1)
                         .FirstOrDefault();
@@ -1773,6 +1792,17 @@ namespace CrittersOfCalamity.Engine
         public event Action<string, string> OnAnnouncement;
         public void Announce(string title, string body) => OnAnnouncement?.Invoke(title, body);
 
+        /// <summary>A faction ability that goes off on someone else's turn: everyone gets a popup naming whose ability it was
+        /// and what it did, so it never happens silently.</summary>
+        private void Reaction(PlayerState owner, string ability, string what)
+        {
+            if (owner == null) return;
+            bool offTurn = owner.PlayerIndex != CurrentTurnPlayerIndex;
+            if (!offTurn || IsPreGame) return;
+            string faction = owner.Faction != null ? owner.Faction.Name : "";
+            Announce($"{ability} ({faction})", $"{owner.DisplayName}'s ability went off on {Players[CurrentTurnPlayerIndex].DisplayName}'s turn.\n\n{what}");
+        }
+
         /// <summary>Writes why a play isn't legal to the activity feed, then fails.</summary>
         private bool Nope(string why) { LastRejectReason = why; Log("Not allowed: " + why); return false; }
         /// <summary>Why the last rejected action wasn't allowed (set by the rules when they refuse something; cleared before each command).</summary>
@@ -1804,7 +1834,7 @@ namespace CrittersOfCalamity.Engine
             if (tile.LootedThisTurn) return $"{coord} was already looted this turn.";
             var p = Players[CurrentTurnPlayerIndex];
             if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) return $"you need a unit on {coord} to loot it.";
-            if (tile.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) return $"enemy units are on {coord}. You can't loot a tile with enemy pieces.";
+            if (HasBlockingEnemyUnits(tile, p)) return $"enemy units are on {coord}. You can't loot a tile with enemy pieces" + (p.Faction.Id == FactionId.CapybaraCaravan ? " (your guests don't count)." : ".");
             if ((tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                 tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin))
                 return $"an enemy building or token is on {coord}. Remove it before you loot.";
@@ -1893,6 +1923,8 @@ namespace CrittersOfCalamity.Engine
                 if (handAfter <= 0 && BurnedResources.Count == 0)
                     return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resources to take back).";
             }
+            if (card.Id == "damaged_anankian_chariot" && !Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex))
+                return "you can't craft the Damaged Anankian Chariot without a building of yours on the board to recruit at.";
             return null;
         }
 
@@ -2021,7 +2053,7 @@ namespace CrittersOfCalamity.Engine
             if (t.Overlay == FactionOverlayTileType.Fire) { reason = "Nothing but Oil Tokens can go on a Fire Tile."; return false; }
             if (IsGlacier(t) && t.OverlayOwnerPlayerIndex != me) { reason = "Enemies can't build on a Glacier Tile."; return false; }
             if (BuildingSupplyLeft(p, type) <= 0) { reason = $"All your {type} pieces are on the board."; return false; }
-            if (HasEnemyUnits(t, me)) { reason = "You can't build on a tile with an enemy unit."; return false; }
+            if (HasBlockingEnemyUnits(t, p)) { reason = p.Faction.Id == FactionId.CapybaraCaravan ? "You can't build on a tile with an enemy unit (your guests don't count)." : "You can't build on a tile with an enemy unit."; return false; }
 
             bool forest = t.EffectiveTerrain == TileTerrainType.Forest;
             bool stream = t.EffectiveTerrain == TileTerrainType.Stream;
@@ -2281,6 +2313,13 @@ namespace CrittersOfCalamity.Engine
 
         static bool IsPlant(UnitInstance u) => u.Definition.Id == "blooming_briar" || u.Definition.Id == "thorned_seed";
 
+        /// <summary>The only ground the Briared Flower's pieces (the Blooming Briar, Thorned Saplings, Thorn Seed Tokens) can be on:
+        /// a forest tile (a Miasma Tile on a forest still counts) or any Fallen Leaves tile. Never a stream, ruin, Fire, Glacier or Capybara Stream Tile.</summary>
+        public static bool IsBriarGround(HexTileState t) =>
+            t != null && (IsFallenLeaves(t) ||
+                          (t.BaseTerrain == TileTerrainType.Forest &&
+                           (t.Overlay == FactionOverlayTileType.None || t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed)));
+
         private bool ValidateMove(HexCoord fromCoord, HexCoord toCoord, ICollection<string> onlyUnitIds, bool log,
                                   out List<UnitInstance> movableUnits, out int actionCost)
         {
@@ -2403,10 +2442,10 @@ namespace CrittersOfCalamity.Engine
             // Rooted in Place: the Blooming Briar only moves 1 tile
             if (movableUnits.Any(u => u.Definition.Id == "blooming_briar"))
                 maxDist = 1;
-            // The Blooming Briar never goes onto stream tiles
-            if (movableUnits.Any(u => u.Definition.Id == "blooming_briar") && toTile.EffectiveTerrain == TileTerrainType.Stream)
+            // The Briar's plants only ever stand on forest or Fallen Leaves tiles
+            if (movableUnits.Any(IsPlant) && !IsBriarGround(toTile))
             {
-                if (log) Nope("The Blooming Briar can't move onto stream tiles.");
+                if (log) Nope("The Blooming Briar and Thorned Saplings can only move onto forest or Fallen Leaves tiles.");
                 return false;
             }
 
@@ -2448,6 +2487,9 @@ namespace CrittersOfCalamity.Engine
                 u.HasMovedThisTurn = true;
                 u.IsGuest = BecomesGuestOnArrival(toTile, u.OwnerPlayerIndex);   // leaving its tile ends guest status
             }
+            if (movableUnits.Any(u => u.IsGuest))
+                Reaction(Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan), "Watering Hole",
+                    $"{p.DisplayName}'s units moved onto {toCoord}, a Capybara Wallow (or the Riverkeeper's tile), and became Guests. They draw 1 resource in their owner's End phase, and the Capybaras score Customary Greeting for them.");
             if (movableUnits.Any(u => u.Definition.Id == "riverkeeper")) WelcomeGuestsAtRiverkeeper(toTile);
 
             // Trouble Making Tanukis: The Coin Hunt (compulsory - Line 614) & Shrine Coin Scoring (+2 Authority - Line 612)
@@ -2474,6 +2516,7 @@ namespace CrittersOfCalamity.Engine
                         u.TrapLeafTurnsRemaining = 1;
                     }
                     Log($"TRAP LEAF flipped at {toCoord}! Enemy units are immobilized for this turn and their next turn!");
+                    Reaction(tanukiOwner, "Trap Leaf", $"{p.DisplayName} ended a move on a hidden Fallen Leaves tile at {toCoord}. It was a Trap Leaf: their units there can't move or be moved for the rest of this turn and their next turn.");
                 }
                 else
                 {
@@ -2482,6 +2525,7 @@ namespace CrittersOfCalamity.Engine
                     {
                         PlaceToken(toCoord, TokenType.Coin, tanukiOwner ?? p);
                         Log($"PRANK LEAF flipped at {toCoord}! Placed 1 Coin Token from supply!");
+                        Reaction(tanukiOwner, "Prank Leaf", $"{p.DisplayName} ended a move on a hidden Fallen Leaves tile at {toCoord}. It was a Prank Leaf: a Coin Token was dropped there for the Tanukis.");
                         if (toTile.Building != null && toTile.Building.Type == BuildingType.Shrine && tanukiOwner != null)
                         {
                             toTile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
@@ -2566,7 +2610,7 @@ namespace CrittersOfCalamity.Engine
 
             var p = Players[CurrentTurnPlayerIndex];
             bool hasMyUnits = tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex);
-            bool hasEnemyPieces = tile.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) ||
+            bool hasEnemyPieces = HasBlockingEnemyUnits(tile, p) ||
                                   (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                                   tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin);
             if (!hasMyUnits || hasEnemyPieces) return false;
@@ -3169,6 +3213,38 @@ namespace CrittersOfCalamity.Engine
                    $"Defender rolled {pb.Report.DefenderDice1} (mod {pb.Report.DefenderDiceBonus:+#;-#;0}) + {pb.DefenderDefensePoints} Defense Points = {def}";
         }
 
+        /// <summary>Copper Figurine: the battle totals now, and what each possible re-roll (1, 2 or 3) would make them,
+        /// so the player can see whether the re-roll is worth it.</summary>
+        private string FigurineMath(PendingBattleState pb, bool forAttacker)
+        {
+            RecomputeBattlePoints(pb);
+            int aBonus = pb.Report.AttackerDiceBonus, dBonus = pb.Report.DefenderDiceBonus;
+            Func<int, int> Atk = roll => Mathf.Max(0, roll + aBonus) + pb.AttackerAttackPoints;
+            Func<int, int> Def = roll => Mathf.Max(0, roll + dBonus) + pb.DefenderDefensePoints;
+            int atkNow = Atk(pb.AttackerRoll), defNow = Def(pb.DefenderRoll);
+            Func<int, int, string> Outcome = (a, d) =>
+            {
+                int mine = forAttacker ? a : d, theirs = forAttacker ? d : a;
+                return mine > theirs ? $"you win by {mine - theirs}" : mine < theirs ? $"you lose by {theirs - mine}" : "a tie";
+            };
+            int myRoll = forAttacker ? pb.AttackerRoll : pb.DefenderRoll;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(DescribeBattleTotals(pb));
+            sb.AppendLine($"Right now: {Outcome(atkNow, defNow)}.");
+            sb.AppendLine($"Re-rolling your {myRoll} gives a new roll of 1, 2 or 3 (equally likely):");
+            int better = 0, worse = 0;
+            for (int r = 1; r <= 3; r++)
+            {
+                int a = forAttacker ? Atk(r) : atkNow, d = forAttacker ? defNow : Def(r);
+                int mine = forAttacker ? a : d;
+                int nowMine = forAttacker ? atkNow : defNow;
+                if (mine > nowMine) better++; else if (mine < nowMine) worse++;
+                sb.AppendLine($"  {r}: your total {mine}, {Outcome(a, d)}");
+            }
+            sb.Append($"{better} of 3 re-rolls do better than now, {worse} of 3 do worse.");
+            return sb.ToString();
+        }
+
         /// <summary>Runs the battle forward until it needs a player decision or finishes.</summary>
         private void ContinuePendingBattle()
         {
@@ -3206,6 +3282,7 @@ namespace CrittersOfCalamity.Engine
                             int g = RollD6();
                             if (g % 2 == 0) AwardAuthority(goatP.PlayerIndex, 1, $"Greed (rolled {g})");
                             else { RemoveResources(goatP, ResourceType.Gold, 1); Log($"Greed rolled {g}: {goatP.DisplayName} lost 1 Gold."); }
+                            Reaction(goatP, "Greed (The Lord of War)", $"The Lord of War is in this battle, so the Goat player rolled a {g}: " + (g % 2 == 0 ? "even, 1 Authority." : "odd, they lose 1 Gold."));
                         }
                         RecomputeBattlePoints(pb);
                         OnDiceRolled?.Invoke(report);   // the HUD tumbles both dice for 3 seconds
@@ -3217,14 +3294,14 @@ namespace CrittersOfCalamity.Engine
                         pb.Stage = PendingBattleStage.FigurineDefenderWindow;
                         if (attacker.PurchasedTradedGoods.Any(g => g.Id == "tg_copper_figurine"))
                             AskBattleDecision(BattleDecisionKind.CopperFigurine, attacker, "Copper Figurine",
-                                $"You rolled {report.AttackerDice1}. Discard Copper Figurine to re-roll your die?");
+                                FigurineMath(pb, true) + "\nDiscard Copper Figurine to re-roll your die?");
                         break;
 
                     case PendingBattleStage.FigurineDefenderWindow:
                         pb.Stage = PendingBattleStage.HalberdWindow;
                         if (defender.PurchasedTradedGoods.Any(g => g.Id == "tg_copper_figurine"))
                             AskBattleDecision(BattleDecisionKind.CopperFigurine, defender, "Copper Figurine",
-                                $"You rolled {report.DefenderDice1}. Discard Copper Figurine to re-roll your die?");
+                                FigurineMath(pb, false) + "\nDiscard Copper Figurine to re-roll your die?");
                         break;
 
                     // All relic dice effects are offered after the dice, at the start of the Attack and Defense Points
@@ -3535,12 +3612,13 @@ namespace CrittersOfCalamity.Engine
 
                 // Phase 5 Step 3: Resolve "after a battle" effects (Spoils of War, Pillage, Crusade Faith - Line 216)
                 if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 2)
-                {
                     AwardAuthority(winner.PlayerIndex, 1, "Momentum Level 2+: Curly Tail's Warband won a battle");
-                    // Momentum Level 2 unlocks Pillage: draw 1 resource card after every win
+                if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 1)
+                {
+                    // Momentum Level 1 unlocks Pillage: draw exactly 1 random resource card after every win
                     var loot = DrawRandomResourceCard();
                     winner.ResourcePile.Add(loot);
-                    Log($"Pillage (Momentum Level 2+): {winner.DisplayName} drew 1 resource ({loot}).");
+                    Log($"Pillage (Momentum Level 1+): {winner.DisplayName} drew 1 resource ({loot}).");
                 }
                 if (winner.Faction.Id == FactionId.CurlyTail)
                 {
@@ -3552,16 +3630,6 @@ namespace CrittersOfCalamity.Engine
                         AddOption(spoils, "Gain 1 Wood");
                         AddOption(spoils, "Gain 1 Stone");
                         Log($"{winner.DisplayName} triggered Spoils of War (first win this turn).");
-                    }
-                    if (winnerUnits.Any(u => u.Definition.Id == "curly_tail"))
-                    {
-                        winner.ResourcePile.Add(DrawRandomResourceCard());
-                        if (winner.CurlyTailMomentum >= 1)
-                        {
-                            var rel = DrawRelicCard();
-                            if (rel != null) winner.RelicHand.Add(rel);
-                        }
-                        Log($"{winner.DisplayName} triggered Curly Tail's Pillager (free Pillage)!");
                     }
                 }
                 if (winner.Faction.Id == FactionId.PlatypusPapacy && winner.CrusadeActive)
@@ -3800,6 +3868,7 @@ namespace CrittersOfCalamity.Engine
                     }
                 }
                 Log($"Cowardice! The Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
+                Reaction(owner, "Cowardice", $"The Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
                 return;
             }
 
@@ -3827,6 +3896,7 @@ namespace CrittersOfCalamity.Engine
                 owner.CurlyTailSetAsideForRecruit = true;
                 _curlyTailRetreatUnit[owner.PlayerIndex] = u;
                 Log("Strategic Retreat! Curly Tail is set aside. Hunger, Momentum and Thirst for Glory drop to 0. He returns to a War Party at the start of your next Draw phase.");
+                Reaction(owner, "Strategic Retreat", "Curly Tail was removed. He is set aside with 2 resources and up to 2 golden items lost, and all three meters drop to 0. He comes back at 1 HP with 1 Warband on a War Party at the start of his owner's next Draw phase.");
                 return;
             }
 
@@ -3854,6 +3924,7 @@ namespace CrittersOfCalamity.Engine
                 }
                 if (firstDest != null)
                     MoveAndScoreTanukiCoin(tile, firstDest, owner.PlayerIndex);
+                Reaction(owner, "No Honor Amongst Troublemakers", $"A Band of Troublemakers was removed and split into {split} Tanuki(s) on the tiles around it.");
                 Log($"No Honor Amongst Troublemakers! The Band split into {split} Tanukis on adjacent forest/Fallen Leaves tiles!");
                 return;
             }
@@ -3871,9 +3942,11 @@ namespace CrittersOfCalamity.Engine
                         enemyHere.CurrentHP -= 1;
                         if (enemyHere.CurrentHP <= 0) RemoveUnitFromBoard(tile, enemyHere, owner.PlayerIndex);
                     }
-                    var adjForest = Neighbors(tile).FirstOrDefault(n => n.EffectiveTerrain == TileTerrainType.Forest && CanAddUnitToTile(n, owner.PlayerIndex));
+                    var adjForest = Neighbors(tile).FirstOrDefault(n => IsBriarGround(n) && CanAddUnitToTile(n, owner.PlayerIndex));
                     if (adjForest != null)
                         SpawnUnit(adjForest.Coord, "thorned_seed", owner, 1);
+                    Reaction(owner, "Last Gasp", "The Blooming Briar was removed at 0 Thorns. " + (enemyHere != null ? $"Its Last Gasp dealt 1 HP to {Players[enemyHere.OwnerPlayerIndex].DisplayName}'s {enemyHere.Definition.Name}" : "No enemy was on its tile to hit") +
+                                                     (adjForest != null ? $", and a Thorned Sapling sprouted at {adjForest.Coord}." : "."));
                 }
                 if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
                     AwardAuthority(removerPlayerIndex, 2 + crusadeBonus, "Removed the Blooming Briar");
@@ -3885,8 +3958,9 @@ namespace CrittersOfCalamity.Engine
             {
                 owner.PlatyPopeOnBoard = false;
                 // "During a Crusade ... when the Platy-Pope is removed by an enemy: you lose 1 Authority"
-                if (owner.CrusadeActive && removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex && WinnerPlayerIndex < 0)
-                    owner.Authority = Mathf.Max(0, owner.Authority - 1);
+                bool lost = owner.CrusadeActive && removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex && WinnerPlayerIndex < 0;
+                if (lost) owner.Authority = Mathf.Max(0, owner.Authority - 1);
+                Reaction(owner, "The Platy-Pope falls", "The Platy-Pope was removed" + (lost ? " during a Crusade, so the Papacy loses 1 Authority." : ".") + " He comes back in the Papacy's next Excavation phase.");
             }
 
             tile.Units.Remove(u);
@@ -3941,7 +4015,10 @@ namespace CrittersOfCalamity.Engine
                 {
                     // "place 1 of those removed units from each faction onto the Cauldron" (once per faction per removal)
                     if (_cauldronCountedThisEvent.Add(necroPlayer.PlayerIndex * 16 + owner.PlayerIndex))
+                    {
                         necroPlayer.NecromouserCauldronDeadCount++;
+                        Reaction(necroPlayer, "The Cauldron", $"{owner.DisplayName}'s {u.Definition.Name} was removed on or next to a Miasma Tile, so 1 Dead went into the Necromouser's Cauldron (now {necroPlayer.NecromouserCauldronDeadCount}).");
+                    }
                     if (!necroPlayer.NecromouserAwakened)
                     {
                         // he rises on a tile next to where the unit fell (the Necromouser player picks), with 2 Skeletons
@@ -4140,6 +4217,8 @@ namespace CrittersOfCalamity.Engine
             if (!Board.TryGetValue(coord, out var tile)) return list;
             var def = owner.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return list;
+            // the Briar's plants can only be placed or recruited on forest or Fallen Leaves tiles
+            if ((unitId == "blooming_briar" || unitId == "thorned_seed") && !IsBriarGround(tile)) return list;
 
             int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => u.OwnerPlayerIndex == owner.PlayerIndex && u.Definition.Id == unitId);
             if (unitId == "goat") onBoardSupplyUsed += owner.GoatPurged;   // Purged Goats sit on the Purgatory card, not in the supply

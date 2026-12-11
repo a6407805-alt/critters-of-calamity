@@ -562,7 +562,7 @@ namespace CrittersOfCalamity.Engine
                 if (CurrentSetupKind == SetupStepKind.Faction)
                 {
                     Log($"{p.DisplayName} had no legal setup tile, so their pieces were placed automatically.");
-                    ApplyFactionSetup(p, AutoSetupPicks(p, AutoSetupAnchors[SetupOrder[SetupCursor] % AutoSetupAnchors.Length]));
+                    ApplyFactionSetup(p, AutoSetupPicks(p, FarthestSetupHome(p)));
                 }
                 else Log($"{p.DisplayName} has no legal tile left for {(CurrentSetupKind == SetupStepKind.TanukiCoins ? "Coin Tokens" : "streams")} ({SetupPicks.Count} placed).");
                 SetupPicks.Clear();
@@ -570,6 +570,19 @@ namespace CrittersOfCalamity.Engine
             }
 
             BeginFirstTurn();
+        }
+
+        /// <summary>When a player has no legal setup tile, their pieces go as far from everyone else's as the board allows.</summary>
+        HexCoord FarthestSetupHome(PlayerState p)
+        {
+            bool needsForest = p.Faction.Id != FactionId.GlacierKingdom && p.Faction.Id != FactionId.CapybaraCaravan;
+            var best = Board.Values
+                .Where(t => t.Units.Count == 0 && t.Building == null && t.Overlay == FactionOverlayTileType.None && t.Tokens.Count == 0 && !IsOuterRing(t.Coord) &&
+                            (!needsForest || t.BaseTerrain == TileTerrainType.Forest))
+                .OrderByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex))
+                .ThenBy(t => t.Coord.q).ThenBy(t => t.Coord.r)
+                .FirstOrDefault();
+            return best != null ? best.Coord : AutoSetupAnchors[p.PlayerIndex % AutoSetupAnchors.Length];
         }
 
         public static string Ordinal(int n) => n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th";

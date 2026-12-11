@@ -398,7 +398,6 @@ namespace CrittersOfCalamity.UI
 
         void Update()
         {
-            UpdateMusic();
             ApplyToolkitTakeover();
 #if UNITY_EDITOR
             PollTitleArtRequest();
@@ -483,7 +482,7 @@ namespace CrittersOfCalamity.UI
                     sb.AppendLine($"Attack <b>{atk}</b>   Defense <b>{dfn}</b>   HP <b>{u.CurrentHP}/{u.MaxHP}</b>" +
                                   (atk != def.BaseAttack || dfn != def.BaseDefense || u.MaxHP != def.BaseMaxHP ? $"   <size=14>(base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP})</size>" : ""));
                     var tags = new List<string>();
-                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>");
+                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (its owner draws 1 resource each End phase; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
                     if (tags.Count > 0) sb.AppendLine(string.Join(" · ", tags));
@@ -551,6 +550,15 @@ namespace CrittersOfCalamity.UI
                 case PieceKind.FactionTile:
                 {
                     var tile = _engine.Board[piece.Coord];
+                    var decreeBy = _engine.Players.FirstOrDefault(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(piece.Coord));
+                    if (decreeBy != null)
+                    {
+                        sb.AppendLine($"<b>Royal Decree</b> (marked by {OwnerLabel(decreeBy.PlayerIndex)}'s Serpentine Sovereign)");
+                        sb.AppendLine("At the start of the Goat Cabal's next Draw phase, every unit, token, building and faction tile still on this tile is removed. " +
+                                      "Move your pieces off before then. If the Serpentine Sovereign is no longer bound by then, the Decree lapses and nothing happens.");
+                        if (tile.Overlay == FactionOverlayTileType.None) { if (full) sb.AppendLine($"\nTile: {piece.Coord}, {tile.EffectiveTerrain}"); break; }
+                        sb.AppendLine();
+                    }
                     sb.AppendLine($"<b>{OverlayName(tile)}</b> (faction tile, {OwnerLabel(tile.OverlayOwnerPlayerIndex)})");
                     if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped)
                     {
@@ -558,6 +566,18 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine(mine ? $"Facedown. Only you know: it's a <b>{(tile.LeafIsTrap ? "Trap Leaf" : "Prank Leaf")}</b>."
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
+                    if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap)
+                        sb.AppendLine(full
+                            ? "• Trap Leaf: when it flipped, every unit of the player who moved here was stuck: it can't move or be moved by effects for the rest of that turn and that player's next turn.\n" +
+                              "• It stays as a Fallen Leaves tile: Tanukis move 1 extra tile when they end a move here, and anyone can loot it for 1 Wood.\n" +
+                              "• Destroy it: when no Tanuki units are on it (isolated), battle on this tile. The attacker gains 1 Wood and 1 Authority, and the leaf goes back to the Tanukis' supply. While Tanukis stand on it, it can't be destroyed."
+                            : "Trap Leaf (flipped): it stuck the units that moved here. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood and 1 Authority.");
+                    if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Prank)
+                        sb.AppendLine(full
+                            ? "• Prank Leaf: when it flipped, it dropped a Coin Token here for the Tanukis to carry to a Shrine.\n" +
+                              "• It stays as a Fallen Leaves tile: Tanukis move 1 extra tile when they end a move here, and anyone can loot it for 1 Wood.\n" +
+                              "• Destroy it: when no Tanuki units are on it (isolated), battle on this tile. The attacker gains 1 Wood, and the leaf goes back to the Tanukis' supply. While Tanukis stand on it, it can't be destroyed."
+                            : "Prank Leaf (flipped): it dropped a Coin Token. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood.");
                     if (tile.Overlay == FactionOverlayTileType.Fire)
                         sb.AppendLine($"Burned <b>{tile.FireBurns} of 2</b> times{(tile.FireBurns >= 1 ? " (burns out after the next burn)" : "")}.");
                     bool miasma = tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden;
@@ -565,7 +585,7 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine("Any unit removed on or next to it feeds the Necromouser's Cauldron. Skeletons rise here.");
                     else if (miasma)
                         sb.AppendLine("• Cauldron: when units are removed on this tile or a tile next to it, 1 removed unit from each faction goes into the Necromouser's Cauldron as Dead.\n" +
-                                      "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (twice per turn).\n" +
+                                      "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (once per turn).\n" +
                                       "• Plague and Spread the Bad News place more Miasma Tiles (6 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
@@ -653,7 +673,6 @@ namespace CrittersOfCalamity.UI
                 }
                 case "curly_tail":
                 {
-                    lines.Add("Pillager: free Pillage after winning a battle he took part in (draw 1 resource" + (p.CurlyTailMomentum >= 1 ? " and 1 relic card" : "") + ").");
                     if (p.CurlyTailThirstForGlory >= 3) lines.Add("Taunt: pull an enemy within 2 tiles 1 tile closer; if it lands on his tile, start a free battle.");
                     break;
                 }
@@ -770,7 +789,7 @@ namespace CrittersOfCalamity.UI
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
                         "draw 1 resource", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "End phase: draw 1 resource", "Pillage also draws 1 relic card", "+1 Attack; +1 Authority and Pillage (draw 1 resource) every time you win a battle",
+                        "End phase: draw 1 resource", "Pillage: draw 1 random resource after every battle you win", "+1 Attack; +1 Authority every time you win a battle",
                         "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {

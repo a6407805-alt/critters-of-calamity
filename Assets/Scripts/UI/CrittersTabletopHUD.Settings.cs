@@ -148,16 +148,6 @@ namespace CrittersOfCalamity.UI
             CreateButton(disp, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.19f), new Vector2(0.95f, 0.31f),
                 Palette.FromHex("#2F7A3E"), ApplySettings);
 
-            // Music volume
-            CreateText(disp, "MusicLabel", "Music volume", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.02f), new Vector2(0.40f, 0.13f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateButton(disp, "BtnMusicDown", "-", new Vector2(0.45f, 0.025f), new Vector2(0.57f, 0.125f), Palette.UIButtonBlue, () => ChangeMusicVolume(-0.1f));
-            var mvBox = CreatePanel(disp, "MusicBox", new Vector2(0.59f, 0.025f), new Vector2(0.81f, 0.125f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
-            _musicVolumeText = CreateText(mvBox, "MusicValue", MusicVolumeLabel(), 18, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            CreateButton(disp, "BtnMusicUp", "+", new Vector2(0.83f, 0.025f), new Vector2(0.95f, 0.125f), Palette.UIButtonBlue, () => ChangeMusicVolume(0.1f));
-
             _settingsRoot.SetActive(false);
         }
 
