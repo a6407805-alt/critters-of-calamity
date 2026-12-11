@@ -173,6 +173,7 @@ namespace CrittersOfCalamity.UI
             bodyGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             _infoBodyScroll.content = bodyRt;
             _infoBodyScroll.viewport = viewRt;
+            AttachScrollbar(_infoBodyScroll, viewRt, lightBackground: true);
             _infoModal.SetActive(false);
 
             // Hover tooltip (bottom-left corner of the board, out of the way)
@@ -396,6 +397,18 @@ namespace CrittersOfCalamity.UI
         // HOVER TOOLTIP AND CLICK-FOR-DETAILS
         // ------------------------------------------------------------------
 
+        /// <summary>A battle waiting on this player (a Brass Shield, Copper Figurine, Quick Feet... prompt) always has its popup up.
+        /// The prompt could get lost if it fired while the dice were tumbling, was closed with Escape, or arrived while this
+        /// computer was busy; this puts it back until it is answered.</summary>
+        private void KeepBattleDecisionVisible()
+        {
+            if (_engine == null || _battleDecisionModal == null || InTutorial || _diceRolling) return;
+            var d = _engine.PendingBattle != null ? _engine.PendingBattle.CurrentDecision : null;
+            if (d == null || _battleDecisionModal.activeSelf) return;
+            if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return;
+            ShowBattleDecisionModal(d);
+        }
+
         void Update()
         {
             ApplyToolkitTakeover();
@@ -407,6 +420,7 @@ namespace CrittersOfCalamity.UI
 #endif
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) CloseTopWindow();
+            KeepBattleDecisionVisible();
             if (_boardRenderer == null || _tooltipRoot == null) return;
             var hovered = _boardRenderer.HoveredPiece;
             bool inGame = _engine != null && _engine.Players.Count > 0;
@@ -563,21 +577,23 @@ namespace CrittersOfCalamity.UI
                     if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped)
                     {
                         bool mine = ControlsSeat(tile.OverlayOwnerPlayerIndex) && _mpManager.IsOnline || (!_mpManager.IsOnline && _engine.CurrentTurnPlayerIndex == tile.OverlayOwnerPlayerIndex);
-                        sb.AppendLine(mine ? $"Facedown. Only you know: it's a <b>{(tile.LeafIsTrap ? "Trap Leaf" : "Prank Leaf")}</b>."
+                        sb.AppendLine(mine ? (tile.LeafIsTrap
+                                               ? "Facedown. Only you know: it's a <b><color=#E0483A>TRAP LEAF</color></b> (red stake). An enemy who ends a move here is stuck for the rest of that turn and their next turn."
+                                               : "Facedown. Only you know: it's a <b><color=#F5C838>PRANK LEAF</color></b> (yellow coin). An enemy who ends a move here flips it and drops a Coin Token for you.")
                                            : "Facedown: a Prank Leaf or a Trap Leaf. It flips when an enemy group ends a move here.");
                     }
                     if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap)
                         sb.AppendLine(full
-                            ? "• Trap Leaf: when it flipped, every unit of the player who moved here was stuck: it can't move or be moved by effects for the rest of that turn and that player's next turn.\n" +
+                            ? "• <b><color=#E0483A>Trap Leaf</color></b>: when it flipped, every unit of the player who moved here was stuck: it can't move or be moved by effects for the rest of that turn and that player's next turn.\n" +
                               "• It stays as a Fallen Leaves tile: Tanukis move 1 extra tile when they end a move here, and anyone can loot it for 1 Wood.\n" +
                               "• Destroy it: when no Tanuki units are on it (isolated), battle on this tile. The attacker gains 1 Wood and 1 Authority, and the leaf goes back to the Tanukis' supply. While Tanukis stand on it, it can't be destroyed."
-                            : "Trap Leaf (flipped): it stuck the units that moved here. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood and 1 Authority.");
+                            : "<b><color=#E0483A>Trap Leaf</color></b> (flipped): it stuck the units that moved here. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood and 1 Authority.");
                     if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Prank)
                         sb.AppendLine(full
-                            ? "• Prank Leaf: when it flipped, it dropped a Coin Token here for the Tanukis to carry to a Shrine.\n" +
+                            ? "• <b><color=#F5C838>Prank Leaf</color></b>: when it flipped, it dropped a Coin Token here for the Tanukis to carry to a Shrine.\n" +
                               "• It stays as a Fallen Leaves tile: Tanukis move 1 extra tile when they end a move here, and anyone can loot it for 1 Wood.\n" +
                               "• Destroy it: when no Tanuki units are on it (isolated), battle on this tile. The attacker gains 1 Wood, and the leaf goes back to the Tanukis' supply. While Tanukis stand on it, it can't be destroyed."
-                            : "Prank Leaf (flipped): it dropped a Coin Token. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood.");
+                            : "<b><color=#F5C838>Prank Leaf</color></b> (flipped): it dropped a Coin Token. When no Tanukis are on it, an enemy can battle here to destroy it for 1 Wood.");
                     if (tile.Overlay == FactionOverlayTileType.Fire)
                         sb.AppendLine($"Burned <b>{tile.FireBurns} of 2</b> times{(tile.FireBurns >= 1 ? " (burns out after the next burn)" : "")}.");
                     bool miasma = tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden;

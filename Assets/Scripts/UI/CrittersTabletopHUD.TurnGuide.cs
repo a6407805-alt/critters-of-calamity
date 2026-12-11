@@ -143,7 +143,7 @@ namespace CrittersOfCalamity.UI
             contentRt.offsetMax = Vector2.zero;
             var layout = contentGo.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 5f;
-            layout.padding = new RectOffset(4, 4, 4, 4);
+            layout.padding = new RectOffset(4, 12, 4, 4);   // room on the right for the scroll indicator
             layout.childControlHeight = true;
             layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
@@ -152,6 +152,7 @@ namespace CrittersOfCalamity.UI
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = contentRt;
             scroll.viewport = viewRt;
+            AttachScrollbar(scroll, viewRt);
             return contentGo.transform;
         }
 

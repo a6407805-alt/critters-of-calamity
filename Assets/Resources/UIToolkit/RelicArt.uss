@@ -18,3 +18,5 @@
 .relic--statue_of_the_goddess { background-image: url("../RelicCards/statue_of_the_goddess.png"); }
 .relic--underground_passage { background-image: url("../RelicCards/underground_passage.png"); }
 .relic--war_horn { background-image: url("../RelicCards/war_horn.png"); }
+.relic--forbidden_jar { background-image: url("../RelicCards/forbidden_jar.png"); }
+.relic--windmill { background-image: url("../RelicCards/windmill.png"); }

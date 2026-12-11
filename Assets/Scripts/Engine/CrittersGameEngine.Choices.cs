@@ -241,6 +241,13 @@ namespace CrittersOfCalamity.Engine
                     RemoveHallowed(p, Board[c.Coord], int.Parse(c.UnitIds[option]));
                     break;
 
+                case "forbidden_jar":
+                    ResolveForbiddenJar(p, tile);
+                    break;
+                case "windmill":
+                    if (!skip) ResolveWindmill(p, tile);
+                    break;
+
                 case "plague":
                     if (!skip && MiasmaTilesLeft(p) > 0)
                     {

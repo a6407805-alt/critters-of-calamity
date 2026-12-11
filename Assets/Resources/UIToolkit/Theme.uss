@@ -132,3 +132,18 @@
 .btn--gear { padding-left: 6px; padding-right: 6px; min-width: 40px; align-items: center; justify-content: center; }
 .btn-gear__icon { width: 24px; height: 24px; background-image: url("Textures/icon_gear.png"); -unity-background-scale-mode: scale-to-fit; }
 .btn--gear:hover .btn-gear__icon { rotate: 30deg; }
+
+/* Scroll indicators: every scrolling list shows a slim gold bar when there is more to scroll to */
+.unity-scroller--vertical { width: 9px; margin-left: 3px; }
+.unity-scroller--vertical .unity-scroller__low-button,
+.unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: rgba(255, 255, 255, 0.10);
+    border-width: 0; border-radius: 4px;
+}
+.unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: rgba(242, 199, 92, 0.90);
+    border-width: 0; border-radius: 4px; width: 9px; left: 0;
+}
+.unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
+.unity-scroll-view__vertical-scroller { width: 9px; }

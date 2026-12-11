@@ -54,7 +54,10 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>The overview looks a little right of center so the board sits in the space left of the Turn Guide column.</summary>
         private Vector3 OverviewPivot => new Vector3(1.5f * K, 0f, 4.6f * K);   // nudged toward the far side so the Excavation Area shows below the turn tracker
 
-        public void BindEngine(CrittersGameEngine engine)
+        /// <summary>Whether whoever is looking at this screen may see a seat's hidden information (the HUD sets this).</summary>
+        public Func<int, bool> ViewerSeesHiddenOf = seat => false;
+
+        public void BindEngine(CrittersGameEngine engine, bool keepCamera = false)
         {
             if (_engine != null)
                 _engine.OnStateChanged -= RebuildPieces;
@@ -65,7 +68,7 @@ namespace CrittersOfCalamity.Visuals
             EnsureHexMeshAndBaseMaterial();
             BuildStaticTableAndHexGrid();
             RebuildPieces();
-            ResetCameraToOverview();
+            if (!keepCamera) ResetCameraToOverview();   // taking back a move keeps the view where the player had it
         }
 
         public void FocusCameraOnCoord(HexCoord coord, float targetDistance = 13f)
@@ -507,6 +510,17 @@ namespace CrittersOfCalamity.Visuals
                         for (int l = 0; l < 3; l++)
                             Prop(holder, PrimitiveType.Cube, at + new Vector3((l - 1) * 0.12f, 0.02f + l * 0.01f, (l % 2) * 0.09f),
                                  new Vector3(0.14f, 0.01f, 0.08f), new Vector3(0f, n * 70f + l * 47f, l * 6f), l == 1 ? Palette.LeafRust : Palette.FallenLeafTile);
+                        // only the Tanuki player sees which kind a facedown leaf is: a red stake for a Trap, a yellow coin for a Prank
+                        if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped && n == 0 && ViewerSeesHiddenOf(tile.OverlayOwnerPlayerIndex))
+                        {
+                            if (tile.LeafIsTrap)
+                            {
+                                Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.10f, 0f), new Vector3(0.035f, 0.10f, 0.035f), Vector3.zero, new Color(0.85f, 0.18f, 0.14f), 0.4f);
+                                Prop(holder, PrimitiveType.Cube, at + new Vector3(0.05f, 0.18f, 0f), new Vector3(0.09f, 0.06f, 0.01f), Vector3.zero, new Color(0.85f, 0.18f, 0.14f), 0.4f);
+                            }
+                            else
+                                Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.09f, 0f), new Vector3(0.11f, 0.012f, 0.11f), new Vector3(70f, 0f, 0f), new Color(0.98f, 0.80f, 0.20f), 0.7f);
+                        }
                         if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap && n == 0)
                             for (int j = 0; j < 4; j++) // snapped trap jaws
                                 Prop(holder, PrimitiveType.Cube, at + new Vector3((j - 1.5f) * 0.07f, 0.06f, -0.12f), new Vector3(0.03f, 0.09f, 0.03f), new Vector3(20f, 0f, 0f), Palette.InkAccent);

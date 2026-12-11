@@ -1065,6 +1065,7 @@ namespace CrittersOfCalamity.Engine
                 var prevPlayer = Players[prevPlayerIndex];
                 if (prevPlayer.Faction.Id == FactionId.HordeOfTheMillions)
                 {
+                    var spawnedAt = new List<HexCoord>();
                     foreach (var tile in Board.Values)
                     {
                         int mCount = tile.Units.Count(u => u.Faction == FactionId.HordeOfTheMillions);
@@ -1075,8 +1076,11 @@ namespace CrittersOfCalamity.Engine
                         {
                             SpawnUnit(tile.Coord, "millions", prevPlayer, 1);
                             Log($"Prolific Creatures spawned 1 Millions at {tile.Coord}.");
+                            spawnedAt.Add(tile.Coord);
                         }
                     }
+                    if (spawnedAt.Count > 0)
+                        Reaction(prevPlayer, "Prolific Creatures (Millions)", $"At the start of {p.DisplayName}'s Main phase, 1 Millions was added to every tile with a Millions and an enemy piece (fewer than 3 Millions): {string.Join(", ", spawnedAt)}.");
                 }
 
                 Log($"{p.DisplayName} entered 3. Main Phase (3 Actions remaining).");
@@ -1923,6 +1927,13 @@ namespace CrittersOfCalamity.Engine
                 if (handAfter <= 0 && BurnedResources.Count == 0)
                     return "you can't craft the Marble Aqueduct without another card in your Hand to discard (or burned resources to take back).";
             }
+            if (card.Id == "forbidden_jar")
+            {
+                if (!HasUniqueFactionTiles(p.Faction.Id))
+                    return "your faction has no unique faction tiles, so it can't unearth or assemble the Forbidden Jar.";
+                if (ForbiddenJarTiles(p).Count == 0)
+                    return $"there's no legal tile for one of your {UniqueTileName(p.Faction.Id)}s right now (or none are left in your supply).";
+            }
             if (card.Id == "damaged_anankian_chariot" && !Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex))
                 return "you can't craft the Damaged Anankian Chariot without a building of yours on the board to recruit at.";
             return null;
@@ -2235,6 +2246,12 @@ namespace CrittersOfCalamity.Engine
                     GainSpecificResourceFromDeck(p, ResourceType.Gold);
                     var r = DrawRelicCard();
                     if (r != null) p.RelicHand.Add(r);
+                    break;
+                case "forbidden_jar":
+                    OfferForbiddenJar(p);
+                    break;
+                case "windmill":
+                    OfferWindmill(p);
                     break;
                 case "forest_clearing":
                     if (_forestClearingOwed)

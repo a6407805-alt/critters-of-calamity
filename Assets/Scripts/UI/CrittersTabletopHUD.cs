@@ -199,7 +199,9 @@ namespace CrittersOfCalamity.UI
             _diceRolling = false;
 
             _awaitingMoveDestination = false;
-            _boardRenderer.BindEngine(_engine);
+            // hidden things (a facedown leaf's kind) show only to their owner: online, the local seat; at one screen, the player whose turn it is
+            _boardRenderer.ViewerSeesHiddenOf = seat => seat >= 0 && (_mpManager.IsOnline ? seat == _mpManager.LocalSeat : _engine != null && _engine.CurrentTurnPlayerIndex == seat);
+            _boardRenderer.BindEngine(_engine, keepCamera);
             if (!keepCamera) _boardRenderer.ResetCameraToOverview();
             RefreshHUD();
         }
@@ -1063,6 +1065,37 @@ namespace CrittersOfCalamity.UI
             }
         }
 
+        /// <summary>A slim scroll bar along the right edge of a scroll area. It only shows when there is more to scroll to,
+        /// and its handle shows how much is above and below; it can be dragged.</summary>
+        internal static void AttachScrollbar(ScrollRect scroll, RectTransform viewRt, bool lightBackground = false)
+        {
+            var barGo = new GameObject("ScrollIndicator");
+            barGo.transform.SetParent(viewRt, false);
+            var barRt = barGo.AddComponent<RectTransform>();
+            barRt.anchorMin = new Vector2(1f, 0f); barRt.anchorMax = new Vector2(1f, 1f);
+            barRt.pivot = new Vector2(1f, 0.5f);
+            barRt.sizeDelta = new Vector2(7f, -6f);
+            barRt.anchoredPosition = new Vector2(-2f, 0f);
+            var track = barGo.AddComponent<Image>();
+            track.color = lightBackground ? new Color(0.25f, 0.18f, 0.10f, 0.18f) : new Color(1f, 1f, 1f, 0.10f);
+            var areaGo = new GameObject("Sliding Area");
+            areaGo.transform.SetParent(barGo.transform, false);
+            var areaRt = areaGo.AddComponent<RectTransform>();
+            areaRt.anchorMin = Vector2.zero; areaRt.anchorMax = Vector2.one; areaRt.offsetMin = Vector2.zero; areaRt.offsetMax = Vector2.zero;
+            var handleGo = new GameObject("Handle");
+            handleGo.transform.SetParent(areaGo.transform, false);
+            var handleRt = handleGo.AddComponent<RectTransform>();
+            handleRt.offsetMin = Vector2.zero; handleRt.offsetMax = Vector2.zero;
+            var handle = handleGo.AddComponent<Image>();
+            handle.color = lightBackground ? new Color(0.45f, 0.30f, 0.12f, 0.85f) : new Color(0.95f, 0.78f, 0.36f, 0.90f);
+            var sb = barGo.AddComponent<Scrollbar>();
+            sb.handleRect = handleRt;
+            sb.targetGraphic = handle;
+            sb.direction = Scrollbar.Direction.BottomToTop;
+            scroll.verticalScrollbar = sb;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        }
+
         /// <summary>A text block inside its own scroll area: it keeps its font size and scrolls when there's more text.</summary>
         private Text CreateScrollingText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, int size, Color color)
         {
@@ -1098,6 +1131,7 @@ namespace CrittersOfCalamity.UI
             bodyGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = bodyRt;
             scroll.viewport = viewRt;
+            AttachScrollbar(scroll, viewRt);
             return t;
         }
 
