@@ -117,103 +117,78 @@ def leaf(c, size, yaw, pitch=-25):
     o.rotation_euler = (math.radians(pitch), 0, math.radians(yaw)); finish(o, "Blanket", 1)
 
 
+# Style note: chunky, rounded toy pieces like the other factions (sphere petals, a few thick vines), not fine detail.
+def bloom(C, facing, n, r, psz, mat="Body"):
+    """A simple star bloom: n rounded petals (flattened spheres) around a centre, facing 'facing'."""
+    f = Vector(facing).normalized()
+    M = f.to_track_quat('Z', 'Y').to_matrix()
+    for i in range(n):
+        a = i / n * 2 * math.pi
+        d = M @ Vector((math.cos(a), math.sin(a), 0.12))
+        p = Vector(C) + d * r
+        rot = (M @ Matrix.Rotation(a, 3, 'Z')).to_euler()
+        sphere(tuple(p), (psz, psz * 0.42, psz * 0.16), mat, rot=tuple(math.degrees(x) for x in rot))
+    return M, f
+
 # ======================= Thorned Sapling: a little flower face on vine legs =======================
 cc.parts = []
-# four curling root legs with reddish tips, splayed out
-for i, a in enumerate((205, 250, 290, 335)):
+for a in (210, 270, 330, 90):                                                       # four stubby root legs
     r = math.radians(a)
-    pts = [(0.03 * math.cos(r), 0.03 * math.sin(r), 0.30), (0.12 * math.cos(r), 0.12 * math.sin(r), 0.18),
-           (0.20 * math.cos(r), 0.20 * math.sin(r), 0.05), (0.27 * math.cos(r), 0.27 * math.sin(r), 0.02)]
-    tube(smooth(pts, 4), 0.026, "Blanket")
-    cone((0.29 * math.cos(r), 0.29 * math.sin(r), 0.02), 0.022, 0.07, "Petal", rot=(0, 90, a))
-for i, a in enumerate((30, 150)):
-    r = math.radians(a)
-    tube(smooth([(0.03 * math.cos(r), 0.03 * math.sin(r), 0.30), (0.12 * math.cos(r), 0.12 * math.sin(r), 0.14), (0.22 * math.cos(r), 0.22 * math.sin(r), 0.02)], 4), 0.024, "Blanket")
-    cone((0.24 * math.cos(r), 0.24 * math.sin(r), 0.02), 0.02, 0.06, "Petal", rot=(0, 90, a))
-# a short braided stem
-for j in range(2):
-    tube(smooth([(0.025 * math.cos(t * 5 + j * 3.1), 0.025 * math.sin(t * 5 + j * 3.1), 0.28 + 0.22 * t) for t in (0, 0.25, 0.5, 0.75, 1.0)], 3), 0.03, "Blanket")
-# leaf arms with serrated blades
-leaf_blade((0.04, -0.02, 0.42), (0.32, -0.06, 0.50), 0.11)
-leaf_blade((-0.04, -0.02, 0.42), (-0.32, -0.06, 0.40), 0.11)
-# the flower head, facing forward and a little up
-C = (0, -0.06, 0.66)
-M = flower(C, (0, -1, 0.35), 8, 8, 0.22, 0.09)
-sphere(tuple(Vector(C) + Vector((0, -1, 0.35)).normalized() * 0.03), (0.095, 0.06, 0.095), "Ink", rot=(-19, 0, 0))   # dark round face
-f = Vector((0, -1, 0.35)).normalized()
+    tube(smooth([(0.04 * math.cos(r), 0.04 * math.sin(r), 0.26), (0.14 * math.cos(r), 0.14 * math.sin(r), 0.12), (0.20 * math.cos(r), 0.20 * math.sin(r), 0.0)], 4), 0.045, "Blanket")
+limb((0, 0, 0.22), (0, -0.02, 0.50), 0.05, 0.04, "Blanket")                          # stem body
+leaf((0.14, -0.03, 0.38), 0.15, -60, -10)                                           # leaf arms
+leaf((-0.14, -0.03, 0.38), 0.15, 60, -10)
+C = (0, -0.05, 0.62)
+M, f = bloom(C, (0, -1, 0.35), 8, 0.13, 0.11)
+sphere(tuple(Vector(C) + f * 0.03), (0.085, 0.06, 0.085), "Ink", rot=(-19, 0, 0))   # dark round face
 for s in (-1, 1):
-    sphere(tuple(Vector(C) + f * 0.085 + Vector((s * 0.038, 0, 0.015))), (0.022, 0.012, 0.03), "Flame", subd=1, rot=(-19, 0, 0))   # glowing eyes
-for k, a in enumerate((25, 160, 205, 330)):
-    stamen(tuple(Vector(C) + f * 0.02), M, math.radians(a), 0.22, 0.06)
+    sphere(tuple(Vector(C) + f * 0.085 + Vector((s * 0.035, 0, 0.012))), (0.02, 0.012, 0.028), "Flame", subd=1, rot=(-19, 0, 0))   # glowing eyes
+for a in (35, 145):                                                                  # two stamen antennae
+    tip = Vector(C) + M @ Vector((0.20 * math.cos(math.radians(a)), 0.20 * math.sin(math.radians(a)), 0.12))
+    limb(tuple(Vector(C)), tuple(tip), 0.01, 0.008, "Wood")
+    sphere(tuple(tip), (0.03, 0.03, 0.03), "Flame")
 SD = export_groups({"ThornedSeed": cc.parts}, os.path.join(OUT_DIR, "ThornedSeed.fbx"), decimate_over=250, ratio=0.3)[0]
 SD.location.x = 10
 
-# ======================= Blooming Briar: a towering star flower on a braided vine body =======================
+# ======================= Blooming Briar: a tall star flower on a braided vine body =======================
 cc.parts = []
-# spreading root legs with reddish claw tips
-for i in range(7):
-    a = math.radians(-90 + (i - 3) * 34)
-    a2 = a + math.radians(12 if i % 2 else -12)
-    pts = [(0.06 * math.cos(a), 0.06 * math.sin(a), 0.36), (0.18 * math.cos(a), 0.18 * math.sin(a), 0.18),
-           (0.32 * math.cos(a2), 0.32 * math.sin(a2), 0.05), (0.44 * math.cos(a2), 0.44 * math.sin(a2), 0.02)]
-    tube(smooth(pts, 4), 0.045, "Blanket")
-    leaf_blade((0.42 * math.cos(a2), 0.42 * math.sin(a2), 0.03), (0.58 * math.cos(a2), 0.58 * math.sin(a2), 0.07), 0.08, "Blanket")
-for a in (60, 120):
-    r = math.radians(a)
-    tube(smooth([(0.05 * math.cos(r), 0.05 * math.sin(r), 0.36), (0.18 * math.cos(r), 0.18 * math.sin(r), 0.12), (0.30 * math.cos(r), 0.30 * math.sin(r), 0.02)], 4), 0.04, "Blanket")
-# the braided vine trunk: five vines winding round each other
-for j in range(5):
+for i in range(5):                                                                   # root feet
+    a = math.radians(90 + i * 72)
+    tube(smooth([(0.08 * math.cos(a), 0.08 * math.sin(a), 0.34), (0.22 * math.cos(a), 0.22 * math.sin(a), 0.14), (0.34 * math.cos(a), 0.34 * math.sin(a), 0.0)], 4), 0.055, "Blanket")
+for j in range(3):                                                                   # three braided vines
     pts = []
-    for i in range(16):
-        t = i / 15
-        a = t * 5.5 + j * 1.257
-        rad = 0.10 * (1 - 0.35 * t) + 0.02 * math.sin(t * 9 + j)
-        pts.append((rad * math.cos(a), rad * math.sin(a), 0.18 + 1.02 * t))
-    tube(smooth(pts, 3), 0.055 if j < 3 else 0.042, "Blanket" if j != 4 else "Leaf")
-# two long vine arms that hang down to the knees and end in serrated leaf blades
-for s in (-1, 1):
-    pts = [(s * 0.06, -0.02, 1.08), (s * 0.24, -0.06, 1.02), (s * 0.40, -0.08, 0.84), (s * 0.46, -0.10, 0.60), (s * 0.50, -0.10, 0.44)]
-    tube(smooth(pts, 4), 0.04, "Blanket")
-    tube(smooth([(s * 0.06, 0.0, 1.0), (s * 0.20, -0.02, 0.92), (s * 0.34, -0.06, 0.70), (s * 0.40, -0.08, 0.52)], 4), 0.028, "Leaf")
-    leaf_blade((s * 0.50, -0.10, 0.46), (s * 0.70, -0.12, 0.04), 0.16)
-    leaf_blade((s * 0.40, -0.08, 0.80), (s * 0.70, -0.10, 0.62), 0.10)
-# leaves sprouting from the trunk
-for (z, yaw) in ((0.50, 40), (0.68, 140), (0.86, -20), (0.62, 210)):
-    r = math.radians(yaw)
-    leaf_blade((0.08 * math.cos(r), 0.08 * math.sin(r), z), (0.30 * math.cos(r), 0.30 * math.sin(r), z + 0.10), 0.10)
-# the great bloom, facing forward and up toward the sun
-C = (0, -0.06, 1.34)
-facing = (0, -1, 0.55)
-M = flower(C, facing, 12, 10, 0.46, 0.17)
-f = Vector(facing).normalized()
-M2 = M @ Matrix.Rotation(math.radians(15), 3, 'Z')
-for i in range(10):                                                    # a second, tighter inner ring for the double bloom
-    petal(tuple(Vector(C) + f * 0.05), M2, i / 10 * 2 * math.pi, 0.26, 0.10, 0.16, "Body", droop=0.0)
-    petal(tuple(Vector(C) + f * 0.06), M2, i / 10 * 2 * math.pi, 0.18, 0.04, 0.12, "Flame", thick=0.016)
-sphere(tuple(Vector(C) + f * 0.09), (0.07, 0.07, 0.04), "Flame", rot=(-29, 0, 0))                # the golden heart
-sphere(tuple(Vector(C) + f * 0.13), (0.03, 0.03, 0.03), "Flame")
-for i in range(12):                                                    # little stamen dots on the petals
-    a = i / 12 * 2 * math.pi
-    sphere(tuple(Vector(C) + M @ Vector((0.20 * math.cos(a), 0.20 * math.sin(a), 0.10))), (0.016, 0.016, 0.016), "Flame", subd=0)
-for a in (40, 140, 200, 335):                                          # four long antennae with gold ball tips
-    R = M @ Matrix.Rotation(math.radians(a), 3, 'Z')
-    pts = [tuple(Vector(C) + R @ Vector((0.42 * t, 0, 0.20 * math.sin(t * 2.4) + 0.06))) for t in (0, 0.25, 0.5, 0.75, 1.0)]
-    tube(smooth(pts, 4), 0.009, "Wood")
-    sphere(pts[-1], (0.045, 0.045, 0.045), "Flame")
+    for i in range(12):
+        t = i / 11
+        a = t * 4.0 + j * 2.09
+        pts.append((0.09 * math.cos(a) * (1 - 0.3 * t), 0.09 * math.sin(a) * (1 - 0.3 * t), 0.14 + 1.0 * t))
+    tube(smooth(pts, 3), 0.075, "Blanket")
+for s in (-1, 1):                                                                    # two vine arms hanging down, ending in a leaf
+    tube(smooth([(s * 0.06, -0.02, 1.0), (s * 0.26, -0.05, 0.92), (s * 0.38, -0.06, 0.70), (s * 0.40, -0.06, 0.52)], 4), 0.045, "Blanket")
+    leaf((s * 0.44, -0.10, 0.44), 0.20, 90, 60)
+leaf((0.15, 0.05, 0.55), 0.15, -60, -30)                                            # a couple of trunk leaves
+leaf((-0.15, 0.05, 0.75), 0.15, 60, -30)
+C = (0, -0.06, 1.24)
+M, f = bloom(C, (0, -1, 0.55), 10, 0.25, 0.20)
+bloom(tuple(Vector(C) + f * 0.03), (0, -1, 0.55), 6, 0.13, 0.12, "Flame")          # golden inner star
+sphere(tuple(Vector(C) + f * 0.07), (0.08, 0.08, 0.05), "Flame", rot=(-29, 0, 0))   # golden heart
+for a in (40, 140, 220, 320):                                                        # four antennae with gold ball tips
+    tip = Vector(C) + M @ Vector((0.36 * math.cos(math.radians(a)), 0.36 * math.sin(math.radians(a)), 0.22))
+    limb(tuple(Vector(C) + f * 0.04), tuple(tip), 0.012, 0.01, "Wood")
+    sphere(tuple(tip), (0.045, 0.045, 0.045), "Flame")
 BR = {"BloomingBriar": cc.parts}
 # six great thorns jutting from the trunk: one per Thorn the Briar carries
 for i in range(6):
     cc.parts = []
     a = math.radians(30 + i * 60)
-    z = 0.42 + (i % 3) * 0.19
+    z = 0.40 + (i % 3) * 0.18
     base = Vector((0.08 * math.cos(a), 0.08 * math.sin(a), z))
     d = Vector((math.cos(a), math.sin(a), 0.35)).normalized()
-    limb(base, base + d * 0.24, 0.042, 0.004, "Thorn")
+    limb(base, base + d * 0.24, 0.045, 0.004, "Thorn")
     BR["Count_%d" % (i + 1)] = cc.parts
-BRx = export_groups(BR, os.path.join(OUT_DIR, "BloomingBriar.fbx"), decimate_over=400, ratio=0.4)
+BRx = export_groups(BR, os.path.join(OUT_DIR, "BloomingBriar.fbx"), decimate_over=250, ratio=0.3)
 
-SD.location = (-0.95, 0.2, 0)
-c2 = SD.copy(); c2.data = SD.data; bpy.context.scene.collection.objects.link(c2); c2.location = (1.0, 0.3, 0)
+SD.location = (-0.9, 0.2, 0)
+c2 = SD.copy(); c2.data = SD.data; bpy.context.scene.collection.objects.link(c2); c2.location = (0.95, 0.3, 0)
 for o in BRx: o.location = (0.05, 0.0, 0)
-render_preview(OUT_PNG, (0.3, -4.2, 2.2), (0.0, 0.1, 0.80))
+render_preview(OUT_PNG, (0.3, -4.0, 2.1), (0.0, 0.1, 0.75))
 print("done")
