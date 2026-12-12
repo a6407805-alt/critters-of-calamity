@@ -268,6 +268,16 @@ namespace CrittersOfCalamity.Engine
             bool enemyUnitsHere = enemyUnitTiles.Contains(c);
             var terrain = tile.EffectiveTerrain;
 
+            // Miasma Tiles go down last and ignore every other faction's setup restrictions, the Citadel's ring included
+            // (only the Citadel's own tile is off limits).
+            if (p.Faction.Id == FactionId.Necromouser)
+            {
+                if (tile.Overlay != FactionOverlayTileType.None) { reason = "A unique faction tile is already there."; return false; }
+                if (tile.Building != null && tile.Building.Type == BuildingType.TheCitadel) { reason = "That's the Citadel's own tile."; return false; }
+                if (picksSoFar.Contains(c)) { reason = "You already picked that tile."; return false; }
+                return true;
+            }
+
             // No other player sets up anything within 3 tiles of the Citadel.
             if (p.Faction.Id != FactionId.PlatypusPapacy &&
                 Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= CitadelSetupRing && t.Building != null &&
@@ -277,14 +287,6 @@ namespace CrittersOfCalamity.Engine
             // Nobody else sets up on a Glacier Tile.
             if (IsGlacier(tile) && tile.OverlayOwnerPlayerIndex != p.PlayerIndex && p.Faction.Id != FactionId.Necromouser)
             { reason = "That's a Glacier Tile: only the Glacier Kingdom sets up there."; return false; }
-
-            // Miasma Tiles go down last and ignore every other faction's setup restrictions.
-            if (p.Faction.Id == FactionId.Necromouser)
-            {
-                if (tile.Overlay != FactionOverlayTileType.None) { reason = "A unique faction tile is already there."; return false; }
-                if (picksSoFar.Contains(c)) { reason = "You already picked that tile."; return false; }
-                return true;
-            }
 
             // Nobody else may place within 4 tiles of any Briared Flower piece during setup.
             if (p.Faction.Id != FactionId.BriaredFlower)

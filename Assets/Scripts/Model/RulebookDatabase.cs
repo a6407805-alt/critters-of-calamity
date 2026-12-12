@@ -150,7 +150,7 @@ namespace CrittersOfCalamity.Model
                 new FactionSubDeckCardDef { Id = "tg_silver_spoon", DeckName = "Traded Goods", Title = "Silver Spoon", Copies = 1, Cost = new ResourceCost(any: 2), EffectText = "Cost: 2 Resources. During your excavation phase, add 2 relic cards from the discard pile to your hand." },
                 new FactionSubDeckCardDef { Id = "tg_copper_figurine", DeckName = "Traded Goods", Title = "Copper Figurine", Copies = 1, Cost = new ResourceCost(any: 1), EffectText = "Cost: 1 Resource of your choice. After a die has been rolled, discard this card to re-roll 1 die (can be used during the battle dice roll phase)." },
                 new FactionSubDeckCardDef { Id = "tg_broken_pickaxe", DeckName = "Traded Goods", Title = "Broken Pickaxe", Copies = 1, Cost = new ResourceCost(any: 1), EffectText = "Cost: 1 Resource. Search the relic deck and add any 1 relic card of your choice to your hand, then discard this card." },
-                new FactionSubDeckCardDef { Id = "tg_horse_hair_brush", DeckName = "Traded Goods", Title = "Horse Hair Brush", Copies = 1, Cost = new ResourceCost(any: 1), EffectText = "Cost: 1 Resource of your choice. During your main phase, you can discard this card. Your next unearth, assemble, or disassemble action costs 1 less resource of your choosing." },
+                new FactionSubDeckCardDef { Id = "tg_horse_hair_brush", DeckName = "Traded Goods", Title = "Horse Hair Brush", Copies = 1, Cost = new ResourceCost(any: 1), EffectText = "Cost: 1 Resource of your choice. During your Excavation phase, you can discard this card. Your next unearth or assemble action costs 1 less resource." },
                 new FactionSubDeckCardDef { Id = "tg_salve", DeckName = "Traded Goods", Title = "Equipment - Salve", Copies = 1, Cost = new ResourceCost(any: 2), EffectText = "Cost: 2 Resources. During your main phase, equip this card to a unit; it gains +1 maximum HP and heals 1HP, then discard this card." }
             };
         }
@@ -275,7 +275,7 @@ namespace CrittersOfCalamity.Model
                 new RelicCardDef
                 {
                     Id = "ceremonial_bow_and_arrow", Name = "Ceremonial Bow and Arrow", CopiesInDeck = 2,
-                    Cost = new ResourceCost(wood: 1, stone: 1),
+                    Cost = new ResourceCost(wood: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = true, HasCraftedEffect = true,
                     EffectText = "Effect: During your turn, discard this card to choose 1 relic card on another player's Table. That player discards it."
@@ -639,7 +639,7 @@ namespace CrittersOfCalamity.Model
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
-                        "Buying a Traded Good Card from the Capybara Trader: 1 Authority to Buyer and 1 Authority to Capybara player.",
+                        "Buying a Traded Good Card from the Capybara Trader: 1 Authority to the Capybara player (the buyer gains none for buying; they gain 1 when they use the card).",
                         "Removing the Capybara Trader or a Wallow: 1 Authority.",
                         "Removing the Riverkeeper: 2 Authority."
                     },

@@ -521,7 +521,7 @@ namespace CrittersOfCalamity.UI
                 int slot = i;
                 var tg = _engine.TradedGoodsStall[i];
                 var sb = CreateLayoutButton(_stallButtonsRoot, $"Stall_{i}",
-                    $"<b>Buy {tg.Title}</b>  (cost {tg.Cost})\n{tg.EffectText}\n<i>You and the Capybaras each gain 1 Authority, and 1 of your basic units visits a Wallow as a guest.</i>",
+                    $"<b>Buy {tg.Title}</b>  (cost {tg.Cost})\n{tg.EffectText}\n<i>The Capybaras gain 1 Authority, and 1 of your basic units visits a Wallow as a guest.</i>",
                     Palette.FromHex("#3A6B6C"), () =>
                     {
                         _mpManager.Submit(GameCommand.Make(GameCommandType.BuyTradedGood, slot));
@@ -1031,7 +1031,7 @@ namespace CrittersOfCalamity.UI
                 case FactionId.TroubleMakingTanukis:
                     return $"<b>Fallen Leaves Stack:</b> {p.FallenLeavesStack.Count}/13 tiles remaining";
                 case FactionId.Necromouser:
-                    return $"<b>Cauldron Dead Units:</b> {p.NecromouserCauldronDeadCount} | Special Summons: {p.NecromouserSpecialSummonsUsed}/4 | Awakened: {p.NecromouserAwakened}";
+                    return $"<b>Cauldron Dead Units:</b> {p.NecromouserCauldronDeadCount} | Special units summoned: {p.NecromouserSpecialSummonsUsed} (no limit) | Awakened: {p.NecromouserAwakened}";
                 case FactionId.FirestartingSquirrels:
                     return $"<b>Crafted Acorn Firestarters:</b> {p.SquirrelsCraftedFirestarters} | Burned Area: {_engine.BurnedResources.Count}";
                 case FactionId.CapybaraCaravan:
@@ -1073,8 +1073,8 @@ namespace CrittersOfCalamity.UI
                 {
                     int glaciersLeft = _engine.GlacierTilesLeft(p);
                     int walls = _engine.IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex);
-                    return $"<b>Glacier Tiles in supply:</b> {glaciersLeft}/{CrittersGameEngine.GlacierTileSupply} | <b>Iceberg Walls:</b> {walls}/16" +
-                           "\n<b>Cold Shoulder:</b> 1 Authority each time your effects move another faction's units off a tile.";
+                    return $"<b>Glacier Tiles in supply:</b> {glaciersLeft}/{CrittersGameEngine.GlacierTileSupply} | <b>Iceberg Walls on the board:</b> {walls}/{CrittersGameEngine.IcebergWallSupply}" +
+                           "\n<b>Cold Shoulder:</b> 1 Authority each time your effects move another faction's units or tokens off a tile.";
                 }
                 default:
                     return $"<b>Difficulty:</b> {p.Faction.DifficultyRatingOutOf10}/10";

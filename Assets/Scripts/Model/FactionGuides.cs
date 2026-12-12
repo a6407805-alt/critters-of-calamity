@@ -279,7 +279,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there."),
-                    S("Traded Goods Stall", "3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card."),
+                    S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
                 OffTurn = new[]

@@ -409,7 +409,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 Words to know
  • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there.
- • Traded Goods Stall: 3 cards the Trader sells. Buyer and you each gain 1 Authority, and the buyer gains 1 more when they use the card.
+ • Traded Goods Stall: 3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card.
  • Semiaquatic: One Move action carries Capybaras across 2 stream tiles.
 
 Watch out
@@ -419,7 +419,7 @@ Units (Attack / Defense / HP)
  • Capybara Trader 0/2/2, special
  • Riverkeeper 3/4/2, special
 How other players score against them
- • Buying a Traded Good Card from the Capybara Trader: 1 Authority to Buyer and 1 Authority to Capybara player.
+ • Buying a Traded Good Card from the Capybara Trader: 1 Authority to the Capybara player (the buyer gains none for buying; they gain 1 when they use the card).
  • Removing the Capybara Trader or a Wallow: 1 Authority.
  • Removing the Riverkeeper: 2 Authority.
 

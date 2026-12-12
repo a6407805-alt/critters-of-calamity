@@ -1884,8 +1884,8 @@ namespace CrittersOfCalamity.Engine
             if (has("tg_horse_hair_brush"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "tg_horse_hair_brush", Name = "Horse Hair Brush (Traded Good)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
-                    Summary = "Discard this card: your next unearth or assemble costs 1 less resource.",
+                    Id = "tg_horse_hair_brush", Name = "Horse Hair Brush (Traded Good)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None, General = true,
+                    Summary = "In your Excavation phase, discard this card: your next unearth or assemble costs 1 less resource.",
                     Check = pl => pl.HorseHairBrushReady ? "A brush discount is already waiting." : null,
                     Run = (pl, a, b, o) =>
                     {

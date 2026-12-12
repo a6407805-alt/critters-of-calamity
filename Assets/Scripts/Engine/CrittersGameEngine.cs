@@ -111,7 +111,7 @@ namespace CrittersOfCalamity.Engine
         public List<RelicCardDef> RelicHand = new List<RelicCardDef>();
         public List<RelicCardDef> TableRelics = new List<RelicCardDef>();
         public List<FactionSubDeckCardDef> PurchasedTradedGoods = new List<FactionSubDeckCardDef>();
-        public bool HorseHairBrushReady;   // Traded Good discarded in a Main phase: the next unearth or assemble costs 1 less
+        public bool HorseHairBrushReady;   // Traded Good discarded in an Excavation phase: the next unearth or assemble costs 1 less
 
         // Faction 1: Curly Tail's Warband Meters & State
         public int CurlyTailThirstForGlory = 0; // 0-4
@@ -139,7 +139,7 @@ namespace CrittersOfCalamity.Engine
 
         // Faction 5: Necro-mouser
         public int NecromouserCauldronDeadCount = 0;
-        public int NecromouserSpecialSummonsUsed = 0; // Cap 4 per game
+        public int NecromouserSpecialSummonsUsed = 0; // how many special units Necromancy has summoned (no limit)
         public bool NecromouserAwakened = false;
 
         // Faction 6: Firestarting Squirrels
@@ -1730,7 +1730,7 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        /// <summary>Takes stall slot stallIndex; the buyer picks which resources pay for it, then both sides gain 1 Authority.</summary>
+        /// <summary>Takes stall slot stallIndex; the buyer picks which resources pay for it, then the Capybara player gains 1 Authority.</summary>
         private void BuyTradedGood(PlayerState buyer, int stallIndex)
         {
             var card = TradedGoodsStall[stallIndex];
@@ -1764,7 +1764,6 @@ namespace CrittersOfCalamity.Engine
             var capyPlayer = Players.First(pl => pl.Faction.Id == FactionId.CapybaraCaravan);
             buyer.PurchasedTradedGoods.Add(card);
             Log($"{buyer.DisplayName} bought {card.Title} from the Capybara Trader.");
-            AwardAuthority(buyer.PlayerIndex, 1, $"Bought Traded Good '{card.Title}'");
             AwardAuthority(capyPlayer.PlayerIndex, 1, $"Sold Traded Good '{card.Title}'");
 
             // The buyer places 1 basic unit from their supply on a Wallow as a guest (they pick the Wallow)
@@ -1788,7 +1787,7 @@ namespace CrittersOfCalamity.Engine
             {
                 var buyer = Players[seat];
                 var c = NewChoice("trader_visit", seat, "The Capybara Trader is here",
-                    $"{capy.DisplayName}'s Capybara Trader arrived on your tile. You may buy one Traded Good, or not. If you buy, you and the Capybaras each gain 1 Authority, and you place 1 of your basic units at a Wallow, where it has guest status.");
+                    $"{capy.DisplayName}'s Capybara Trader arrived on your tile. You may buy one Traded Good, or not. If you buy, the Capybaras gain 1 Authority, and you place 1 of your basic units at a Wallow, where it has guest status.");
                 foreach (var g in TradedGoodsStall)
                     AddOption(c, $"<b>Buy {g.Title}</b> (cost {g.Cost})\n{g.EffectText}", CanAfford(buyer, g.Cost));
                 c.CanSkip = true;
