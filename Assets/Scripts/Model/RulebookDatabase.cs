@@ -671,6 +671,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "Place the Blooming Briar with 6 Thorns, 2 Thorned Saplings, and 1 Prickly Thicket on a forest tile with no enemy pieces within 4 tiles. Other factions cannot place their pieces within 4 tiles of any Briared Flower pieces during setup.",
                     PrimaryColor = Palette.FromHex("#C2295A"),
                     SecondaryColor = Palette.FromHex("#5E8C31"),
+                    BannerColor = Palette.FromHex("#FF4C75"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.PricklyThicket,
                     PrimaryBuildingCost = new ResourceCost(wood: 2),
                     BuildingRules = "Prickly Thicket: Craft (2 Wood) on a forest tile with a Thorned Sapling or Blooming Briar. Effect: Once per Main phase, if Blooming Briar is on a Prickly Thicket tile, remove the Prickly Thicket to give Blooming Briar +1 Thorn.",

@@ -102,7 +102,7 @@ def done(name, extra=None, ratio=0.3):
 # ======================= Goat: a robed cultist goat holding a candle =======================
 cc.parts = []
 h = robed()
-shell((0, -0.02, 0.92), (0.19, 0.20, 0.19), "Cloth", [((0, -0.12, 0), (0, 1, 0)), ((0, 0, 0.80), (0, 0, 1))], thick=0.025)   # hood
+shell((0, -0.02, 0.92), (0.19, 0.20, 0.19), "Body", [((0, -0.12, 0), (0, 1, 0)), ((0, 0, 0.80), (0, 0, 1))], thick=0.025)   # hood, the same cloth as the robe
 goat_head((0, -0.06, 0.94), 0.95)
 for s in (-1, 1): sphere(h[s], (0.045, 0.045, 0.04), "Fur", subd=0)
 candle((h[-1][0], h[-1][1] - 0.02, h[-1][2] + 0.02))
@@ -170,28 +170,56 @@ for i in range(5):
     cone((0.065 * math.cos(a), -0.15 + 0.065 * math.sin(a), 1.15), 0.014, 0.06, "Gold")
 done("SerpentineSovereign")
 
-# ======================= The Lord of War: an armored, great-horned brute with a greatsword =======================
+# ======================= Lord of War: a tall robed demon, one great horn sweeping back, a long curved blade in each hand ========
 cc.parts = []
+def flat_blade(pts, widths, thick, mat):
+    """A flat curved blade along pts (all in one X-Z plane), widths[i] wide and thick deep in Y."""
+    verts, faces = [], []
+    n = len(pts)
+    for i, p in enumerate(pts):
+        q = pts[min(i + 1, n - 1)]; o = pts[max(i - 1, 0)]
+        tx, tz = q[0] - o[0], q[2] - o[2]; L = math.hypot(tx, tz) or 1.0
+        nx, nz = -tz / L, tx / L
+        w = widths[i] * 0.5
+        for sw in (-1, 1):
+            for sy in (-1, 1):
+                verts.append((p[0] + nx * w * sw, p[1] + sy * thick * 0.5, p[2] + nz * w * sw))
+    for i in range(n - 1):
+        a0, b0 = 4 * i, 4 * (i + 1)
+        # ring order: (-w,-y)=0, (-w,+y)=1, (+w,-y)=2, (+w,+y)=3
+        for (u, v) in ((0, 2), (2, 3), (3, 1), (1, 0)):
+            faces.append((a0 + u, a0 + v, b0 + v, b0 + u))
+    faces.append((0, 1, 3, 2)); e = 4 * (n - 1); faces.append((e, e + 2, e + 3, e + 1))
+    me = bpy.data.meshes.new("blade"); me.from_pydata(verts, [], faces); me.update()
+    o = bpy.data.objects.new("blade", me); bpy.context.scene.collection.objects.link(o)
+    return finish(o, mat, 0, smooth=False)
+
+# long robe flaring to a jagged hem
+cyl((0, 0.0, 0.48), 0.30, 0.86, "Hell", taper=0.42, subd=1)
+for i in range(9):                                                                 # the jagged hem
+    a = i / 9 * 2 * math.pi
+    cone((0.31 * math.cos(a), 0.31 * math.sin(a), 0.07), 0.07, 0.14, "Hell", rot=(180, 0, 0))
+cyl((0, 0, 0.93), 0.12, 0.05, "Cloth", subd=0)                                     # sash at the waist
+sphere((0, -0.01, 1.08), (0.17, 0.11, 0.17), "Hell")                               # narrow chest
+for s in (-1, 1): sphere((s * 0.19, -0.01, 1.19), (0.07, 0.07, 0.06), "Cloth")     # rounded shoulders
+limb((0, 0, 1.22), (0, -0.02, 1.36), 0.045, 0.035, "Cloth")                        # thin neck
+sphere((0, -0.03, 1.46), (0.10, 0.10, 0.13), "Bone", rot=(-8, 0, 0))               # smooth oval mask
+sphere((-0.035, -0.12, 1.48), (0.028, 0.01, 0.032), "Ink", subd=0)                # one eye hole...
+sphere((-0.035, -0.125, 1.48), (0.012, 0.006, 0.014), "Flame", subd=0)            # ...with a glow inside
+horn = [(0.02, 0.02, 1.55), (0.06, 0.05, 1.68), (0.12, 0.09, 1.80), (0.20, 0.13, 1.90), (0.30, 0.16, 1.96)]
+for i in range(len(horn) - 1):                                                     # one great horn sweeping up and back
+    limb(horn[i], horn[i + 1], 0.06 * (1 - i / 4.0) + 0.01, 0.06 * (1 - (i + 1) / 4.0) + 0.006, "Ink")
 for s in (-1, 1):
-    limb((s * 0.15, 0.02, 0.55), (s * 0.17, -0.02, 0.08), 0.12, 0.09, "Hell")
-    cube((s * 0.17, -0.06, 0.05), (0.08, 0.12, 0.05), "Iron", bevel=0.02, subd=0)  # iron sabatons
-sphere((0, 0.0, 0.78), (0.32, 0.25, 0.32), "Hell", rot=(-10, 0, 0))
-shell((0, 0.0, 0.80), (0.33, 0.26, 0.33), "Iron", [((0, -0.04, 0), (0, -1, 0)), ((0, 0, 0.58), (0, 0, 1))], thick=0.03, rot=(-10, 0, 0))   # breastplate
-cube((0, -0.27, 0.82), (0.05, 0.01, 0.12), "Blanket", bevel=0, subd=0)             # war sigil
-sphere((0, -0.08, 1.15), (0.14, 0.15, 0.14), "Hell")
-for s in (-1, 1):
-    sphere((s * 0.05, -0.21, 1.17), (0.025, 0.012, 0.016), "Flame", subd=0)
-    straight_horn((s * 0.09, -0.04, 1.22), s, 0.32, lean=40, back=-5)
-    sphere((s * 0.33, 0.0, 1.00), (0.13, 0.13, 0.11), "Iron")                      # spiked pauldrons
-    for j in range(3):
-        cone((s * (0.33 + 0.05 * (j - 1)), 0.0, 1.12), 0.025, 0.10, "Iron")
-    limb((s * 0.33, 0.0, 0.98), (s * 0.40, -0.18, 0.62), 0.09, 0.08, "Hell")
-    sphere((s * 0.40, -0.21, 0.58), (0.08, 0.08, 0.075), "Hell")
-R = (-0.40, -0.23, 0.58)
-limb((R[0], R[1], R[2] - 0.10), (R[0], R[1] - 0.02, R[2] + 0.14), 0.025, 0.025, "Leather")
-cube((R[0], R[1] - 0.01, R[2] + 0.16), (0.15, 0.03, 0.03), "Iron", bevel=0.01, subd=0)
-cube((R[0], R[1] - 0.02, R[2] + 0.62), (0.07, 0.015, 0.45), "Iron", bevel=0.005, subd=0)   # greatsword
-cone((R[0], R[1] - 0.02, R[2] + 1.11), 0.07, 0.12, "Iron")
+    sh = (s * 0.21, -0.01, 1.18); el = (s * 0.28, -0.03, 0.92); hd = (s * 0.32, -0.06, 0.66)
+    limb(sh, el, 0.035, 0.03, "Hell"); limb(el, hd, 0.03, 0.025, "Hell")          # long thin arms
+    sphere(hd, (0.04, 0.04, 0.045), "Cloth", subd=0)
+    limb((hd[0], hd[1] - 0.01, hd[2] - 0.05), (hd[0], hd[1] - 0.01, hd[2] + 0.07), 0.02, 0.02, "Leather")   # grip
+    pts, ws = [], []
+    for j in range(13):                                                            # a long curved blade sweeping down and out
+        t = j / 12
+        pts.append((s * (0.32 + 0.52 * t + 0.08 * t * t), -0.07, 0.62 - 0.62 * t + 0.14 * t * t))
+        ws.append(0.10 * math.sin(math.pi * min(1.0, 0.15 + t * 0.95)) + 0.008)
+    flat_blade(pts, ws, 0.014, "Iron")
 done("LordOfWar")
 
 # ======================= The Horned Beast: a hulking ram-horned beast on all fours =======================

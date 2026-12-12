@@ -56,44 +56,31 @@ tube([(-0.18, -0.10, 0.58), (-0.10, 0.20, 0.52), (0.0, 0.25, 0.50)], 0.012, "Woo
 T = export_groups({"Tanuki": cc.parts}, os.path.join(OUT_DIR, "Tanuki.fbx"), decimate_over=250, ratio=0.25)[0]
 T.location.x = 10
 
-# ======================= A Band of Troublemakers: three tanukis carrying each other, like a festival float =======================
-# Two tanukis shoulder the carrying poles of a little mikoshi platform; the third rides on top beating a taiko drum.
+# ======================= A Band of Troublemakers: three tanukis climbing over each other =======================
+# The bottom one braces on all fours, the middle one scrambles up its back, and the top one stands on the middle
+# one's shoulders, reaching up.
 cc.parts = []
-def offset_parts(start, dx, dy, dz):
+from mathutils import Matrix
+def place(start, rot_x, rot_z, offset):
+    """Tilts the parts added since start (about X, then Z, around the origin) and moves them."""
+    m = Matrix.Translation(offset) @ Matrix.Rotation(math.radians(rot_z), 4, 'Z') @ Matrix.Rotation(math.radians(rot_x), 4, 'X')
+    bpy.context.view_layer.update()   # new objects' world matrices are stale until the scene updates
     for o in cc.parts[start:]:
-        o.location.x += dx; o.location.y += dy; o.location.z += dz
-KB = 0.62
-for side in (-1, 1):
-    n0 = len(cc.parts)
-    tanuki(KB, belly=1.1)
-    tube([(-0.12, -0.08, 0.40), (0, -0.14, 0.36), (0.12, -0.08, 0.40)], 0.012, "Blanket")     # festival sash
-    offset_parts(n0, side * 0.26, 0.0, 0.0)
-    for s in (-1, 1):                                                                           # paws raised to the poles
-        limb((side * 0.26 + s * 0.15, -0.05, 0.30), (side * 0.26 + s * 0.13, -0.02, 0.62), 0.035, 0.03, "Ink")
-# carrying poles resting on their shoulders, and the platform on top
-for y in (-0.12, 0.12):
-    cyl((0, y, 0.64), 0.028, 1.15, "Wood", rot=(0, 90, 0), subd=0)
-    for x in (-0.575, 0.575):
-        sphere((x, y, 0.64), (0.035, 0.035, 0.035), "Gold", subd=0)                           # gold pole caps
-cube((0, 0, 0.70), (0.30, 0.22, 0.035), "Wood", bevel=0.01, subd=0)                           # platform
-for x in (-0.28, 0.28):
-    for y in (-0.20, 0.20):
-        cyl((x, y, 0.77), 0.014, 0.10, "Gold", subd=0)                                         # railing posts
-for y in (-0.20, 0.20):
-    cyl((0, y, 0.82), 0.010, 0.56, "Gold", rot=(0, 90, 0), subd=0)                             # gold rails
-# the rider: a smaller pot-bellied drummer standing on the platform, leaf on its head
-n0 = len(cc.parts)
-KR = 0.62
-tanuki(KR, belly=1.2)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(0.02, -0.03 * KR, 0.93 * KR))
-lf = bpy.context.object; lf.scale = (0.04, 0.10, 0.012); lf.rotation_euler = (math.radians(10), 0, math.radians(20)); finish(lf, "Leaf", 1)
-cyl((0, -0.24, 0.26), 0.14, 0.14, "Wood", rot=(90, 0, 0), subd=0)                             # taiko drum on the belly
-cyl((0, -0.315, 0.26), 0.13, 0.01, "Bone", rot=(90, 0, 0), subd=0)
-torus((0, -0.31, 0.26), 0.145, 0.009, "Blanket", rot=(90, 0, 0))
+        o.matrix_world = m @ o.matrix_world
+KB = 0.60
+n0 = len(cc.parts); tanuki(KB, belly=1.15)                       # bottom: squatting under the weight
+place(n0, 0, 0, (0.0, -0.10, 0.0))
+n0 = len(cc.parts); tanuki(KB, belly=1.0)                        # middle: standing on its back, clinging to its head
+place(n0, -6, 10, (0.07, 0.10, 0.34))
 for s in (-1, 1):
-    limb((s * 0.17, -0.10, 0.32), (s * 0.08, -0.36, 0.44), 0.011, 0.010, "Wood")              # drumsticks raised
-    sphere((s * 0.08, -0.36, 0.44), (0.018, 0.018, 0.018), "Blanket", subd=0)
-offset_parts(n0, 0.0, 0.0, 0.72)
+    limb((0.07 + s * 0.12, 0.04, 0.60), (0.03 + s * 0.10, -0.02, 0.56), 0.042, 0.038, "Ink")   # short stubby arms
+    sphere((0.03 + s * 0.10, -0.03, 0.555), (0.042, 0.042, 0.034), "Ink", subd=0)              # paws on the bottom one's head
+n0 = len(cc.parts); tanuki(KB * 0.92, belly=1.0)                 # top: scrambling over the middle one's head
+place(n0, -10, -14, (-0.05, 0.26, 0.68))
+for s in (-1, 1):
+    limb((-0.05 + s * 0.11, 0.21, 0.91), (0.02 + s * 0.09, 0.15, 0.865), 0.040, 0.036, "Ink")
+    sphere((0.02 + s * 0.09, 0.14, 0.86), (0.040, 0.040, 0.032), "Ink", subd=0)
+tube([(-0.17, -0.22, 0.38), (0.0, -0.30, 0.34), (0.17, -0.22, 0.38)], 0.014, "Blanket")   # festival sash on the bottom one
 B = export_groups({"BandOfTroublemakers": cc.parts}, os.path.join(OUT_DIR, "BandOfTroublemakers.fbx"), decimate_over=250, ratio=0.3)[0]
 
 T.location = (-1.25, 0.3, 0)

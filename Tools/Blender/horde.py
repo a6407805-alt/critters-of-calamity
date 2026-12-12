@@ -32,65 +32,54 @@ def ear(base, length, lean, tilt, s, bent=False):
         sphere(top, (0.05 * length / 0.45, 0.024, hl), "Body", rot=(120, 0, s * 8))
         sphere((top[0], top[1] - 0.012, top[2] + 0.01), (0.03 * length / 0.45, 0.02, hl * 0.8), "Blanket", rot=(120, 0, s * 8))
 
-def rabbit(k=1.0, belly=1.0):
-    """Upright sitting rabbit, front faces -Y. k scales the whole figure."""
+def rabbit(k=1.0):
+    """A round, fluffy rabbit (front faces -Y): a chubby loaf of a body, a big round head, tall ears, wide black eyes,
+    a tiny nose and a big cloud of a tail."""
     v = lambda x, y, z: (x * k, y * k, z * k)
     r = lambda x, y, z: (x * k, y * k, z * k)
-    sphere(v(0, 0.08, 0.22), r(0.26, 0.30, 0.22), "Body")                         # haunches
+    sphere(v(0, 0.06, 0.24), r(0.30, 0.31, 0.24), "Body")                        # chubby body
+    sphere(v(0, -0.14, 0.24), r(0.19, 0.12, 0.17), "Blanket")                   # pale chest fluff
     for s in (-1, 1):
-        sphere(v(s * 0.15, -0.18, 0.045), r(0.07, 0.17, 0.045), "Body")           # big hind feet
-        sphere(v(s * 0.15, -0.32, 0.04), r(0.05, 0.04, 0.03), "Blanket", subd=0)
-    sphere(v(0, 0.0, 0.44), r(0.22 * belly, 0.20 * belly, 0.27), "Body", rot=(-12, 0, 0))
-    sphere(v(0, -0.10 * belly, 0.42), r(0.16 * belly, 0.13 * belly, 0.21), "Blanket", rot=(-12, 0, 0))
-    sphere(v(0, -0.09, 0.74), r(0.17, 0.17, 0.155), "Body")                       # head
+        sphere(v(s * 0.20, -0.06, 0.04), r(0.08, 0.15, 0.045), "Body", rot=(0, 0, s * -6))    # hind feet, mostly hidden under the body
+        sphere(v(s * 0.07, -0.25, 0.17), r(0.04, 0.035, 0.03), "Body")                        # tiny front paws tucked in the fluff
+    sphere(v(0, -0.06, 0.58), r(0.24, 0.22, 0.21), "Body")                       # big round head
     for s in (-1, 1):
-        sphere(v(s * 0.075, -0.20, 0.69), r(0.08, 0.07, 0.065), "Body")           # cheeks
-        sphere(v(s * 0.085, -0.215, 0.79), r(0.032, 0.022, 0.038), "Ink", subd=0) # big eyes
-        sphere(v(s * 0.075, -0.235, 0.80), r(0.01, 0.006, 0.01), "Bone", subd=0)  # glint
-        sphere(v(s * 0.11, -0.20, 0.49), r(0.055, 0.06, 0.05), "Body")            # front paws
-        tube([v(s * 0.06, -0.265, 0.70), v(s * 0.15, -0.28, 0.72)], 0.003 * k, "Ink")   # whiskers
-    sphere(v(0, -0.27, 0.72), r(0.035, 0.022, 0.025), "Nose", subd=0)
-    cube(v(0, -0.255, 0.635), r(0.03, 0.008, 0.03), "Bone", bevel=0.004, subd=0)   # buck teeth
-    sphere(v(0, 0.34, 0.24), r(0.08, 0.08, 0.08), "Bone")                         # cotton tail
+        sphere(v(s * 0.13, -0.18, 0.53), r(0.09, 0.07, 0.07), "Body")            # round cheeks
+        sphere(v(s * 0.12, -0.255, 0.62), r(0.035, 0.012, 0.028), "Ink", subd=0) # wide black eyes
+        sphere(v(s * 0.11, -0.262, 0.635), r(0.009, 0.004, 0.009), "Bone", subd=0)
+        tube([v(s * 0.05, -0.27, 0.54), v(s * 0.16, -0.28, 0.56)], 0.0025 * k, "Ink")   # whiskers
+    sphere(v(0, -0.275, 0.56), r(0.028, 0.016, 0.02), "Nose", subd=0)          # tiny triangle nose
+    tube([v(-0.03, -0.272, 0.52), v(0, -0.275, 0.535), v(0.03, -0.272, 0.52)], 0.003 * k, "Ink")   # smile
+    for i, (dx, dy, dz, rr) in enumerate(((0, 0.34, 0.24, 0.11), (0.08, 0.38, 0.30, 0.08), (-0.08, 0.38, 0.30, 0.08),
+                                         (0.07, 0.36, 0.16, 0.08), (-0.07, 0.36, 0.16, 0.08), (0, 0.42, 0.24, 0.07))):
+        sphere(v(dx, dy, dz), r(rr, rr, rr), "Bone")                             # cloud of a tail
+
+def ears(k=1.0, length=0.44):
+    for s in (-1, 1):
+        base = (s * 0.10 * k, -0.05 * k, 0.74 * k)
+        c = (base[0] + s * 0.03 * k, base[1], base[2] + length * k * 0.5)
+        sphere(c, (0.07 * k, 0.035 * k, length * k * 0.55), "Body", rot=(-4, s * 12, 0))
+        sphere((c[0], c[1] - 0.02 * k, c[2] - 0.01 * k), (0.04 * k, 0.02 * k, length * k * 0.42), "Blanket", rot=(-4, s * 12, 0))
 
 # ======================= Millions =======================
 cc.parts = []
 rabbit()
-ear((-0.06, -0.06, 0.84), 0.45, 10, -6, -1)
-ear((0.06, -0.06, 0.84), 0.45, 10, -6, 1, bent=True)       # one floppy ear: scrappy, endless, a little sick
-sphere((0.10, -0.22, 0.88), (0.05, 0.012, 0.018), "Blanket", rot=(0, 25, 0), subd=0)   # bandage over the brow
+ears()
 M = {"Millions": cc.parts}
 millions = export_groups(M, OUT_M, decimate_over=250, ratio=0.2)[0]
 millions.location.x = 10   # out of the way while the king is built
 
-# ======================= King of the Millions =======================
+# ======================= King of the Millions: the same rabbit, bigger, with a gold crown =======================
 cc.parts = []
 K = 1.35
-rabbit(K, belly=1.35)
-ear((-0.07 * K, -0.07 * K, 0.85 * K), 0.50 * K, 12, -4, -1)
-ear((0.07 * K, -0.07 * K, 0.85 * K), 0.50 * K, 12, -4, 1)
-# royal mantle over the shoulders and back, ermine trim with black spots
-shell((0, 0.04 * K, 0.50 * K), (0.30 * K, 0.27 * K, 0.36 * K), "Royal", [((0, -0.04 * K, 0), (0, 1, 0)), ((0, 0, 0.16 * K), (0, 0, 1))], thick=0.03)
-arc = []   # ermine trim follows the mantle's edge from shoulder to shoulder, around the back (never across the face)
-for i in range(21):
-    a = math.pi * i / 20
-    arc.append((0.27 * K * math.cos(a), 0.03 * K + 0.22 * K * math.sin(a), 0.56 * K + 0.05 * K * math.sin(a)))
-tube(arc, 0.04 * K, "Bone")
-for i in range(1, 9):
-    a = math.pi * i / 9
-    sphere((0.27 * K * math.cos(a) * 1.0, 0.03 * K + 0.22 * K * math.sin(a) - 0.0, 0.56 * K + 0.05 * K * math.sin(a) + 0.05 * K), (0.014, 0.014, 0.014), "Ink", subd=0)
-# gold crown seated between the ears
-torus((0, -0.09 * K, 0.89 * K), 0.10 * K, 0.02 * K, "Gold")
+rabbit(K)
+ears(K)
+torus((0, -0.07 * K, 0.78 * K), 0.13 * K, 0.025 * K, "Gold")
 for i in range(6):
     a = i / 6 * 2 * math.pi
-    cone((0.10 * K * math.cos(a), -0.09 * K + 0.10 * K * math.sin(a), 0.95 * K), 0.024 * K, 0.09 * K, "Gold")
-sphere((0, -0.19 * K, 0.91 * K), (0.025, 0.016, 0.025), "Royal", subd=0)
-# carrot sceptre in the right paw
-px, py, pz = -0.11 * K, -0.22 * K, 0.49 * K
-limb((px - 0.02, py - 0.03, 0.10), (px + 0.03, py - 0.05, 0.95 * K), 0.018, 0.016, "Gold")
-cone((px + 0.035, py - 0.05, 0.95 * K + 0.09), 0.055, 0.20, "Carrot", rot=(180, 0, 0))
-for s in (-1, 0, 1):
-    cone((px + 0.035 + s * 0.025, py - 0.05, 0.95 * K + 0.24), 0.02, 0.12, "Leaf", rot=(0, s * 25, 0))
+    cone((0.13 * K * math.cos(a), -0.07 * K + 0.13 * K * math.sin(a), 0.85 * K), 0.03 * K, 0.11 * K, "Gold")
+    sphere((0.13 * K * math.cos(a), -0.07 * K + 0.13 * K * math.sin(a), 0.91 * K), (0.018 * K, 0.018 * K, 0.018 * K), "Gold", subd=0)
+sphere((0, -0.20 * K, 0.79 * K), (0.03 * K, 0.018 * K, 0.03 * K), "Royal", subd=0)   # ruby
 KG = {"KingOfTheMillions": cc.parts}
 king = export_groups(KG, OUT_K, decimate_over=250, ratio=0.35)[0]
 
