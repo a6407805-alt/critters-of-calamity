@@ -370,8 +370,9 @@ namespace CrittersOfCalamity.UI
             {
                 var hb = harbor;
                 string where = "\n<size=12><color=#C8B89A>   On an outer-ring tile (the sea) with your Penguin or one of your Glacier Tiles, or a Glacier Tile next to a stream.</color></size>";
-                GuideButton("<b>Craft</b> the Frozen Harbor (cost 1 Wood, 1 Stone)" + (hb.Available ? " - then click a green tile" : $"<size=14>\n   {hb.Blocked}</size>") + where,
+                var hbBtn = GuideButton("<b>Craft</b> the Frozen Harbor (cost 1 Wood, 1 Stone)" + (hb.Available ? " - then click a green tile" : $"<size=14>\n   {hb.Blocked}</size>") + where,
                     FactionBody(p), () => BeginAbility(hb), 64f, hb.Available);
+                RuinTheme.SetTintedFace(hbBtn, FactionBody(p));
             }
 
             bool noAssemble = queen;
@@ -433,11 +434,13 @@ namespace CrittersOfCalamity.UI
         {
             int left = _engine.MainPhaseActionsRemaining;
             int extra = _engine.ExtraBattleActions;
+            int freeMoves = _engine.FreeMoveActions;   // War Horn, Serrated Claws: these work even with no Main phase actions left
             _guideHint.text = $"<b>{left} of 3 actions left.</b>" + (extra > 0 ? $" Plus <b>{extra} extra Battle</b> from Rally." : "") +
+                              (freeMoves > 0 ? $" Plus <b>{freeMoves} free Move{(freeMoves == 1 ? "" : "s")}</b>." : "") +
                               " Pick any mix, including the same one more than once. Faction abilities are free.";
 
-            GuideButton("<b>Move</b>: move units from one tile to an adjacent tile", RuinTheme.DeepForest,
-                () => { _tileAction = TileAction.MoveFrom; RefreshTurnGuide(); }, 44f, left > 0);
+            GuideButton("<b>Move</b>: move units from one tile to an adjacent tile" + (freeMoves > 0 ? " (uses your free Move first)" : ""), RuinTheme.DeepForest,
+                () => { _tileAction = TileAction.MoveFrom; RefreshTurnGuide(); }, 44f, left > 0 || freeMoves > 0);
             GuideButton("<b>Battle</b>: fight another faction on a tile you share" + (extra > 0 ? " (uses your extra Battle first)" : ""), RuinTheme.Ember,
                 () => { _tileAction = TileAction.Battle; RefreshTurnGuide(); }, 44f, left > 0 || extra > 0);
             // Loot is yellow with dark ink so it stays easy to read; Recruit is blue
@@ -479,6 +482,7 @@ namespace CrittersOfCalamity.UI
                                (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "") +
                                (p.DemonsEverSummoned.Contains(id) ? "" : "  <color=#7CE07C>+2 Authority first time</color>");
                 var b = GuideButton(label, FactionBody(p), () => { }, 34f);
+                RuinTheme.SetTintedFace(b, FactionBody(p));
                 SetFontSize(b.GetComponentInChildren<Text>(), 13);
                 AttachTextHover(b.gameObject, DemonHoverText(def, !p.DemonsEverSummoned.Contains(id)));
             }
@@ -543,7 +547,7 @@ namespace CrittersOfCalamity.UI
             string key = "faction";
             // the faction's own color, darkened enough for white text
             Color head = FactionHead(p), body = FactionBody(p);
-            OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#" + ColorUtility.ToHtmlStringRGB(head), true);
+            RuinTheme.SetTintedFace(OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#" + ColorUtility.ToHtmlStringRGB(head), true), head);
             if (_guideExpanded != key && !drawPhase) return;
             foreach (var ab in abilities)
             {
@@ -555,8 +559,9 @@ namespace CrittersOfCalamity.UI
                 string text = $"   <b>{a.Name}</b>{costTag}{tag}<size=14>\n   {a.Summary}" +
                               (stock != null ? $"\n   <color=#9FD8E8>{stock}</color>" : "") +
                               (a.Available ? "" : $"\n   <color=#E0A060>{a.Blocked}</color>") + "</size>";
-                GuideButton(text, a.Available ? body : new Color(0.20f, 0.18f, 0.22f, 1f),
+                var abBtn = GuideButton(text, a.Available ? body : new Color(0.20f, 0.18f, 0.22f, 1f),
                     () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f) + (stock != null ? 8f : 0f), a.Available);
+                if (a.Available) RuinTheme.SetTintedFace(abBtn, body);   // the faction's own color, whatever its hue
             }
         }
 
@@ -694,6 +699,7 @@ namespace CrittersOfCalamity.UI
                         {
                             int opt = i;
                             var ob = GuideButton(_abilityChoiceList[i], FactionBody(p), () => SubmitAbility(opt));
+                            RuinTheme.SetTintedFace(ob, FactionBody(p));
                             AttachChoiceHover(ob.gameObject, _ability.Id, i);
                         }
                     }
@@ -791,10 +797,10 @@ namespace CrittersOfCalamity.UI
             return tiles;
         }
 
-        private void OptionHeader(string key, string label, string hexColor, bool available)
+        private Button OptionHeader(string key, string label, string hexColor, bool available)
         {
             bool open = _guideExpanded == key;
-            GuideButton($"{(open ? "[-]" : "[+]")} <b>{label}</b>", Palette.FromHex(hexColor), () =>
+            return GuideButton($"{(open ? "[-]" : "[+]")} <b>{label}</b>", Palette.FromHex(hexColor), () =>
             {
                 _guideExpanded = open ? null : key;
                 RefreshTurnGuide();

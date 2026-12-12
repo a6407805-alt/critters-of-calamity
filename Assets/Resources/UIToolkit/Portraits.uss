@@ -9,13 +9,13 @@
 .faction--tanukis .crest__initials { display: none; }
 .faction--necromouser .crest__portrait { background-image: url("Portraits/necromouser.png"); background-color: #492A6E; }
 .faction--necromouser .crest__initials { display: none; }
-.faction--squirrels .crest__portrait { background-image: url("Portraits/squirrels.png"); background-color: #733012; }
+.faction--squirrels .crest__portrait { background-image: url("Portraits/squirrels.png"); background-color: #6E241C; }
 .faction--squirrels .crest__initials { display: none; }
 .faction--capybara .crest__portrait { background-image: url("Portraits/capybara.png"); background-color: #68B5D6; }
 .faction--capybara .crest__initials { display: none; }
 .faction--briar .crest__portrait { background-image: url("Portraits/briar.png"); background-color: #250811; }
 .faction--briar .crest__initials { display: none; }
-.faction--goat .crest__portrait { background-image: url("Portraits/goat.png"); background-color: #ACA1BC; }
+.faction--goat .crest__portrait { background-image: url("Portraits/goat.png"); background-color: #D9B8B5; }
 .faction--goat .crest__initials { display: none; }
 .faction--queen .crest__portrait { background-image: url("Portraits/queen.png"); background-color: #CCD4C3; }
 .faction--queen .crest__initials { display: none; }

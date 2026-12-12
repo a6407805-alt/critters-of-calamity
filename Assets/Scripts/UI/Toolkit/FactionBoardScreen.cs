@@ -1,3 +1,4 @@
+using UnityEngine;
 using System.Linq;
 using UnityEngine.UIElements;
 using CrittersOfCalamity.Engine;
@@ -98,6 +99,14 @@ namespace CrittersOfCalamity.UI.Toolkit
             foreach (var a in e.GetFactionAbilities(p).Where(a => !a.IsGeneral && a.Id != "frozen_harbor"))   // the Harbor is a building craft
             {
                 var row = Ui.El("action-row", a.Available ? "is-available" : "");
+                if (p.Faction != null)
+                {
+                    // the faction's own color: a solid stripe down the left and a faint wash behind the text
+                    var fc = p.Faction.UiColor;
+                    row.style.borderLeftWidth = 5f;
+                    row.style.borderLeftColor = fc;
+                    row.style.backgroundColor = new Color(fc.r * 0.35f, fc.g * 0.35f, fc.b * 0.35f, a.Available ? 0.85f : 0.45f);
+                }
                 var head = Ui.El("action-row__head");
                 head.Add(Ui.Text(a.Name, "action-row__name", "t-strong"));
                 string when = Ui.PhaseName(a.Phase) + (a.Phase2.HasValue ? " or " + Ui.PhaseName(a.Phase2.Value) : "") + " phase" +

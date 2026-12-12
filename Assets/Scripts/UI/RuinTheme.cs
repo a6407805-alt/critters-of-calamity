@@ -65,6 +65,19 @@ namespace CrittersOfCalamity.UI
             if (img == null) return;
             img.sprite = face; img.type = Image.Type.Sliced; img.color = Color.white;
         }
+        /// <summary>A light grey carved face, tinted to any color (faction ability buttons).</summary>
+        public static Sprite ButtonTintSprite => _btnTint != null ? _btnTint : (_btnTint = LoadToolkitSprite("btn_tint", 14f));
+        static Sprite _btnTint;
+        /// <summary>Gives a uGUI button the carved face in the given color (the stone, moss and ember faces only fit a few hues).</summary>
+        public static void SetTintedFace(Button btn, Color color)
+        {
+            if (btn == null) return;
+            var img = btn.GetComponent<Image>();
+            var face = ButtonTintSprite;
+            if (img == null || face == null) return;
+            color.a = 1f;
+            img.sprite = face; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f; img.color = color;
+        }
         public static Sprite ButtonMossSprite => _btnMoss != null ? _btnMoss : (_btnMoss = LoadToolkitSprite("btn_moss", 14f));
         public static Sprite ButtonEmberSprite => _btnEmber != null ? _btnEmber : (_btnEmber = LoadToolkitSprite("btn_ember", 14f));
         /// <summary>The thick carved block frame of the big windows (its edges tile, so the blocks never stretch).</summary>

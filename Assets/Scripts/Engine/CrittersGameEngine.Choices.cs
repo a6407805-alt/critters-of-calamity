@@ -247,6 +247,9 @@ namespace CrittersOfCalamity.Engine
                 case "windmill":
                     if (!skip) ResolveWindmill(p, tile);
                     break;
+                case "necro_cowardice":
+                    ResolveCowardice(p, tile);
+                    break;
 
                 case "plague":
                     if (!skip && MiasmaTilesLeft(p) > 0)

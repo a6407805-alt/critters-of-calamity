@@ -828,12 +828,12 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.GoatCabal:
-                    // 4 Goats and a Summoning Circle; 1 Goat on Purgatory; 1 Gold; 5 Authority; the Grimoire shuffled
+                    // 4 Goats and a Summoning Circle; 1 Goat on Purgatory; 1 Gold; 3 Authority; the Grimoire shuffled
                     PlaceBuilding(homeCoord, BuildingType.SummoningCircle, p);
                     SpawnUnit(homeCoord, "goat", p, 4, ignoreStackingLimit: true);
                     p.GoatPurged = 1;
                     GainSpecificResourceFromDeck(p, ResourceType.Gold);
-                    p.Authority = 5;
+                    p.Authority = 3;
                     SetupGrimoire(p);
                     break;
 
@@ -3862,6 +3862,34 @@ namespace CrittersOfCalamity.Engine
             return removed;
         }
 
+        /// <summary>Cowardice, once the Necromouser has fled to escapeTile: up to 3 Miasma Tiles around him there.</summary>
+        void FinishCowardice(PlayerState owner, HexTileState escapeTile)
+        {
+            int mPlaced = 0;
+            foreach (var n in escapeTile.Coord.GetNeighbors())
+            {
+                if (Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None && mPlaced < 3)
+                {
+                    PlaceOverlayTile(n, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
+                    mPlaced++;
+                }
+            }
+            Log($"Cowardice! Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
+            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
+        }
+
+        /// <summary>Cowardice choice answered: the Necromouser moves to the picked tile.</summary>
+        void ResolveCowardice(PlayerState owner, HexCoord to)
+        {
+            var from = Board.Values.FirstOrDefault(t => t.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "necromouser"));
+            if (from == null) return;
+            var u = from.Units.First(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "necromouser");
+            var dest = Board.TryGetValue(to, out var d) ? d : from;
+            if (dest != from && CanAddUnitToTile(dest, owner.PlayerIndex)) { from.Units.Remove(u); dest.Units.Add(u); }
+            else dest = from;
+            FinishCowardice(owner, dest);
+        }
+
         private void RemoveUnitFromBoard(HexTileState tile, UnitInstance u, int removerPlayerIndex)
         {
             // Units that joined a battle from an adjacent tile (Vanguard Devotion) are removed from the tile they stand on
@@ -3880,19 +3908,15 @@ namespace CrittersOfCalamity.Engine
             {
                 u.CurrentHP = 1;
                 tile.Units.Remove(u);
-                var escapeTile = Board.Values.FirstOrDefault(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)) ?? tile;
-                escapeTile.Units.Add(u);
-                int mPlaced = 0;
-                foreach (var n in escapeTile.Coord.GetNeighbors())
-                {
-                    if (Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None && mPlaced < 3)
-                    {
-                        PlaceOverlayTile(n, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
-                        mPlaced++;
-                    }
-                }
-                Log($"Cowardice! Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
-                Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
+                // the Necromouser player picks where he flees: any tile 2 away he can stand on
+                var escapes = Board.Values.Where(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)).Select(t => t.Coord).ToList();
+                var escapeTile = escapes.Count > 0 ? Board[escapes[0]] : tile;
+                escapeTile.Units.Add(u);   // stands here until the choice is answered
+                if (escapes.Count <= 1) { FinishCowardice(owner, escapeTile); return; }
+                var ch = NewChoice("necro_cowardice", owner.PlayerIndex, "Cowardice",
+                    $"The Necromouser flees at 1 HP from {tile.Coord}. Click a tile 2 away to flee to; up to 3 Miasma Tiles go around him there.");
+                ch.Tiles = escapes;
+                ch.CanSkip = false;
                 return;
             }
 

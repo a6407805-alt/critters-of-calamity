@@ -47,10 +47,10 @@
     --faction-papacy: #C49A6C;
     --faction-tanukis: #B8862F;
     --faction-necromouser: #8E5CC4;
-    --faction-squirrels: #F36527;
+    --faction-squirrels: #E34C3B;
     --faction-capybara: #68B5D6;
     --faction-briar: #FF4C75;
-    --faction-goat: #8A76A8;
+    --faction-goat: #7E1F22;
     --faction-queen: #6E9A3A;
     --faction-glacier: #3D6E9E;
     --faction-none: #6F604A;

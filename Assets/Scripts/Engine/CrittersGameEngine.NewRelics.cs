@@ -26,46 +26,40 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
-        /// <summary>Forbidden Jar: where this player could place one of their unique faction tiles, by that tile's own rules.</summary>
+        /// <summary>Forbidden Jar: any tile on the board, other factions' unique tiles included (they are replaced), as long as
+        /// this player still has a unique tile in supply and the tile doesn't already hold one of their own.</summary>
         public List<HexCoord> ForbiddenJarTiles(PlayerState p)
         {
             var list = new List<HexCoord>();
             if (p == null || p.Faction == null) return list;
             int me = p.PlayerIndex;
-            foreach (var t in Board.Values)
+            bool supply;
+            switch (p.Faction.Id)
             {
-                bool ok;
-                switch (p.Faction.Id)
-                {
-                    case FactionId.FirestartingSquirrels:
-                        ok = FireTilesLeft(p) > 0 && CanTakeFireTile(t); break;
-                    case FactionId.Necromouser:
-                        ok = MiasmaTilesLeft(p) > 0 && t.Overlay == FactionOverlayTileType.None && !IsOuterRing(t.Coord); break;
-                    case FactionId.TroubleMakingTanukis:
-                        ok = p.FallenLeavesStack.Count > 0 && CanTakeForestOverlay(t); break;
-                    case FactionId.CapybaraCaravan:
-                        ok = t.Overlay == FactionOverlayTileType.None && t.BaseTerrain == TileTerrainType.Forest && !IsOuterRing(t.Coord) &&
-                             (t.Building == null || t.Building.OwnerPlayerIndex == me) &&
-                             Neighbors(t).Any(n => n.BaseTerrain == TileTerrainType.Stream || n.Overlay == FactionOverlayTileType.CapybaraStream);
-                        break;
-                    case FactionId.GlacierKingdom:
-                        ok = t.Overlay == FactionOverlayTileType.None && Neighbors(t).Any(n => IsGlacier(n) && n.OverlayOwnerPlayerIndex == me); break;
-                    default: ok = false; break;
-                }
-                if (ok) list.Add(t.Coord);
+                case FactionId.FirestartingSquirrels: supply = FireTilesLeft(p) > 0; break;
+                case FactionId.Necromouser: supply = MiasmaTilesLeft(p) > 0; break;
+                case FactionId.TroubleMakingTanukis: supply = p.FallenLeavesStack.Count > 0; break;
+                case FactionId.CapybaraCaravan: supply = true; break;
+                case FactionId.GlacierKingdom: supply = GlacierTilesLeft(p) > 0; break;
+                default: supply = false; break;
             }
+            if (!supply) return list;
+            foreach (var t in Board.Values)
+                if (!(t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex == me))
+                    list.Add(t.Coord);
             return list;
         }
 
-        /// <summary>Windmill: other factions' unique tiles (Glacier Tiles included) within 2 tiles of one of this player's units.</summary>
+        /// <summary>Windmill: other factions' unique tiles (Glacier Tiles included) within 3 tiles of one of this player's units.</summary>
         public List<HexCoord> WindmillTiles(PlayerState p)
         {
             var mine = Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)).Select(t => t.Coord).ToList();
             return Board.Values.Where(t => t.Overlay != FactionOverlayTileType.None &&
                                            t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex &&
-                                           mine.Any(c => HexCoord.Distance(c, t.Coord) <= 2))
+                                           mine.Any(c => HexCoord.Distance(c, t.Coord) <= WindmillRange))
                                .Select(t => t.Coord).ToList();
         }
+        public const int WindmillRange = 3;
 
         void OfferForbiddenJar(PlayerState p)
         {
@@ -79,8 +73,8 @@ namespace CrittersOfCalamity.Engine
         void OfferWindmill(PlayerState p)
         {
             var tiles = WindmillTiles(p);
-            if (tiles.Count == 0) { Log($"Windmill: no other faction's unique tile is within 2 tiles of {p.DisplayName}'s units."); return; }
-            var c = NewChoice("windmill", p.PlayerIndex, "Windmill", "Click another faction's unique tile within 2 tiles of one of your units to remove it (or skip).");
+            if (tiles.Count == 0) { Log($"Windmill: no other faction's unique tile is within {WindmillRange} tiles of {p.DisplayName}'s units."); return; }
+            var c = NewChoice("windmill", p.PlayerIndex, "Windmill", $"Click another faction's unique tile within {WindmillRange} tiles of one of your units to remove it (or skip).");
             c.Tiles = tiles;
             c.CanSkip = true;
         }
@@ -88,6 +82,14 @@ namespace CrittersOfCalamity.Engine
         void ResolveForbiddenJar(PlayerState p, HexCoord at)
         {
             var t = Board[at];
+            // another faction's unique tile is replaced (a Fire Tile goes over it instead, as fire always does)
+            if (p.Faction.Id != FactionId.FirestartingSquirrels)
+                for (int guard = 0; guard < 3 && t.Overlay != FactionOverlayTileType.None; guard++)
+                {
+                    int owner = t.OverlayOwnerPlayerIndex; string what = OverlayLabel(t);
+                    ClearUniqueTile(t);
+                    if (owner >= 0 && owner != p.PlayerIndex) Announce("Forbidden Jar", $"{p.DisplayName}'s Forbidden Jar replaced {Players[owner].DisplayName}'s {what} at {at}.");
+                }
             switch (p.Faction.Id)
             {
                 case FactionId.FirestartingSquirrels: PlaceFireTile(t, p.PlayerIndex); break;
@@ -104,22 +106,27 @@ namespace CrittersOfCalamity.Engine
             var t = Board[at];
             int owner = t.OverlayOwnerPlayerIndex;
             string what = OverlayLabel(t);
-            if (t.Overlay == FactionOverlayTileType.Fire)
-            {
-                // whatever the fire was covering comes back
-                t.Overlay = t.UnderFireOverlay; t.OverlayOwnerPlayerIndex = t.UnderFireOwner;
-                t.UnderFireOverlay = FactionOverlayTileType.None; t.UnderFireOwner = -1;
-                t.FireBurns = 0; t.FireSpread = false;
-            }
-            else
-            {
-                if (IsLeaves(t) && owner >= 0)
-                    Players[owner].FallenLeavesStack.Add(t.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ? t.LeafIsTrap : t.Overlay == FactionOverlayTileType.FallenLeaf_Trap);
-                t.Overlay = FactionOverlayTileType.None;
-                t.OverlayOwnerPlayerIndex = -1;
-            }
+            ClearUniqueTile(t);
             Log($"Windmill: {p.DisplayName} blew away {(owner >= 0 ? Players[owner].DisplayName + "'s " : "")}{what} at {at}.");
             if (owner >= 0) Announce("Windmill", $"{p.DisplayName}'s Windmill removed {Players[owner].DisplayName}'s {what} at {at}.");
+        }
+
+        /// <summary>Takes a unique faction tile off a tile. Under a Fire Tile, whatever the fire was covering comes back;
+        /// Fallen Leaves go back to the Tanuki player's supply.</summary>
+        void ClearUniqueTile(HexTileState t)
+        {
+            int owner = t.OverlayOwnerPlayerIndex;
+            if (t.Overlay == FactionOverlayTileType.Fire)
+            {
+                t.Overlay = t.UnderFireOverlay; t.OverlayOwnerPlayerIndex = t.UnderFireOverlay == FactionOverlayTileType.None ? -1 : t.UnderFireOwner;
+                t.UnderFireOverlay = FactionOverlayTileType.None; t.UnderFireOwner = -1;
+                t.FireBurns = 0; t.FireSpread = false;
+                return;
+            }
+            if (IsLeaves(t) && owner >= 0)
+                Players[owner].FallenLeavesStack.Add(t.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ? t.LeafIsTrap : t.Overlay == FactionOverlayTileType.FallenLeaf_Trap);
+            t.Overlay = FactionOverlayTileType.None;
+            t.OverlayOwnerPlayerIndex = -1;
         }
 
         static string OverlayLabel(HexTileState t)

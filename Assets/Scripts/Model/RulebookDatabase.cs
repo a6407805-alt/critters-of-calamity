@@ -310,15 +310,15 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(stone: 1, gold: 1),
                     DisassembleGain = new ResourceCost(stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: place 1 of your faction's unique tiles (Fire, Miasma, Fallen Leaves, Capybara Stream or Glacier Tile) on a legal tile. Factions without unique faction tiles can't unearth or assemble this card."
+                    EffectText = "When Crafted: place 1 of your faction's unique tiles (Fire, Miasma, Fallen Leaves, Capybara Stream or Glacier Tile) on any tile, even one holding another faction's unique tile (that tile is removed). Factions without unique faction tiles can't unearth or assemble this card."
                 },
                 new RelicCardDef
                 {
                     Id = "windmill", Name = "Windmill", CopiesInDeck = 2,
-                    Cost = new ResourceCost(wood: 1, stone: 1),
+                    Cost = new ResourceCost(wood: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 2 tiles of one of your units (Glacier Tiles included)."
+                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 3 tiles of one of your units (Glacier Tiles included)."
                 }
             };
         }
@@ -558,7 +558,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "skeleton", Name = "Skeleton", Faction = FactionId.Necromouser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Arise trait or Miasma awakening", AbilitiesText = "Spread the Bad News: Once during your main phase, remove 1 Skeleton Unit from the board (does not go to Cauldron) to place a Miasma Tile on its tile. Summoned by Arise: once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile or on the Necromouser's tile." },
-                        new UnitDef { Id = "necromouser", Name = "Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move 2 tiles away and place 3 adjacent Miasma Tiles. The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
+                        new UnitDef { Id = "necromouser", Name = "Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move to a tile 2 away of your choice and place 3 adjacent Miasma Tiles. The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
                         new UnitDef { Id = "the_bloat", Name = "Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
                         new UnitDef { Id = "the_vanguard", Name = "Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
                         new UnitDef { Id = "the_brute", Name = "Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
@@ -585,7 +585,7 @@ namespace CrittersOfCalamity.Model
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 3 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
                     SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
-                    PrimaryColor = Palette.FromHex("#F36527"),
+                    PrimaryColor = Palette.FromHex("#E34C3B"),
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
                     PrimaryBuildingCost = new ResourceCost(stone: 2),
@@ -713,12 +713,12 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 9,
                     ShortSummary = "Occult faction that sacrifices its own flock, treasure and Authority to summon demons that reshape the Continent, so long as it keeps paying.",
-                    HowToScoreAuthority = "Starts with 5 Authority. First summoning of each demon: 2 Authority (once per demon per game). Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Starts with 3 Authority. First summoning of each demon: 2 Authority (once per demon per game). Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "When the Ananke vanished, an older force whispered in the shadows. The Cabal traded their souls for its favor, and now they trade everything else.",
-                    SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 5 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
-                    PrimaryColor = Palette.FromHex("#6B5788"),
+                    SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 3 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
+                    PrimaryColor = Palette.FromHex("#7E1F22"),   // the Horned Beast's dark red: the Goats' robes too
                     SecondaryColor = Palette.FromHex("#D2462F"),
-                    BannerColor = Palette.FromHex("#8A76A8"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
+                    BannerColor = Palette.FromHex("#7E1F22"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.SummoningCircle,
                     PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 2),
                     BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units, Purge 1 of those Goats and discard 2 Stone and 2 Wood to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
@@ -777,7 +777,7 @@ namespace CrittersOfCalamity.Model
                         "Swarm: Once per turn, in your Draw phase, remove 1 Egg Token and place 1 Larvae where it was.",
                         "Lack of Humanity: You cannot use the Assemble action or unearth relics.",
                         "Stalker: when the Queen moves on her own (not with her Larvae), one Move action can cover 2 forest tiles (the tile in between must be forest too).",
-                        "Voracity Meter (max 15): +5 every time the Queen evolves. It is spent on her abilities (Ensnare 1, Verdant Voracity 2, Mandibles 1, Membranous Wings 1, Scaphism 1); Law of Nature gives 2 back. She starts with 6. Every evolution also gives the Queen 2 Authority.",
+                        "Voracity Meter (max 15): +5 every time the Queen evolves. It is spent on her abilities (Ensnare 1, Verdant Voracity 2, Mandibles 1, Membranous Wings 1); Law of Nature gives 2 back. She starts with 6. Every evolution also gives the Queen 2 Authority.",
                         "Feeding (evolution meter, 0 to 7): +1 when the Queen removes or ensnares a basic unit, +2 when she removes a special unit. Evolve at 2 (Stage 2), 4 (Stage 3) and 7 (Stage 4)."
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -805,7 +805,7 @@ namespace CrittersOfCalamity.Model
                         new EquipmentDef { Id = "mut_mandibles", Name = "Mandibles", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Main phase, spend 1 Voracity and 2 resources (or 1 Gold) to deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle." },
                         new EquipmentDef { Id = "mut_abdomen", Name = "Abdomen", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once per turn, Ensnare without using a Main phase action (it still costs 1 Voracity and still gives 1 Authority and 1 Feeding)." },
                         new EquipmentDef { Id = "mut_thoracic_hinges", Name = "Thoracic Hinges", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Draw phase, discard 1 relic card to place 2 Egg Tokens on your Chrysalis tiles and gain 1 Authority." },
-                        new EquipmentDef { Id = "mut_scaphism", Name = "Scaphism", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Spend 1 Main phase action and 1 Voracity to remove 1 of your Ensnared or Larvae from the board: the Queen gains 2 Voracity and you gain 1 Authority." },
+                        new EquipmentDef { Id = "mut_scaphism", Name = "Scaphism", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Spend 1 Main phase action to remove 1 Ensnared or 1 Larvae from the board: the Queen gains 2 Voracity and you gain 1 Authority." },
                         new EquipmentDef { Id = "mut_carapace", Name = "Carapace", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), BonusHP = 1, EffectText = "+1 maximum HP (heal 1 when drafted) and 2 Authority when you draft it." }
                     }
                 },

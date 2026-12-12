@@ -13,9 +13,9 @@ OUT_UNITS = sys.argv[2] if len(sys.argv) > 2 else "/tmp/goat_units.png"
 OUT_PIECES = sys.argv[3] if len(sys.argv) > 3 else "/tmp/goat_pieces.png"
 
 make_materials({
-    "Body":    "#6B5788",  # Goat Cabal primary: cult robes
+    "Body":    "#7E1F22",  # Goat Cabal primary: cult robes, the Horned Beast's dark red
     "Blanket": "#D2462F",  # secondary: sashes, sigils
-    "Cloth":   "#2E2738",  # darker robe lining
+    "Cloth":   "#3A1214",  # darker robe lining
     "Fur":     "#D8D0C0",  # goat fur
     "Hell":    "#7E1F22",  # demon hide
     "Ink":     "#2A2320",

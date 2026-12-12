@@ -18,7 +18,7 @@ namespace CrittersOfCalamity.Engine
         public const int QueenVoracityPerEvolution = 5;
         // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
         public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
-                          MandiblesCost = 1, WingsCost = 1, ScaphismCost = 1;
+                          MandiblesCost = 1, WingsCost = 1;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
@@ -496,9 +496,9 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove 1 of your Ensnared or Larvae from the board. The Queen gains 2 Voracity and you gain 1 Authority.",
+                    Summary = "1 Main phase action: remove 1 Ensnared or 1 Larvae from the board. The Queen gains 2 Voracity and you gain 1 Authority.",
                     Prompt1 = "Click a tile with your Ensnared or Larvae.",
-                    Check = pl => needQueen() ?? (pl.QueenVoracity < ScaphismCost ? $"Needs {ScaphismCost} Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
+                    Check = pl => needQueen() ?? (MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                                   !OnBoard(pl, "ensnared") && !OnBoard(pl, "larvae") ? "No Ensnared or Larvae on the board." : null),
                     Legal1 = (pl, t) => Has(t, pl, "ensnared") || Has(t, pl, "larvae"),
                     Choices = (pl, a2, b2) =>
@@ -519,11 +519,10 @@ namespace CrittersOfCalamity.Engine
                         string kind = kinds[Mathf.Clamp(o, 0, kinds.Count - 1)];
                         var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == kind);
                         t.Units.Remove(u);
-                        pl.QueenVoracity -= ScaphismCost;
                         MainPhaseActionsRemaining--;
                         GainVoracity(pl, 2, "Scaphism");
                         AwardAuthority(me, 1, "Scaphism");
-                        Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +2 Voracity.");
+                        Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +2 Voracity and 1 Authority.");
                         return true;
                     }
                 });

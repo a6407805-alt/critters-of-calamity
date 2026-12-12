@@ -212,7 +212,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("The Cauldron", "Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron."),
                     S("Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
-                    S("Cowardice", "If the Necromouser drops to 0 HP he flees 2 tiles away at 1 HP and places up to 3 Miasma Tiles around him, with no Authority lost.")
+                    S("Cowardice", "If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose and places up to 3 Miasma Tiles around him, with no Authority lost.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
                 BuildWhere = "Necromouser has no building."
@@ -328,7 +328,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.GoatCabal] = new Guide
             {
                 Description = "An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.",
-                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from Midian, Greed from Lord of War.",
+                Objective = "You start with 3 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from Midian, Greed from Lord of War.",
                 Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
                 Draw = new[]
                 {

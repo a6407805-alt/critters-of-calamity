@@ -137,7 +137,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _btnPhase.SetEnabled(can);
             var session = _ui.Session;
             _btnUndo.SetEnabled(session != null && session.CanUndo(session.UndoSeat, out _));
-            _btnEnd.EnableInClassList("is-urgent", can && e.CurrentPhase == TurnPhase.MainPhase && e.MainPhaseActionsRemaining <= 0);
+            _btnEnd.EnableInClassList("is-urgent", can && e.CurrentPhase == TurnPhase.MainPhase && e.MainPhaseActionsRemaining <= 0 && e.FreeMoveActions <= 0);
             _btnPhase.text = e.CurrentPhase == TurnPhase.MainPhase ? "End Main phase" : $"End {Ui.PhaseName(e.CurrentPhase)} phase";
             Ui.Hide(_btnPhase, e.CurrentPhase == TurnPhase.EndPhase || e.CurrentPhase == TurnPhase.GameOver);
             _endSub.text = _ui.Previewing ? "preview" : can ? "finish the rest of your turn" : $"waiting for {current.DisplayName}";
