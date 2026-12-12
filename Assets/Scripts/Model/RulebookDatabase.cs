@@ -162,8 +162,8 @@ namespace CrittersOfCalamity.Model
                 new RelicCardDef
                 {
                     Id = "locked_chest", Name = "Locked Chest", CopiesInDeck = 2,
-                    Cost = new ResourceCost(wood: 1, stone: 1),
-                    DisassembleGain = new ResourceCost(wood: 1),
+                    Cost = new ResourceCost(wood: 1, gold: 1),
+                    DisassembleGain = new ResourceCost(gold: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
                     EffectText = "When Crafted: Gain 2 Authority."
                 },
