@@ -9,7 +9,7 @@
 .faction--tanukis .crest__initials { display: none; }
 .faction--necromouser .crest__portrait { background-image: url("Portraits/necromouser.png"); background-color: #492A6E; }
 .faction--necromouser .crest__initials { display: none; }
-.faction--squirrels .crest__portrait { background-image: url("Portraits/squirrels.png"); background-color: #65160D; }
+.faction--squirrels .crest__portrait { background-image: url("Portraits/squirrels.png"); background-color: #733012; }
 .faction--squirrels .crest__initials { display: none; }
 .faction--capybara .crest__portrait { background-image: url("Portraits/capybara.png"); background-color: #68B5D6; }
 .faction--capybara .crest__initials { display: none; }

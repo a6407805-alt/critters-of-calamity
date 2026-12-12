@@ -352,6 +352,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "Place Curly Tail, 4 Warband units, and 1 War Party on a forest or ruin tile at least 4 tiles away from every other player's pieces. Other players cannot set up within 4 tiles of Curly Tail. Set all three meters to Level 0.",
                     PrimaryColor = Palette.FromHex("#4A4D52"),
                     SecondaryColor = Palette.FromHex("#F5C445"),
+                    BannerColor = Palette.FromHex("#7C8088"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.WarParty,
                     PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
                     BuildingRules = "War Party: Craft (1 Wood, 1 Stone) on a tile with a Warband unit. Recruit: Place 1 Warband unit at each War Party.",
@@ -489,6 +490,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "1. Place 3 Tanuki units, 1 Shrine and a random Fallen Leaves tile on a forest tile at least 3 tiles from every other player's units; no one else sets up within 2 tiles of it. 2. After ALL other players finish setup, place 12 Coin Tokens on 12 different forest tiles with none of another player's pieces (units, buildings or faction tiles), each at least 2 tiles away from every other Coin Token and from your Shrine.",
                     PrimaryColor = Palette.FromHex("#A8792C"),
                     SecondaryColor = Palette.FromHex("#F2C94C"),
+                    BannerColor = Palette.FromHex("#B8862F"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.Shrine,
                     PrimaryBuildingCost = new ResourceCost(wood: 2),
                     BuildingRules = "Shrine: Craft (2 Wood) on a forest or Fallen Leaves tile with a Tanuki or Band. Scoring Coins: Whenever a Coin Token is moved or placed onto a tile with a Shrine, return the Coin Token to supply and gain 3 Authority!",
@@ -530,6 +532,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "At the very end of setup (after any Tanuki Coin Tokens), place 3 Miasma Tiles faceup on any tiles, ignoring other factions' setup restrictions (except the Citadel's); they can be next to each other. Start with 2 Dead in the Cauldron.",
                     PrimaryColor = Palette.FromHex("#7B46B8"),
                     SecondaryColor = Palette.FromHex("#D6C9E8"),
+                    BannerColor = Palette.FromHex("#8E5CC4"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.None,
                     PrimaryBuildingCost = new ResourceCost(),
                     BuildingRules = "Necromouser has no building and cannot use the recruitment main phase action or the comeback mechanic.",
@@ -582,7 +585,7 @@ namespace CrittersOfCalamity.Model
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 3 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
                     SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
-                    PrimaryColor = Palette.FromHex("#D62E1C"),
+                    PrimaryColor = Palette.FromHex("#F36527"),
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
                     PrimaryBuildingCost = new ResourceCost(stone: 2),
@@ -714,6 +717,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 5 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
                     PrimaryColor = Palette.FromHex("#6B5788"),
                     SecondaryColor = Palette.FromHex("#D2462F"),
+                    BannerColor = Palette.FromHex("#8A76A8"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.SummoningCircle,
                     PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 2),
                     BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units, Purge 1 of those Goats and discard 2 Stone and 2 Wood to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
@@ -761,6 +765,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "Place the Carnivorous Queen, 1 Chrysalis and 1 Larvae unit on a forest tile at least 3 tiles away from every other player's units (and no one else sets up within 2 tiles of hers). Then place 1 Egg Token on one forest tile adjacent to her tile with no enemy units. Start at Stage 1 with 6 Voracity and 0 Feeding.",
                     PrimaryColor = Palette.FromHex("#4F6B2E"),
                     SecondaryColor = Palette.FromHex("#C9B23A"),
+                    BannerColor = Palette.FromHex("#6E9A3A"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.Chrysalis,
                     PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 1),
                     BuildingRules = "Chrysalis (a 0/2/2 unit that works like a building): Once during your Excavation phase, discard 2 Wood and 1 Stone to place a Chrysalis on a forest tile at least 2 tiles away from every enemy unit. It can't move, be moved or attack, but it defends in battles and can be attacked. Recruit lays 1 Egg Token at each Chrysalis.",
@@ -817,6 +822,7 @@ namespace CrittersOfCalamity.Model
                     SetupInstructions = "Place 2 Glacier Tiles next to each other on tiles with no enemy units. Place 2 Penguin units on each, and 1 Igloo on one of them.",
                     PrimaryColor = Palette.FromHex("#24466B"),
                     SecondaryColor = Palette.FromHex("#EAF4FA"),
+                    BannerColor = Palette.FromHex("#3D6E9E"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.Igloo,
                     PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
                     BuildingRules = "Igloo: During your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on a Glacier Tile with a Penguin. Frozen Harbor: once during your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or your Glacier Tile, or on your Glacier Tile next to a stream. Recruit summons 1 Penguin at each Igloo and at the Frozen Harbor.",

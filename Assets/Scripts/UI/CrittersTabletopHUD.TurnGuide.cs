@@ -371,7 +371,7 @@ namespace CrittersOfCalamity.UI
                 var hb = harbor;
                 string where = "\n<size=12><color=#C8B89A>   On an outer-ring tile (the sea) with your Penguin or one of your Glacier Tiles, or a Glacier Tile next to a stream.</color></size>";
                 GuideButton("<b>Craft</b> the Frozen Harbor (cost 1 Wood, 1 Stone)" + (hb.Available ? " - then click a green tile" : $"<size=14>\n   {hb.Blocked}</size>") + where,
-                    RuinTheme.DeepForest, () => BeginAbility(hb), 64f, hb.Available);
+                    FactionBody(p), () => BeginAbility(hb), 64f, hb.Available);
             }
 
             bool noAssemble = queen;
@@ -478,7 +478,7 @@ namespace CrittersOfCalamity.UI
                 string label = $"   <b>{def.Name}</b> ({def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}): {state}" +
                                (cost != null ? $"  <color=#F2B83B>{cost}</color> {(can ? (rites > 0 ? "<color=#7CE07C>ready</color>" : "<color=#E0C060>needs a Rite Token</color>") : "<color=#E06060>can't pay yet</color>")}" : "") +
                                (p.DemonsEverSummoned.Contains(id) ? "" : "  <color=#7CE07C>+2 Authority first time</color>");
-                var b = GuideButton(label, new Color(0.24f, 0.14f, 0.20f, 1f), () => { }, 34f);
+                var b = GuideButton(label, FactionBody(p), () => { }, 34f);
                 SetFontSize(b.GetComponentInChildren<Text>(), 13);
                 AttachTextHover(b.gameObject, DemonHoverText(def, !p.DemonsEverSummoned.Contains(id)));
             }
@@ -542,7 +542,7 @@ namespace CrittersOfCalamity.UI
             bool drawPhase = _engine.CurrentPhase == TurnPhase.DrawPhase;
             string key = "faction";
             // the faction's own color, darkened enough for white text
-            Color head = GuideShade(p.Faction.UiColor, 0.30f), body = GuideShade(p.Faction.UiColor, 0.20f);
+            Color head = FactionHead(p), body = FactionBody(p);
             OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#" + ColorUtility.ToHtmlStringRGB(head), true);
             if (_guideExpanded != key && !drawPhase) return;
             foreach (var ab in abilities)
@@ -559,6 +559,11 @@ namespace CrittersOfCalamity.UI
                     () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f) + (stock != null ? 8f : 0f), a.Available);
             }
         }
+
+        /// <summary>The Turn Guide's colors for a faction's own abilities: its faction color, kept bright enough to read as
+        /// that color, and darker for the ability buttons than for the list header.</summary>
+        private static Color FactionHead(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) : GuideShade(p.Faction.UiColor, 0.50f);
+        private static Color FactionBody(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) : GuideShade(Color.Lerp(p.Faction.UiColor, Color.black, 0.15f), 0.40f);
 
         /// <summary>A faction color darkened until white text on it stays readable (relative luminance at most maxLum).</summary>
         private static Color GuideShade(Color c, float maxLum)
@@ -688,7 +693,7 @@ namespace CrittersOfCalamity.UI
                         for (int i = 0; i < _abilityChoiceList.Count; i++)
                         {
                             int opt = i;
-                            var ob = GuideButton(_abilityChoiceList[i], new Color(0.30f, 0.18f, 0.38f, 1f), () => SubmitAbility(opt));
+                            var ob = GuideButton(_abilityChoiceList[i], FactionBody(p), () => SubmitAbility(opt));
                             AttachChoiceHover(ob.gameObject, _ability.Id, i);
                         }
                     }
