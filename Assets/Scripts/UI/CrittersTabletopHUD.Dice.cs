@@ -53,6 +53,7 @@ namespace CrittersOfCalamity.UI
         private void QueueEffectRoll(int seat, string what, int sides, int result)
         {
             if (_diceOverlay == null || InTutorial) return;
+            if (what != null && what.StartsWith("Looting")) return;   // looting shows on the board instead (the dig or the fishing)
             _effectRolls.Enqueue((seat, what, sides, result));
             if (!_effectRollRunning) StartCoroutine(RunEffectRolls());
         }
@@ -148,7 +149,27 @@ namespace CrittersOfCalamity.UI
             _diceDefFace.text = defFinal.ToString();
             _diceTitle.text = $"Attacker rolled {atkFinal}   |   Defender rolled {defFinal}";
             yield return new WaitForSecondsRealtime(0.5f);
+            // The dice stay on screen, moved up out of the way, while the units fight on the board; then the battle math
+            // and any effects that change the roll are offered, and the HP is dealt (the fallen tip over then).
+            var rt = (RectTransform)_diceOverlay.transform;
+            Vector2 min0 = rt.anchorMin, max0 = rt.anchorMax;
+            Vector2 min1 = new Vector2(0.38f, 0.70f), max1 = new Vector2(0.62f, 0.86f);
+            if (BoardAnim.Enabled && _boardRenderer != null)
+            {
+                for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.25f)
+                {
+                    float e = Mathf.SmoothStep(0f, 1f, k);
+                    rt.anchorMin = Vector2.Lerp(min0, min1, e); rt.anchorMax = Vector2.Lerp(max0, max1, e);
+                    yield return null;
+                }
+                rt.anchorMin = min1; rt.anchorMax = max1;
+                _boardRenderer.StartPendingFights();
+                yield return null;
+                float waited = 0f;
+                while (_boardRenderer.FightRunning && waited < 5f) { waited += Time.unscaledDeltaTime; yield return null; }
+            }
             _diceOverlay.SetActive(false);
+            rt.anchorMin = min0; rt.anchorMax = max0;
             _diceRolling = false;
             var queued = new List<Action>(_afterDice);
             _afterDice.Clear();

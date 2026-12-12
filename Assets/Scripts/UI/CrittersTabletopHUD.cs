@@ -202,7 +202,7 @@ namespace CrittersOfCalamity.UI
 
             _awaitingMoveDestination = false;
             // hidden things (a facedown leaf's kind) show only to their owner: online, the local seat; at one screen, the player whose turn it is
-            _boardRenderer.HoldRemovals = () => _diceRolling || (ToolkitOn && _toolkit.BattleScreenUp);   // the board fight plays after the dice and the result
+            _boardRenderer.HoldRemovals = () => _diceRolling;   // units knocked out fall once the dice are off the screen
             _boardRenderer.ViewerSeesHiddenOf = seat => seat >= 0 && (_mpManager.IsOnline ? seat == _mpManager.LocalSeat : _engine != null && _engine.CurrentTurnPlayerIndex == seat);
             _boardRenderer.BindEngine(_engine, keepCamera);
             if (!keepCamera) _boardRenderer.ResetCameraToOverview();
@@ -631,11 +631,19 @@ namespace CrittersOfCalamity.UI
             RefreshHUD();
         }
 
+        private System.Collections.IEnumerator AfterRemovals(System.Action then)
+        {
+            float waited = 0f;
+            while (BoardRemovalsPlaying && waited < 4f) { waited += Time.unscaledDeltaTime; yield return null; }
+            then();
+        }
+
         private void ShowBattleReportPopup(BattleReport r)
         {
             if (r == null || _battlePopupModal == null) return;
             if (ToolkitOn) return;   // the toolkit's combat result popup shows it
             if (_diceRolling) { _afterDice.Add(() => ShowBattleReportPopup(r)); return; }
+            if (BoardRemovalsPlaying) { StartCoroutine(AfterRemovals(() => ShowBattleReportPopup(r))); return; }
             var atk = _engine.Players[r.AttackerPlayerIndex];
             var def = _engine.Players[r.DefenderPlayerIndex];
 

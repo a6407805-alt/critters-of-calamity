@@ -37,7 +37,7 @@ namespace CrittersOfCalamity.Visuals
             public int Winner = -1;
             public float Start, End;
             public Vector3 Spot;          // loot: where the prop stands
-            public bool Reacted;
+            public bool Started;
         }
         private readonly List<TileAction> _actions = new List<TileAction>();
         /// <summary>Units already gone from the game state but still on screen (falling over): where they stood and whose they were.</summary>
@@ -59,9 +59,10 @@ namespace CrittersOfCalamity.Visuals
 
         private void HookAnimEvents(CrittersGameEngine old, CrittersGameEngine engine)
         {
-            if (old != null) { old.OnDiceRolled -= AnimBattle; old.OnLooted -= AnimLoot; }
+            if (old != null) { old.OnDiceRolled -= AnimBattle; old.OnLooted -= AnimLoot; old.OnBattleResolved -= AnimBattleOver; }
             engine.OnDiceRolled += AnimBattle;
             engine.OnLooted += AnimLoot;
+            engine.OnBattleResolved += AnimBattleOver;
             _animSkipNext = true;
             _actions.Clear();
             _ghosts.Clear();
@@ -71,18 +72,45 @@ namespace CrittersOfCalamity.Visuals
         private void TickAnimClock()
         {
             BoardAnim.Clock += BoardAnim.Enabled ? BoardAnim.Dt : Time.deltaTime;
-            _actions.RemoveAll(a => a.End < float.MaxValue && BoardAnim.Clock > a.End + 3f);
-            // after the battle dice: the winner cheers, the loser flinches
+            _actions.RemoveAll(a => a.Started && BoardAnim.Clock > a.End + 3f);
+            foreach (var dead in _ghosts.Keys.Where(k => k == null).ToList()) _ghosts.Remove(dead);
+        }
+
+        /// <summary>Units knocked out are still on screen, falling over.</summary>
+        public bool RemovalsPlaying => _ghosts.Keys.Any(k => k != null);
+
+        /// <summary>A battle's lunges are still playing (or waiting for the dice to land).</summary>
+        public bool FightRunning => BoardAnim.Enabled && _actions.Any(a => a.Battle && (!a.Started || BoardAnim.Clock < a.End));
+
+        /// <summary>The HUD calls this when the battle dice have landed: the units fight while the dice stay on screen.</summary>
+        public void StartPendingFights()
+        {
             foreach (var a in _actions)
-                if (a.Battle && !a.Reacted && a.End < float.MaxValue && BoardAnim.Clock >= a.End)
+                if (a.Battle && !a.Started)
                 {
-                    a.Reacted = true;
-                    foreach (var m in UnitMotionsOn(a.Tile))
-                    {
-                        int owner = OwnerOf(m);
-                        if (owner == a.SeatA || owner == a.SeatB) m.React(a.Winner >= 0 && owner == a.Winner);
-                    }
+                    a.Started = true;
+                    a.Start = BoardAnim.Clock;
+                    a.End = BoardAnim.Clock + 1.7f;
+                    ApplyAction(a);
                 }
+        }
+
+        /// <summary>The HP has been dealt: survivors on the winning side cheer, the losing side flinches.</summary>
+        private void AnimBattleOver(BattleReport rep)
+        {
+            if (!BoardAnim.Enabled || rep == null) return;
+            StartCoroutine(ReactNextFrame(rep));
+        }
+
+        private IEnumerator ReactNextFrame(BattleReport rep)
+        {
+            yield return null;   // after the board has been redrawn
+            foreach (var m in UnitMotionsOn(rep.TileCoord))
+            {
+                int owner = OwnerOf(m);
+                if (owner == rep.AttackerPlayerIndex || owner == rep.DefenderPlayerIndex)
+                    m.React(!rep.IsTie && owner == rep.WinnerPlayerIndex);
+            }
         }
 
         private int OwnerOf(PieceMotion m)
@@ -218,16 +246,12 @@ namespace CrittersOfCalamity.Visuals
             StartCoroutine(BattleSequence(a));
         }
 
-        /// <summary>The fight plays on the board once the dice and the battle result have been shown (they cover the board):
-        /// both sides lunge at each other, then the knocked-out units fall and the winners cheer.</summary>
+        /// <summary>If no dice are shown (no HUD), the fight starts by itself after a moment.</summary>
         private IEnumerator BattleSequence(TileAction a)
         {
-            yield return null;
             float waited = 0f;
-            while (HoldRemovals() && waited < 40f) { waited += Time.unscaledDeltaTime; yield return null; }
-            a.Start = BoardAnim.Clock;
-            a.End = BoardAnim.Clock + 1.7f;
-            ApplyAction(a);
+            while (!a.Started && waited < 6f) { waited += Time.unscaledDeltaTime; yield return null; }
+            if (!a.Started) { a.Started = true; a.Start = BoardAnim.Clock; a.End = BoardAnim.Clock + 1.7f; ApplyAction(a); }
         }
 
         private void AnimLoot(int seat, HexCoord coord, List<ResourceType> gained, int relics)
@@ -238,7 +262,7 @@ namespace CrittersOfCalamity.Visuals
             StartCoroutine(LootSequence(seat, coord, kind, gained ?? new List<ResourceType>(), relics));
         }
 
-        /// <summary>Streams and ruins roll a die first: the dig or the fishing starts once the die has been shown.</summary>
+        /// <summary>Starts once any dice on screen have finished.</summary>
         private IEnumerator LootSequence(int seat, HexCoord coord, int kind, List<ResourceType> gained, int relics)
         {
             yield return null;
@@ -246,7 +270,7 @@ namespace CrittersOfCalamity.Visuals
             while (HoldRemovals() && waited < 8f) { waited += Time.deltaTime; yield return null; }
             var a = new TileAction
             {
-                Tile = coord, SeatA = seat, Start = BoardAnim.Clock, End = BoardAnim.Clock + 1.7f,
+                Tile = coord, SeatA = seat, Start = BoardAnim.Clock, End = BoardAnim.Clock + 1.7f, Started = true,
                 Spot = TileTop(coord) + new Vector3(0.80f * K, 0f, -0.30f * K)
             };
             _actions.Add(a);

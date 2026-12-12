@@ -140,8 +140,6 @@ namespace CrittersOfCalamity.UI.Toolkit
 
         public void MarkDirty() => _dirty = true;
         void QueueBattle(BattleReport r) { if (r != null) _battles.Enqueue(r); }
-        /// <summary>A battle result is showing or waiting to be shown (the board holds the fight animation until it's closed).</summary>
-        public bool BattleScreenUp => _battles.Count > 0 || (Combat != null && Combat.IsOpen);
 
         public void OpenLobby() { _lobbyOpen = true; Lobby.Open(); _dirty = true; }
         public void CloseLobby() { _lobbyOpen = false; Lobby.Close(); }
@@ -200,7 +198,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
 
             // a battle result waits for the dice animation to finish
-            if (_battles.Count > 0 && !Combat.IsOpen && !Hud.ToolkitDiceRolling) Combat.Show(_battles.Dequeue(), Engine);
+            if (_battles.Count > 0 && !Combat.IsOpen && !Hud.ToolkitDiceRolling && !Hud.BoardRemovalsPlaying) Combat.Show(_battles.Dequeue(), Engine);
         }
 
         void StartPreview()

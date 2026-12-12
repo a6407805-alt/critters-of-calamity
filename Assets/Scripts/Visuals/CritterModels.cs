@@ -168,13 +168,16 @@ namespace CrittersOfCalamity.Visuals
         {
             // Units have a rigged copy with animation clips (Tools/Blender/rig_units.py); everything else uses the sculpt
             var prefab = resource.StartsWith("Models/") ? Resources.Load<GameObject>("Models/Rigged/" + resource.Substring(7)) : null;
+            bool rigged = prefab != null;
             if (prefab == null) prefab = Resources.Load<GameObject>(resource);
             if (prefab == null) return false;
             // The meshes are exported Y-up with identity transforms (Tools/Blender), so the root is reset; a holder does the
             // turning and sizing.
             var holder = new GameObject(prefab.name);
             holder.transform.SetParent(parent, false);
-            holder.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // modelled facing Blender -Y; turn to face the camera
+            // modelled facing Blender -Y; turn to face the camera (the rigged copies import with the axis conversion baked in,
+            // which already turns them around)
+            holder.transform.localRotation = Quaternion.Euler(0f, rigged ? 0f : 180f, 0f);
             var go = UnityEngine.Object.Instantiate(prefab, holder.transform, false);
             go.transform.localPosition = Vector3.zero;
             go.transform.localRotation = Quaternion.identity;

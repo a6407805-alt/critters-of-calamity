@@ -67,6 +67,8 @@ namespace CrittersOfCalamity.UI
             return l;
         }
         public bool ToolkitDiceRolling => _diceRolling;
+        /// <summary>Units knocked out are still falling over on the board (the battle result waits for them).</summary>
+        public bool BoardRemovalsPlaying => _boardRenderer != null && _boardRenderer.RemovalsPlaying;
         public bool ToolkitActivityExpanded => !_activityMin;
         public bool ToolkitTraderAvailable => _stallButton != null && _stallButton.activeSelf;
         public string ToolkitPlayerName
