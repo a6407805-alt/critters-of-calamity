@@ -536,6 +536,22 @@ namespace CrittersOfCalamity.Visuals
                         Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.01f, 0f), new Vector3(0.18f, 0.008f, 0.18f), Vector3.zero, Palette.LilyPad, 0.6f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0.02f, 0.18f, 0.02f), new Vector3(0f, 0f, 8f), Palette.LilyPad);
                         break;
+                    case FactionOverlayTileType.SupplyLine:   // supply crates and a sack in the owner's color
+                        if (n == 0)
+                        {
+                            var own = tile.OverlayOwnerPlayerIndex >= 0 && tile.OverlayOwnerPlayerIndex < _engine.Players.Count ? _engine.Players[tile.OverlayOwnerPlayerIndex].Faction.PrimaryColor : Palette.WoodPlank;
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(-0.05f, 0.06f, 0f), new Vector3(0.14f, 0.12f, 0.12f), new Vector3(0f, 15f, 0f), Color.Lerp(Palette.WoodPlank, Color.white, 0.12f));
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(0.10f, 0.05f, 0.05f), new Vector3(0.10f, 0.10f, 0.10f), new Vector3(0f, -20f, 0f), Color.Lerp(Palette.WoodPlank, Color.white, 0.12f));
+                            Prop(holder, PrimitiveType.Sphere, at + new Vector3(0.02f, 0.05f, -0.12f), new Vector3(0.10f, 0.09f, 0.10f), Vector3.zero, Palette.ParchmentMap);
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(-0.14f, 0.20f, -0.06f), new Vector3(0.012f, 0.40f, 0.012f), Vector3.zero, Palette.WoodPlank);
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(-0.09f, 0.35f, -0.06f), new Vector3(0.10f, 0.06f, 0.005f), Vector3.zero, own);
+                        }
+                        else
+                        {
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(-0.03f, 0.012f, 0f), new Vector3(0.12f, 0.02f, 0.03f), new Vector3(0f, 45f, 0f), Palette.InkAccent, 0.3f);   // a cart track chevron
+                            Prop(holder, PrimitiveType.Cube, at + new Vector3(0.03f, 0.012f, 0f), new Vector3(0.12f, 0.02f, 0.03f), new Vector3(0f, -45f, 0f), Palette.InkAccent, 0.3f);
+                        }
+                        break;
                     case FactionOverlayTileType.Glacier:   // ice shards and a snow drift
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0f, 0.08f, 0f), new Vector3(0.07f, 0.16f, 0.07f), new Vector3(8f, n * 37f, 12f), Palette.IceBlue, 0.85f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0.07f, 0.05f, 0.04f), new Vector3(0.05f, 0.10f, 0.05f), new Vector3(-10f, n * 51f, -8f), Palette.IceBlue, 0.85f);
@@ -682,9 +698,9 @@ namespace CrittersOfCalamity.Visuals
                     Prop(t, PrimitiveType.Cube, new Vector3(0f, 0.34f, 0f), new Vector3(0.36f, 0.035f, 0.05f), Vector3.zero, a);
                     Prop(t, PrimitiveType.Cube, new Vector3(0f, 0.28f, 0f), new Vector3(0.28f, 0.025f, 0.04f), Vector3.zero, Palette.InkAccent);
                     break;
-                case BuildingType.Bunker: // log dugout
-                    for (int i = 0; i < 3; i++)
-                        Prop(t, PrimitiveType.Capsule, new Vector3(0f, 0.05f + i * 0.07f, 0f), new Vector3(0.07f, 0.17f - i * 0.03f, 0.07f), new Vector3(0f, 0f, 90f), Palette.WoodPlank);
+                case BuildingType.Bunker: // stone pillbox (fallback when the sculpted model is missing)
+                    Prop(t, PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0f), new Vector3(0.34f, 0.08f, 0.34f), Vector3.zero, Palette.RuinStoneLight);
+                    Prop(t, PrimitiveType.Sphere, new Vector3(0f, 0.16f, 0f), new Vector3(0.32f, 0.14f, 0.32f), Vector3.zero, Palette.RuinStoneLight);
                     Prop(t, PrimitiveType.Cube, new Vector3(0f, 0.09f, -0.06f), new Vector3(0.10f, 0.06f, 0.02f), Vector3.zero, Palette.InkAccent);
                     break;
                 case BuildingType.Wallow: // muddy pool with a reed
@@ -839,6 +855,7 @@ namespace CrittersOfCalamity.Visuals
                 case FactionOverlayTileType.FallenLeaf_Prank:     return GetMaterial(Palette.AuthorityGold, 0.5f);
                 case FactionOverlayTileType.CapybaraStream:       return GetMaterial(Palette.RiverTile, 0.75f);
                 case FactionOverlayTileType.Glacier:              return GetMaterial(Palette.GlacierTile, 0.8f);
+                case FactionOverlayTileType.SupplyLine:           return GetMaterial(Palette.WoodPlank, 0.35f);   // the old Supply Line Token's brown
                 default:                                          return GetMaterial(Palette.ParchmentMap);
             }
         }

@@ -68,7 +68,9 @@ namespace CrittersOfCalamity.UI
             {
                 var b = CreateLayoutButton(_burnedList, "Burned", $"   {card.Name}", new Color(0.32f, 0.16f, 0.12f, 1f), () => { });
                 b.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
-                SetFontSize(b.GetComponentInChildren<Text>(), 14);
+                var bt = b.GetComponentInChildren<Text>();
+                SetFontSize(bt, 14);
+                if (bt != null) { bt.resizeTextForBestFit = true; bt.resizeTextMinSize = 10; bt.resizeTextMaxSize = 14; }   // never cut off the HP
                 AttachCardHover(b.gameObject, card);
             }
         }
@@ -577,7 +579,7 @@ namespace CrittersOfCalamity.UI
             optRt.anchorMax = new Vector2(0.96f, 0.40f);
             optRt.offsetMin = optRt.offsetMax = Vector2.zero;
             var optGrid = optGo.AddComponent<GridLayoutGroup>();
-            optGrid.cellSize = new Vector2(150f, 34f);
+            optGrid.cellSize = new Vector2(230f, 38f);   // wide enough for "Serpentine Sovereign (3/3 HP)"
             optGrid.spacing = new Vector2(6f, 6f);
             optGrid.childAlignment = TextAnchor.MiddleCenter;
             _battleDecisionOptions = optGo.transform;
@@ -617,7 +619,9 @@ namespace CrittersOfCalamity.UI
                     _mpManager.Submit(GameCommand.BattleOption(captured));
                     RefreshHUD();
                 });
-                SetFontSize(b.GetComponentInChildren<Text>(), 14);
+                var bt = b.GetComponentInChildren<Text>();
+                SetFontSize(bt, 14);
+                if (bt != null) { bt.resizeTextForBestFit = true; bt.resizeTextMinSize = 10; bt.resizeTextMaxSize = 14; }   // never cut off the HP
             }
             _battleDecisionModal.transform.SetAsLastSibling();
             _battleDecisionModal.SetActive(true);

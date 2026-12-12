@@ -20,6 +20,7 @@ make_materials({
     "Leather": "#5A4130",
     "Rope":    "#E5D5B5",
     "Stone":   "#B0B2B8",  # Palette.RuinStoneLight
+    "Slate":   "#707580",  # darker mortar and capstones
     "Robe":    "#F4EEDC",  # Palette.HolyWhite
     "Gold":    "#F2B83B",
     "Earth":   "#6A4E36",
@@ -148,23 +149,34 @@ cube((L[0], L[1] - 0.06, 0.30), (0.025, 0.005, 0.025), "Flame", bevel=0, subd=0)
 cone((L[0], L[1], 0.39), 0.10, 0.07, "Stone")
 done("Shrine")
 
-# ======================= Bunker: half-buried log dugout with a sod roof =======================
+# ======================= Bunker: a squat fieldstone pillbox (nothing on it can burn) =======================
 cc.parts = []
-sphere((0, 0.10, -0.05), (0.50, 0.44, 0.22), "Earth")                                   # earth berm
-for i in range(5):                                                                     # front log wall
-    cyl((0, -0.22, 0.04 + i * 0.065), 0.035, 0.66 - i * 0.04, "Wood", rot=(0, 90, 0), subd=0)
-    for x in (-0.33 + i * 0.02, 0.33 - i * 0.02):
-        cyl((x, -0.22, 0.04 + i * 0.065), 0.034, 0.005, "Leather", rot=(0, 90, 0), subd=0)    # log end rings
-sphere((0, 0.06, 0.26), (0.38, 0.34, 0.14), "Grass")                                 # sod roof over the logs
-cube((0, -0.255, 0.20), (0.15, 0.02, 0.025), "Ink", bevel=0, subd=0)                   # firing slit
-cube((-0.18, -0.25, 0.08), (0.06, 0.015, 0.08), "Ink", bevel=0, subd=0)                # low door
-cyl((0.22, 0.20, 0.46), 0.04, 0.16, "Stone", subd=0)                                    # stovepipe chimney
-for i, z in enumerate((0.58, 0.66, 0.75)):
-    sphere((0.22 + 0.02 * i, 0.20, z), (0.04 + 0.01 * i,) * 3, "Stone", subd=0)        # smoke puffs
-for (x, y) in ((-0.38, -0.30), (0.38, -0.32)):                                          # charcoal sacks
-    sphere((x, y, 0.06), (0.07, 0.06, 0.07), "Leather")
-    cube((x, y - 0.01, 0.07), (0.04, 0.005, 0.02), "Ink", bevel=0, subd=0)
-cube((0, -0.27, 0.36), (0.05, 0.01, 0.025), "Body", bevel=0, subd=0)                    # owner badge on the lintel
+cyl((0, 0.02, 0.03), 0.50, 0.06, "Slate", subd=0)                                        # flagstone footing
+import random as _r
+_r.seed(7)
+for ring, (rad, z) in enumerate(((0.44, 0.10), (0.42, 0.20), (0.39, 0.30))):            # three courses of rough stone blocks
+    n = 14 - ring
+    for i in range(n):
+        a = (i + 0.5 * (ring % 2)) / n * 2 * math.pi
+        if ring < 2 and abs(math.degrees(a) - 270) < 18: continue                      # gap for the doorway (front, -Y)
+        w = 2 * math.pi * rad / n * 0.50
+        cube((rad * math.cos(a), rad * math.sin(a), z), (w, 0.07, 0.05 + 0.006 * _r.random()), "Stone",
+             rot=(0, 0, math.degrees(a) + 90), bevel=0.02, subd=0)
+cyl((0, 0.02, 0.20), 0.37, 0.30, "Slate", subd=0)                                        # mortar core behind the blocks
+sphere((0, 0.02, 0.34), (0.40, 0.40, 0.16), "Stone")                                     # low stone dome roof
+for i in range(8):                                                                       # capstone ring on the dome
+    a = i / 8 * 2 * math.pi
+    cube((0.30 * math.cos(a), 0.02 + 0.30 * math.sin(a), 0.40), (0.07, 0.05, 0.03), "Slate", rot=(0, 0, math.degrees(a)), bevel=0.012, subd=0)
+cube((0, -0.40, 0.11), (0.10, 0.03, 0.11), "Ink", bevel=0, subd=0)                       # dark doorway
+cube((0, -0.43, 0.23), (0.14, 0.04, 0.025), "Slate", bevel=0.01, subd=0)                 # stone lintel
+for x in (-0.13, 0.13):
+    cube((x, -0.43, 0.11), (0.035, 0.04, 0.11), "Slate", bevel=0.01, subd=0)            # door jambs
+for a in (210, 330):                                                                     # firing slits
+    r = math.radians(a)
+    cube((0.425 * math.cos(r), 0.02 + 0.425 * math.sin(r), 0.27), (0.07, 0.02, 0.018), "Ink", rot=(0, 0, a + 90), bevel=0, subd=0)
+cyl((0.18, 0.18, 0.50), 0.05, 0.14, "Slate", subd=0)                                     # stone chimney
+cyl((0.18, 0.18, 0.58), 0.065, 0.03, "Stone", subd=0)
+cube((0, -0.45, 0.30), (0.05, 0.01, 0.03), "Body", bevel=0, subd=0)                      # owner badge on the lintel
 done("Bunker")
 
 # ======================= Wallow: a warm mud pool with reeds and a wash bucket =======================

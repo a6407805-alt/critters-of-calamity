@@ -92,6 +92,8 @@ namespace CrittersOfCalamity.Engine
             {
                 if (Overlay == FactionOverlayTileType.CapybaraStream)
                     return TileTerrainType.Stream;
+                if (Overlay == FactionOverlayTileType.Miasma_Revealed || Overlay == FactionOverlayTileType.Miasma_Hidden)
+                    return TileTerrainType.Miasma;   // a Miasma Tile replaces the tile it covers
                 return BaseTerrain;
             }
         }
@@ -752,7 +754,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     // The Capybara home tile must be a stream; make the anchor one if needed.
                     var homeTile = Board[home];
-                    if (homeTile.EffectiveTerrain != TileTerrainType.Stream && homeTile.Overlay == FactionOverlayTileType.None)
+                    if (homeTile.EffectiveTerrain != TileTerrainType.Stream && homeTile.Overlay == FactionOverlayTileType.None && StreamTilesLeft(p) > 0)
                     {
                         homeTile.Overlay = FactionOverlayTileType.CapybaraStream;
                         homeTile.OverlayOwnerPlayerIndex = p.PlayerIndex;
@@ -1511,7 +1513,7 @@ namespace CrittersOfCalamity.Engine
                 foreach (var sq in ft.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "squirrel" && !Protected(u, ft)).ToList())
                 {
                     ft.Units.Remove(sq);
-                    squirrelPlayer.ResourcePile.Add(ResourceType.Charcoal);
+                    GainCharcoal(squirrelPlayer);
                 }
 
                 // 2. Burn structures: remove 1 building or token (never Oil Tokens, never Coins); doubles burn every one on every Fire Tile
@@ -1937,6 +1939,10 @@ namespace CrittersOfCalamity.Engine
                 if (ForbiddenJarTiles(p).Count == 0)
                     return $"there's no legal tile for one of your {UniqueTileName(p.Faction.Id)}s right now (or none are left in your supply).";
             }
+            if (card.Id == "windmill" && WindmillTiles(p).Count == 0)
+                return $"there's no other faction's unique tile within {WindmillRange} tiles of your units, so the Windmill has nothing to remove.";
+            if (card.Id == "hallow_ground" && HallowedTiles(p).Count == 0)
+                return "there's no enemy basic unit on the board for Hallowed Ground to remove.";
             if (card.Id == "damaged_anankian_chariot" && !Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex))
                 return "you can't craft the Damaged Anankian Chariot without a building of yours on the board to recruit at.";
             return null;
@@ -2334,11 +2340,10 @@ namespace CrittersOfCalamity.Engine
         static bool IsPlant(UnitInstance u) => u.Definition.Id == "blooming_briar" || u.Definition.Id == "thorned_seed";
 
         /// <summary>The only ground the Briared Flower's pieces (the Blooming Briar, Thorned Saplings, Thorn Seed Tokens) can be on:
-        /// a forest tile (a Miasma Tile on a forest still counts) or any Fallen Leaves tile. Never a stream, ruin, Fire, Glacier or Capybara Stream Tile.</summary>
+        /// a forest tile or any Fallen Leaves tile. Never a stream, ruin, Fire, Glacier, Miasma or Capybara Stream Tile.</summary>
         public static bool IsBriarGround(HexTileState t) =>
             t != null && (IsFallenLeaves(t) ||
-                          (t.BaseTerrain == TileTerrainType.Forest &&
-                           (t.Overlay == FactionOverlayTileType.None || t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed)));
+                          (t.BaseTerrain == TileTerrainType.Forest && t.Overlay == FactionOverlayTileType.None));
 
         private bool ValidateMove(HexCoord fromCoord, HexCoord toCoord, ICollection<string> onlyUnitIds, bool log,
                                   out List<UnitInstance> movableUnits, out int actionCost)
@@ -2578,10 +2583,10 @@ namespace CrittersOfCalamity.Engine
 
         private bool AreTilesConnectedBySupplyLineNetwork(HexTileState startTile, HexTileState endTile, int curlyPlayerIndex)
         {
-            // Part 15 Faction 1 Lines 385-386: War Parties and Supply Line Tokens are linked when within 2 tiles of each other.
+            // Part 15 Faction 1 Lines 385-386: War Parties and Supply Line Tiles are linked when within 2 tiles of each other.
             bool IsNode(HexTileState t) =>
                 (t.Building != null && t.Building.Type == BuildingType.WarParty && t.Building.OwnerPlayerIndex == curlyPlayerIndex) ||
-                t.Tokens.Any(tk => tk.Type == TokenType.SupplyLine && tk.OwnerPlayerIndex == curlyPlayerIndex);
+                (t.Overlay == FactionOverlayTileType.SupplyLine && t.OverlayOwnerPlayerIndex == curlyPlayerIndex);
 
             if (!IsNode(startTile) || !IsNode(endTile)) return false;
 
@@ -2727,7 +2732,14 @@ namespace CrittersOfCalamity.Engine
             // - Forest tile: draw the top card of the resource deck into your Resource Pile (Line 144)
             // - Stream tile: roll a d6 -> Odd: gain 1 Stone. Even: gain 1 Gold (Line 145)
             // - Ruin tile: roll a d6 -> Odd: draw the top card of the relic deck into your Hand. Even: gain 1 Gold (Line 146)
-            if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ||
+            if (tile.EffectiveTerrain == TileTerrainType.Miasma)
+            {
+                // a Miasma Tile (anyone can loot it): 1 Wood, 1 Stone or 1 Gold at random
+                var r = new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold }[_rng.Next(3)];
+                GainSpecificResourceFromDeck(p, r);
+                Log($"{p.DisplayName} looted the Miasma Tile at {coord} -> Gained 1 {r}.");
+            }
+            else if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ||
                 tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap ||
                 tile.Overlay == FactionOverlayTileType.FallenLeaf_Prank)
             {
@@ -2946,6 +2958,7 @@ namespace CrittersOfCalamity.Engine
                 // Flipped Fallen Leaves or isolated Miasma Tile removal (Unflipped Fallen Leaves cannot be removed - Line 231)
                 if (canRemove > 0 && tile.OverlayOwnerPlayerIndex == defender.PlayerIndex &&
                     (tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden ||
+                     tile.Overlay == FactionOverlayTileType.SupplyLine ||
                      tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap || tile.Overlay == FactionOverlayTileType.FallenLeaf_Prank))
                 {
                     var oldOverlay = tile.Overlay;
@@ -3597,7 +3610,10 @@ namespace CrittersOfCalamity.Engine
 
             var leafTile = destinations.FirstOrDefault(d => d.EffectiveTerrain == TileTerrainType.Forest && d.Overlay == FactionOverlayTileType.None);
             if (leafTile != null)
+            {
                 PlaceOverlayTile(leafTile.Coord, FactionOverlayTileType.FallenLeaf_Unflipped, tanukiPlayer.PlayerIndex);
+                if (!IsFallenLeaves(leafTile)) leafTile = null;   // none left in supply
+            }
 
             Log($"Quick Feet! {tanukiPlayer.DisplayName}'s units scattered to {string.Join(", ", destinations.Select(d => d.Coord.ToString()))}" +
                 (leafTile != null ? $" and placed a Fallen Leaves tile at {leafTile.Coord}." : "."));
@@ -3814,9 +3830,14 @@ namespace CrittersOfCalamity.Engine
                 Kind = BattleDecisionKind.AssignDamage, PlayerIndex = player.PlayerIndex, Title = "Assign damage",
                 Prompt = BattleSummaryForPrompt(pb) + $"\n\nYour units take {dmg}HP in this battle. Choose which unit takes the next 1HP ({order.Count + 1} of {dmg})."
             };
-            foreach (var u in left)
+            // one option per kind of unit (identical units are one choice), special units first, each with its HP
+            foreach (var g in left.GroupBy(u => new { u.Definition.Id, u.CurrentHP, u.MaxHP, u.Thorns })
+                                  .OrderBy(g => g.First().Definition.IsSpecialUnit ? 0 : 1))
             {
-                d.Options.Add($"{u.Definition.Name} ({u.CurrentHP}HP)");
+                var u = g.First();
+                int n = g.Count();
+                string hp = u.Definition.Id == "blooming_briar" && u.Thorns > 0 ? $"{u.CurrentHP}/{u.MaxHP} HP, {u.Thorns} Thorns" : $"{u.CurrentHP}/{u.MaxHP} HP";
+                d.Options.Add($"{u.Definition.Name}{(n > 1 ? $" x{n}" : "")} ({hp})");
                 d.UnitIds.Add(u.InstanceId);
             }
             pb.CurrentDecision = d;
@@ -3865,17 +3886,42 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Cowardice, once the Necromouser has fled to escapeTile: up to 3 Miasma Tiles around him there.</summary>
         void FinishCowardice(PlayerState owner, HexTileState escapeTile)
         {
+            var free = escapeTile.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None).Take(3).ToList();
             int mPlaced = 0;
-            foreach (var n in escapeTile.Coord.GetNeighbors())
+            foreach (var n in free)
             {
-                if (Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None && mPlaced < 3)
-                {
-                    PlaceOverlayTile(n, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
-                    mPlaced++;
-                }
+                if (MiasmaTilesLeft(owner) <= 0) break;   // the supply never goes below 0
+                PlaceOverlayTile(n, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
+                mPlaced++;
             }
+            int shortfall = free.Count - mPlaced;
             Log($"Cowardice! Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
-            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
+            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself." +
+                (shortfall > 0 ? $" His supply ran out, so he may move {shortfall} Miasma Tile{(shortfall == 1 ? "" : "s")} from elsewhere on the board." : ""));
+            if (shortfall > 0) OfferCowardiceMiasma(owner, escapeTile.Coord, shortfall);
+        }
+
+        /// <summary>Cowardice with too few Miasma Tiles in supply: the Necromouser player picks Miasma Tiles on the board to move next to him.</summary>
+        void OfferCowardiceMiasma(PlayerState owner, HexCoord at, int count)
+        {
+            var around = new HashSet<HexCoord>(at.GetNeighbors());
+            if (count <= 0 || !around.Any(n => Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None)) return;
+            var tiles = Board.Values.Where(t => IsMiasma(t) && t.OverlayOwnerPlayerIndex == owner.PlayerIndex && !around.Contains(t.Coord)).Select(t => t.Coord).ToList();
+            if (tiles.Count == 0) return;
+            var c = NewChoice("cowardice_miasma", owner.PlayerIndex, "Cowardice",
+                $"Your Miasma supply is empty. Click one of your Miasma Tiles elsewhere on the board to move it next to the Necromouser ({count} left to place).");
+            c.Tiles = tiles; c.Coord = at; c.Number = count; c.CanSkip = true; c.SkipLabel = "Leave the rest";
+        }
+
+        void ResolveCowardiceMiasma(PlayerState owner, PendingChoiceState c, HexCoord from)
+        {
+            if (!Board.TryGetValue(from, out var src) || !IsMiasma(src) || src.OverlayOwnerPlayerIndex != owner.PlayerIndex) return;
+            var dest = c.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None).Select(n => Board[n]).FirstOrDefault();
+            if (dest == null) return;
+            src.Overlay = FactionOverlayTileType.None; src.OverlayOwnerPlayerIndex = -1;
+            PlaceOverlayTile(dest.Coord, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
+            Log($"Cowardice: {owner.DisplayName} moved the Miasma Tile at {from} next to the Necromouser ({dest.Coord}).");
+            OfferCowardiceMiasma(owner, c.Coord, c.Number - 1);
         }
 
         /// <summary>Cowardice choice answered: the Necromouser moves to the picked tile.</summary>
@@ -4231,7 +4277,15 @@ namespace CrittersOfCalamity.Engine
             for (int i = 0; i < gain.Stone; i++) GainSpecificResourceFromDeck(p, ResourceType.Stone);
             for (int i = 0; i < gain.Gold; i++) GainSpecificResourceFromDeck(p, ResourceType.Gold);
             if (p.Faction.Id == FactionId.FirestartingSquirrels)   // only the Squirrels ever hold Charcoal
-                for (int i = 0; i < gain.Charcoal; i++) p.ResourcePile.Add(ResourceType.Charcoal);
+                for (int i = 0; i < gain.Charcoal; i++) GainCharcoal(p);
+        }
+
+        /// <summary>The Squirrels gain 1 Charcoal, if any of the 6 Charcoal cards is left in the supply (it never goes below 0).</summary>
+        public bool GainCharcoal(PlayerState p)
+        {
+            if (p.ResourcePile.Count(r => r == ResourceType.Charcoal) >= 6) { Log($"{p.DisplayName} already holds all 6 Charcoal cards."); return false; }
+            p.ResourcePile.Add(ResourceType.Charcoal);
+            return true;
         }
 
         public RelicCardDef DrawRelicCard()
@@ -4339,6 +4393,7 @@ namespace CrittersOfCalamity.Engine
         public void PlaceBuilding(HexCoord coord, BuildingType type, PlayerState owner)
         {
             if (!Board.TryGetValue(coord, out var tile) || type == BuildingType.None) return;
+            if (BuildingSupplyLeft(owner, type) <= 0) { Log($"{owner.DisplayName} has no {type} left in supply."); return; }   // a supply never goes below 0
             tile.Building = new BuildingInstance
             {
                 Type = type,
@@ -4367,6 +4422,12 @@ namespace CrittersOfCalamity.Engine
         {
             if (!Board.TryGetValue(coord, out var tile) || type == TokenType.None) return;
             if (tile.Tokens.Count >= 2) return; // Max 2 tokens per tile (Part 4 Line 97)
+            // a supply never goes below 0 (tokens a faction doesn't own a supply of, such as Coins at setup, aren't limited here)
+            if ((type == TokenType.Catapult || RulebookDatabase.TokenSupply(owner.Faction.Id).Any(kv => kv.Key == type)) && TokenSupplyLeft(owner, type) <= 0)
+            {
+                Log($"{owner.DisplayName} has no {TokenNames.Of(type)} Tokens left in supply.");
+                return;
+            }
             // Two Coin Tokens may share a tile now (a Tanuki can carry 2); the 2-token limit above still applies
 
             tile.Tokens.Add(new TokenInstance
@@ -4378,10 +4439,42 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
+        /// <summary>How many of this kind of unique tile its owner still has in supply (Fallen Leaves: the stack).</summary>
+        public int OverlaySupplyLeft(PlayerState p, FactionOverlayTileType overlay)
+        {
+            switch (overlay)
+            {
+                case FactionOverlayTileType.Fire: return FireTilesLeft(p);
+                case FactionOverlayTileType.Miasma_Hidden:
+                case FactionOverlayTileType.Miasma_Revealed: return MiasmaTilesLeft(p);
+                case FactionOverlayTileType.Glacier: return GlacierTilesLeft(p);
+                case FactionOverlayTileType.SupplyLine: return SupplyLineTilesLeft(p);
+                case FactionOverlayTileType.CapybaraStream: return StreamTilesLeft(p);
+                case FactionOverlayTileType.FallenLeaf_Unflipped:
+                case FactionOverlayTileType.FallenLeaf_Trap:
+                case FactionOverlayTileType.FallenLeaf_Prank: return p.FallenLeavesStack.Count;
+                default: return 1;
+            }
+        }
+        public const int CapybaraStreamSupply = 4;
+        public int StreamTilesLeft(PlayerState p) => Math.Max(0, CapybaraStreamSupply - Board.Values.Count(t =>
+            (t.Overlay == FactionOverlayTileType.CapybaraStream && t.OverlayOwnerPlayerIndex == p.PlayerIndex) ||
+            (t.UnderFireOverlay == FactionOverlayTileType.CapybaraStream && t.UnderFireOwner == p.PlayerIndex)));
+        static string OverlayName(FactionOverlayTileType o) =>
+            o == FactionOverlayTileType.CapybaraStream ? "Stream Tiles" : o == FactionOverlayTileType.SupplyLine ? "Supply Line Tiles" :
+            o == FactionOverlayTileType.Glacier ? "Glacier Tiles" : o == FactionOverlayTileType.Fire ? "Fire Tiles" :
+            (o == FactionOverlayTileType.Miasma_Hidden || o == FactionOverlayTileType.Miasma_Revealed) ? "Miasma Tiles" : "Fallen Leaves tiles";
+
         public void PlaceOverlayTile(HexCoord coord, FactionOverlayTileType overlay, int ownerPlayerIndex)
         {
             if (!Board.TryGetValue(coord, out var tile)) return;
             if (tile.Overlay != FactionOverlayTileType.None) return; // A unique faction tile cannot replace another unique faction tile (Line 102)
+            // A supply never goes below 0: with none of this tile left, nothing is placed.
+            if (ownerPlayerIndex >= 0 && ownerPlayerIndex < Players.Count && OverlaySupplyLeft(Players[ownerPlayerIndex], overlay) <= 0)
+            {
+                Log($"{Players[ownerPlayerIndex].DisplayName} has no {OverlayName(overlay)} left in supply.");
+                return;
+            }
             if (overlay == FactionOverlayTileType.FallenLeaf_Unflipped)
             {
                 // Take a random Fallen Leaves tile from the Tanuki player's supply; none left means none can be placed.

@@ -238,7 +238,8 @@ namespace CrittersOfCalamity.Engine
             {
                 case "ice_age": return $"Glacier Tiles left: {GlacierTilesLeft(p)} of {GlacierTileSupply}";
                 case "iceberg_wall": return $"Iceberg Walls left: {WallsLeft(p)} of {IcebergWallSupply}";
-                case "bad_news": return $"Miasma Tiles left: {MiasmaTilesLeft(p)} of 6";
+                case "bad_news": return $"Miasma Tiles left: {MiasmaTilesLeft(p)} of {MiasmaSupply}";
+                case "supply_line": return $"Supply Line Tiles left: {SupplyLineTilesLeft(p)} of {SupplyLineSupply}";
                 case "firestarter": case "pyromancy": return $"Fire Tiles left: {FireTilesLeft(p)} of 6";
                 case "scampering": case "belly_drums": return $"Fallen Leaves tiles left: {p.FallenLeavesStack.Count}";
                 case "propagation": case "wither": return $"Thorn Seed Tokens left: {TokenSupplyLeft(p, TokenType.ThornSeed)} of 6";
@@ -277,8 +278,15 @@ namespace CrittersOfCalamity.Engine
             return "In your supply: " + string.Join(", ", parts);
         }
 
-        public int FireTilesLeft(PlayerState p) => 6 - OverlaysOnBoard(p.PlayerIndex, t => t.Overlay == FactionOverlayTileType.Fire);
-        public int MiasmaTilesLeft(PlayerState p) => 6 - OverlaysOnBoard(p.PlayerIndex, IsMiasma);
+        public int FireTilesLeft(PlayerState p) => Math.Max(0, 6 - OverlaysOnBoard(p.PlayerIndex, t => t.Overlay == FactionOverlayTileType.Fire));
+        public const int MiasmaSupply = 9;
+        public const int SupplyLineSupply = 8;
+        // A tile waiting under a Fire Tile is still out of its owner's supply (it comes back when the fire burns out).
+        int UnderFire(int seat, Func<FactionOverlayTileType, bool> kind) => Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Fire && t.UnderFireOwner == seat && kind(t.UnderFireOverlay));
+        public int SupplyLineTilesLeft(PlayerState p) => Math.Max(0, SupplyLineSupply - OverlaysOnBoard(p.PlayerIndex, t => t.Overlay == FactionOverlayTileType.SupplyLine)
+                                                                    - UnderFire(p.PlayerIndex, o => o == FactionOverlayTileType.SupplyLine));
+        public int MiasmaTilesLeft(PlayerState p) => Math.Max(0, MiasmaSupply - OverlaysOnBoard(p.PlayerIndex, IsMiasma)
+                                                             - UnderFire(p.PlayerIndex, o => o == FactionOverlayTileType.Miasma_Revealed || o == FactionOverlayTileType.Miasma_Hidden));
 
         public int TokensOnBoard(TokenType type, int ownerSeat = -1) =>
             Board.Values.Sum(t => t.Tokens.Count(k => k.Type == type && (ownerSeat < 0 || k.OwnerPlayerIndex == ownerSeat)));
@@ -467,7 +475,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "war_axe_battle", Name = "Golden War Axe: free Battle", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Free, once per turn: start a Battle on Curly Tail's tile (it costs no action). Curly Tail fights in it.",
+                    Summary = "Once per turn: start a Battle on Curly Tail's tile (it costs no action). Curly Tail fights in it.",
                     Check = pl =>
                     {
                         if (Uses("war_axe_battle") > 0) return "Already used this turn.";
@@ -493,23 +501,22 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "supply_line", Name = "Supply Line", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free, up to twice per Main phase: discard 1 Wood to place a Supply Line Token on a forest tile with Curly Tail or a Warband unit, adjacent to your War Party or a Supply Line Token.",
-                Prompt1 = "Click a forest tile with Curly Tail or a Warband unit, next to your War Party or a Supply Line.",
+                Summary = "Up to twice per Main phase: discard 1 Wood to place a Supply Line Tile on a forest tile with Curly Tail or a Warband unit, adjacent to your War Party or a Supply Line Tile.",
+                Prompt1 = "Click a forest tile with Curly Tail or a Warband unit, next to your War Party or a Supply Line Tile.",
                 Check = pl => Uses("supply_line") >= 2 ? "Already used twice this Main phase." :
                               Count(pl, ResourceType.Wood) < 1 ? "Needs 1 Wood." :
-                              TokenSupplyLeft(pl, TokenType.SupplyLine) <= 0 ? "No Supply Line Tokens left in your supply." : null,
-                Legal1 = (pl, t) => CanPlaceTokenOn(t, TokenType.SupplyLine) && !t.Tokens.Any(k => k.Type == TokenType.SupplyLine && k.OwnerPlayerIndex == me) &&
-                                    t.EffectiveTerrain == TileTerrainType.Forest &&
+                              SupplyLineTilesLeft(pl) <= 0 ? $"All {SupplyLineSupply} Supply Line Tiles are on the board." : null,
+                Legal1 = (pl, t) => CanTakeForestOverlay(t) &&
                                     (Has(t, pl, "warband") || Has(t, pl, "curly_tail")) &&
                                     Neighbors(t).Any(o =>
                                         (o.Building != null && o.Building.Type == BuildingType.WarParty && o.Building.OwnerPlayerIndex == me) ||
-                                        o.Tokens.Any(k => k.Type == TokenType.SupplyLine && k.OwnerPlayerIndex == me)),
+                                        (o.Overlay == FactionOverlayTileType.SupplyLine && o.OverlayOwnerPlayerIndex == me)),
                 Run = (pl, a, b, o) =>
                 {
                     RemoveResources(pl, ResourceType.Wood, 1);
-                    PlaceToken(a, TokenType.SupplyLine, pl);
+                    PlaceOverlayTile(a, FactionOverlayTileType.SupplyLine, me);
                     MarkUsed("supply_line");
-                    Log($"{pl.DisplayName} placed a Supply Line Token at {a}.");
+                    Log($"{pl.DisplayName} placed a Supply Line Tile at {a}.");
                     return true;
                 }
             });
@@ -938,7 +945,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "bad_news", Name = "Spread the Bad News", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "Once per Main phase: remove 1 Skeleton from the board (not to the Cauldron) to place a Miasma Tile where it stood.",
                 Prompt1 = "Click a tile with your Skeleton (and no other unique faction tile).",
-                Check = pl => Uses("bad_news") > 0 ? "Already used this Main phase." : MiasmaTilesLeft(pl) <= 0 ? "All 6 Miasma Tiles are on the board." : null,
+                Check = pl => Uses("bad_news") > 0 ? "Already used this Main phase." : MiasmaTilesLeft(pl) <= 0 ? $"All {MiasmaSupply} Miasma Tiles are on the board." : null,
                 Legal1 = (pl, t) => Has(t, pl, "skeleton") && t.Overlay == FactionOverlayTileType.None,
                 Run = (pl, a, b, o) =>
                 {
@@ -1605,7 +1612,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "wither", Name = "Wither", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Free, once per Main phase: a Blooming Briar removes itself from the board. You gain 1 Wood and place 2 Thorn Seed Tokens on a forest or Fallen Leaves tile up to 3 tiles from where it stood.",
+                Summary = "Once per Main phase: a Blooming Briar removes itself from the board. You gain 1 Wood and place 2 Thorn Seed Tokens on a forest or Fallen Leaves tile up to 3 tiles from where it stood.",
                 Prompt1 = "Click the Blooming Briar that withers.", Prompt2 = "Click a forest or Fallen Leaves tile up to 3 tiles away for the 2 Thorn Seed Tokens.",
                 Check = pl => Uses("wither") > 0 ? "Already used this Main phase." :
                               BriarsOf(pl).Count == 0 ? "No Blooming Briar is on the board." : null,
@@ -1666,7 +1673,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "war_horn", Name = "Sound the War Horn", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
-                    Summary = "Free: discard your crafted War Horn to gain 1 free Move action this turn.",
+                    Summary = "Discard your crafted War Horn to gain 1 extra Move this turn (it works even with no Main phase actions left).",
                     Check = pl => HasTableRelic(pl, "war_horn") ? null : "You have no crafted War Horn.",
                     Run = (pl, a, b, o) =>
                     {
@@ -1714,7 +1721,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "catapult_fire", Name = "Fire your Catapult", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles, General = true,
-                    Summary = "Free, once per turn per Catapult: launch 1 to 3 Millions units (and/or the King; you choose how many) from the Catapult's tile to any tile within 3 tiles (no straight line needed). Everyone except the Horde with a piece where they land draws a Forage card. Non-Horde owners gain 1 Authority.",
+                    Summary = "Once per turn per Catapult: launch 1 to 3 Millions units (and/or the King; you choose how many) from the Catapult's tile to any tile within 3 tiles (no straight line needed). Everyone except the Horde with a piece where they land draws a Forage card. Non-Horde owners gain 1 Authority.",
                     Prompt1 = "Click your Catapult's tile.", Prompt2 = "Click the landing tile (any tile within 3 tiles).",
                     Check = pl => !Board.Values.Any(t => t.Tokens.Any(k => k.Type == TokenType.Catapult && k.OwnerPlayerIndex == me)) ? "You don't own a Catapult on the board." : null,
                     Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Catapult && k.OwnerPlayerIndex == me) &&
@@ -1917,6 +1924,11 @@ namespace CrittersOfCalamity.Engine
 
         private void PlaceFireTile(HexTileState t, int ownerSeat)
         {
+            if (t.Overlay != FactionOverlayTileType.Fire && ownerSeat >= 0 && ownerSeat < Players.Count && FireTilesLeft(Players[ownerSeat]) <= 0)
+            {
+                Log($"{Players[ownerSeat].DisplayName} has no Fire Tiles left in supply.");   // a supply never goes below 0
+                return;
+            }
             if (t.Overlay != FactionOverlayTileType.Fire)
             {
                 t.UnderFireOverlay = t.Overlay;            // Fallen Leaves (or a Capybara stream) wait under the fire

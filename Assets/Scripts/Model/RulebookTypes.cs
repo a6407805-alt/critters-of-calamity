@@ -52,7 +52,8 @@ namespace CrittersOfCalamity.Model
     {
         Forest, // Green (90 tiles)
         Ruin,   // Gray (4 tiles)
-        Stream  // Light Blue (14 tiles)
+        Stream, // Light Blue (14 tiles)
+        Miasma  // a Necromouser Miasma Tile replaces whatever terrain it covers
     }
 
     public enum FactionOverlayTileType
@@ -65,7 +66,8 @@ namespace CrittersOfCalamity.Model
         FallenLeaf_Trap,     // Flipped Trap Leaf
         FallenLeaf_Prank,    // Flipped Prank Leaf
         CapybaraStream,      // Capybara Caravan Stream Tile overlay (8 tiles)
-        Glacier              // Glacier Kingdom (20 tiles)
+        Glacier,             // Glacier Kingdom (20 tiles)
+        SupplyLine           // Curly Tail's Warband Supply Line Tile (8 tiles, forest only)
     }
 
     public enum TurnPhase

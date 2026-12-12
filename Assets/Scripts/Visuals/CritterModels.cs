@@ -231,6 +231,8 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Fur") ? new Color(0.85f, 0.82f, 0.75f)
                             : n.StartsWith("Hell") ? new Color(0.49f, 0.12f, 0.13f)
                             : n.StartsWith("Tar") ? Palette.TarBlack
+                            : n.StartsWith("Petal") ? Color.Lerp(a, Palette.InkAccent, 0.30f)   // darker petal backs and tips
+                            : n.StartsWith("Slate") ? new Color(0.44f, 0.45f, 0.49f)
                             : n.StartsWith("Stone") ? Palette.RuinStoneLight
                             : n.StartsWith("Earth") ? Color.Lerp(Palette.TableOak, Palette.CharredGround, 0.3f)
                             : n.StartsWith("Grass") ? Palette.CanopyLight

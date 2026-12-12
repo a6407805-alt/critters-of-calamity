@@ -53,8 +53,9 @@ namespace CrittersOfCalamity.UI
 
             // Crusade side panel (right edge, above the Turn Guide area)
             var cru = CreatePanel(canvasParent, "CrusadePanel", new Vector2(0.62f, 0.62f), new Vector2(0.785f, 0.835f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.16f, 0.30f, 0.34f, 0.95f));
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.12f, 0.14f, 0.10f, 0.97f));
             _crusadePanel = cru.gameObject;
+            RuinTheme.MakeWindow(cru, moss: false, draggable: false);   // the carved frame the other on-screen panels have
             _crusadeText = CreateText(cru, "Text", "", 14, TextAnchor.UpperLeft, new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.96f),
                 Vector2.zero, Vector2.zero, Color.white);
             _crusadeText.resizeTextForBestFit = true; _crusadeText.resizeTextMaxSize = 14;
@@ -63,7 +64,7 @@ namespace CrittersOfCalamity.UI
             cru.GetComponent<Image>().raycastTarget = false;
             _crusadeRt = cru;
             // Each player can shrink the panel to a one-line "Crusade X turns" strip (local view only).
-            var tog = CreateButton(cru, "BtnMinimize", "-", new Vector2(0.86f, 0.80f), new Vector2(0.99f, 0.99f), Palette.FromHex("#244A52"), () =>
+            var tog = CreateButton(cru, "BtnMinimize", "-", new Vector2(0.84f, 0.80f), new Vector2(0.96f, 0.96f), RuinTheme.PanelRaised, () =>
             {
                 _crusadeMinimized = !_crusadeMinimized;
                 RefreshCrusadePanel();
@@ -165,10 +166,10 @@ namespace CrittersOfCalamity.UI
                 _crusadeRt.anchorMin = _crusadeMinimized ? new Vector2(0.585f, 0.75f) : new Vector2(0.585f, 0.62f);
                 _crusadeRt.anchorMax = new Vector2(0.745f, 0.822f);
                 var tr = _crusadeToggleLabel != null ? _crusadeToggleLabel.transform.parent as RectTransform : null;
-                if (tr != null) { tr.anchorMin = _crusadeMinimized ? new Vector2(0.86f, 0.08f) : new Vector2(0.86f, 0.80f); tr.anchorMax = new Vector2(0.99f, _crusadeMinimized ? 0.92f : 0.99f); }
-                // inset from the panel's edges so no line runs under the border
-                _crusadeText.rectTransform.anchorMin = new Vector2(0.05f, _crusadeMinimized ? 0.08f : 0.04f);
-                _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.84f : 0.85f, _crusadeMinimized ? 0.92f : 0.93f);
+                if (tr != null) { tr.anchorMin = _crusadeMinimized ? new Vector2(0.84f, 0.18f) : new Vector2(0.84f, 0.82f); tr.anchorMax = new Vector2(0.95f, _crusadeMinimized ? 0.82f : 0.95f); }
+                // inset past the carved frame so no line runs under it
+                _crusadeText.rectTransform.anchorMin = new Vector2(0.08f, _crusadeMinimized ? 0.14f : 0.07f);
+                _crusadeText.rectTransform.anchorMax = new Vector2(_crusadeMinimized ? 0.82f : 0.83f, _crusadeMinimized ? 0.86f : 0.93f);
             }
             if (_crusadeToggleLabel != null) _crusadeToggleLabel.text = _crusadeMinimized ? "+" : "-";
             if (_crusadeMinimized)
@@ -180,11 +181,11 @@ namespace CrittersOfCalamity.UI
             _crusadeText.alignment = TextAnchor.UpperLeft;
             var lines = new List<string>
             {
-                $"<b><color=#F2B83B>{pope.DisplayName}'s Platypus Papacy is on Crusade!</color></b>",
+                $"<size=16><b><color=#F2B83B>Crusade!</color></b></size>  <color=#B9AE92>{pope.DisplayName}'s Platypus Papacy</color>",
                 pope.CrusadeActive
                     ? $"Lasts until the start of their turn after next ({pope.CrusadeTurnsRemaining} more Crusade turn(s) after this one)."
                     : $"Starts at the beginning of their next turn ({pope.CrusadeTurnsRemaining} Crusade turn(s)).",
-                "During the Crusade:",
+                "<b><color=#E2C27E>During the Crusade:</color></b>",
                 " • Crusaders gain +1 Attack.",
                 " • +1 extra Authority for removing an enemy building, token or special unit.",
                 " • Winning a battle gives 1 Faith."

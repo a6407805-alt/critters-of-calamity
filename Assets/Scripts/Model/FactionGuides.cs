@@ -56,7 +56,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
                     S("Spoils of War and Pillage", "Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win."),
-                    S("Supply Line", "Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move."),
+                    S("Supply Line", "Up to twice per Main phase: discard 1 Wood to place a Supply Line Tile on a forest tile next to a War Party or another Supply Line Tile. Units can move between any linked tiles in one move."),
                     S("Taunt", "At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
                     S("Recruit", "1 Warband at every War Party.")
                 },
@@ -307,7 +307,7 @@ namespace CrittersOfCalamity.Model
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy on or next to the Briar."),
                     S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
                     S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Briar."),
-                    S("Wither", "Free, once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in."),
+                    S("Wither", "Once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
                 End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
@@ -338,12 +338,12 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Effigy Offering", "Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority."),
                     S("Effigy", "Return 1 Purged to place an Effigy Token on a Summoning Circle (1 Effigy per tile)."),
-                    S("Craft a Summoning Circle", "On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.")
+                    S("Craft a Summoning Circle", "On a tile with 5+ Goats: Purge 1 and pay 1 Wood and 1 Stone.")
                 },
                 Main = new[]
                 {
                     S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
-                    S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle."),
+                    S("Invocation", "Purge a Goat and pay 1 Wood and 1 Stone to place an Invocation Token on a Summoning Circle."),
                     S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), Midian (2), Serpentine Sovereign (3), Lord of War (3), Horned Beast (5). Faust also costs 1 Wood, and Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
                     S("Recruit", "1 Goat at every Summoning Circle.")
                 },
@@ -404,17 +404,17 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.",
                 Objective = "Score 1 Authority every time one of your effects pushes another faction's units or tokens off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.",
-                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.",
+                Engine = "Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and the Snowfall builds up over turns until an Avalanche pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.",
                 Draw = new[]
                 {
                     S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
-                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put).")
+                    S("Snowfall or Avalanche", "Once per Draw phase, pick one. Snowfall: start the snow (Level 1) or raise it a level; Level 2 builds into a Snowman for 1 Authority (No, Snow Day!). Avalanche: bring the Snowman down: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put. You have 1 Snowfall Token of each level.")
                 },
                 Excavation = new[]
                 {
                     S("Craft an Igloo", "1 Wood and 1 Stone on a Glacier Tile with a Penguin."),
                     S("Frozen Harbor", "1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn."),
-                    S("Iceberg Wall", "Free, twice: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
+                    S("Iceberg Wall", "Twice per Excavation phase: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.")
                 },
                 Main = new[]
                 {

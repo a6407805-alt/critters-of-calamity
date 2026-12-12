@@ -204,6 +204,8 @@ namespace CrittersOfCalamity.UI
                 sb.Append("\n• <b>Ruin:</b> roll a die. Odd: draw 1 relic card. Even: 1 Gold.");
             if (Has(FactionId.TroubleMakingTanukis))
                 sb.Append("\n• <b>Fallen Leaves:</b> 1 Wood.");
+            if (Has(FactionId.Necromouser))
+                sb.Append("\n• <b>Miasma Tile:</b> 1 Wood, 1 Stone or 1 Gold at random (anyone can loot it).");
             if (Has(FactionId.FirestartingSquirrels))
                 sb.Append(p.Faction.Id == FactionId.FirestartingSquirrels ? "\n• <b>Fire Tile:</b> 1 Charcoal." : "\n• <b>Fire Tile:</b> only the Squirrels can loot it.");
             if (Has(FactionId.GlacierKingdom))
@@ -567,8 +569,11 @@ namespace CrittersOfCalamity.UI
 
         /// <summary>The Turn Guide's colors for a faction's own abilities: its faction color, kept bright enough to read as
         /// that color, and darker for the ability buttons than for the list header.</summary>
-        private static Color FactionHead(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) : GuideShade(p.Faction.UiColor, 0.50f);
-        private static Color FactionBody(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) : GuideShade(Color.Lerp(p.Faction.UiColor, Color.black, 0.15f), 0.40f);
+        private static Color FactionHead(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) : GuideShade(p.Faction.UiColor, LightGuide(p) ? 0.60f : 0.50f);
+        private static Color FactionBody(PlayerState p) => p?.Faction == null ? new Color(0.30f, 0.18f, 0.38f, 1f) :
+            LightGuide(p) ? GuideShade(p.Faction.UiColor, 0.52f) : GuideShade(Color.Lerp(p.Faction.UiColor, Color.black, 0.15f), 0.40f);
+        /// <summary>The Papacy's tan darkens to a brown that is hard to tell from a greyed-out button, so it stays lighter.</summary>
+        private static bool LightGuide(PlayerState p) => p.Faction.Id == FactionId.PlatypusPapacy;
 
         /// <summary>A faction color darkened until white text on it stays readable (relative luminance at most maxLum).</summary>
         private static Color GuideShade(Color c, float maxLum)

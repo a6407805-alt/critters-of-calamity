@@ -506,15 +506,15 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "invocation", Name = "Invocation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone and 1 Gold to place an Invocation Token on that Summoning Circle.",
+                Summary = "Purge 1 Goat on a Summoning Circle and discard 1 Wood and 1 Stone to place an Invocation Token on that Summoning Circle.",
                 Prompt1 = "Click a Summoning Circle with a Goat on it.",
                 Check = pl => TokenSupplyLeft(pl, TokenType.InitiationRite) <= 0 ? "Both Invocation Tokens are on the board." :
-                              !CanAfford(pl, new ResourceCost(wood: 1, stone: 1, gold: 1)) ? "Needs 1 Wood, 1 Stone and 1 Gold." : null,
+                              !CanAfford(pl, new ResourceCost(wood: 1, stone: 1)) ? "Needs 1 Wood and 1 Stone." : null,
                 Legal1 = (pl, t) => ownCircle(t) && Has(t, pl, "goat") && CanPlaceTokenOn(t, TokenType.InitiationRite),
                 Run = (pl, a, b, o) =>
                 {
                     PurgeGoatFrom(Board[a], pl);
-                    SpendResources(pl, new ResourceCost(wood: 1, stone: 1, gold: 1));
+                    SpendResources(pl, new ResourceCost(wood: 1, stone: 1));
                     PlaceToken(a, TokenType.InitiationRite, pl);
                     Log($"Invocation: {pl.DisplayName} purged a Goat and placed an Invocation Token at {a}.");
                     return true;
@@ -625,7 +625,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "all_turns_to_gold", Name = "All Turns to Gold (Midian)", Phase = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
-                    Summary = "Free, once per Main phase: gain 1 Gold.",
+                    Summary = "Once per Main phase: gain 1 Gold.",
                     Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this Main phase." : null,
                     Run = (pl, a, b, o) =>
                     {

@@ -39,7 +39,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels: supply = FireTilesLeft(p) > 0; break;
                 case FactionId.Necromouser: supply = MiasmaTilesLeft(p) > 0; break;
                 case FactionId.TroubleMakingTanukis: supply = p.FallenLeavesStack.Count > 0; break;
-                case FactionId.CapybaraCaravan: supply = true; break;
+                case FactionId.CapybaraCaravan: supply = StreamTilesLeft(p) > 0; break;
                 case FactionId.GlacierKingdom: supply = GlacierTilesLeft(p) > 0; break;
                 default: supply = false; break;
             }
@@ -137,6 +137,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionOverlayTileType.Miasma_Hidden:
                 case FactionOverlayTileType.Miasma_Revealed: return "Miasma Tile";
                 case FactionOverlayTileType.CapybaraStream: return "Capybara Stream Tile";
+                case FactionOverlayTileType.SupplyLine: return "Supply Line Tile";
                 case FactionOverlayTileType.Glacier: return "Glacier Tile";
                 default: return IsLeaves(t) ? "Fallen Leaves tile" : "faction tile";
             }

@@ -58,6 +58,7 @@ namespace CrittersOfCalamity.Model
                 " • <b>Stream:</b> 50% Stone, 50% Gold.\n" +
                 " • <b>Ruin:</b> 50% a relic card, 50% Gold.\n" +
                 " • <b>Fallen Leaves:</b> 1 Wood.\n" +
+                " • <b>Miasma Tile:</b> 1 Wood, 1 Stone or 1 Gold at random. Anyone can loot it.\n" +
                 "Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles)."),
 
             new Section("Relic cards and resources",

@@ -48,7 +48,7 @@ namespace CrittersOfCalamity.Model
             var list = new List<KeyValuePair<TokenType, int>>();
             switch (faction)
             {
-                case FactionId.CurlyTail: list.Add(new KeyValuePair<TokenType, int>(TokenType.SupplyLine, 8)); break;
+                case FactionId.CurlyTail: break;   // Supply Lines are tiles now (8, counted on the board)
                 case FactionId.HordeOfTheMillions:
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Gluttony, 3));
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Catapult, 2));
@@ -63,9 +63,9 @@ namespace CrittersOfCalamity.Model
                 case FactionId.CarnivorousQueen: list.Add(new KeyValuePair<TokenType, int>(TokenType.Egg, 8)); break;
                 case FactionId.BriaredFlower: list.Add(new KeyValuePair<TokenType, int>(TokenType.ThornSeed, 6)); break;
                 case FactionId.GlacierKingdom:
-                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall1, 3));
-                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall2, 3));
-                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall3, 3));
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall1, 1));
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall2, 1));
+                    list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall3, 1));
                     break;
             }
             return list;
@@ -78,7 +78,8 @@ namespace CrittersOfCalamity.Model
             switch (faction)
             {
                 case FactionId.TroubleMakingTanukis: list.Add(new KeyValuePair<string, int>("Fallen Leaves", 13)); break;
-                case FactionId.Necromouser: list.Add(new KeyValuePair<string, int>("Miasma", 6)); break;
+                case FactionId.CurlyTail: list.Add(new KeyValuePair<string, int>("Supply Line", 8)); break;
+                case FactionId.Necromouser: list.Add(new KeyValuePair<string, int>("Miasma", 9)); break;
                 case FactionId.FirestartingSquirrels: list.Add(new KeyValuePair<string, int>("Fire", 6)); break;
                 case FactionId.CapybaraCaravan: list.Add(new KeyValuePair<string, int>("Stream", 6)); break;
                 case FactionId.GlacierKingdom: list.Add(new KeyValuePair<string, int>("Glacier", 14)); list.Add(new KeyValuePair<string, int>("Iceberg Wall", 16)); break;
@@ -171,7 +172,7 @@ namespace CrittersOfCalamity.Model
                 {
                     Id = "damaged_anankian_chariot", Name = "Damaged Anankian Chariot", CopiesInDeck = 2,
                     Cost = new ResourceCost(wood: 1, stone: 1),
-                    DisassembleGain = new ResourceCost(stone: 1),
+                    DisassembleGain = new ResourceCost(wood: 1, stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
                     EffectText = "When Crafted: Recruit 1 basic unit at each of your recruitment buildings. Those units cannot move this turn, but they can loot and battle. You can only craft it if you have a building on the board to recruit at."
                 },
@@ -243,7 +244,7 @@ namespace CrittersOfCalamity.Model
                 {
                     Id = "marble_aqueduct", Name = "Marble Aqueduct", CopiesInDeck = 2,
                     Cost = new ResourceCost(wood: 1, stone: 1),
-                    DisassembleGain = new ResourceCost(wood: 1),
+                    DisassembleGain = new ResourceCost(stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
                     EffectText = "When Crafted: Choose one: (A) discard 1 card of your choice from Hand to draw 2 resources; or (B) return any 2 burned resources to your Resource Pile. You can't craft it if you have no other card in your Hand to discard and nothing is burned."
                 },
@@ -260,7 +261,8 @@ namespace CrittersOfCalamity.Model
                 {
                     Id = "underground_passage", Name = "Underground Passage", CopiesInDeck = 2,
                     Cost = new ResourceCost(wood: 1, stone: 1),
-                    DisassembleGain = new ResourceCost(wood: 1, stone: 1),
+                    DisassembleGain = new ResourceCost(wood: 1),
+                    DisassembleChoiceWoodOrStone = true,
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
                     EffectText = "When Crafted: Choose another player. Take 1 random resource from their Resource Pile (if they have 5 or more, take 2 instead)."
                 },
@@ -270,7 +272,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(gold: 1),
                     DisassembleGain = new ResourceCost(gold: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Remove 1 basic unit from the board."
+                    EffectText = "When Crafted: Remove 1 basic unit of another player from the board. Can't be crafted if there is none."
                 },
                 new RelicCardDef
                 {
@@ -318,7 +320,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 3 tiles of one of your units (Glacier Tiles included)."
+                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 3 tiles of one of your units (Glacier Tiles included). Can't be crafted if there is none in range."
                 }
             };
         }
@@ -364,19 +366,19 @@ namespace CrittersOfCalamity.Model
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
-                        "Removing a Supply Line Token: 1 Authority.",
+                        "Removing a Supply Line Tile: 1 Authority.",
                         "Removing a War Party: 1 Authority.",
                         "Removing Curly Tail (Strategic Retreat): 2 Authority. Curly Tail then sits out until the start of your next Draw phase, and his Hunger, Momentum and Thirst for Glory drop to 0."
                     },
                     MaterialsManifest = new List<string>
                     {
                         "20 Warband units", "1 Curly Tail special unit",
-                        "5 War Party Buildings", "8 Supply Line Tokens", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
+                        "5 War Party Buildings", "8 Supply Line Tiles", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
                         "5 Golden Equipment Cards (Golden Sword, Golden War Axe, Golden Gauntlet, Golden Chest Plate, Tyrant's Crown)"
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "warband", Name = "Warband", Faction = FactionId.CurlyTail, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at War Parties", AbilitiesText = "Supply Line (free action, up to 2x/Main phase): Discard 1 Wood -> place a Supply Line Token on a forest tile with Curly Tail or a Warband unit, adjacent to a War Party or Supply Line Token (linked network movement). Forge (free craft, 1x/Excavation): Pay Gold to craft & equip 1 Golden Equipment to Curly Tail. Spoils of War: the first battle your side wins each turn (attacking or defending) gives 1 Wood or 1 Stone. Pillage (Momentum 1+): after every battle your side wins, draw 1 random resource." },
+                        new UnitDef { Id = "warband", Name = "Warband", Faction = FactionId.CurlyTail, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at War Parties", AbilitiesText = "Supply Line (up to 2x/Main phase): Discard 1 Wood -> place a Supply Line Tile on a forest tile with Curly Tail or a Warband unit, adjacent to a War Party or Supply Line Tile (linked network movement). Forge (free craft, 1x/Excavation): Pay Gold to craft & equip 1 Golden Equipment to Curly Tail. Spoils of War: the first battle your side wins each turn (attacking or defending) gives 1 Wood or 1 Stone. Pillage (Momentum 1+): after every battle your side wins, draw 1 random resource." },
                         new UnitDef { Id = "curly_tail", Name = "Curly Tail, the Tyrannical", Faction = FactionId.CurlyTail, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board. Strategic Retreat: when removed he is set aside (returning 2 equipped items to supply, Hunger, Momentum and Thirst for Glory drop to 0) and comes back at 1 HP on a War Party with 1 Warband at the start of your next Draw phase.", AbilitiesText = "Taunt (Glory Lv3+): Pull an enemy basic unit within 2 tiles 1 tile closer; if on Curly Tail's tile, start a free battle. Strategic Retreat (on any turn): if removed, he is set aside instead (you lose 2 resources and up to 2 golden items, all meters drop to 0) and returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase. Spoils of War and Pillage also count his wins." }
                     },
                     Equipment = new List<EquipmentDef>
@@ -542,7 +544,8 @@ namespace CrittersOfCalamity.Model
                         "Plague: When you spend Gold on equipment, you must place 1 Miasma Tile directly adjacent to an existing Miasma Tile (if one is left and a tile is free).",
                         "Undead Shackles: Once during your end phase, gain 1 Authority per 2 Dead in the Cauldron (cap 2 Authority per turn).",
                         "Cauldron: When a unit is removed on a Miasma Tile or an adjacent tile, place 1 removed unit from each faction onto the Cauldron as 'Dead'.",
-                        "Arise: Once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile or on the Necromouser's tile."
+                        "Arise: Once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton Unit on a Miasma Tile or on the Necromouser's tile.",
+                        "Miasma Tiles: a Miasma Tile replaces the tile it covers (it is no longer a forest, stream or ruin). Any player can loot it for 1 Wood, 1 Stone or 1 Gold at random."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -553,7 +556,7 @@ namespace CrittersOfCalamity.Model
                     {
                         "1 Necromouser special unit", "3 Bloat special units",
                         "3 Vanguard special units", "3 Brute special units", "18 Skeleton units",
-                        "6 Miasma Tiles", "1 Cauldron Card", "6 Sword, 3 Helmet, 3 Shield, 3 Boots, 3 Locket, 3 Ring Equipment Cards"
+                        "9 Miasma Tiles", "1 Cauldron Card", "6 Sword, 3 Helmet, 3 Shield, 3 Boots, 3 Locket, 3 Ring Equipment Cards"
                     },
                     Units = new List<UnitDef>
                     {
@@ -585,7 +588,7 @@ namespace CrittersOfCalamity.Model
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 3 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
                     SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
-                    PrimaryColor = Palette.FromHex("#E34C3B"),
+                    PrimaryColor = Palette.FromHex("#D9481C"),   // the Fire Tile color (Palette.FireGround)
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
                     PrimaryBuildingCost = new ResourceCost(stone: 2),
@@ -720,8 +723,8 @@ namespace CrittersOfCalamity.Model
                     SecondaryColor = Palette.FromHex("#D2462F"),
                     BannerColor = Palette.FromHex("#7E1F22"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.SummoningCircle,
-                    PrimaryBuildingCost = new ResourceCost(wood: 2, stone: 2),
-                    BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units, Purge 1 of those Goats and discard 2 Stone and 2 Wood to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
+                    PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
+                    BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units, Purge 1 of those Goats and discard 1 Wood and 1 Stone to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
                     SpeciesTraits = new List<string>
                     {
                         "Purgatory: Purged Goats go onto the Purgatory card, an off-board spot only you use.",
@@ -831,7 +834,7 @@ namespace CrittersOfCalamity.Model
                     {
                         "Ice Age: Once in your Draw phase, place 1 Glacier Tile next to a Glacier Tile already on the board.",
                         "Cold Shoulder: Each time a Glacier Kingdom effect (a new Glacier Tile, an Avalanche, Slip and Slide) moves another faction's units or tokens off a tile, gain 1 Authority. Buildings are never moved.",
-                        "Avalanche: Once in your Draw phase, choose Snowfall (place a Level 1 Snowfall Token on a Glacier Tile), Buildup (raise a Snowfall Token one level; a Level 2 token builds into a Snowman) or Cascade (remove a Snowman and push every enemy unit and token within 2 tiles 1 tile; your Penguins are never pushed).",
+                        "Snowfall and Avalanche: You have 1 Snowfall Token of each level. Once in your Draw phase, choose Snowfall (place your Level 1 Snowfall Token on a Glacier Tile, or raise your Snowfall one level; a Level 2 token builds into a Snowman) or Avalanche (remove your Snowman and push every enemy unit and token within 2 tiles 1 tile; your Penguins are never pushed).",
                         "Avalanche: No, Snow Day!: when you build a Snowman, gain 1 Authority.",
                         "Glacier Tiles: placing one pushes enemy units and tokens on it to an adjacent tile. Enemies can't loot, build or place faction tiles on Glacier Tiles, and can't remove them.",
                         "Frozen Harbor: while it is on the board, take 1 extra Excavation action each turn, and a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 Main phase action) for 1 Authority.",
@@ -847,7 +850,7 @@ namespace CrittersOfCalamity.Model
                     MaterialsManifest = new List<string>
                     {
                         "18 Penguin Unit Pieces", "1 Emperor Penguin Unit Piece", "14 Glacier Tiles", "2 Igloo Buildings",
-                        "1 Frozen Harbor Building", "16 Iceberg Wall Pieces", "3 Snowfall Tokens of each Level (1, 2 and 3)"
+                        "1 Frozen Harbor Building", "16 Iceberg Wall Pieces", "1 Snowfall Token of each Level (1, 2 and 3)"
                     },
                     Units = new List<UnitDef>
                     {

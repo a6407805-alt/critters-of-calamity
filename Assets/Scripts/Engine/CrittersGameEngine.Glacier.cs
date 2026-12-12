@@ -31,7 +31,8 @@ namespace CrittersOfCalamity.Engine
 
         public IcebergWall WallBetween(HexCoord a, HexCoord b) => IcebergWalls.FirstOrDefault(w => w.Joins(a, b));
 
-        public int GlacierTilesLeft(PlayerState p) => Mathf.Max(0, GlacierTileSupply - Board.Values.Count(t => IsGlacier(t) && t.OverlayOwnerPlayerIndex == p.PlayerIndex));
+        public int GlacierTilesLeft(PlayerState p) => Mathf.Max(0, GlacierTileSupply - Board.Values.Count(t => (IsGlacier(t) && t.OverlayOwnerPlayerIndex == p.PlayerIndex) ||
+                                                                                                 (t.Overlay == FactionOverlayTileType.Fire && t.UnderFireOverlay == FactionOverlayTileType.Glacier && t.UnderFireOwner == p.PlayerIndex)));
         public int WallsLeft(PlayerState p) => Mathf.Max(0, IcebergWallSupply - IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex));
 
         bool HarborOnBoard(PlayerState p) =>
@@ -272,44 +273,37 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
+            // Snowfall: one Snowfall Token of each level. Each Draw phase, pick one: Snowfall (place a Level 1 token, or raise
+            // one of yours a level; Level 2 builds into a Snowman) or Avalanche (bring a Snowman down).
+            Func<HexTileState, TokenInstance> raisable = t => t.Tokens.FirstOrDefault(x => x.OwnerPlayerIndex == me &&
+                                     ((x.Type == TokenType.Snowfall1 && TokenSupplyLeft(p, TokenType.Snowfall2) > 0) ||
+                                      (x.Type == TokenType.Snowfall2 && TokenSupplyLeft(p, TokenType.Snowfall3) > 0)));
             L.Add(new AbilitySpec
             {
-                Id = "snowfall", Name = "Avalanche: Snowfall", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): place a Level 1 Snowfall Token on one of your Glacier Tiles.",
-                Prompt1 = "Click one of your Glacier Tiles.",
-                Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : TokenSupplyLeft(pl, TokenType.Snowfall1) <= 0 ? "All 3 Level 1 Snowfall Tokens are on the board." : null,
-                Legal1 = (pl, t) => IsGlacier(t) && t.OverlayOwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Snowfall1),
-                Run = (pl, a, b, o) =>
-                {
-                    MarkUsed("avalanche");
-                    PlaceToken(a, TokenType.Snowfall1, pl);
-                    Log($"Snow began to fall at {a} (Snowfall Level 1).");
-                    return true;
-                }
-            });
-
-            L.Add(new AbilitySpec
-            {
-                Id = "buildup", Name = "Avalanche: Buildup", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): raise one of your Snowfall Tokens one level (1 to 2, or 2 into a Snowman). No, Snow Day!: building a Snowman gives 1 Authority.",
-                Prompt1 = "Click a tile with your Level 1 or Level 2 Snowfall Token.",
-                Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
-                Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me &&
-                                     ((k.Type == TokenType.Snowfall1 && TokenSupplyLeft(pl, TokenType.Snowfall2) > 0) ||
-                                      (k.Type == TokenType.Snowfall2 && TokenSupplyLeft(pl, TokenType.Snowfall3) > 0))),
+                Id = "snowfall", Name = "Snowfall", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per Draw phase, instead of an Avalanche: place your Level 1 Snowfall Token on one of your Glacier Tiles, or raise your Snowfall one level (1 to 2, or 2 into a Snowman). No, Snow Day!: building a Snowman gives 1 Authority. You have 1 Snowfall Token of each level.",
+                Prompt1 = "Click one of your Glacier Tiles to start the snow, or a tile with your Level 1 or Level 2 Snowfall Token to raise it.",
+                Check = pl => Uses("avalanche") > 0 ? "You already used Snowfall or Avalanche this Draw phase." :
+                              TokenSupplyLeft(pl, TokenType.Snowfall1) <= 0 && !Board.Values.Any(t => raisable(t) != null) ? "Your Snowfall can't go any higher until the Snowman comes down." : null,
+                Legal1 = (pl, t) => raisable(t) != null ||
+                                    (IsGlacier(t) && t.OverlayOwnerPlayerIndex == me && TokenSupplyLeft(pl, TokenType.Snowfall1) > 0 && CanPlaceTokenOn(t, TokenType.Snowfall1)),
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
-                    var k = t.Tokens.First(x => x.OwnerPlayerIndex == me &&
-                                     ((x.Type == TokenType.Snowfall1 && TokenSupplyLeft(pl, TokenType.Snowfall2) > 0) ||
-                                      (x.Type == TokenType.Snowfall2 && TokenSupplyLeft(pl, TokenType.Snowfall3) > 0)));
-                    k.Type = k.Type == TokenType.Snowfall1 ? TokenType.Snowfall2 : TokenType.Snowfall3;
+                    var k = raisable(t);
                     MarkUsed("avalanche");
+                    if (k == null)
+                    {
+                        PlaceToken(a, TokenType.Snowfall1, pl);
+                        Log($"Snow began to fall at {a} (Snowfall Level 1).");
+                        return true;
+                    }
+                    k.Type = k.Type == TokenType.Snowfall1 ? TokenType.Snowfall2 : TokenType.Snowfall3;
                     if (k.Type == TokenType.Snowfall2) Log($"The snow at {a} built up to Level 2.");
                     else
                     {
                         Log($"The snow at {a} built up into a Snowman!");
-                        AwardAuthority(pl.PlayerIndex, 1, "Avalanche: No, Snow Day! (built a Snowman)");
+                        AwardAuthority(pl.PlayerIndex, 1, "Snowfall: No, Snow Day! (built a Snowman)");
                     }
                     return true;
                 }
@@ -317,10 +311,11 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "cascade", Name = "Avalanche: Cascade", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every enemy unit and token within 2 tiles of it is pushed 1 tile (your Penguins never are): for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
+                Id = "cascade", Name = "Avalanche", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per Draw phase, instead of Snowfall: remove your Snowman. Every enemy unit and token within 2 tiles of it is pushed 1 tile (your Penguins never are): for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
                 Prompt1 = "Click a tile with your Snowman.",
-                Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
+                Check = pl => Uses("avalanche") > 0 ? "You already used Snowfall or Avalanche this Draw phase." :
+                              !Board.Values.Any(t => t.Tokens.Any(k => k.OwnerPlayerIndex == me && k.Type == TokenType.Snowfall3)) ? "Needs your Snowman on the board (raise your Snowfall to build it)." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me && k.Type == TokenType.Snowfall3),
                 Run = (pl, a, b, o) =>
                 {
@@ -350,7 +345,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "iceberg_wall", Name = "Iceberg Wall", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Free, twice per Excavation phase: discard 1 Stone to build an Iceberg Wall (0/0/2) on an edge of a Glacier Tile with a Penguin. No unit can move across it.",
+                Summary = "Twice per Excavation phase: discard 1 Stone to build an Iceberg Wall (0/0/2) on an edge of a Glacier Tile with a Penguin. No unit can move across it.",
                 Prompt1 = "Click one of your Glacier Tiles with a Penguin.",
                 Prompt2 = "Click the neighbouring tile: the wall goes on the edge between the two.",
                 Check = pl => Uses("iceberg_wall") >= 2 ? "Already built 2 walls this Excavation phase." : Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." :

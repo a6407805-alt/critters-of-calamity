@@ -224,7 +224,8 @@ namespace CrittersOfCalamity.Engine
                 case "hallowed":
                 {
                     var t = Board[tile];
-                    var owners = t.Units.Where(u => !u.Definition.IsSpecialUnit).Select(u => u.OwnerPlayerIndex).Distinct().ToList();
+                    var owners = t.Units.Where(u => !u.Definition.IsSpecialUnit && u.OwnerPlayerIndex != p.PlayerIndex).Select(u => u.OwnerPlayerIndex).Distinct().ToList();
+                    if (owners.Count == 0) break;
                     if (owners.Count == 1) RemoveHallowed(p, t, owners[0]);
                     else
                     {
@@ -249,6 +250,9 @@ namespace CrittersOfCalamity.Engine
                     break;
                 case "necro_cowardice":
                     ResolveCowardice(p, tile);
+                    break;
+                case "cowardice_miasma":
+                    if (!skip) ResolveCowardiceMiasma(p, c, tile);
                     break;
 
                 case "plague":
@@ -597,8 +601,13 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
+        /// <summary>Hallowed Ground: tiles with another player's basic unit (never your own).</summary>
+        public List<HexCoord> HallowedTiles(PlayerState p) =>
+            Board.Values.Where(t => t.Units.Any(u => !u.Definition.IsSpecialUnit && u.OwnerPlayerIndex != p.PlayerIndex)).Select(t => t.Coord).ToList();
+
         private void RemoveHallowed(PlayerState p, HexTileState t, int ownerSeat)
         {
+            if (ownerSeat == p.PlayerIndex) return;
             var victim = t.Units.FirstOrDefault(u => u.OwnerPlayerIndex == ownerSeat && !u.Definition.IsSpecialUnit);
             if (victim == null) return;
             RemoveUnitFromBoard(t, victim, p.PlayerIndex);
@@ -655,9 +664,9 @@ namespace CrittersOfCalamity.Engine
                 }
                 case "hallow_ground":
                 {
-                    var tiles = Board.Values.Where(t => t.Units.Any(u => !u.Definition.IsSpecialUnit)).Select(t => t.Coord).ToList();
+                    var tiles = HallowedTiles(p);
                     if (tiles.Count == 0) return false;
-                    var c = NewChoice("hallowed", p.PlayerIndex, "Hallowed Ground", "Click a tile to remove 1 basic unit from it.");
+                    var c = NewChoice("hallowed", p.PlayerIndex, "Hallowed Ground", "Click a tile to remove 1 enemy basic unit from it.");
                     c.Tiles = tiles;
                     return true;
                 }

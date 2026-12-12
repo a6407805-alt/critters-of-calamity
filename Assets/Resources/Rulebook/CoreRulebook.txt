@@ -48,6 +48,7 @@ Loot a tile that has your units and no enemy pieces, once per tile per turn:
  • Stream: 50% Stone, 50% Gold.
  • Ruin: 50% a relic card, 50% Gold.
  • Fallen Leaves: 1 Wood.
+ • Miasma Tile: 1 Wood, 1 Stone or 1 Gold at random. Anyone can loot it.
 Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles).
 
 Relic cards and resources
@@ -105,7 +106,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Move and Battle: Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0.
  • Spoils of War and Pillage: Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win.
- • Supply Line: Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move.
+ • Supply Line: Up to twice per Main phase: discard 1 Wood to place a Supply Line Tile on a forest tile next to a War Party or another Supply Line Tile. Units can move between any linked tiles in one move.
  • Taunt: At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
  • Recruit: 1 Warband at every War Party.
 
@@ -129,7 +130,7 @@ Units (Attack / Defense / HP)
  • Warband 1/0/1
  • Curly Tail, the Tyrannical 3/1/2, special
 How other players score against them
- • Removing a Supply Line Token: 1 Authority.
+ • Removing a Supply Line Tile: 1 Authority.
  • Removing a War Party: 1 Authority.
  • Removing Curly Tail (Strategic Retreat): 2 Authority. Curly Tail then sits out until the start of your next Draw phase, and his Hunger, Momentum and Thirst for Glory drop to 0.
 
@@ -448,7 +449,7 @@ A turn, phase by phase
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy on or next to the Briar.
  • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
  • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Briar.
- • Wither: Free, once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in.
+ • Wither: Once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in.
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -489,11 +490,11 @@ A turn, phase by phase
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Effigy Offering: Once: Purge a Goat on your Effigy tile for 1 Gold or 1 Authority.
  • Effigy: Return 1 Purged to place an Effigy Token on a Summoning Circle (1 Effigy per tile).
- • Craft a Summoning Circle: On a tile with 5+ Goats: Purge 1 and pay 2 Stone and 2 Wood.
+ • Craft a Summoning Circle: On a tile with 5+ Goats: Purge 1 and pay 1 Wood and 1 Stone.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Sparagmos: Once per turn: Purge 1 Goat from a Summoning Circle.
- • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle.
+ • Invocation: Purge a Goat and pay 1 Wood and 1 Stone to place an Invocation Token on a Summoning Circle.
  • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), Midian (2), Serpentine Sovereign (3), Lord of War (3), Horned Beast (5). Faust also costs 1 Wood, and Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
  • Recruit: 1 Goat at every Summoning Circle.
 
@@ -583,17 +584,17 @@ Objective
 Reach 30 Authority first. Score 1 Authority every time one of your effects pushes another faction's units or tokens off a tile (Cold Shoulder): spreading ice, Slip and Slide, and Avalanches.
 
 How it fits together
-Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and Avalanches build up over turns until a Cascade pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.
+Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguins slide across the ice to shove more, and the Snowfall builds up over turns until an Avalanche pushes every enemy within 2 tiles 1 tile away. The more ice, the further you reach.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Ice Age: Place a Glacier Tile next to your ice; enemies on it are pushed off.
- • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put).
+ • Snowfall or Avalanche: Once per Draw phase, pick one. Snowfall: start the snow (Level 1) or raise it a level; Level 2 builds into a Snowman for 1 Authority (No, Snow Day!). Avalanche: bring the Snowman down: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put. You have 1 Snowfall Token of each level.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Igloo: 1 Wood and 1 Stone on a Glacier Tile with a Penguin.
  • Frozen Harbor: 1 Wood and 1 Stone on an outer-ring tile (the sea) with your Penguin, or a stream-side Glacier Tile: 1 extra Excavation action every turn.
- • Iceberg Wall: Free, twice: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.
+ • Iceberg Wall: Twice per Excavation phase: 1 Stone for a wall on a Glacier Tile's edge. Nothing moves across it.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Slip and Slide: 1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile in a straight line, and choose how many Penguins slide. They can shove enemies they land on.

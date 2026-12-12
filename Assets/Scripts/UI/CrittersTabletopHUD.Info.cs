@@ -598,12 +598,19 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine($"Burned <b>{tile.FireBurns} of 2</b> times{(tile.FireBurns >= 1 ? " (burns out after the next burn)" : "")}.");
                     bool miasma = tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden;
                     if (miasma && !full)
-                        sb.AppendLine("Any unit removed on or next to it feeds the Necromouser's Cauldron. Skeletons rise here.");
+                        sb.AppendLine("Any unit removed on or next to it feeds the Necromouser's Cauldron. Skeletons rise here. Anyone can loot it.");
                     else if (miasma)
-                        sb.AppendLine("• Cauldron: when units are removed on this tile or a tile next to it, 1 removed unit from each faction goes into the Necromouser's Cauldron as Dead.\n" +
+                        sb.AppendLine("• It replaces the tile it covers: this is no longer a forest, stream or ruin.\n" +
+                                      "• Loot: anyone can loot it for 1 Wood, 1 Stone or 1 Gold at random.\n" +
+                                      "• Cauldron: when units are removed on this tile or a tile next to it, 1 removed unit from each faction goes into the Necromouser's Cauldron as Dead.\n" +
                                       "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (once per turn).\n" +
-                                      "• Plague and Spread the Bad News place more Miasma Tiles (6 in all).\n" +
+                                      "• Plague and Spread the Bad News place more Miasma Tiles (9 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
+                    if (tile.Overlay == FactionOverlayTileType.SupplyLine)
+                        sb.AppendLine(full ? "• Linked War Parties and Supply Line Tiles (within 2 tiles of each other) let Curly Tail's units travel between them in one Move.\n" +
+                                             "• It stays a forest tile for everything else (looting, building).\n" +
+                                             "• Remove it: battle on this tile when no Curly Tail units are here, for 1 Authority."
+                                           : "Linked War Parties and Supply Line Tiles let Curly Tail's units travel between them in one Move.");
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
                         sb.AppendLine("Only the Glacier Kingdom can loot or use it.");
                     else if (tile.Overlay == FactionOverlayTileType.Fire && !full)
@@ -707,7 +714,7 @@ namespace CrittersOfCalamity.UI
                         lines.Add("Last Gasp: when removed, 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile.");
                     }
                     lines.Add("Propagation: 1 Main action to place a Thorn Seed Token on a forest tile up to 3 tiles away.");
-                    lines.Add("Wither (free, once per Main phase): remove this Briar, gain 1 Wood and plant 2 Thorn Seed Tokens on a forest tile up to 3 tiles away.");
+                    lines.Add("Wither (once per Main phase): remove this Briar, gain 1 Wood and plant 2 Thorn Seed Tokens on a forest tile up to 3 tiles away.");
                     break;
                 }
                 case "ensnared":
@@ -801,7 +808,7 @@ namespace CrittersOfCalamity.UI
                 case "curly_tail":
                 {
                     Meter("Thirst for Glory", p.CurlyTailThirstForGlory, new[] {
-                        "no bonus", "Curly Tail +1 Attack", "he and Warband moving with him may move 1 extra tile",
+                        "no effect", "Curly Tail +1 Attack", "he and Warband moving with him may move 1 extra tile",
                         "Curly Tail +1 Defense and Taunt", "once per turn, one more battle with Curly Tail for free" });
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
                         "no effect", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
@@ -841,15 +848,15 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Gluttony: return "While a Millions unit is here, enemy units can't use a Move action to leave this tile.";
                 case TokenType.Catapult: return "Its owner can launch 1 to 3 Millions (or the King), their choice how many, up to 3 tiles in a straight line, twice in total.";
                 case TokenType.HolyRelic: return "During the Papacy's End phase, each Holy Relic Token gives 1 Faith.";
-                case TokenType.SupplyLine: return "Linked War Parties and Supply Line Tokens let Curly Tail's units travel between them in one Move.";
+                case TokenType.SupplyLine: return "Linked War Parties and Supply Line Tiles let Curly Tail's units travel between them in one Move.";
                 case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move.";
                 case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
                 case TokenType.ThornSeed: return "Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
-                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then into a Snowman. Only a Snowman can Cascade.";
-                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can Cascade.";
-                case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every enemy unit within 2 tiles of it (never the Penguins' own) " +
+                case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Snowfall to raise it to Level 2, then into a Snowman. Only a Snowman can bring an Avalanche.";
+                case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Snowfall builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can bring an Avalanche.";
+                case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready for an Avalanche. In the Glacier player's Draw phase, Avalanche removes this token and every enemy unit within 2 tiles of it (never the Penguins' own) " +
                                                  "is pushed 1 tile onto an adjacent tile the Glacier player picks. Enemies pushed onto a Glacier Tile melt it; a push through an Iceberg Wall breaks the wall and costs 1 unit 1 HP. " +
                                                  "Each enemy group pushed off its tile gives the Penguins 1 Authority (Cold Shoulder).";
             }
@@ -884,6 +891,7 @@ namespace CrittersOfCalamity.UI
                 case FactionOverlayTileType.Fire: return "Fire Tile";
                 case FactionOverlayTileType.CapybaraStream: return "Capybara Stream Tile";
                 case FactionOverlayTileType.Glacier: return "Glacier Tile";
+                case FactionOverlayTileType.SupplyLine: return "Supply Line Tile";
             }
             return t.Overlay.ToString();
         }
@@ -917,8 +925,9 @@ namespace CrittersOfCalamity.UI
                         : $"Fallen Leaves tiles: {left} of 13 in supply");
                     break;
                 }
-                case FactionId.Necromouser: sb.AppendLine($"Miasma tiles: {_engine.MiasmaTilesLeft(p)} of 6 in supply"); break;
+                case FactionId.Necromouser: sb.AppendLine($"Miasma tiles: {_engine.MiasmaTilesLeft(p)} of {CrittersGameEngine.MiasmaSupply} in supply"); break;
                 case FactionId.FirestartingSquirrels: sb.AppendLine($"Fire tiles: {_engine.FireTilesLeft(p)} of 6 in supply"); break;
+                case FactionId.CurlyTail: sb.AppendLine($"Supply Line tiles: {_engine.SupplyLineTilesLeft(p)} of {CrittersGameEngine.SupplyLineSupply} in supply"); break;
                 case FactionId.CapybaraCaravan:
                 {
                     int on = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.CapybaraStream && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
