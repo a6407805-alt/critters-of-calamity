@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CrittersOfCalamity.Engine
 {
     /// <summary>
-    /// Part 15 Faction 9: The Goat Cabal. Purgatory, the Grimoire, Kleptomancy, Suspicion, the Goat abilities, and the
+    /// Part 15 Faction 9: Goat Cabal. Purgatory, the Grimoire, Kleptomancy, Suspicion, the Goat abilities, and the
     /// five demons with their binding requirements and unbound penalties.
     ///
     /// Demon states: Unsummoned (card face down, never summoned), Bound (piece on the board), Unbound (it slipped its
@@ -23,7 +23,7 @@ namespace CrittersOfCalamity.Engine
         public static int DemonPurgedCost(string id) => id == "faust" || id == "the_midian" ? 2 : id == "horned_beast" ? 5 : 3;
         public static ResourceCost DemonResourceCost(string id) =>
             id == "faust" ? new ResourceCost(wood: 1) : new ResourceCost();
-        /// <summary>The Midian's summoning cost includes discarding 1 relic card from your Hand.</summary>
+        /// <summary>Midian's summoning cost includes discarding 1 relic card from your Hand.</summary>
         public static int DemonRelicCost(string id) => id == "the_midian" ? 1 : 0;
 
         /// <summary>What summoning (or rebinding) this demon costs right now, or null if it can't be summoned.</summary>
@@ -279,7 +279,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     var tile = TileOf(p, id);
                     PurgeGoatFrom(tile, p);
-                    Log($"Binding The Midian: {p.DisplayName} purged a Goat on his tile.");
+                    Log($"Binding Midian: {p.DisplayName} purged a Goat on his tile.");
                     break;
                 }
                 case "serpentine_sovereign":
@@ -357,7 +357,7 @@ namespace CrittersOfCalamity.Engine
                     break;
                 case "the_midian":
                 {
-                    int roll = EffectRoll(p.PlayerIndex, "Unbound The Midian: 1-3 = lose 1 Gold, 4-6 = lose 1 Authority");
+                    int roll = EffectRoll(p.PlayerIndex, "Unbound Midian: 1-3 = lose 1 Gold, 4-6 = lose 1 Authority");
                     if (roll <= 3)
                     {
                         int g = Mathf.Min(1, Count(p, ResourceType.Gold));
@@ -382,7 +382,7 @@ namespace CrittersOfCalamity.Engine
                 case "the_midian":
                 {
                     int circles = Board.Values.Count(x => x.Building != null && x.Building.Type == BuildingType.SummoningCircle);
-                    if (circles > 0) AwardAuthority(p.PlayerIndex, circles, "A Gift (The Midian)");
+                    if (circles > 0) AwardAuthority(p.PlayerIndex, circles, "A Gift (Midian)");
                     break;
                 }
                 case "horned_beast":
@@ -464,7 +464,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Restriction 2: no unearthing, assembling or disassembling relic cards.</summary>
         public bool RelicActionsBlocked(PlayerState p) => HasRestriction(p, 2);
 
-        /// <summary>The Horned Beast's restriction on this player, in words, with the turns it has left (null when none).</summary>
+        /// <summary>Horned Beast's restriction on this player, in words, with the turns it has left (null when none).</summary>
         public static string SubservienceText(PlayerState p)
         {
             if (p == null || p.SubservienceTurnsLeft <= 0) return null;
@@ -623,7 +623,7 @@ namespace CrittersOfCalamity.Engine
             if (bound("the_midian"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "all_turns_to_gold", Name = "All Turns to Gold (The Midian)", Phase = TurnPhase.MainPhase,
+                    Id = "all_turns_to_gold", Name = "All Turns to Gold (Midian)", Phase = TurnPhase.MainPhase,
                     Target = AbilityTarget.None,
                     Summary = "Free, once per Main phase: gain 1 Gold.",
                     Check = pl => Uses("all_turns_to_gold") > 0 ? "Already used this Main phase." : null,
@@ -659,7 +659,7 @@ namespace CrittersOfCalamity.Engine
             if (bound("lord_of_war"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "onslaught", Name = "Onslaught (The Lord of War)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                    Id = "onslaught", Name = "Onslaught (Lord of War)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
                     Summary = "Up to 3 free battles per Main phase on the Lord of War's tile.",
                     Check = pl =>
                     {

@@ -10,10 +10,10 @@ namespace CrittersOfCalamity.Model
     /// 2. Horde of the Millions
     /// 3. Platypus Papacy
     /// 4. Trouble Making Tanukis
-    /// 5. The Necro-mouser
+    /// 5. Necro-mouser
     /// 6. Firestarting Squirrels
-    /// 7. The Capybara Caravan
-    /// 8. The Briared Flower
+    /// 7. Capybara Caravan
+    /// 8. Briared Flower
     /// </summary>
     public enum FactionId
     {
@@ -65,7 +65,7 @@ namespace CrittersOfCalamity.Model
         FallenLeaf_Trap,     // Flipped Trap Leaf
         FallenLeaf_Prank,    // Flipped Prank Leaf
         CapybaraStream,      // Capybara Caravan Stream Tile overlay (8 tiles)
-        Glacier              // The Glacier Kingdom (20 tiles)
+        Glacier              // Glacier Kingdom (20 tiles)
     }
 
     public enum TurnPhase
@@ -92,11 +92,11 @@ namespace CrittersOfCalamity.Model
         Shrine,          // Trouble Making Tanukis (3 pieces)
         Bunker,          // Firestarting Squirrels (3 pieces)
         Wallow,          // Capybara Caravan (5 pieces)
-        PricklyThicket,  // The Briared Flower (4 pieces)
-        SummoningCircle, // The Goat Cabal (3 pieces)
-        Chrysalis,       // The Carnivorous Queen (3 pieces; also a 0/2/2 unit on the same tile)
-        Igloo,           // The Glacier Kingdom (4 pieces)
-        FrozenHarbor     // The Glacier Kingdom (1 piece)
+        PricklyThicket,  // Briared Flower (4 pieces)
+        SummoningCircle, // Goat Cabal (3 pieces)
+        Chrysalis,       // Carnivorous Queen (3 pieces; also a 0/2/2 unit on the same tile)
+        Igloo,           // Glacier Kingdom (4 pieces)
+        FrozenHarbor     // Glacier Kingdom (1 piece)
     }
 
     public enum TokenType
@@ -108,13 +108,13 @@ namespace CrittersOfCalamity.Model
         SupplyLine,      // Curly Tail's Warband (8 pieces)
         Coin,            // Trouble Making Tanukis (20 pieces, 12 placed in setup after all players)
         Oil,          // Firestarting Squirrels (3 pieces)
-        InitiationRite,  // The Goat Cabal (2 pieces)
-        Effigy,          // The Goat Cabal (3 pieces)
-        Egg,             // The Carnivorous Queen (8 pieces)
-        Snowfall1,       // The Glacier Kingdom Snowfall Token, Level 1 (3 pieces)
+        InitiationRite,  // Goat Cabal (2 pieces)
+        Effigy,          // Goat Cabal (3 pieces)
+        Egg,             // Carnivorous Queen (8 pieces)
+        Snowfall1,       // Glacier Kingdom Snowfall Token, Level 1 (3 pieces)
         Snowfall2,       // Level 2 (3 pieces)
         Snowfall3,       // Level 3, the Snowman (3 pieces)
-        ThornSeed        // The Briared Flower Thorn Seed Token (6 pieces)
+        ThornSeed        // Briared Flower Thorn Seed Token (6 pieces)
     }
 
     /// <summary>The names players see for tokens (the enum names are kept for saved games and replays).</summary>

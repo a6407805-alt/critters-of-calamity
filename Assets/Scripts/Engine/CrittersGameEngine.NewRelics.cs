@@ -57,12 +57,11 @@ namespace CrittersOfCalamity.Engine
             return list;
         }
 
-        /// <summary>Windmill: other factions' unique tiles within 2 tiles of one of this player's units. Glacier Tiles can't be
-        /// removed by enemies, so they never count.</summary>
+        /// <summary>Windmill: other factions' unique tiles (Glacier Tiles included) within 2 tiles of one of this player's units.</summary>
         public List<HexCoord> WindmillTiles(PlayerState p)
         {
             var mine = Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)).Select(t => t.Coord).ToList();
-            return Board.Values.Where(t => t.Overlay != FactionOverlayTileType.None && t.Overlay != FactionOverlayTileType.Glacier &&
+            return Board.Values.Where(t => t.Overlay != FactionOverlayTileType.None &&
                                            t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex &&
                                            mine.Any(c => HexCoord.Distance(c, t.Coord) <= 2))
                                .Select(t => t.Coord).ToList();

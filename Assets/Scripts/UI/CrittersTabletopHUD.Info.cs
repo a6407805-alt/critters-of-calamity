@@ -706,7 +706,8 @@ namespace CrittersOfCalamity.UI
                         lines.Add("Furious Lashing: 1 HP to an enemy unit within 2 tiles; +1 Authority if it is removed.");
                         lines.Add("Last Gasp: when removed, 1 HP to an enemy on its tile and a Thorned Sapling on an adjacent forest tile.");
                     }
-                    lines.Add("Propagation: 1 Main action to place a Thorn Seed Token on a forest tile up to 2 tiles away.");
+                    lines.Add("Propagation: 1 Main action to place a Thorn Seed Token on a forest tile up to 3 tiles away.");
+                    lines.Add("Wither (free, once per Main phase): remove this Briar, gain 1 Wood and plant 2 Thorn Seed Tokens on a forest tile up to 3 tiles away.");
                     break;
                 }
                 case "ensnared":
@@ -803,17 +804,17 @@ namespace CrittersOfCalamity.UI
                         "no bonus", "Curly Tail +1 Attack", "he and Warband moving with him may move 1 extra tile",
                         "Curly Tail +1 Defense and Taunt", "once per turn, one more battle with Curly Tail for free" });
                     Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
-                        "draw 1 resource", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
+                        "no effect", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
                     Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "End phase: draw 1 resource", "Pillage: draw 1 random resource after every battle you win", "+1 Attack; +1 Authority every time you win a battle",
+                        "no effect", "Pillage: draw 1 random resource after every battle you win", "+1 Attack; +1 Authority every time you win a battle",
                         "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
-                        string[] pay = { "nothing (you draw 1 resource)", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
+                        string[] pay = { "nothing", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
                         int lvl = Mathf.Clamp(p.CurlyTailHunger, 0, 4);
                         int res = p.ResourcePile.Count;
                         sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource(s) and {p.RelicHand.Count} Hand card(s)." +
-                                      (lvl >= 1 && res < (lvl == 1 ? 1 : 2) ? " <color=#E06060>You can't pay it all: you'll lose 1 Momentum and 1 Thirst for Glory.</color>" : ""));
+                                      (lvl >= 1 && res < (lvl == 1 ? 1 : 2) ? " <color=#E06060>You can't pay it all: you'll lose 2 Momentum and 2 Thirst for Glory.</color>" : ""));
                     }
                     break;
                 }
@@ -845,7 +846,7 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
-                case TokenType.ThornSeed: return "The Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
+                case TokenType.ThornSeed: return "Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
                 case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Buildup to raise it to Level 2, then into a Snowman. Only a Snowman can Cascade.";
                 case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Buildup builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can Cascade.";
                 case TokenType.Snowfall3: return "Snowman (the snow built all the way up): ready to Cascade. In the Glacier player's Draw phase, Avalanche: Cascade removes this token and every enemy unit within 2 tiles of it (never the Penguins' own) " +
@@ -861,7 +862,7 @@ namespace CrittersOfCalamity.UI
             switch (type)
             {
                 case BuildingType.Igloo:
-                    return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. The Emperor Penguin can be summoned on its tile.";
+                    return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. Emperor Penguin can be summoned on its tile.";
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
                            "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
@@ -898,35 +899,36 @@ namespace CrittersOfCalamity.UI
         {
             if (p.Faction == null) return "";
             var sb = new StringBuilder();
-            var units = _engine.Board.Values.SelectMany(t => t.Units).Where(u => u.OwnerPlayerIndex == p.PlayerIndex).ToList();
+            // counted by the engine itself, so this always matches what the rules see
             foreach (var def in p.Faction.Units)
-            {
-                int onBoard = units.Count(u => u.Definition.Id == def.Id);
-                sb.AppendLine($"{def.Name}: {Mathf.Max(0, def.SupplyCount - onBoard)} of {def.SupplyCount} in supply");
-            }
+                sb.AppendLine($"{def.Name}: {_engine.UnitSupplyLeft(p, def.Id)} of {def.SupplyCount} in supply");
             int bCap = RulebookDatabase.BuildingSupply(p.Faction.PrimaryBuilding);
-            int bOn = _engine.Board.Values.Count(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex);
-            if (bCap > 0) sb.AppendLine($"{SplitWords(p.Faction.PrimaryBuilding.ToString())}: {Mathf.Max(0, bCap - bOn)} of {bCap} in supply");
+            if (bCap > 0) sb.AppendLine($"{SplitWords(p.Faction.PrimaryBuilding.ToString())}: {_engine.BuildingSupplyLeft(p, p.Faction.PrimaryBuilding)} of {bCap} in supply");
             foreach (var kv in RulebookDatabase.TokenSupply(p.Faction.Id))
+                sb.AppendLine($"{TokenNames.Of(kv.Key)} Tokens: {_engine.TokenSupplyLeft(p, kv.Key)} of {kv.Value} in supply");
+            switch (p.Faction.Id)
             {
-                int on = _engine.Board.Values.Sum(t => t.Tokens.Count(x => x.Type == kv.Key && x.OwnerPlayerIndex == p.PlayerIndex));
-                sb.AppendLine($"{SplitWords(kv.Key.ToString())} Tokens: {Mathf.Max(0, kv.Value - on)} of {kv.Value} in supply");
-            }
-            foreach (var kv in RulebookDatabase.FactionTileSupply(p.Faction.Id))
-            {
-                if (kv.Key == "Fallen Leaves")
+                case FactionId.TroubleMakingTanukis:
                 {
                     int left = p.FallenLeavesStack.Count;
                     bool owner = _mpManager.IsOnline ? p.PlayerIndex == _mpManager.LocalSeat : p.PlayerIndex == _engine.CurrentTurnPlayerIndex;
                     sb.AppendLine(owner
-                        ? $"Fallen Leaves tiles: {left} of {kv.Value} in supply ({p.FallenLeavesStack.Count(x => !x)} Prank, {p.FallenLeavesStack.Count(x => x)} Trap)"
-                        : $"Fallen Leaves tiles: {left} of {kv.Value} in supply");
-                    continue;
+                        ? $"Fallen Leaves tiles: {left} of 13 in supply ({p.FallenLeavesStack.Count(x => !x)} Prank, {p.FallenLeavesStack.Count(x => x)} Trap)"
+                        : $"Fallen Leaves tiles: {left} of 13 in supply");
+                    break;
                 }
-                FactionOverlayTileType[] kinds = kv.Key == "Miasma" ? new[] { FactionOverlayTileType.Miasma_Hidden, FactionOverlayTileType.Miasma_Revealed }
-                    : kv.Key == "Fire" ? new[] { FactionOverlayTileType.Fire } : new[] { FactionOverlayTileType.CapybaraStream };
-                int onBoard = _engine.Board.Values.Count(t => kinds.Contains(t.Overlay) && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
-                sb.AppendLine($"{kv.Key} tiles: {Mathf.Max(0, kv.Value - onBoard)} of {kv.Value} in supply");
+                case FactionId.Necromouser: sb.AppendLine($"Miasma tiles: {_engine.MiasmaTilesLeft(p)} of 6 in supply"); break;
+                case FactionId.FirestartingSquirrels: sb.AppendLine($"Fire tiles: {_engine.FireTilesLeft(p)} of 6 in supply"); break;
+                case FactionId.CapybaraCaravan:
+                {
+                    int on = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.CapybaraStream && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
+                    sb.AppendLine($"Stream tiles: {Mathf.Max(0, 6 - on)} of 6 in supply");
+                    break;
+                }
+                case FactionId.GlacierKingdom:
+                    sb.AppendLine($"Glacier tiles: {_engine.GlacierTilesLeft(p)} of {CrittersGameEngine.GlacierTileSupply} in supply");
+                    sb.AppendLine($"Iceberg Walls: {_engine.WallsLeft(p)} of {CrittersGameEngine.IcebergWallSupply} in supply");
+                    break;
             }
             if (p.Faction.Id == FactionId.Necromouser)
                 sb.AppendLine($"Cauldron: {p.NecromouserCauldronDeadCount} Dead");

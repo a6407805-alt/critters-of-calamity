@@ -15,10 +15,10 @@ namespace CrittersOfCalamity.Model
     ///   2. Horde of the Millions (2/10)
     ///   3. Platypus Papacy (2/10)
     ///   4. Trouble Making Tanukis (4/10)
-    ///   5. The Necro-mouser (6/10)
+    ///   5. Necro-mouser (6/10)
     ///   6. Firestarting Squirrels (6/10)
-    ///   7. The Capybara Caravan (5/10)
-    ///   8. The Briared Flower (7/10)
+    ///   7. Capybara Caravan (5/10)
+    ///   8. Briared Flower (7/10)
     /// </summary>
     public static class RulebookDatabase
     {
@@ -81,7 +81,7 @@ namespace CrittersOfCalamity.Model
                 case FactionId.Necromouser: list.Add(new KeyValuePair<string, int>("Miasma", 6)); break;
                 case FactionId.FirestartingSquirrels: list.Add(new KeyValuePair<string, int>("Fire", 6)); break;
                 case FactionId.CapybaraCaravan: list.Add(new KeyValuePair<string, int>("Stream", 6)); break;
-                case FactionId.GlacierKingdom: list.Add(new KeyValuePair<string, int>("Glacier", 12)); list.Add(new KeyValuePair<string, int>("Iceberg Wall", 16)); break;
+                case FactionId.GlacierKingdom: list.Add(new KeyValuePair<string, int>("Glacier", 14)); list.Add(new KeyValuePair<string, int>("Iceberg Wall", 16)); break;
             }
             return list;
         }
@@ -96,7 +96,7 @@ namespace CrittersOfCalamity.Model
             return deck;
         }
 
-        /// <summary>The Goat Cabal's 14-card Grimoire (Faction 9). Read one at a time; see CrittersGameEngine.Goat.cs.</summary>
+        /// <summary>Goat Cabal's 14-card Grimoire (Faction 9). Read one at a time; see CrittersGameEngine.Goat.cs.</summary>
         public static List<FactionSubDeckCardDef> BuildGoatGrimoire14()
         {
             var texts = new[]
@@ -318,7 +318,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 2 tiles of one of your units. Glacier Tiles can't be removed this way."
+                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 2 tiles of one of your units (Glacier Tiles included)."
                 }
             };
         }
@@ -472,7 +472,7 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "pilgrim", Name = "Pilgrim", Faction = FactionId.PlatypusPapacy, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 6, SummoningCondition = "Recruit at The Citadel", AbilitiesText = "Martyrdom: When a Pilgrim ends a Move action on a tile with enemy units, remove that Pilgrim to gain 1 Faith and 1 Authority! Peaceful Travelers: when a side made up only of Pilgrims loses a battle, it does not deal the 1 HP of mandatory loser damage." },
                         new UnitDef { Id = "crusader", Name = "Crusader", Faction = FactionId.PlatypusPapacy, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 13, SummoningCondition = "Recruit at The Citadel (Platy-Pope Lv1+)", AbilitiesText = "Holy Relic Token: Once per Main phase while a Crusader is on board, discard 1W+1S+1G to place 1 Holy Relic Token on the Citadel's tile and immediately gain 1 Authority (+1 Faith each End phase). Crusade: during a Crusade, Crusaders get +1 Attack and every battle your side wins gives 1 Faith." },
-                        new UnitDef { Id = "platy_pope", Name = "The Platy-Pope", Faction = FactionId.PlatypusPapacy, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; returns at Citadel at start of Excavation phase if removed.", AbilitiesText = "Unyielding: Cannot move or be moved. Crusade (2 turns on each level-up): Crusaders +1 Attack, +1 extra Authority on removing enemy building/token/special unit, +1 Faith on battle win. Lv4: Crucifixion (once per turn, remove 1 Pilgrim -> +1 Faith). Lv5: Spend 5 Faith -> +1 Authority." }
+                        new UnitDef { Id = "platy_pope", Name = "Platy-Pope", Faction = FactionId.PlatypusPapacy, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; returns at Citadel at start of Excavation phase if removed.", AbilitiesText = "Unyielding: Cannot move or be moved. Crusade (2 turns on each level-up): Crusaders +1 Attack, +1 extra Authority on removing enemy building/token/special unit, +1 Faith on battle win. Lv4: Crucifixion (once per turn, remove 1 Pilgrim -> +1 Faith). Lv5: Spend 5 Faith -> +1 Authority." }
                     }
                 },
 
@@ -517,22 +517,22 @@ namespace CrittersOfCalamity.Model
                     }
                 },
 
-                // Faction 5: The Necro-mouser (Part 15 Faction 5)
+                // Faction 5: Necro-mouser (Part 15 Faction 5)
                 new FactionDef
                 {
                     Id = FactionId.Necromouser,
-                    Name = "The Necro-mouser",
+                    Name = "Necro-mouser",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Late game faction that harvests the dead from every battle, hoards resources, and spends fallen units to summon powerful undead horrors.",
-                    HowToScoreAuthority = "Undead Shackles (once in your End phase, count the Dead in your Cauldron, which fills from every battle): 1 Authority for every 2 Dead, at most 2 per turn. Summoning special units (remove Dead from the Cauldron while the Necromouser is on the board): The Bloat 1, The Vanguard 3, The Brute 3. Ring of Favor (equipment: when the Bloat explodes): 2 more Authority. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Undead Shackles (once in your End phase, count the Dead in your Cauldron, which fills from every battle): 1 Authority for every 2 Dead, at most 2 per turn. Summoning special units (remove Dead from the Cauldron while the Necromouser is on the board): Bloat 1, Vanguard 3, Brute 3. Ring of Favor (equipment: when the Bloat explodes): 2 more Authority. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The incarnate of death came to the Continent long before the other factions did. Where armies clash he seeds his creeping miasma, and the fallen of every banner rise again in his service.",
                     SetupInstructions = "At the very end of setup (after any Tanuki Coin Tokens), place 3 Miasma Tiles faceup on any tiles, ignoring other factions' setup restrictions (except the Citadel's); they can be next to each other. Start with 2 Dead in the Cauldron.",
                     PrimaryColor = Palette.FromHex("#7B46B8"),
                     SecondaryColor = Palette.FromHex("#D6C9E8"),
                     PrimaryBuilding = BuildingType.None,
                     PrimaryBuildingCost = new ResourceCost(),
-                    BuildingRules = "The Necromouser has no building and cannot use the recruitment main phase action or the comeback mechanic.",
+                    BuildingRules = "Necromouser has no building and cannot use the recruitment main phase action or the comeback mechanic.",
                     SpeciesTraits = new List<string>
                     {
                         "Hoarder: You can hold up to 8 resources instead of 6.",
@@ -555,10 +555,10 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "skeleton", Name = "Skeleton", Faction = FactionId.Necromouser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Arise trait or Miasma awakening", AbilitiesText = "Spread the Bad News: Once during your main phase, remove 1 Skeleton Unit from the board (does not go to Cauldron) to place a Miasma Tile on its tile. Summoned by Arise: once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile or on the Necromouser's tile." },
-                        new UnitDef { Id = "necromouser", Name = "The Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move 2 tiles away and place 3 adjacent Miasma Tiles. The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
-                        new UnitDef { Id = "the_bloat", Name = "The Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
-                        new UnitDef { Id = "the_vanguard", Name = "The Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
-                        new UnitDef { Id = "the_brute", Name = "The Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
+                        new UnitDef { Id = "necromouser", Name = "Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move 2 tiles away and place 3 adjacent Miasma Tiles. The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
+                        new UnitDef { Id = "the_bloat", Name = "Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
+                        new UnitDef { Id = "the_vanguard", Name = "Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
+                        new UnitDef { Id = "the_brute", Name = "Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
                     },
                     Equipment = new List<EquipmentDef>
                     {
@@ -613,11 +613,11 @@ namespace CrittersOfCalamity.Model
                     }
                 },
 
-                // Faction 7: The Capybara Caravan (Part 15 Faction 7)
+                // Faction 7: Capybara Caravan (Part 15 Faction 7)
                 new FactionDef
                 {
                     Id = FactionId.CapybaraCaravan,
-                    Name = "The Capybara Caravan",
+                    Name = "Capybara Caravan",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 5,
                     ShortSummary = "Peaceful economic faction that expands the stream network and profits from enemy movements through guests and trade.",
@@ -650,16 +650,16 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "capybara", Name = "Capybara", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 15, SummoningCondition = "Recruit at Wallows", AbilitiesText = "Forage: Once per Main phase on a stream tile, draw 1 relic deck card. Semiaquatic: For 1 Move action, move across 2 stream tiles. Watering Hole (on any turn): enemy units that move onto a tile with your Wallow and a Capybara become Guests. Customary Greeting: in your End phase, 1 Authority if any player has a Guest unit." },
                         new UnitDef { Id = "capybara_trader", Name = "Capybara Trader", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; if off board during Excavation phase, discard 2 relic cards of your choice from your Hand to place it at a Wallow.", AbilitiesText = "Traveling Caravan: Players with a unit on the Trader's tile can buy from the 3-card Traded Goods Stall, choosing which resources pay for it (+1 Auth to buyer & Capybara, buyer places 1 basic unit as Guest at a Wallow). Using a Traded Good's effect gives its owner 1 Authority. Peddling: 1 free Move action each turn (up to 2 land or 3 stream tiles). Dredge: discard 1 relic card to remove 1 card from the Trader's stall, then replace it with any other Traded Good card from the deck. Buying is always optional. Mellow: when attacked, he deals no damage back." },
-                        new UnitDef { Id = "riverkeeper", Name = "The Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 4, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 1 Gold to heal the Riverkeeper 1 HP (repeatable)." }
+                        new UnitDef { Id = "riverkeeper", Name = "Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 4, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 1 Gold to heal the Riverkeeper 1 HP (repeatable)." }
                     },
                     SubDeckCards = BuildCapybaraTradedGoodsDeck8()
                 },
 
-                // Faction 8: The Briared Flower (Part 15 Faction 8)
+                // Faction 8: Briared Flower (Part 15 Faction 8)
                 new FactionDef
                 {
                     Id = FactionId.BriaredFlower,
-                    Name = "The Briared Flower",
+                    Name = "Briared Flower",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 4,
                     ShortSummary = "Explosive special unit faction that scores Authority by hurling thorns across the board and scattering seeds in its wake.",
@@ -677,7 +677,8 @@ namespace CrittersOfCalamity.Model
                         "Branching Out: Thistle Barrage gains +1 tile range while the Blooming Briar is on one of your Prickly Thickets (3 tiles -> 4 tiles).",
                         "Rooted In Place: During your turn, the Blooming Briar can only move 1 tile for the entire turn. The Blooming Briar and Thorned Saplings can only move onto forest tiles (not fire, stream, ruin or glacier tiles), and the Briar cannot be moved onto stream tiles.",
                         "Pollination: During your End phase, gain 1 Authority if you have Thorned Saplings on 4+ different tiles (gain 2 Authority if on 7+ different tiles).",
-                        "Propagation: In your Main phase, use 1 Main Phase action (a recruitment action) and pay 1 Wood to place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
+                        "Propagation: In your Main phase, use 1 Main Phase action (a recruitment action) and pay 1 Wood to place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Blooming Briar.",
+                        "Wither: Once per Main phase, as a free effect, a Blooming Briar can remove itself from the board. You gain 1 Wood, then place 2 Thorn Seed Tokens on a forest or Fallen Leaves tile up to 3 tiles from where it stood.",
                         "Rooted: the Blooming Briar, Thorned Saplings and Thorn Seed Tokens can only be placed, recruited, moved or pushed onto forest or Fallen Leaves tiles (never Fire, stream, ruin, Glacier or Capybara Stream Tiles). An effect that would push them anywhere else leaves them where they are.",
                         "Bloom Forth: In your Excavation phase, instead of anything else that phase, remove 2 of your Thorn Seed Tokens on a forest tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
                         "Two Briars: each Blooming Briar has its own Thorns. Abilities spend or add Thorns on the Briar they use."
@@ -700,15 +701,15 @@ namespace CrittersOfCalamity.Model
                     }
                 },
 
-                // Faction 9: The Goat Cabal (Part 15 Faction 9)
+                // Faction 9: Goat Cabal (Part 15 Faction 9)
                 new FactionDef
                 {
                     Id = FactionId.GoatCabal,
-                    Name = "The Goat Cabal",
+                    Name = "Goat Cabal",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 9,
                     ShortSummary = "Occult faction that sacrifices its own flock, treasure and Authority to summon demons that reshape the Continent, so long as it keeps paying.",
-                    HowToScoreAuthority = "Starts with 5 Authority. First summoning of each demon: 2 Authority (once per demon per game). Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when The Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (The Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Starts with 5 Authority. First summoning of each demon: 2 Authority (once per demon per game). Grimoire cards (read each turn from your faction deck): some give Authority, some take it. Effigy Token (in your Excavation phase, Purge 1 Goat on a tile with your Effigy Token): 1 Authority or 1 Gold. A Gift (when Midian is summoned): 1 Authority per Summoning Circle on the board. Greed (Lord of War rolls a die in each of its battles): 1 Authority on an even roll. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "When the Ananke vanished, an older force whispered in the shadows. The Cabal traded their souls for its favor, and now they trade everything else.",
                     SetupInstructions = "Place 4 Goat units and a Summoning Circle on a forest or ruin tile 2 tiles away from all enemy pieces. Place 1 Goat on the Purgatory card. Add 1 Gold to your resource pile and start with 5 Authority. Other factions cannot place pieces within 2 tiles of a Goat unit during setup.",
                     PrimaryColor = Palette.FromHex("#6B5788"),
@@ -732,26 +733,26 @@ namespace CrittersOfCalamity.Model
                     MaterialsManifest = new List<string>
                     {
                         "1 Purgatory Card",
-                        "20 Goat Unit Pieces", "5 Demon Special Unit Pieces & Cards (Faust, The Midian, Serpentine Sovereign, The Lord of War, The Horned Beast)",
+                        "20 Goat Unit Pieces", "5 Demon Special Unit Pieces & Cards (Faust, Midian, Serpentine Sovereign, Lord of War, Horned Beast)",
                         "2 Invocation Tokens", "3 Effigy Tokens", "3 Summoning Circle Buildings", "14 Card Grimoire Deck"
                     },
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "goat", Name = "Goat", Faction = FactionId.GoatCabal, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Summoning Circles", AbilitiesText = "Invocation: Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on that Summoning Circle. Canto Inferno: once per Main phase, remove an Invocation Token and pay a demon's cost to summon it there. Effigy: once per Excavation phase, return 1 Purged to supply to place an Effigy Token on a Summoning Circle. Suspicion (on any turn): enemies can only move onto a Summoning Circle tile with at least as many units as there are Goats there. Sparagmos: once per Main phase, Purge 1 Goat from a Summoning Circle tile." },
                         new UnitDef { Id = "faust", Name = "Faust", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and 1 Wood.", AbilitiesText = "In the Pursuit of Knowledge: when summoned, read 2 Grimoire cards. Bargain: once per turn, return 1 Purged to your supply to read the top Grimoire card. Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
-                        new UnitDef { Id = "the_midian", Name = "The Midian", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and discard 1 relic card from your Hand.", AbilitiesText = "A Gift: when summoned, gain 1 Authority per Summoning Circle. All Turns to Gold: once per Main phase, gain 1 free Gold. Binding: in your End phase, purge 1 Goat on his tile. Unbound: roll a die (1-3: lose 1 Gold, 4-6: lose 1 Authority)." },
+                        new UnitDef { Id = "the_midian", Name = "Midian", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and discard 1 relic card from your Hand.", AbilitiesText = "A Gift: when summoned, gain 1 Authority per Summoning Circle. All Turns to Gold: once per Main phase, gain 1 free Gold. Binding: in your End phase, purge 1 Goat on his tile. Unbound: roll a die (1-3: lose 1 Gold, 4-6: lose 1 Authority)." },
                         new UnitDef { Id = "serpentine_sovereign", Name = "Serpentine Sovereign", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Royal Decree: in your Main phase, use 1 Main Phase action to mark a tile up to 4 tiles away; at the start of your next Draw phase everything on it is removed. You can use it again once it resolves. Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
-                        new UnitDef { Id = "lord_of_war", Name = "The Lord of War", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Fear: all enemy units on its tile lose 1 Defense. Onslaught: 3 free battles per Main phase. Greed: in each of its battles roll a die (even: +1 Authority, odd: lose 1 Gold). Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
-                        new UnitDef { Id = "horned_beast", Name = "The Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 6, BaseMaxHP = 6, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns: (1) every Move costs 1 more action; (2) no unearthing, assembling or disassembling; (3) in their Draw phase they give you a relic card, or you gain 1 Authority if they can't; (4) in their Draw phase they give you up to 3 random resources. Binding: lose 2 Gold in your End phase. Unbound: lose 1 Authority." }
+                        new UnitDef { Id = "lord_of_war", Name = "Lord of War", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Fear: all enemy units on its tile lose 1 Defense. Onslaught: 3 free battles per Main phase. Greed: in each of its battles roll a die (even: +1 Authority, odd: lose 1 Gold). Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
+                        new UnitDef { Id = "horned_beast", Name = "Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 6, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns: (1) every Move costs 1 more action; (2) no unearthing, assembling or disassembling; (3) in their Draw phase they give you a relic card, or you gain 1 Authority if they can't; (4) in their Draw phase they give you up to 3 random resources. Binding: lose 2 Gold in your End phase. Unbound: lose 1 Authority." }
                     },
                     SubDeckCards = BuildGoatGrimoire14()
                 },
 
-                // Faction 10: The Carnivorous Queen (Part 15 Faction 10)
+                // Faction 10: Carnivorous Queen (Part 15 Faction 10)
                 new FactionDef
                 {
                     Id = FactionId.CarnivorousQueen,
-                    Name = "The Carnivorous Queen",
+                    Name = "Carnivorous Queen",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 7,
                     ShortSummary = "A lone predator that stalks from the shadows, ensnares stragglers, and evolves through four stages as she feeds.",
@@ -787,7 +788,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "larvae", Name = "Larvae", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 6, SummoningCondition = "Swarming: once in your Draw phase, Swarm hatches 1 of your Egg Tokens into a Larvae where the Egg was. Also, each Ensnared turns into a Larvae at the start of your Draw phase.", AbilitiesText = "Summoned by Swarming (an Egg Token hatches into a Larvae in your Draw phase) or when an Ensnared hatches. Food for the Queen: Law of Nature, Darwinism and Verdant Voracity use your Larvae." },
-                        new UnitDef { Id = "carnivorous_queen", Name = "The Carnivorous Queen", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Darwinism brings her back.", AbilitiesText = "Stage 1 Lurker 2/1/3, Stage 2 Stalker 3/1/3, Stage 3 Cryptid Nightmare 4/2/4, Stage 4 Apex Predator 5/2/5. Ensnare, Verdant Voracity, Law of Nature, Survival of the Fittest. On other players' turns: Membranous Wings (if drafted) lets her fly up to 2 tiles after a battle she survives. Scaphism gives 2 Voracity. Stalker: when she moves on her own, one Move action can cover 2 forest tiles. Darwinism: if she is off the board, in your Main phase remove 1 Egg Token and 1 Larvae to place her on a Chrysalis tile at her current Stage with half her HP." },
+                        new UnitDef { Id = "carnivorous_queen", Name = "Carnivorous Queen", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Darwinism brings her back.", AbilitiesText = "Stage 1 Lurker 2/1/3, Stage 2 Stalker 3/1/3, Stage 3 Cryptid Nightmare 4/2/4, Stage 4 Apex Predator 5/2/5. Ensnare, Verdant Voracity, Law of Nature, Survival of the Fittest. On other players' turns: Membranous Wings (if drafted) lets her fly up to 2 tiles after a battle she survives. Scaphism gives 2 Voracity. Stalker: when she moves on her own, one Move action can cover 2 forest tiles. Darwinism: if she is off the board, in your Main phase remove 1 Egg Token and 1 Larvae to place her on a Chrysalis tile at her current Stage with half her HP." },
                         new UnitDef { Id = "ensnared", Name = "Ensnared", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 8, SummoningCondition = "Ensnare: replaces a removed enemy unit", AbilitiesText = "Can't move, attack or use abilities. Can be attacked, moved by effects, and defends in battles. At the start of the Queen player's Draw phase it turns into a Larvae. If the player whose unit it was attacks it first, it turns back into their unit." },
                         new UnitDef { Id = "chrysalis", Name = "Chrysalis", Faction = FactionId.CarnivorousQueen, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Built in your Excavation phase", AbilitiesText = "Acts like a building. Can't move, be moved or attack. Defends in battles and can be attacked, but deals no damage back." }
                     },
@@ -803,11 +804,11 @@ namespace CrittersOfCalamity.Model
                     }
                 },
 
-                // Faction 11: The Glacier Kingdom (Part 15 Faction 11)
+                // Faction 11: Glacier Kingdom (Part 15 Faction 11)
                 new FactionDef
                 {
                     Id = FactionId.GlacierKingdom,
-                    Name = "The Glacier Kingdom",
+                    Name = "Glacier Kingdom",
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 6,
                     ShortSummary = "Penguins who freeze the forest into an icy fortress, wall it off with icebergs, and send avalanches through anyone who comes close.",
@@ -833,7 +834,7 @@ namespace CrittersOfCalamity.Model
                     EnemyAuthorityScoring = new List<string>
                     {
                         "Removing an Iceberg Wall: 1 Authority.",
-                        "Removing The Emperor Penguin: 2 Authority.",
+                        "Removing Emperor Penguin: 2 Authority.",
                         "Removing an Igloo or the Frozen Harbor: 1 Authority."
                     },
                     MaterialsManifest = new List<string>
@@ -844,7 +845,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (choose how many Penguins on a Glacier Tile slide together in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (each Penguin on a tile with 3 or more of your Penguins has +1 Defense). Ice Fishing (only Penguins can loot Glacier Tiles: 1 Stone or 1 Gold, picked at random). Deep Sea Fishing (a Penguin on the Frozen Harbor's tile: 1 Authority). Iceberg Wall (twice per Excavation phase, free: 1 Stone for a wall on a Glacier Tile edge). Cold Shoulder (on any turn): every time a Glacier Kingdom effect moves another faction's units or tokens off a tile, you gain 1 Authority." },
-                        new UnitDef { Id = "emperor_penguin", Name = "The Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Once per game, Main phase: discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
+                        new UnitDef { Id = "emperor_penguin", Name = "Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Main phase, while he isn't on the board (he can be summoned again after he is removed): discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
                     }
                 }
             };

@@ -364,7 +364,7 @@ namespace CrittersOfCalamity.UI
                     () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, string.IsNullOrEmpty(hint) ? 46f : 64f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
 
-            // The Glacier Kingdom's Frozen Harbor is a building: it is crafted here, next to the Igloo, not from the abilities list
+            // Glacier Kingdom's Frozen Harbor is a building: it is crafted here, next to the Igloo, not from the abilities list
             var harbor = _engine.GetFactionAbilities(p).FirstOrDefault(x => x.Id == "frozen_harbor" && x.Phase == _engine.CurrentPhase);
             if (harbor != null)
             {
@@ -452,15 +452,16 @@ namespace CrittersOfCalamity.UI
             }
             AttachTextHover(lootBtn.gameObject, LootRulesText(p));   // hover the Loot button for what each tile gives
             if (p.Faction.Id != FactionId.Necromouser)   // the Necromouser has no building and can't Recruit
-                RuinTheme.SetButtonFace(GuideButton("<b>Recruit</b>: place a basic unit at each recruitment building", Palette.FromHex("#2E6299"),
-                    () => ConfirmAction("Recruit? This uses 1 Main Phase action.", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit))), 44f, left > 0), RuinTheme.ButtonBlueSprite);
+                RuinTheme.SetButtonFace(GuideButton("<b>Recruit</b>: place a basic unit at each recruitment building" +
+                    (_engine.RecruitStockNote(p) is string rs ? $"<size=13>\n{rs}</size>" : ""), Palette.FromHex("#2E6299"),
+                    () => ConfirmAction("Recruit? This uses 1 Main Phase action.", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit))), 58f, left > 0), RuinTheme.ButtonBlueSprite);
 
             BuildFactionAbilityOptions(p);
             BuildTableRelicOptions(p);
             if (p.Faction.Id == FactionId.GoatCabal) BuildDemonSummonList(p);
         }
 
-        /// <summary>The Goat Cabal's demons: what each costs to summon, whether you can pay it now, and its state.</summary>
+        /// <summary>Goat Cabal's demons: what each costs to summon, whether you can pay it now, and its state.</summary>
         private void BuildDemonSummonList(PlayerState p)
         {
             int rites = _engine.TokensOnBoard(TokenType.InitiationRite, p.PlayerIndex);
@@ -540,7 +541,9 @@ namespace CrittersOfCalamity.UI
             if (abilities.Count == 0) return;
             bool drawPhase = _engine.CurrentPhase == TurnPhase.DrawPhase;
             string key = "faction";
-            OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#72428C", true);
+            // the faction's own color, darkened enough for white text
+            Color head = GuideShade(p.Faction.UiColor, 0.30f), body = GuideShade(p.Faction.UiColor, 0.20f);
+            OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#" + ColorUtility.ToHtmlStringRGB(head), true);
             if (_guideExpanded != key && !drawPhase) return;
             foreach (var ab in abilities)
             {
@@ -548,10 +551,26 @@ namespace CrittersOfCalamity.UI
                 string tag = a.IsGeneral ? " <size=13>(any faction)</size>" : "";
                 string cost = AbilityActionCost(a.Summary);
                 string costTag = cost == "Free action" ? $" <size=13><color=#9FD889>[{cost}]</color></size>" : $" <size=13><color=#F2B83B>[{cost}]</color></size>";
-                string text = $"   <b>{a.Name}</b>{costTag}{tag}<size=14>\n   {a.Summary}" + (a.Available ? "" : $"\n   <color=#E0A060>{a.Blocked}</color>") + "</size>";
-                GuideButton(text, a.Available ? new Color(0.30f, 0.18f, 0.38f, 1f) : new Color(0.20f, 0.18f, 0.22f, 1f),
-                    () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f), a.Available);
+                string stock = _engine.AbilityStockNote(p, a.Id);
+                string text = $"   <b>{a.Name}</b>{costTag}{tag}<size=14>\n   {a.Summary}" +
+                              (stock != null ? $"\n   <color=#9FD8E8>{stock}</color>" : "") +
+                              (a.Available ? "" : $"\n   <color=#E0A060>{a.Blocked}</color>") + "</size>";
+                GuideButton(text, a.Available ? body : new Color(0.20f, 0.18f, 0.22f, 1f),
+                    () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f) + (stock != null ? 8f : 0f), a.Available);
             }
+        }
+
+        /// <summary>A faction color darkened until white text on it stays readable (relative luminance at most maxLum).</summary>
+        private static Color GuideShade(Color c, float maxLum)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                if (lum <= maxLum) break;
+                c = Color.Lerp(c, Color.black, 0.12f);
+            }
+            c.a = 1f;
+            return c;
         }
 
         /// <summary>Abilities that are really building crafts, listed with the faction's building instead of its abilities.</summary>

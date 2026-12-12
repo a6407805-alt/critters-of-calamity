@@ -616,7 +616,7 @@ namespace CrittersOfCalamity.Visuals
                 }
             }
 
-            // 5. Iceberg Walls stand on the edge between two tiles (The Glacier Kingdom)
+            // 5. Iceberg Walls stand on the edge between two tiles (Glacier Kingdom)
             foreach (var w in _engine.IcebergWalls) CreateIcebergWall(w);
             AnimAfterRebuild();
         }

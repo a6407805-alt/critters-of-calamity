@@ -111,7 +111,6 @@ A turn, phase by phase
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.
- • Momentum 0: With Momentum at 0 you draw 1 resource in your End phase.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Strategic Retreat: If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase.
@@ -213,20 +212,20 @@ A turn, phase by phase
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Crusade Faith: During a Crusade, every battle your side wins gives 1 Faith, even one someone else started.
- • The Platy-Pope falls: If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.
+ • Platy-Pope falls: If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.
 
 
 Words to know
  • Faith: A meter from 0 to 5. Anything above 5 is lost, so spend it.
  • Crusade: Lasts your next 2 turns: Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith.
- • Unyielding: The Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.
+ • Unyielding: Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.
 
 Watch out
 Keep the Citadel safe. Without it the Platy-Pope can't come back and you can't Recruit.
 Units (Attack / Defense / HP)
  • Pilgrim 0/0/1
  • Crusader 1/1/1
- • The Platy-Pope 0/2/2, special
+ • Platy-Pope 0/2/2, special
 How other players score against them
  • Removing 2 or more Crusaders in one battle: 1 Authority (plus 1 per Crusader removed during a Crusade at Lv4+).
  • Removing a Holy Relic Token or The Citadel: 1 Authority.
@@ -278,7 +277,7 @@ How other players score against them
  • Removing a Shrine: 1 Authority.
  • Removing A Band of Troublemakers: 2 Authority.
 
-The Necro-mouser (difficulty 6 of 10)
+Necro-mouser (difficulty 6 of 10)
 A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.
 
 Objective
@@ -297,7 +296,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Arise: Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
- • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority).
+ • Necromancy: Once per turn, with the Necromouser on the board: Bloat (1 Dead, 1 Authority), Vanguard (3 Dead, 3 Authority) or Brute (3 Dead, 3 Authority).
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
  • Battle: Fight near Miasma, where every removal fills the Cauldron.
 
@@ -306,23 +305,23 @@ A turn, phase by phase
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • The Cauldron: Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron.
- • The Necromouser awakens: The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile.
+ • Necromouser awakens: The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile.
  • Cowardice: If the Necromouser drops to 0 HP he flees 2 tiles away at 1 HP and places up to 3 Miasma Tiles around him, with no Authority lost.
 
 
 Words to know
  • Cauldron and Dead: An off-board pile. Each removal event near Miasma adds 1 Dead per faction.
  • Miasma Tiles: Always active. The first unit removed on or next to one brings out the Necromouser himself, with 2 Skeletons, on a tile next to where it fell (you pick).
- • Cowardice: The Necromouser can't be attacked while your units share his tile.
+ • Cowardice: Necromouser can't be attacked while your units share his tile.
 
 Watch out
 Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.
 Units (Attack / Defense / HP)
  • Skeleton 1/0/1
- • The Necromouser 0/0/1, special
- • The Bloat 1/2/1, special
- • The Vanguard 0/2/2, special
- • The Brute 2/0/2, special
+ • Necromouser 0/0/1, special
+ • Bloat 1/2/1, special
+ • Vanguard 0/2/2, special
+ • Brute 2/0/2, special
 How other players score against them
  • Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/3) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).
  • Removing an isolated Miasma Tile: Attacker gains 1 Authority, Necromouser adds 1 Skeleton from supply to Cauldron.
@@ -375,7 +374,7 @@ How other players score against them
  • Removing a Fire Tile (during Main phase with unit on it, discard 1 Stone): 1 Authority.
  • Removing the Pyromaniac: 2 Authority.
 
-The Capybara Caravan (difficulty 5 of 10)
+Capybara Caravan (difficulty 5 of 10)
 Peaceful hosts and traders who grow the river network and profit from everyone passing through.
 
 Objective
@@ -418,13 +417,13 @@ You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives en
 Units (Attack / Defense / HP)
  • Capybara 0/0/2
  • Capybara Trader 0/2/2, special
- • The Riverkeeper 3/4/2, special
+ • Riverkeeper 3/4/2, special
 How other players score against them
  • Buying a Traded Good Card from the Capybara Trader: 1 Authority to Buyer and 1 Authority to Capybara player.
  • Removing the Capybara Trader or a Wallow: 1 Authority.
  • Removing the Riverkeeper: 2 Authority.
 
-The Briared Flower (difficulty 4 of 10)
+Briared Flower (difficulty 4 of 10)
 A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.
 
 Objective
@@ -448,7 +447,8 @@ A turn, phase by phase
  • Bursting Into Bloom: 1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP.
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy on or next to the Briar.
  • In Half Bloom: If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket.
- • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Briar.
+ • Propagation: 1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Briar.
+ • Wither: Free, once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in.
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -473,11 +473,11 @@ How other players score against them
  • Removing a Prickly Thicket: 1 Authority.
  • Removing a Blooming Briar: 2 Authority (at 0 Thorns it triggers Last Gasp: 1 HP damage + places 1 Thorned Sapling on an adjacent forest tile).
 
-The Goat Cabal (difficulty 9 of 10)
+Goat Cabal (difficulty 9 of 10)
 An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.
 
 Objective
-Reach 30 Authority first. You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from The Midian, Greed from The Lord of War.
+Reach 30 Authority first. You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from Midian, Greed from Lord of War.
 
 How it fits together
 Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.
@@ -494,16 +494,16 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Sparagmos: Once per turn: Purge 1 Goat from a Summoning Circle.
  • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle.
- • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
+ • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), Midian (2), Serpentine Sovereign (3), Lord of War (3), Horned Beast (5). Faust also costs 1 Wood, and Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
  • Recruit: 1 Goat at every Summoning Circle.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Bindings: Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Greed (The Lord of War): Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold.
- • Fear (The Lord of War): Enemy units on his tile have -1 Defense.
- • Subservience (The Horned Beast): A player under a Subservience restriction pays it in their own Draw phase.
+ • Greed (Lord of War): Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold.
+ • Fear (Lord of War): Enemy units on his tile have -1 Defense.
+ • Subservience (Horned Beast): A player under a Subservience restriction pays it in their own Draw phase.
 
 
 Words to know
@@ -516,15 +516,15 @@ Some Grimoire cards and Bindings cost Authority. Keep a cushion.
 Units (Attack / Defense / HP)
  • Goat 0/1/1
  • Faust 0/2/2, special
- • The Midian 0/2/2, special
+ • Midian 0/2/2, special
  • Serpentine Sovereign 0/2/3, special
- • The Lord of War 6/1/3, special
- • The Horned Beast 6/6/6, special
+ • Lord of War 6/0/3, special
+ • Horned Beast 6/6/3, special
 How other players score against them
  • Removing a demon: 2 Authority.
  • Removing a Summoning Circle, Invocation Token, or Effigy Token: 1 Authority.
 
-The Carnivorous Queen (difficulty 7 of 10)
+Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through four stages as she feeds.
 
 Objective
@@ -568,7 +568,7 @@ Watch out
 Voracity runs out fast. Spend it on Ensnare first.
 Units (Attack / Defense / HP)
  • Larvae 0/0/1
- • The Carnivorous Queen 2/1/3, special
+ • Carnivorous Queen 2/1/3, special
  • Ensnared 0/0/1
  • Chrysalis 0/2/2
 How other players score against them
@@ -576,7 +576,7 @@ How other players score against them
  • Removing an Egg Token: 1 Authority.
  • Removing a Chrysalis: 1 Authority.
 
-The Glacier Kingdom (difficulty 6 of 10)
+Glacier Kingdom (difficulty 6 of 10)
 Penguins who freeze the forest into an icy fortress, wall it with icebergs and send avalanches through anyone nearby.
 
 Objective
@@ -599,7 +599,7 @@ A turn, phase by phase
  • Slip and Slide: 1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile in a straight line, and choose how many Penguins slide. They can shove enemies they land on.
  • Ice Fishing: Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random.
  • Deep Sea Fishing: Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 Authority.
- • Emperor Penguin: Once per game, 2 Gold: Ice Age places 1 extra tile.
+ • Emperor Penguin: 2 Gold, whenever he isn't on the board: Ice Age places 1 extra tile.
  • Recruit: 1 Penguin at every Igloo and the Frozen Harbor.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -620,9 +620,9 @@ Watch out
 Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.
 Units (Attack / Defense / HP)
  • Penguin 0/0/1
- • The Emperor Penguin 0/2/3, special
+ • Emperor Penguin 0/2/3, special
 How other players score against them
  • Removing an Iceberg Wall: 1 Authority.
- • Removing The Emperor Penguin: 2 Authority.
+ • Removing Emperor Penguin: 2 Authority.
  • Removing an Igloo or the Frozen Harbor: 1 Authority.
 

@@ -185,7 +185,7 @@ namespace CrittersOfCalamity.Engine
         private bool OnBoard(PlayerState p, string unitId) => AllUnits.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId);
         private HexTileState TileOf(PlayerState p, string unitId) =>
             Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId));
-        // A frozen unit can't use its abilities (The Glacier Kingdom), so it doesn't count as being there for them
+        // A frozen unit can't use its abilities (Glacier Kingdom), so it doesn't count as being there for them
         private static bool Has(HexTileState t, PlayerState p, string unitId) => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId && !u.Frozen);
         private static bool HasEnemyUnits(HexTileState t, int seat) => t.Units.Any(u => u.OwnerPlayerIndex != seat);
 
@@ -196,7 +196,7 @@ namespace CrittersOfCalamity.Engine
         private IEnumerable<HexTileState> Neighbors(HexTileState t) =>
             t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).Select(n => Board[n]);
         private int Count(PlayerState p, ResourceType r) => p.ResourcePile.Count(x => x == r);
-        private int UnitSupplyLeft(PlayerState p, string unitId)
+        public int UnitSupplyLeft(PlayerState p, string unitId)
         {
             var def = p.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return 0;
@@ -222,6 +222,60 @@ namespace CrittersOfCalamity.Engine
         /// <summary>How many of a faction's unique tiles of a kind are on the board.</summary>
         private int OverlaysOnBoard(int ownerSeat, Func<HexTileState, bool> kind) =>
             Board.Values.Count(t => t.OverlayOwnerPlayerIndex == ownerSeat && kind(t));
+
+        /// <summary>For the Turn Guide: how many tiles an ability can still place, or how many of the units it summons are
+        /// still in your supply. Null when the ability places no tiles and summons no units.</summary>
+        public string AbilityStockNote(PlayerState p, string abilityId)
+        {
+            if (p == null || p.Faction == null || abilityId == null) return null;
+            Func<string, string> units = uid =>
+            {
+                var def = p.Faction.Units.FirstOrDefault(u => u.Id == uid);
+                return def == null ? null : $"{def.Name} in your supply: {UnitSupplyLeft(p, uid)} of {def.SupplyCount}";
+            };
+            if (abilityId.StartsWith("summon:")) return units(abilityId.Substring(7));
+            switch (abilityId)
+            {
+                case "ice_age": return $"Glacier Tiles left: {GlacierTilesLeft(p)} of {GlacierTileSupply}";
+                case "iceberg_wall": return $"Iceberg Walls left: {WallsLeft(p)} of {IcebergWallSupply}";
+                case "bad_news": return $"Miasma Tiles left: {MiasmaTilesLeft(p)} of 6";
+                case "firestarter": case "pyromancy": return $"Fire Tiles left: {FireTilesLeft(p)} of 6";
+                case "scampering": case "belly_drums": return $"Fallen Leaves tiles left: {p.FallenLeavesStack.Count}";
+                case "propagation": case "wither": return $"Thorn Seed Tokens left: {TokenSupplyLeft(p, TokenType.ThornSeed)} of 6";
+                case "arise": return units("skeleton");
+                case "summon_band": return units("band_of_troublemakers");
+                case "summon_emperor": return units("emperor_penguin");
+                case "summon_king": return units("king_of_the_millions");
+                case "summon_pyromaniac": return units("pyromaniac");
+                case "summon_riverkeeper": return units("riverkeeper");
+                case "trader_return": return units("capybara_trader");
+                case "swarm": case "swarm_eggs": return units("larvae") + $"; Egg Tokens left: {TokenSupplyLeft(p, TokenType.Egg)} of 8";
+                case "rabbit_hill": return units("millions");
+                case "convert": return units("pilgrim");
+                case "barrage": return units("thorned_seed");
+                case "half_bloom": case "bloom_forth": return units("blooming_briar");
+                case "darwinism": return units("carnivorous_queen");
+                case "ensnare": return units("ensnared");
+                case "canto_inferno":
+                {
+                    var free = p.Faction.Units.Where(u => DemonIds.Contains(u.Id) && UnitSupplyLeft(p, u.Id) > 0)
+                                              .Select(u => u.Name).ToList();
+                    return "Demons in your supply: " + (free.Count == 0 ? "none" : string.Join(", ", free));
+                }
+            }
+            return null;
+        }
+
+        /// <summary>For the Turn Guide's Recruit button: what Recruit places and how many are left in your supply.</summary>
+        public string RecruitStockNote(PlayerState p)
+        {
+            if (p == null || p.Faction == null) return null;
+            if (p.Faction.Id == FactionId.CarnivorousQueen) return $"Egg Tokens left: {TokenSupplyLeft(p, TokenType.Egg)} of 8";
+            var ids = p.Faction.Id == FactionId.PlatypusPapacy ? new[] { "pilgrim", "crusader" }
+                    : p.Faction.Units.Where(u => !u.IsSpecialUnit).Take(1).Select(u => u.Id).ToArray();
+            var parts = ids.Select(id => { var d = p.Faction.Units.First(u => u.Id == id); return $"{d.Name}: {UnitSupplyLeft(p, id)} of {d.SupplyCount}"; });
+            return "In your supply: " + string.Join(", ", parts);
+        }
 
         public int FireTilesLeft(PlayerState p) => 6 - OverlaysOnBoard(p.PlayerIndex, t => t.Overlay == FactionOverlayTileType.Fire);
         public int MiasmaTilesLeft(PlayerState p) => 6 - OverlaysOnBoard(p.PlayerIndex, IsMiasma);
@@ -636,9 +690,9 @@ namespace CrittersOfCalamity.Engine
                 Id = "alms", Name = "Alms", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
                 Summary = "Once per Main phase, with the Platy-Pope on the board and 5 Faith: raise the Platy-Pope 1 level, gain 1 Authority, reset Faith to 0 and enter a Crusade for your next 2 turns.",
                 Check = pl => Uses("alms") > 0 ? "Already used this Main phase." :
-                              !OnBoard(pl, "platy_pope") ? "The Platy-Pope isn't on the board." :
+                              !OnBoard(pl, "platy_pope") ? "Platy-Pope isn't on the board." :
                               pl.PlatypusFaith < 5 ? $"Needs 5 Faith (you have {pl.PlatypusFaith})." :
-                              pl.PlatyPopeLevel >= 5 ? "The Platy-Pope is already level 5." : null,
+                              pl.PlatyPopeLevel >= 5 ? "Platy-Pope is already level 5." : null,
                 Run = (pl, a, b, o) =>
                 {
                     MarkUsed("alms");
@@ -823,7 +877,7 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
-        // ---------------- The Necro-mouser ----------------
+        // ---------------- Necro-mouser ----------------
         private void AddNecromouser(List<AbilitySpec> L, PlayerState p, int me)
         {
             L.Add(new AbilitySpec
@@ -856,7 +910,7 @@ namespace CrittersOfCalamity.Engine
                         if (t.Overlay == FactionOverlayTileType.None && MiasmaTilesLeft(pl) > 0)
                             PlaceOverlayTile(a, FactionOverlayTileType.Miasma_Revealed, me);
                     }
-                    Log($"The Bloat exploded at {a}, hitting {hits} enemy unit(s) for 2 HP.");
+                    Log($"Bloat exploded at {a}, hitting {hits} enemy unit(s) for 2 HP.");
                     return true;
                 }
             });
@@ -897,7 +951,7 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            foreach (var entry in new[] { ("the_bloat", "The Bloat", 1), ("the_vanguard", "The Vanguard", 3), ("the_brute", "The Brute", 3) })
+            foreach (var entry in new[] { ("the_bloat", "Bloat", 1), ("the_vanguard", "Vanguard", 3), ("the_brute", "Brute", 3) })
             {
                 string uid = entry.Item1, uname = entry.Item2; int cost = entry.Item3;
                 L.Add(new AbilitySpec
@@ -907,11 +961,11 @@ namespace CrittersOfCalamity.Engine
                     Check = pl =>
                     {
                         var nt = TileOf(pl, "necromouser");
-                        if (nt == null) return "The Necromouser isn't on the board.";
+                        if (nt == null) return "Necromouser isn't on the board.";
                         if (Uses("necromancy") > 0) return "You already summoned this turn.";
                         if (pl.NecromouserCauldronDeadCount < cost) return $"Needs {cost} Dead in the Cauldron.";
                         if (UnitSupplyLeft(pl, uid) <= 0) return $"No {uname} left in your supply.";
-                        return CanAddUnitToTile(nt, me) ? null : "The Necromouser's tile is full (6 units).";
+                        return CanAddUnitToTile(nt, me) ? null : "Necromouser's tile is full (6 units).";
                     },
                     Run = (pl, a, b, o) =>
                     {
@@ -1118,7 +1172,7 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
-        // ---------------- The Capybara Caravan ----------------
+        // ---------------- Capybara Caravan ----------------
         private void AddCapybara(List<AbilitySpec> L, PlayerState p, int me)
         {
             Func<HexTileState, bool> ownWallow = t => t.Building != null && t.Building.Type == BuildingType.Wallow && t.Building.OwnerPlayerIndex == me;
@@ -1217,7 +1271,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "summon_riverkeeper", Name = "Summon the Riverkeeper", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "With 2+ Wallows on the board: discard 1 Stone and 2 Gold to summon the Riverkeeper on a Wallow.",
                 Prompt1 = "Click one of your Wallows.",
-                Check = pl => OnBoard(pl, "riverkeeper") ? "The Riverkeeper is already on the board." :
+                Check = pl => OnBoard(pl, "riverkeeper") ? "Riverkeeper is already on the board." :
                               Board.Values.Count(ownWallow) < 2 ? "Needs 2 Wallows on the board." :
                               !CanAfford(pl, new ResourceCost(stone: 1, gold: 2)) ? "Needs 1 Stone and 2 Gold." : null,
                 Legal1 = (pl, t) => ownWallow(t) && CanAddUnitToTile(t, me),
@@ -1239,8 +1293,8 @@ namespace CrittersOfCalamity.Engine
                 Check = pl =>
                 {
                     var rk = AllUnits.FirstOrDefault(u => u.OwnerPlayerIndex == me && u.Definition.Id == "riverkeeper");
-                    if (rk == null) return "The Riverkeeper isn't on the board.";
-                    if (rk.CurrentHP >= rk.MaxHP) return "The Riverkeeper is at full HP.";
+                    if (rk == null) return "Riverkeeper isn't on the board.";
+                    if (rk.CurrentHP >= rk.MaxHP) return "Riverkeeper is at full HP.";
                     return Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." : null;
                 },
                 Run = (pl, a, b, o) =>
@@ -1283,7 +1337,7 @@ namespace CrittersOfCalamity.Engine
             return result;
         }
 
-        // ---------------- The Briared Flower ----------------
+        // ---------------- Briared Flower ----------------
         /// <summary>The player's Blooming Briars on the board (up to 2), in a stable order.</summary>
         public List<UnitInstance> BriarsOf(PlayerState p) =>
             Board.Values.OrderBy(t => t.Coord.q).ThenBy(t => t.Coord.r).SelectMany(t => t.Units)
@@ -1529,21 +1583,51 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "propagation", Name = "Propagation", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Uses 1 Main Phase action (a recruitment action) and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
-                Prompt1 = "Click a forest or Fallen Leaves tile up to 2 tiles from a Blooming Briar.",
+                Summary = "Uses 1 Main Phase action (a recruitment action) and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Blooming Briar.",
+                Prompt1 = "Click a forest or Fallen Leaves tile up to 3 tiles from a Blooming Briar.",
                 Check = pl => MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :
                               !pl.ResourcePile.Contains(ResourceType.Wood) ? "Needs 1 Wood." :
                               BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." :
                               TokenSupplyLeft(pl, TokenType.ThornSeed) <= 0 ? "All 6 Thorn Seed Tokens are on the board." : null,
                 Legal1 = (pl, t) => IsBriarGround(t) && CanPlaceTokenOn(t, TokenType.ThornSeed) &&
                                     !t.Units.Any(u => u.OwnerPlayerIndex != me) &&
-                                    BriarsOf(pl).Any(br => dist(br, t) <= 2),
+                                    BriarsOf(pl).Any(br => dist(br, t) <= 3),
                 Run = (pl, a, b, o) =>
                 {
                     MainPhaseActionsRemaining--;
                     RemoveResources(pl, ResourceType.Wood, 1);
                     PlaceToken(a, TokenType.ThornSeed, pl);
                     Log($"Propagation: {pl.DisplayName} planted a Thorn Seed Token at {a}.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "wither", Name = "Wither", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
+                Summary = "Free, once per Main phase: a Blooming Briar removes itself from the board. You gain 1 Wood and place 2 Thorn Seed Tokens on a forest or Fallen Leaves tile up to 3 tiles from where it stood.",
+                Prompt1 = "Click the Blooming Briar that withers.", Prompt2 = "Click a forest or Fallen Leaves tile up to 3 tiles away for the 2 Thorn Seed Tokens.",
+                Check = pl => Uses("wither") > 0 ? "Already used this Main phase." :
+                              BriarsOf(pl).Count == 0 ? "No Blooming Briar is on the board." : null,
+                Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar"),
+                Legal2 = (pl, t1, t2) => HexCoord.Distance(t1.Coord, t2.Coord) <= 3 && IsBriarGround(t2) &&
+                                         !t2.Units.Any(u => u.OwnerPlayerIndex != me) &&
+                                         (TokenSupplyLeft(pl, TokenType.ThornSeed) == 0 || CanPlaceTokenOn(t2, TokenType.ThornSeed)),
+                Run = (pl, a, b, o) =>
+                {
+                    var from = Board[a];
+                    var briar = from.Units.FirstOrDefault(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar");
+                    if (briar == null) return false;
+                    from.Units.Remove(briar);   // it withers away by choice: no Last Gasp, no Authority for anyone
+                    MarkUsed("wither");
+                    pl.ResourcePile.Add(ResourceType.Wood);
+                    int seeds = 0;
+                    for (int i = 0; i < 2 && TokenSupplyLeft(pl, TokenType.ThornSeed) > 0 && CanPlaceTokenOn(Board[b], TokenType.ThornSeed); i++)
+                    {
+                        PlaceToken(b, TokenType.ThornSeed, pl);
+                        seeds++;
+                    }
+                    Log($"Wither: {pl.DisplayName}'s Blooming Briar at {a} withered away. They gained 1 Wood and planted {seeds} Thorn Seed Token{(seeds == 1 ? "" : "s")} at {b}.");
                     return true;
                 }
             });

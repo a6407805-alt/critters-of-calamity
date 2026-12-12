@@ -64,7 +64,7 @@ namespace CrittersOfCalamity.Visuals
         public static readonly Color UITextMuted     = FromHex("#B9AE92");                   // muted text
         public static readonly Color UIMoss          = FromHex("#6FA33A");                   // "you can do this now"
         public static readonly Color UIEmber         = FromHex("#B4432A");                   // End Turn, Leave Game, warnings
-        public static readonly Color GlacierTile     = FromHex("#CFE8F3"); // The Glacier Kingdom's Glacier Tile
+        public static readonly Color GlacierTile     = FromHex("#CFE8F3"); // Glacier Kingdom's Glacier Tile
         public static readonly Color IceBlue         = FromHex("#BFE3F2"); // icebergs, ice crowns, frozen units
         public static readonly Color SnowWhite       = FromHex("#F6FAFC");
         public static readonly Color SilkWhite       = FromHex("#EDE6D6"); // the Carnivorous Queen's webbing

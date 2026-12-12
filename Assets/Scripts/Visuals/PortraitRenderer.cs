@@ -23,7 +23,7 @@ namespace CrittersOfCalamity.Visuals
         const int Layer = 31;
         static float _nextPoll;
 
-        /// <summary>The unit pictured for each faction, and its model. The Goat Cabal shows Faust.</summary>
+        /// <summary>The unit pictured for each faction, and its model. Goat Cabal shows Faust.</summary>
         static readonly Dictionary<FactionId, (string unit, string model)> Picks = new Dictionary<FactionId, (string, string)>
         {
             { FactionId.CurlyTail, ("curly_tail", "CurlyTail") },

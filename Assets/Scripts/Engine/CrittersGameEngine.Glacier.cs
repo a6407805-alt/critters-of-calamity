@@ -7,7 +7,7 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.Engine
 {
     /// <summary>
-    /// Part 15 Faction 11: The Glacier Kingdom. Glacier Tiles spread from the Penguins' first iceberg and push enemy
+    /// Part 15 Faction 11: Glacier Kingdom. Glacier Tiles spread from the Penguins' first iceberg and push enemy
     /// pieces off them; Iceberg Walls stand on tile edges and stop all movement across them; Snowfall Tokens build up
     /// into Avalanches.
     /// </summary>
@@ -32,7 +32,7 @@ namespace CrittersOfCalamity.Engine
         public IcebergWall WallBetween(HexCoord a, HexCoord b) => IcebergWalls.FirstOrDefault(w => w.Joins(a, b));
 
         public int GlacierTilesLeft(PlayerState p) => Mathf.Max(0, GlacierTileSupply - Board.Values.Count(t => IsGlacier(t) && t.OverlayOwnerPlayerIndex == p.PlayerIndex));
-        int WallsLeft(PlayerState p) => Mathf.Max(0, IcebergWallSupply - IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex));
+        public int WallsLeft(PlayerState p) => Mathf.Max(0, IcebergWallSupply - IcebergWalls.Count(w => w.OwnerPlayerIndex == p.PlayerIndex));
 
         bool HarborOnBoard(PlayerState p) =>
             Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.FrozenHarbor && t.Building.OwnerPlayerIndex == p.PlayerIndex);
@@ -250,7 +250,7 @@ namespace CrittersOfCalamity.Engine
             return 0;
         }
 
-        /// <summary>The Glacier Kingdom's abilities.</summary>
+        /// <summary>Glacier Kingdom's abilities.</summary>
         private void AddGlacier(List<AbilitySpec> L, PlayerState p, int me)
         {
             bool emperor = Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "emperor_penguin" && !u.Frozen);
@@ -435,11 +435,11 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            if (!p.EmperorSummonedOnce)
+            if (!AllUnits.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "emperor_penguin"))   // one at a time, as often as you like
                 L.Add(new AbilitySpec
                 {
-                    Id = "summon_emperor", Name = "Summon The Emperor Penguin", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once per game, in your Main phase: discard 2 Gold to place The Emperor Penguin (0/2/3) on a tile with your Igloo or the Frozen Harbor.",
+                    Id = "summon_emperor", Name = "Summon Emperor Penguin", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Summary = "In your Main phase, while he isn't on the board: discard 2 Gold to place Emperor Penguin (0/2/3) on a tile with your Igloo or the Frozen Harbor.",
                     Prompt1 = "Click a tile with your Igloo or the Frozen Harbor.",
                     Check = pl => Count(pl, ResourceType.Gold) < 2 ? "Needs 2 Gold." : null,
                     Legal1 = (pl, t) => t.Building != null && t.Building.OwnerPlayerIndex == me &&
@@ -449,7 +449,7 @@ namespace CrittersOfCalamity.Engine
                         RemoveResources(pl, ResourceType.Gold, 2);
                         SpawnUnit(a, "emperor_penguin", pl, 1);
                         pl.EmperorSummonedOnce = true;
-                        Log($"{pl.DisplayName} crowned The Emperor Penguin at {a}.");
+                        Log($"{pl.DisplayName} crowned Emperor Penguin at {a}.");
                         return true;
                     }
                 });

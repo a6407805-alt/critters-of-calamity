@@ -7,7 +7,7 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.Engine
 {
     /// <summary>
-    /// Part 15 Faction 10: The Carnivorous Queen. A lone predator with a Voracity meter (spent on her abilities) and a
+    /// Part 15 Faction 10: Carnivorous Queen. A lone predator with a Voracity meter (spent on her abilities) and a
     /// Feeding meter (her evolution through four stages, each with a drafted Mutation). The Chrysalis is a 0/2/2 unit that
     /// works like a building; Ensnare removes an enemy unit and leaves an Ensnared in its place.
     /// </summary>

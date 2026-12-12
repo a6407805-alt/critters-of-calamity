@@ -137,7 +137,7 @@ namespace CrittersOfCalamity.Engine
         // Placing one takes a random tile from supply; removing one returns it here.
         public List<bool> FallenLeavesStack = new List<bool>();
 
-        // Faction 5: The Necro-mouser
+        // Faction 5: Necro-mouser
         public int NecromouserCauldronDeadCount = 0;
         public int NecromouserSpecialSummonsUsed = 0; // Cap 4 per game
         public bool NecromouserAwakened = false;
@@ -146,13 +146,13 @@ namespace CrittersOfCalamity.Engine
         public int SquirrelsCraftedFirestarters = 0;
         public bool PyromaniacSummonedOnce = false;
 
-        // Faction 7: The Capybara Caravan
+        // Faction 7: Capybara Caravan
         public bool TraderUsedPeddlingThisTurn = false;
 
-        // Faction 8: The Briared Flower
+        // Faction 8: Briared Flower
         public int ThistleBarrageUsesThisTurn = 0;
 
-        // Faction 9: The Goat Cabal
+        // Faction 9: Goat Cabal
         public int GoatPurged = 0;                                   // Goats on the Purgatory card
         public List<FactionSubDeckCardDef> Grimoire = new List<FactionSubDeckCardDef>();
         public List<FactionSubDeckCardDef> GrimoireDiscard = new List<FactionSubDeckCardDef>();
@@ -162,9 +162,9 @@ namespace CrittersOfCalamity.Engine
         public int DisruptionsUsed;                                                 // Disruption: at most 3 times per game                 // first summon of each demon gives 2 Authority (once per game)
         public bool RoyalDecreeArmed;
         public HexCoord RoyalDecreeTile;
-        public bool LoseMainActionNextTurn;                           // The Horned Beast unbound
+        public bool LoseMainActionNextTurn;                           // Horned Beast unbound
 
-        // Faction 10: The Carnivorous Queen
+        // Faction 10: Carnivorous Queen
         public int QueenStage = 1;          // 1 Lurker, 2 Stalker, 3 Cryptid Nightmare, 4 Apex Predator
         public int QueenVoracity;           // 0-15
         public int QueenFeeding;            // 0-7 (the evolution meter)
@@ -174,7 +174,7 @@ namespace CrittersOfCalamity.Engine
         public bool QueenCarapaceUsed;      // Carapace: the first damage each turn is reduced by 1
         public List<string> QueenMutations = new List<string>();   // drafted Mutation ids (kept when she returns with Darwinism)
 
-        // Faction 11: The Glacier Kingdom
+        // Faction 11: Glacier Kingdom
         public bool EmperorSummonedOnce;
         public bool BlizzardActive;         // until the Glacier player's next Draw phase
         public bool GlacierMovedEnemy;      // Cold Shoulder: a Glacier piece moved an enemy unit since your last End phase
@@ -183,7 +183,7 @@ namespace CrittersOfCalamity.Engine
         public int SubservienceTurnsLeft;
     }
 
-    /// <summary>An Iceberg Wall standing on the edge between two adjacent tiles (The Glacier Kingdom).</summary>
+    /// <summary>An Iceberg Wall standing on the edge between two adjacent tiles (Glacier Kingdom).</summary>
     [Serializable]
     public class IcebergWall
     {
@@ -942,7 +942,7 @@ namespace CrittersOfCalamity.Engine
                     p.PlatyPopeOnBoard = true;
                     p.PlatyPopeLevel = p.PlatyPopeLevel == 0 ? 0 : 1;
                     p.PlatypusFaith = 0;
-                    Log($"Platy-Pope Return! The Platy-Pope returned at The Citadel ({citadelTile.Coord}) at Level {p.PlatyPopeLevel} with 0 Faith.");
+                    Log($"Platy-Pope Return! Platy-Pope returned at The Citadel ({citadelTile.Coord}) at Level {p.PlatyPopeLevel} with 0 Faith.");
                 }
             }
         }
@@ -1125,8 +1125,7 @@ namespace CrittersOfCalamity.Engine
             // 2. Pay the effect of your current Hunger level
             if (p.CurlyTailHunger == 0)
             {
-                p.ResourcePile.Add(DrawRandomResourceCard());
-                Log($"{p.DisplayName} resolved Hunger Level 0 -> Drew 1 Resource.");
+                Log($"{p.DisplayName}'s Hunger is at Level 0: Curly Tail eats nothing.");
                 FinishCurlyTailHunger(p, true);
                 return true;
             }
@@ -1204,14 +1203,7 @@ namespace CrittersOfCalamity.Engine
             switch (p.Faction.Id)
             {
                 case FactionId.CurlyTail:
-                    // Momentum Level 0: during your End phase, draw 1 card from the resource deck (Line 420)
-                    if (!resumingAfterIgnite)
-                    {
-                        var momentumCard = DrawRandomResourceCard();
-                        p.ResourcePile.Add(momentumCard);
-                        Log($"Momentum: {p.DisplayName} drew 1 resource ({momentumCard}) in the End phase.");
-                    }
-                    break;
+                    break;   // Momentum Level 0 has no effect
 
                 case FactionId.HordeOfTheMillions:
                     // Burrow Upkeep: discard 1 Wood or Stone (the player's choice) for every 2 Burrows; remove 2 Burrows for each unpaid one
@@ -2443,7 +2435,7 @@ namespace CrittersOfCalamity.Engine
             // Capybara Semiaquatic: 2 Stream Tiles
             if (p.Faction.Id == FactionId.CapybaraCaravan && fromTile.EffectiveTerrain == TileTerrainType.Stream && toTile.EffectiveTerrain == TileTerrainType.Stream)
                 maxDist = 2;
-            // The Carnivorous Queen herself (moving alone, not her Larvae): one Move action can cover 2 forest tiles (the tile between must be forest too)
+            // Carnivorous Queen herself (moving alone, not her Larvae): one Move action can cover 2 forest tiles (the tile between must be forest too)
             if (p.Faction.Id == FactionId.CarnivorousQueen && movableUnits.All(IsQueen) && fromTile.EffectiveTerrain == TileTerrainType.Forest && toTile.EffectiveTerrain == TileTerrainType.Forest &&
                 fromCoord.GetNeighbors().Any(m => Board.TryGetValue(m, out var mt) && mt.EffectiveTerrain == TileTerrainType.Forest &&
                                                   HexCoord.Distance(m, toCoord) == 1 && WallBetween(fromCoord, m) == null && WallBetween(m, toCoord) == null))
@@ -2459,7 +2451,7 @@ namespace CrittersOfCalamity.Engine
             // Platypus Crusader Lv3+: Move action made only with Crusaders may move up to 2 tiles (Line 575)
             if (p.Faction.Id == FactionId.PlatypusPapacy && p.PlatyPopeLevel >= 3 && movableUnits.All(u => u.Definition.Id == "crusader"))
                 maxDist = 2;
-            // Leather Boots on The Brute: every unit moving off his tile gets +1 tile
+            // Leather Boots on Brute: every unit moving off his tile gets +1 tile
             if (fromTile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.EquippedItems.Any(e => e.BonusMove > 0)))
                 maxDist += 1;
             // Clay Edict: +1 tile movement when every moving unit has it
@@ -2489,7 +2481,7 @@ namespace CrittersOfCalamity.Engine
                 if (log) Nope($"an Iceberg Wall blocks the way to {toCoord}.");
                 return false;
             }
-            // The Horned Beast's Subservience, restriction 1: movements cost 1 more action
+            // Horned Beast's Subservience, restriction 1: movements cost 1 more action
             if (HasRestriction(p, 1))
             {
                 actionCost++;
@@ -2696,7 +2688,7 @@ namespace CrittersOfCalamity.Engine
                 return true;
             }
 
-            // The Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing is a random 50/50 between Stone and Gold
+            // Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing is a random 50/50 between Stone and Gold
             if (IsGlacier(tile))
             {
                 if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
@@ -2834,6 +2826,9 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
+            // nothing could be placed (no room at the buildings, or the supply is empty): the action isn't spent
+            if (totalSpawned == 0)
+                return Nope("Recruit couldn't place any units: your recruitment buildings have no room, or those units are all on the board. No action was used.");
 
             MainPhaseActionsRemaining--;
             Log($"{p.DisplayName} used Recruit -> Placed {totalSpawned} unit(s) across {myBuildingTiles.Count} recruitment building(s).");
@@ -2905,7 +2900,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             // Vanguard Devotion (Line 688): only when the Necromouser himself is the one defending in this battle
-            // and a Vanguard is in range (on a tile adjacent to the battle tile). The Vanguard and any other of
+            // and a Vanguard is in range (on a tile adjacent to the battle tile). Vanguard and any other of
             // the Necromouser's units on the Vanguard's tile join the defense.
             if (defender.Faction.Id == FactionId.Necromouser && defenderUnits.Any(u => u.Definition.Id == "necromouser"))
             {
@@ -2916,7 +2911,7 @@ namespace CrittersOfCalamity.Engine
                     {
                         foreach (var ally in adjTile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex))
                             if (!defenderUnits.Contains(ally)) defenderUnits.Add(ally);
-                        Log($"The Vanguard's Devotion triggered from {nCoord} to defend The Necromouser!");
+                        Log($"Vanguard's Devotion triggered from {nCoord} to defend Necromouser!");
                     }
                 }
             }
@@ -3303,16 +3298,16 @@ namespace CrittersOfCalamity.Engine
                         pb.AttackerRoll = report.AttackerDice1 = RollD3();
                         pb.DefenderRoll = report.DefenderDice1 = RollD3();
                         report.AttackerDice2 = report.DefenderDice2 = 0;
-                        // The Lord of War's Greed: roll a die for each battle it is in
+                        // Lord of War's Greed: roll a die for each battle it is in
                         foreach (var side in new[] { pb.AttackerUnits, pb.DefenderUnits })
                         {
                             var low = side.FirstOrDefault(u => u.Definition.Id == "lord_of_war");
                             if (low == null) continue;
                             var goatP = Players[low.OwnerPlayerIndex];
-                            int g = EffectRoll(goatP.PlayerIndex, "Greed (The Lord of War): even = 1 Authority, odd = lose 1 Gold");
+                            int g = EffectRoll(goatP.PlayerIndex, "Greed (Lord of War): even = 1 Authority, odd = lose 1 Gold");
                             if (g % 2 == 0) AwardAuthority(goatP.PlayerIndex, 1, $"Greed (rolled {g})");
                             else { RemoveResources(goatP, ResourceType.Gold, 1); Log($"Greed rolled {g}: {goatP.DisplayName} lost 1 Gold."); }
-                            Reaction(goatP, "Greed (The Lord of War)", $"The Lord of War is in this battle, so the Goat player rolled a {g}: " + (g % 2 == 0 ? "even, 1 Authority." : "odd, they lose 1 Gold."));
+                            Reaction(goatP, "Greed (Lord of War)", $"Lord of War is in this battle, so the Goat player rolled a {g}: " + (g % 2 == 0 ? "even, 1 Authority." : "odd, they lose 1 Gold."));
                         }
                         RecomputeBattlePoints(pb);
                         OnDiceRolled?.Invoke(report);   // the HUD tumbles both dice for 3 seconds
@@ -3515,7 +3510,7 @@ namespace CrittersOfCalamity.Engine
                 ? ApplyBattleDamageToSide(tile, pb.DefenderUnits, pb.DamageToDefender, attacker.PlayerIndex, report, allow2Def, pb.DefenderDamageOrder)
                 : new List<UnitInstance>();
 
-            // The Carnivorous Queen feeds on what her side removes while she fights
+            // Carnivorous Queen feeds on what her side removes while she fights
             QueenBattleRemovals(attacker, pb.AttackerUnits, defenderLosses);
             QueenBattleRemovals(defender, pb.DefenderUnits, attackerLosses);
 
@@ -3897,8 +3892,8 @@ namespace CrittersOfCalamity.Engine
                         mPlaced++;
                     }
                 }
-                Log($"Cowardice! The Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
-                Reaction(owner, "Cowardice", $"The Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
+                Log($"Cowardice! Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
+                Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled 2 tiles to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself.");
                 return;
             }
 
@@ -3959,7 +3954,7 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
 
-            // 4. The Briared Flower: Last Gasp (Line 888)
+            // 4. Briared Flower: Last Gasp (Line 888)
             if (u.Definition.Id == "blooming_briar")
             {
                 tile.Units.Remove(u);
@@ -3983,18 +3978,18 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
 
-            // 5. The Platy-Pope removal (Line 560): Papacy loses 1 Authority, remover gains 2 Authority, Pope returns next Excavation phase
+            // 5. Platy-Pope removal (Line 560): Papacy loses 1 Authority, remover gains 2 Authority, Pope returns next Excavation phase
             if (u.Definition.Id == "platy_pope")
             {
                 owner.PlatyPopeOnBoard = false;
                 // "During a Crusade ... when the Platy-Pope is removed by an enemy: you lose 1 Authority"
                 bool lost = owner.CrusadeActive && removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex && WinnerPlayerIndex < 0;
                 if (lost) owner.Authority = Mathf.Max(0, owner.Authority - 1);
-                Reaction(owner, "The Platy-Pope falls", "The Platy-Pope was removed" + (lost ? " during a Crusade, so the Papacy loses 1 Authority." : ".") + " He comes back in the Papacy's next Excavation phase.");
+                Reaction(owner, "Platy-Pope falls", "Platy-Pope was removed" + (lost ? " during a Crusade, so the Papacy loses 1 Authority." : ".") + " He comes back in the Papacy's next Excavation phase.");
             }
 
             tile.Units.Remove(u);
-            // The Carnivorous Queen: the Chrysalis counts as a building when removed (1 Authority)
+            // Carnivorous Queen: the Chrysalis counts as a building when removed (1 Authority)
             if (owner.Faction.Id == FactionId.CarnivorousQueen)
             {
                 if (u.Definition.Id == "chrysalis")
@@ -4059,7 +4054,7 @@ namespace CrittersOfCalamity.Engine
                         if (spots.Count == 1) NecroAwaken(necroPlayer, spots[0]);
                         else if (spots.Count > 1)
                         {
-                            var ac = NewChoice("necro_awaken", ns, "The Necromouser awakens",
+                            var ac = NewChoice("necro_awaken", ns, "Necromouser awakens",
                                 $"A unit fell at {tile.Coord}. Click a green tile next to it: the Necromouser rises there with 2 Skeletons.");
                             ac.Tiles = spots; ac.CanSkip = false;
                         }

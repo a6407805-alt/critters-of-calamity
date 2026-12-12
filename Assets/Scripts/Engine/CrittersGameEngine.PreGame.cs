@@ -9,7 +9,7 @@ namespace CrittersOfCalamity.Engine
     /// 1. Part 3: every player rolls a six-sided die; the highest roll picks a faction first, then the next highest, and so on.
     /// 2. Players pick factions in that order (each faction once).
     /// 3. Part 5: every player rolls a six-sided die again; the highest roll takes the first turn and play continues clockwise.
-    /// 4. Every deck is shuffled and starting cards are dealt. The Capybara Caravan places its streams, then each
+    /// 4. Every deck is shuffled and starting cards are dealt. Capybara Caravan places its streams, then each
     ///    player, in reverse turn order, clicks the tiles for their starting pieces (Part 15 "Setup"). The Tanuki
     ///    player's Coin Tokens go down after everyone else, then the first turn begins.
     /// Ties are rerolled: only the tied players roll again, and their new roll breaks the tie.
@@ -191,7 +191,7 @@ namespace CrittersOfCalamity.Engine
             CurrentPhase = TurnPhase.PreGame_ReverseFactionSetup;
             SetupOrder.Clear();
             SetupKinds.Clear();
-            // The Capybara Caravan places its 10 streams before anyone sets up (Faction 7 Special Setup)
+            // Capybara Caravan places its 10 streams before anyone sets up (Faction 7 Special Setup)
             foreach (var capy in Players.Where(pl => pl.Faction.Id == FactionId.CapybaraCaravan))
             { SetupOrder.Add(capy.PlayerIndex); SetupKinds.Add(SetupStepKind.CapybaraStreams); }
             for (int k = Players.Count - 1; k >= 0; k--)
@@ -203,7 +203,7 @@ namespace CrittersOfCalamity.Engine
             // The Tanuki player places 12 Coin Tokens after everyone else (Faction 4 Setup step 2)
             foreach (var tan in Players.Where(pl => pl.Faction.Id == FactionId.TroubleMakingTanukis))
             { SetupOrder.Add(tan.PlayerIndex); SetupKinds.Add(SetupStepKind.TanukiCoins); }
-            // The Necromouser places its Miasma Tiles last of all, after any Coin Tokens.
+            // Necromouser places its Miasma Tiles last of all, after any Coin Tokens.
             foreach (var necro in Players.Where(pl => pl.Faction.Id == FactionId.Necromouser))
             { SetupOrder.Add(necro.PlayerIndex); SetupKinds.Add(SetupStepKind.Faction); }
             SetupCursor = 0;
@@ -323,11 +323,11 @@ namespace CrittersOfCalamity.Engine
                     (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) || (t.Building != null && t.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                      t.Tokens.Any(k => k.OwnerPlayerIndex != p.PlayerIndex) ||
                      (t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex && t.Overlay != FactionOverlayTileType.CapybaraStream))))
-            { reason = "The Glacier Kingdom must set up at least 3 tiles away from every other player's pieces."; return false; }
+            { reason = "Glacier Kingdom must set up at least 3 tiles away from every other player's pieces."; return false; }
 
-            // The Carnivorous Queen keeps 2 tiles from everyone's units during setup, and everyone keeps 2 tiles from hers.
+            // Carnivorous Queen keeps 2 tiles from everyone's units during setup, and everyone keeps 2 tiles from hers.
             if (p.Faction.Id == FactionId.CarnivorousQueen && Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 && t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)))
-            { reason = "The Carnivorous Queen sets up at least 3 tiles away from every other player's units."; return false; }
+            { reason = "Carnivorous Queen sets up at least 3 tiles away from every other player's units."; return false; }
             if (p.Faction.Id != FactionId.CarnivorousQueen && Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= 2 &&
                     t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex && Players[u.OwnerPlayerIndex].Faction?.Id == FactionId.CarnivorousQueen)))
             { reason = "Too close to the Carnivorous Queen (no one sets up within 2 tiles of her units)."; return false; }
@@ -360,7 +360,7 @@ namespace CrittersOfCalamity.Engine
             {
                 case FactionId.GoatCabal:
                 {
-                    if (terrain != TileTerrainType.Forest && terrain != TileTerrainType.Ruin) { reason = "The Goat Cabal sets up on a forest or ruin tile."; return false; }
+                    if (terrain != TileTerrainType.Forest && terrain != TileTerrainType.Ruin) { reason = "Goat Cabal sets up on a forest or ruin tile."; return false; }
                     bool enemyNear = Board.Values.Any(t => HexCoord.Distance(t.Coord, c) < 2 &&
                         (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex) || (t.Building != null && t.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                          t.Tokens.Any(k => k.OwnerPlayerIndex != p.PlayerIndex) || (t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex >= 0 &&

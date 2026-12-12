@@ -64,7 +64,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             return "none";
         }
 
-        /// <summary>Two letters for a crest: "Horde of the Millions" -> "HM", "The Necro-mouser" -> "NM".</summary>
+        /// <summary>Two letters for a crest: "Horde of the Millions" -> "HM", "Necro-mouser" -> "NM".</summary>
         public static string Initials(string name)
         {
             if (string.IsNullOrEmpty(name)) return "?";

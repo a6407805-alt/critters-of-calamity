@@ -65,7 +65,7 @@ namespace CrittersOfCalamity.Visuals
         public static void Build(Transform root, UnitInstance u, PlayerState owner)
         {
             Color a = owner.Faction.PrimaryColor, b = owner.Faction.SecondaryColor;
-            // The Capybara Caravan's theme is stream blue, but the capybaras themselves keep their brown fur
+            // Capybara Caravan's theme is stream blue, but the capybaras themselves keep their brown fur
             if (owner.Faction.Id == FactionId.CapybaraCaravan) a = Palette.FromHex("#9C6B3B");
             bool special = u.Definition.IsSpecialUnit;
 
@@ -130,7 +130,7 @@ namespace CrittersOfCalamity.Visuals
                 default: Mouse(body, a, b, b); break;
             }
 
-            // Frozen (The Glacier Kingdom): ice crystals around the base
+            // Frozen (Glacier Kingdom): ice crystals around the base
             if (u.Frozen)
                 for (int i = 0; i < 5; i++)
                 {

@@ -62,8 +62,7 @@ namespace CrittersOfCalamity.Model
                 },
                 End = new[]
                 {
-                    S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory."),
-                    S("Momentum 0", "With Momentum at 0 you draw 1 resource in your End phase.")
+                    S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.")
                 },
                 Mechanics = new[]
                 {
@@ -144,12 +143,12 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Faith", "A meter from 0 to 5. Anything above 5 is lost, so spend it."),
                     S("Crusade", "Lasts your next 2 turns: Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith."),
-                    S("Unyielding", "The Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.")
+                    S("Unyielding", "Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.")
                 },
                 OffTurn = new[]
                 {
                     S("Crusade Faith", "During a Crusade, every battle your side wins gives 1 Faith, even one someone else started."),
-                    S("The Platy-Pope falls", "If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.")
+                    S("Platy-Pope falls", "If an enemy removes the Platy-Pope during a Crusade, you lose 1 Authority. He comes back in your next Excavation phase.")
                 },
                 Watch = "Keep the Citadel safe. Without it the Platy-Pope can't come back and you can't Recruit.",
                 BuildWhere = "The Citadel: rebuild it on a forest or stream tile if it was destroyed."
@@ -198,7 +197,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Arise", "Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
-                    S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority)."),
+                    S("Necromancy", "Once per turn, with the Necromouser on the board: Bloat (1 Dead, 1 Authority), Vanguard (3 Dead, 3 Authority) or Brute (3 Dead, 3 Authority)."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
                     S("Battle", "Fight near Miasma, where every removal fills the Cauldron.")
                 },
@@ -207,16 +206,16 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
                     S("Miasma Tiles", "Always active. The first unit removed on or next to one brings out the Necromouser himself, with 2 Skeletons, on a tile next to where it fell (you pick)."),
-                    S("Cowardice", "The Necromouser can't be attacked while your units share his tile.")
+                    S("Cowardice", "Necromouser can't be attacked while your units share his tile.")
                 },
                 OffTurn = new[]
                 {
                     S("The Cauldron", "Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron."),
-                    S("The Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
+                    S("Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
                     S("Cowardice", "If the Necromouser drops to 0 HP he flees 2 tiles away at 1 HP and places up to 3 Miasma Tiles around him, with no Authority lost.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
-                BuildWhere = "The Necromouser has no building."
+                BuildWhere = "Necromouser has no building."
             },
             [FactionId.FirestartingSquirrels] = new Guide
             {
@@ -307,7 +306,8 @@ namespace CrittersOfCalamity.Model
                     S("Bursting Into Bloom", "1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy on or next to the Briar."),
                     S("In Half Bloom", "If no Briar is on the board: 2 resources and 3 Saplings bring one back at a Thicket."),
-                    S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 2 tiles from a Briar."),
+                    S("Propagation", "1 Main action and 1 Wood: place a Thorn Seed Token on a forest or Fallen Leaves tile up to 3 tiles from a Briar."),
+                    S("Wither", "Free, once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
                 End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
@@ -328,7 +328,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.GoatCabal] = new Guide
             {
                 Description = "An occult cabal that sacrifices its own flock to bind demons, which reshape the board as long as the Cabal keeps paying.",
-                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from The Midian, Greed from The Lord of War.",
+                Objective = "You start with 5 Authority. Grimoire cards read every turn give (or take) Authority, the Effigy Offering turns Goats into Authority, and demons earn more: 2 Authority the first time you summon each one, A Gift from Midian, Greed from Lord of War.",
                 Engine = "Goats are your currency. Purging them (Sparagmos, Invocation, Effigy Offering) fills Purgatory, and Purgatory pays for demons. Summoning Circles recruit more Goats to purge. Each demon has a Binding cost every End phase; if you don't pay it, it turns on you.",
                 Draw = new[]
                 {
@@ -344,7 +344,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
                     S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle."),
-                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
+                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), Midian (2), Serpentine Sovereign (3), Lord of War (3), Horned Beast (5). Faust also costs 1 Wood, and Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
                     S("Recruit", "1 Goat at every Summoning Circle.")
                 },
                 End = new[] { S("Bindings", "Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.") },
@@ -356,9 +356,9 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("Greed (The Lord of War)", "Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold."),
-                    S("Fear (The Lord of War)", "Enemy units on his tile have -1 Defense."),
-                    S("Subservience (The Horned Beast)", "A player under a Subservience restriction pays it in their own Draw phase.")
+                    S("Greed (Lord of War)", "Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold."),
+                    S("Fear (Lord of War)", "Enemy units on his tile have -1 Defense."),
+                    S("Subservience (Horned Beast)", "A player under a Subservience restriction pays it in their own Draw phase.")
                 },
                 Watch = "Some Grimoire cards and Bindings cost Authority. Keep a cushion.",
                 BuildWhere = "Summoning Circle: on a tile with 5 or more of your Goats (Purge 1)."
@@ -421,7 +421,7 @@ namespace CrittersOfCalamity.Model
                     S("Slip and Slide", "1 Move action, from the Turn Guide: click a Glacier Tile with your Penguins, then a Glacier Tile in a straight line, and choose how many Penguins slide. They can shove enemies they land on."),
                     S("Ice Fishing", "Loot a Glacier Tile (only you can): 1 Stone or 1 Gold at random."),
                     S("Deep Sea Fishing", "Once, 1 action: a Penguin on the Frozen Harbor's tile brings back 1 Authority."),
-                    S("Emperor Penguin", "Once per game, 2 Gold: Ice Age places 1 extra tile."),
+                    S("Emperor Penguin", "2 Gold, whenever he isn't on the board: Ice Age places 1 extra tile."),
                     S("Recruit", "1 Penguin at every Igloo and the Frozen Harbor.")
                 },
                 End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
