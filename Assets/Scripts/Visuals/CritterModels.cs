@@ -166,7 +166,9 @@ namespace CrittersOfCalamity.Visuals
         /// </summary>
         internal static bool SculptedModel(Transform parent, string resource, Color a, Color b, float scale, UnitInstance unit = null, int count = 0)
         {
-            var prefab = Resources.Load<GameObject>(resource);
+            // Units have a rigged copy with animation clips (Tools/Blender/rig_units.py); everything else uses the sculpt
+            var prefab = resource.StartsWith("Models/") ? Resources.Load<GameObject>("Models/Rigged/" + resource.Substring(7)) : null;
+            if (prefab == null) prefab = Resources.Load<GameObject>(resource);
             if (prefab == null) return false;
             // The meshes are exported Y-up with identity transforms (Tools/Blender), so the root is reset; a holder does the
             // turning and sizing.
@@ -178,6 +180,11 @@ namespace CrittersOfCalamity.Visuals
             go.transform.localRotation = Quaternion.identity;
             go.transform.localScale = Vector3.one;
             foreach (var col in go.GetComponentsInChildren<Collider>()) UnityEngine.Object.Destroy(col);
+            // a rigged unit rests in its looping Idle clip (PieceMotion plays the others)
+            var clips = go.GetComponent<Animation>();
+            if (clips != null)
+                foreach (AnimationState st in clips)
+                    if (st.name == "Idle" || st.name.EndsWith("|Idle")) { st.wrapMode = WrapMode.Loop; clips.clip = st.clip; clips.Play(st.name); break; }
             // Equipment meshes are named "Gear_<equipment id>" and only show while that item is equipped
             foreach (Transform child in go.GetComponentsInChildren<Transform>(true))
                 if (child.name.StartsWith("Gear_"))

@@ -202,6 +202,7 @@ namespace CrittersOfCalamity.UI
 
             _awaitingMoveDestination = false;
             // hidden things (a facedown leaf's kind) show only to their owner: online, the local seat; at one screen, the player whose turn it is
+            _boardRenderer.HoldRemovals = () => _diceRolling || (ToolkitOn && _toolkit.BattleScreenUp);   // the board fight plays after the dice and the result
             _boardRenderer.ViewerSeesHiddenOf = seat => seat >= 0 && (_mpManager.IsOnline ? seat == _mpManager.LocalSeat : _engine != null && _engine.CurrentTurnPlayerIndex == seat);
             _boardRenderer.BindEngine(_engine, keepCamera);
             if (!keepCamera) _boardRenderer.ResetCameraToOverview();

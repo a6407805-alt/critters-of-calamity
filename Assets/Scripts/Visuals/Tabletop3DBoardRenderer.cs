@@ -16,7 +16,7 @@ namespace CrittersOfCalamity.Visuals
     /// Forest pine groves, Anankian ruin pillars, light-blue Stream channels, Unique Faction Overlay Tiles
     /// (Fallen Leaves, Fire, Miasma, Capybara Stream), Buildings, Tokens, and stylized 3D Critter Miniatures.
     /// </summary>
-    public class Tabletop3DBoardRenderer : MonoBehaviour
+    public partial class Tabletop3DBoardRenderer : MonoBehaviour
     {
         public float HexRadius = 1.9f;   // big enough for 12 units, 2 tokens and a building on one tile
         public float TileThickness = 0.25f;
@@ -61,6 +61,7 @@ namespace CrittersOfCalamity.Visuals
         {
             if (_engine != null)
                 _engine.OnStateChanged -= RebuildPieces;
+            HookAnimEvents(_engine, engine);
 
             _engine = engine;
             _engine.OnStateChanged += RebuildPieces;
@@ -95,6 +96,7 @@ namespace CrittersOfCalamity.Visuals
 
         void Update()
         {
+            TickAnimClock();
             HandleCameraControls();
             UpdateHover();
             HandleMouseHexSelection();
@@ -549,6 +551,7 @@ namespace CrittersOfCalamity.Visuals
         public void RebuildPieces()
         {
             if (_engine == null) return;
+            AnimBeforeRebuild();
             if (_piecesRoot != null)
                 Destroy(_piecesRoot.gameObject);
 
@@ -615,6 +618,7 @@ namespace CrittersOfCalamity.Visuals
 
             // 5. Iceberg Walls stand on the edge between two tiles (The Glacier Kingdom)
             foreach (var w in _engine.IcebergWalls) CreateIcebergWall(w);
+            AnimAfterRebuild();
         }
 
         private void CreateIcebergWall(IcebergWall w)
@@ -805,6 +809,10 @@ namespace CrittersOfCalamity.Visuals
             anim.BobFrequency = 3.8f;            // ~0.6 Hz
 
             CritterModels.Build(root.transform, u, owner);
+            var motion = root.AddComponent<PieceMotion>();   // walks, fights and works (Tabletop3DBoardRenderer.Anim.cs)
+            motion.UnitId = u.InstanceId;
+            motion.Home = pos;
+            motion.BaseScale = root.transform.localScale;
             return root;
         }
 

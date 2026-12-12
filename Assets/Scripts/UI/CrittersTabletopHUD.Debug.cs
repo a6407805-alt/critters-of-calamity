@@ -15,6 +15,8 @@ namespace CrittersOfCalamity.UI
     ///   F10 play 40 random legal actions (moves, abilities, recruits, battles...) to fill the board
     ///   F11 point the camera at the busiest tile (press again for the next busiest)
     ///   F8  hide or show the whole HUD (for clean screenshots of the board)
+    ///   Page Down  slow motion on/off
+    ///   F12 board animation showcase: each press does the next of move, loot, recruit, battle (camera on the tile)
     /// Everything goes through the normal command path, exactly like button clicks.
     /// </summary>
     public partial class CrittersTabletopHUD
@@ -53,6 +55,8 @@ namespace CrittersOfCalamity.UI
             else if (kb.f5Key.wasPressedThisFrame) { _objectiveDetails = !_objectiveDetails; ApplyRightColumnLayout(); RefreshRightColumn(); }
             else if (kb.f2Key.wasPressedThisFrame && _toolkit != null && _toolkit.HudView != null) _toolkit.HudView.DebugCycleOpponentCard();
             else if (kb.f1Key.wasPressedThisFrame) DebugPanelStates();
+            else if (kb.f12Key.wasPressedThisFrame) StartCoroutine(DebugAnimShowcase());
+            else if (kb.pageDownKey.wasPressedThisFrame) Time.timeScale = Time.timeScale < 0.5f ? 1f : 0.12f;   // slow motion for checking animations
         }
 
         /// <summary>F1: puts every panel that only shows up mid-game on screen (a Crusade, a Horned Beast restriction on everyone) to check the layout.</summary>
@@ -214,6 +218,85 @@ namespace CrittersOfCalamity.UI
             var tiles = _engine.Board.Values.OrderByDescending(t => t.Units.Count + t.Tokens.Count + (t.Building != null ? 1 : 0)).ToList();
             var t0 = tiles[_debugFocusIndex++ % Mathf.Min(6, tiles.Count)];
             _boardRenderer.FocusCameraOnCoord(t0.Coord, 7f);
+        }
+        private int _debugShow;
+
+        /// <summary>F12: plays one real action of the next kind (move, loot, recruit, battle) for whoever's turn it is, with
+        /// the camera on it, and writes what it did to Builds/anim-debug.txt.</summary>
+        private IEnumerator DebugAnimShowcase()
+        {
+            if (_engine == null || _engine.IsPreGame) yield break;
+            _debugBusy = true;
+            if (_engine.CurrentPhase == TurnPhase.MainPhase && _engine.MainPhaseActionsRemaining <= 0 && !_engine.IsChoicePending && !_engine.IsBattlePending)
+            {
+                _mpManager.Submit(GameCommand.Make(GameCommandType.EndTurn), GameCommandExecutor.RequiredSeat(_engine, GameCommand.Make(GameCommandType.EndTurn)));
+                yield return new WaitForSeconds(0.1f);
+            }
+            for (int i = 0; i < 8 && _engine.CurrentPhase != TurnPhase.MainPhase && !_engine.IsChoicePending && !_engine.IsBattlePending; i++)
+            {
+                _mpManager.Submit(GameCommand.Make(GameCommandType.AdvancePhase), GameCommandExecutor.RequiredSeat(_engine, GameCommand.Make(GameCommandType.AdvancePhase)));
+                yield return new WaitForSeconds(0.1f);
+            }
+            var me = _engine.Players[_engine.CurrentTurnPlayerIndex];
+            var mine = _engine.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me.PlayerIndex)).ToList();
+            int kind = _debugShow++ % 4;
+            GameCommand? cmd = null; HexCoord focus = default(HexCoord); string what = "nothing to do";
+            if (kind == 0)
+                foreach (var t in mine.OrderBy(_ => _debugRng.Next()))
+                {
+                    var d = _engine.LegalMoveDestinations(t.Coord).OrderByDescending(c => HexCoord.Distance(c, t.Coord)).ToList();
+                    if (d.Count > 0) { cmd = GameCommand.Move(t.Coord, d[0]); focus = d[0]; what = $"move {t.Coord} -> {d[0]}"; break; }
+                }
+            else if (kind == 1)
+            {
+                var lootable = mine.Where(t => _engine.CanLootTile(t.Coord)).ToList();
+                var pick = lootable.OrderByDescending(t => t.EffectiveTerrain == TileTerrainType.Forest ? 0 : 1).ThenBy(_ => _debugRng.Next())
+                                   .Skip((_debugShow / 4) % Mathf.Max(1, lootable.Count)).FirstOrDefault();
+                if (pick != null) { cmd = GameCommand.Loot(pick.Coord); focus = pick.Coord; what = $"loot {pick.Coord} {pick.EffectiveTerrain} {pick.Overlay}"; }
+            }
+            else if (kind == 2)
+            {
+                var b = _engine.Board.Values.FirstOrDefault(t => t.Building != null && t.Building.OwnerPlayerIndex == me.PlayerIndex);
+                cmd = GameCommand.Make(GameCommandType.Recruit); focus = b != null ? b.Coord : (mine.Count > 0 ? mine[0].Coord : default(HexCoord)); what = "recruit";
+            }
+            else
+            {
+                var fight = mine.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex != me.PlayerIndex));
+                if (fight == null)
+                {
+                    var hop = mine.SelectMany(t => _engine.LegalMoveDestinations(t.Coord).Select(d => (from: t.Coord, to: d)))
+                                  .FirstOrDefault(m => _engine.Board[m.to].Units.Any(u => u.OwnerPlayerIndex != me.PlayerIndex));
+                    if (_engine.Board.ContainsKey(hop.to) && _engine.Board[hop.to].Units.Any(u => u.OwnerPlayerIndex != me.PlayerIndex) && !hop.from.Equals(hop.to))
+                    {
+                        _boardRenderer.FocusCameraOnCoord(hop.to, 7f);
+                        _mpManager.Submit(GameCommand.Move(hop.from, hop.to), GameCommandExecutor.RequiredSeat(_engine, GameCommand.Move(hop.from, hop.to)));
+                        yield return new WaitForSeconds(1.5f);
+                        fight = _engine.Board[hop.to];
+                    }
+                }
+                if (fight == null && mine.Count > 0 && !_mpManager.IsOnline)
+                {
+                    // nobody to fight nearby: drop two enemy basic units on my busiest tile (local debug games only)
+                    var host = mine.OrderByDescending(t => t.Units.Count).First();
+                    var foe = _engine.Players.First(p => p.PlayerIndex != me.PlayerIndex);
+                    var basic = foe.Faction.Units.First(u => !u.IsSpecialUnit);
+                    _boardRenderer.FocusCameraOnCoord(host.Coord, 4.5f);
+                    _engine.SpawnUnit(host.Coord, basic.Id, foe, 2, true);
+                    _boardRenderer.RebuildPieces();
+                    yield return new WaitForSeconds(1.2f);
+                    fight = host;
+                }
+                if (fight != null) { cmd = GameCommand.Battle(fight.Coord); focus = fight.Coord; what = $"battle {fight.Coord}"; }
+            }
+            if (cmd.HasValue)
+            {
+                _boardRenderer.FocusCameraOnCoord(focus, 4.5f);
+                yield return new WaitForSeconds(0.4f);
+                _mpManager.Submit(cmd.Value, GameCommandExecutor.RequiredSeat(_engine, cmd.Value));
+            }
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.dataPath, "../Builds/anim-debug.txt"),
+                $"{System.DateTime.Now:HH:mm:ss} seat {me.PlayerIndex} {what} -> {(_engine.LastRejectReason ?? "ok")}\n"); } catch { }
+            _debugBusy = false;
         }
     }
 }

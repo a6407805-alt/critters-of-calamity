@@ -387,6 +387,8 @@ namespace CrittersOfCalamity.Engine
         public event Action<BattleReport> OnDiceRolled;
         /// <summary>A die rolled for an effect (looting, a relic card, Greed...): seat (-1 if no one in particular), what it was for, sides, result.</summary>
         public event Action<int, string, int, int> OnEffectRoll;
+        /// <summary>A tile was looted: seat, tile, the resources gained and how many relic cards (the board animates it).</summary>
+        public event Action<int, HexCoord, List<ResourceType>, int> OnLooted;
 
         /// <summary>Rolls a die for an effect and tells the screen, so every roll is seen.</summary>
         private int EffectRoll(int seat, string what, int sides = 6)
@@ -2673,6 +2675,7 @@ namespace CrittersOfCalamity.Engine
                 foreach (var g in p.ResourcePile.Skip(resBefore).GroupBy(x => x)) gained.Add($"{g.Count()} {g.Key}");
                 foreach (var c in p.RelicHand.Skip(relicsBefore)) gained.Add($"the relic card '{c.Name}'");
                 LastLootResult = gained.Count > 0 ? $"Looted {coord}: you got {string.Join(", ", gained)}." : null;
+                OnLooted?.Invoke(p.PlayerIndex, coord, p.ResourcePile.Skip(resBefore).ToList(), Math.Max(0, p.RelicHand.Count - relicsBefore));
                 OnStateChanged?.Invoke();
             }
             return ok;
