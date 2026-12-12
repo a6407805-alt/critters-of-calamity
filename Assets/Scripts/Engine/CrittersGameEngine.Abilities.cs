@@ -40,6 +40,9 @@ namespace CrittersOfCalamity.Engine
         /// <summary>How many times each ability (or ability group) has been used this turn. Cleared in BeginTurn.</summary>
         public Dictionary<string, int> AbilityUses = new Dictionary<string, int>();
 
+        /// <summary>An ability was used: seat, ability id and the tiles clicked (default when it needs none). Visual only.</summary>
+        public event Action<int, string, HexCoord, HexCoord> OnAbilityUsed;
+
         /// <summary>Relic cards burned by Disruption (they leave the game).</summary>
         public List<RelicCardDef> BurnedRelics = new List<RelicCardDef>();
 
@@ -134,6 +137,7 @@ namespace CrittersOfCalamity.Engine
 
             bool ok = s.Run(p, t1, t2, option);
             if (ok) { TidyChrysalides(); }
+            if (ok) OnAbilityUsed?.Invoke(p.PlayerIndex, id, t1, t2);   // for the board's ability animations (raised before the redraw)
             if (ok) OnStateChanged?.Invoke();
             return ok;
         }

@@ -1,0 +1,480 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using CrittersOfCalamity.Model;
+using CrittersOfCalamity.Engine;
+
+namespace CrittersOfCalamity.Visuals
+{
+    /// <summary>
+    /// Ability and summoning animations (every faction except the Capybara Caravan):
+    ///  - when a faction ability is used, the units that use it turn and cast (the rigged "Cast" clip), and an effect
+    ///    made for that ability plays on the board (fire bolts, thorn volleys, miasma, ice, holy light, hellfire...),
+    ///  - when a special unit is summoned, its own summoning effect plays and the unit rises out of the ground.
+    /// Effects are built from a few simple timed pieces (bursts, rising motes, rings, pillars, bolts, spirals, falling
+    /// shards and sprouting spikes) in the same chunky primitive style as the rest of the board. Everything is visual
+    /// only and runs on BoardAnim's speed setting (off when animations are off).
+    /// </summary>
+    public partial class Tabletop3DBoardRenderer
+    {
+        // ------------------------------------------------------------------ hooks
+        private void OnAbilityAnim(int seat, string id, HexCoord a, HexCoord b)
+        {
+            if (!BoardAnim.Enabled || _engine == null || id == null) return;
+            if (seat < 0 || seat >= _engine.Players.Count) return;
+            var p = _engine.Players[seat];
+            if (p.Faction == null || p.Faction.Id == FactionId.CapybaraCaravan) return;
+            StartCoroutine(AbilitySequence(seat, id, a, b));
+        }
+
+        private IEnumerator AbilitySequence(int seat, string id, HexCoord a, HexCoord b)
+        {
+            yield return null;   // after the board has been redrawn with the ability's result
+            float waited = 0f;
+            while (HoldRemovals() && waited < 8f) { waited += Time.deltaTime; yield return null; }
+            var ctx = MakeCtx(seat, id, a, b);
+            // the units using it turn toward the target and cast
+            int i = 0;
+            foreach (var m in UnitMotionsOn(ctx.CasterTile).Where(m => OwnerOf(m) == seat).Take(4))
+            {
+                Vector3 dir = ctx.HasA && !ctx.A.Equals(ctx.CasterTile) ? TileTop(ctx.A) - m.Home : Vector3.zero;
+                m.Cast(dir, 0.06f * i++);
+            }
+            PlayAbilityFx(ctx);
+        }
+
+        private class FxCtx
+        {
+            public int Seat;
+            public string Id;
+            public HexCoord A, B, CasterTile;
+            public bool HasA, HasB;
+            public Color Own;
+            public Vector3 Caster => _r.TileTop(CasterTile) + Vector3.up * 0.35f * _r.K;
+            public Vector3 At => _r.TileTop(HasA ? A : CasterTile);
+            public Vector3 At2 => _r.TileTop(HasB ? B : (HasA ? A : CasterTile));
+            public Tabletop3DBoardRenderer _r;
+        }
+
+        private FxCtx MakeCtx(int seat, string id, HexCoord a, HexCoord b)
+        {
+            var p = _engine.Players[seat];
+            var ab = _engine.GetFactionAbilities(p).FirstOrDefault(x => x.Id == id);
+            bool noTarget = ab != null ? ab.Target == AbilityTarget.None : a.Equals(default(HexCoord));
+            bool hasA = !noTarget && _engine.Board.ContainsKey(a);
+            bool hasB = hasA && (ab == null || ab.Target == AbilityTarget.TwoTiles) && _engine.Board.ContainsKey(b) && !b.Equals(a);
+            var ctx = new FxCtx { Seat = seat, Id = id, A = a, B = b, HasA = hasA, HasB = hasB, Own = p.Faction.UiColor, _r = this };
+            ctx.CasterTile = FindCaster(seat, hasA ? a : (HexCoord?)null);
+            return ctx;
+        }
+
+        /// <summary>Where the ability comes from: the player's special unit nearest the target (the Briar, the Pyromaniac,
+        /// a demon...), else their units on the target tile, else their unit nearest to it.</summary>
+        private HexCoord FindCaster(int seat, HexCoord? target)
+        {
+            var mine = _engine.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == seat)).ToList();
+            if (mine.Count == 0) return target ?? default(HexCoord);
+            Func<HexTileState, int> dist = t => target.HasValue ? HexCoord.Distance(t.Coord, target.Value) : 0;
+            var special = mine.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == seat && u.Definition.IsSpecialUnit))
+                              .OrderBy(dist).FirstOrDefault();
+            if (special != null && (!target.HasValue || dist(special) <= 4)) return special.Coord;
+            if (target.HasValue && mine.Any(t => t.Coord.Equals(target.Value))) return target.Value;
+            return mine.OrderBy(dist).First().Coord;
+        }
+
+        // ------------------------------------------------------------------ the recipes, one per ability
+        private void PlayAbilityFx(FxCtx c)
+        {
+            Color own = c.Own;
+            Color fire = Palette.FireGround, ember = Palette.EmberYellow, holy = Palette.HolyWhite, gold = Palette.AuthorityGold;
+            Color purple = Palette.MiasmaTile, mist = Palette.MiasmaMist, bone = Palette.BoneWhite, ice = Palette.IceBlue, snow = Palette.SnowWhite;
+            Color leaf = Palette.LilyPad, thorn = Palette.LeafRust, wood = Palette.WoodPlank, stone = Palette.RuinStoneLight, hell = new Color(0.49f, 0.12f, 0.13f);
+            Color pink = new Color(1f, 0.30f, 0.46f), silk = Palette.SilkWhite, water = Palette.RiverTile, ink = Palette.InkAccent;
+            string id = c.Id;
+            if (id.StartsWith("forge:"))   { Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, ember, 10, 0.5f, 0.5f, 0.6f, 0.05f), 0.15f); Fx(Pillar(c.Caster, gold, 0.5f, 0.8f, 0.10f), 0.45f); return; }
+            if (id.StartsWith("equip:"))   { Fx(Spiral(c.At, mist, 8, 0.35f, 0.7f, 0.9f)); Fx(Burst(c.At + Vector3.up * 0.3f * K, bone, 6, 0.3f, 0.2f, 0.4f, 0.04f), 0.8f); return; }
+            if (id.StartsWith("summon:"))  { Fx(Ring(c.Caster, purple, 0.6f, 0.7f)); return; }   // the summoning itself has its own effect
+            if (id.StartsWith("tg_"))      { Fx(Sparkle(c.Caster, own)); return; }
+            switch (id)
+            {
+                // ---- Curly Tail's Warband
+                case "supply_line":   Fx(Drop(c.At, wood, 5, 0.6f, 0.07f, true)); Fx(Ring(c.At, wood, 0.7f, 0.6f), 0.5f); break;
+                case "taunt":         Fx(Ring(c.Caster, own, 1.2f, 0.7f)); Fx(Ring(c.Caster, gold, 1.0f, 0.7f), 0.25f); Fx(Bolt(c.Caster, c.At, Palette.TrapLeafRed, 0.3f, 0.45f, 0.06f), 0.2f); break;
+                case "war_axe_battle":Fx(Flash(c.Caster, gold, 0.9f, 0.4f)); Fx(Burst(c.Caster, gold, 8, 0.5f, 0.3f, 0.5f, 0.05f), 0.1f); break;
+                // ---- Horde of the Millions
+                case "gluttony":      Fx(Bolt(c.Caster, c.At, Palette.CarrotOrange, 0.6f, 0.55f, 0.08f, capsule: true)); Fx(Burst(c.At, Palette.CarrotOrange, 7, 0.4f, 0.3f, 0.5f, 0.05f), 0.55f); break;
+                case "rabbit_hill":   Fx(Sprout(c.At, Palette.CharredGround, 4, 0.25f, 0.6f, true)); Fx(Burst(c.At, Palette.BoneWhite, 10, 0.5f, 0.4f, 0.6f, 0.06f), 0.3f); break;
+                case "summon_king":   Fx(Spiral(c.At, gold, 8, 0.35f, 0.8f, 0.9f)); break;
+                // ---- Platypus Papacy
+                case "alms":          Fx(Rise(c.Caster, gold, 8, 0.9f, 1.0f, 0.06f, coin: true)); break;
+                case "indulgences":   Fx(Burst(c.Caster, Palette.ParchmentMap, 6, 0.4f, 0.7f, 0.8f, 0.07f, cube: true)); Fx(Rise(c.Caster, gold, 5, 0.8f, 0.9f, 0.05f), 0.2f); break;
+                case "holy_relic":    Fx(Pillar(c.At, holy, 1.4f, 1.0f, 0.18f)); Fx(Ring(c.At, gold, 0.9f, 0.7f), 0.3f); break;
+                case "crucifixion":   Fx(Pillar(c.At, holy, 1.6f, 1.0f, 0.14f)); Fx(Rise(c.At, gold, 8, 1.0f, 1.0f, 0.05f), 0.3f); break;
+                case "convert":       Fx(Bolt(c.Caster, c.At, holy, 0.4f, 0.6f, 0.08f)); Fx(Ring(c.At, holy, 0.8f, 0.6f), 0.6f); Fx(Sparkle(c.At, gold), 0.65f); break;
+                case "faith_authority":Fx(Spiral(c.Caster, gold, 10, 0.4f, 1.1f, 1.0f)); Fx(Flash(c.Caster, holy, 0.8f, 0.4f), 0.9f); break;
+                // ---- Trouble Making Tanukis
+                case "scampering":    Fx(Burst(c.At, Palette.FallenLeafTile, 12, 0.7f, 0.5f, 0.7f, 0.06f, leafy: true)); Fx(Rise(c.At, Palette.RuinStoneLight, 5, 0.4f, 0.6f, 0.07f), 0.1f); break;
+                case "belly_drums":   for (int k = 0; k < 3; k++) Fx(Ring(c.At, Palette.TableOak, 0.9f, 0.45f), 0.3f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.6f, 0.05f, leafy: true), 0.9f); break;
+                case "summon_band":   Fx(Rise(c.At, Palette.RuinStoneLight, 8, 0.6f, 0.8f, 0.09f)); break;
+                // ---- Necromouser
+                case "necrosis":      Fx(Burst(c.At, new Color(0.55f, 0.75f, 0.25f), 16, 1.0f, 0.5f, 0.7f, 0.09f)); Fx(Ring(c.At, purple, 1.5f, 0.6f)); Fx(Rise(c.At, mist, 8, 0.7f, 1.0f, 0.10f), 0.2f); break;
+                case "arise":         Fx(Ring(c.At, purple, 0.7f, 0.6f)); Fx(Sprout(c.At, bone, 5, 0.25f, 0.7f, false)); Fx(Rise(c.At, mist, 6, 0.7f, 0.9f, 0.08f), 0.2f); break;
+                case "bad_news":      Fx(Rise(c.At, mist, 10, 0.7f, 1.1f, 0.11f)); Fx(Ring(c.At, purple, 0.9f, 0.8f), 0.2f); break;
+                // ---- Firestarting Squirrels
+                case "craft_firestarter": Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, ember, 10, 0.4f, 0.5f, 0.5f, 0.04f), 0.3f); break;
+                case "firestarter":   Fx(Bolt(c.Caster, c.At, fire, 0.7f, 0.55f, 0.09f)); Fx(Pillar(c.At, fire, 0.9f, 0.8f, 0.20f), 0.55f); Fx(Burst(c.At, ember, 12, 0.6f, 0.7f, 0.7f, 0.06f), 0.55f); break;
+                case "unquenchable":  Fx(Rise(c.At, ember, 8, 0.8f, 0.9f, 0.05f)); Fx(Flash(c.At, fire, 0.7f, 0.4f)); break;
+                case "disruption":    Fx(Burst(c.Caster, fire, 12, 0.8f, 0.6f, 0.7f, 0.06f)); Fx(Rise(c.Caster, Palette.CharredGround, 6, 0.8f, 1.0f, 0.10f), 0.2f); break;
+                case "flameweaver":   Fx(Bolt(c.At, c.At2, fire, 0.5f, 0.6f, 0.12f)); Fx(Pillar(c.At2, fire, 0.8f, 0.7f, 0.18f), 0.6f); break;
+                case "pyromancy":     Fx(Spiral(c.Caster, fire, 10, 0.45f, 1.0f, 1.0f)); Fx(Burst(c.Caster, ember, 10, 0.6f, 0.6f, 0.6f, 0.05f), 0.8f); break;
+                case "oil_spill":     Fx(Bolt(c.Caster, c.At, Palette.TarBlack, 0.4f, 0.5f, 0.08f)); Fx(Flash(c.At, Palette.TarBlack, 0.8f, 0.5f), 0.5f); Fx(Burst(c.At, Palette.TarBlack, 6, 0.4f, 0.2f, 0.4f, 0.05f), 0.5f); break;
+                case "summon_pyromaniac": Fx(Burst(c.At, ember, 10, 0.6f, 0.6f, 0.6f, 0.05f)); break;
+                case "extinguish":    Fx(Drop(c.At, water, 10, 0.7f, 0.05f, false)); Fx(Rise(c.At, snow, 8, 0.7f, 1.0f, 0.09f), 0.5f); break;
+                // ---- Briared Flower
+                case "barrage":       for (int k = 0; k < 4; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), thorn, 0.9f, 0.55f, 0.05f, cone: true), 0.1f * k); Fx(Burst(c.At, leaf, 10, 0.5f, 0.3f, 0.5f, 0.05f), 0.65f); break;
+                case "barrage_clear": for (int k = 0; k < 4; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), thorn, 0.9f, 0.55f, 0.05f, cone: true), 0.1f * k); Fx(Burst(c.At, stone, 10, 0.6f, 0.4f, 0.6f, 0.07f, cube: true), 0.65f); break;
+                case "consume_thicket": Fx(Burst(c.At, thorn, 10, 0.5f, 0.4f, 0.5f, 0.05f)); Fx(Bolt(c.At, c.Caster, leaf, 0.4f, 0.6f, 0.08f), 0.3f); Fx(Flash(c.Caster, leaf, 0.7f, 0.4f), 0.9f); break;
+                case "sun_eater":     Fx(Pillar(c.At, ember, 1.8f, 1.0f, 0.16f)); Fx(Rise(c.At, ember, 6, 0.8f, 0.8f, 0.05f), 0.3f); Fx(Bolt(c.At, c.Caster, ember, 0.3f, 0.5f, 0.07f), 0.8f); break;
+                case "bloom":         Fx(Burst(c.Caster, pink, 16, 0.9f, 0.6f, 0.8f, 0.07f, leafy: true)); Fx(Ring(c.Caster, pink, 1.0f, 0.6f), 0.1f); break;
+                case "lashing":       Fx(Bolt(c.Caster, c.At, leaf, 0.2f, 0.35f, 0.07f)); Fx(Burst(c.At, Palette.TrapLeafRed, 8, 0.4f, 0.3f, 0.4f, 0.05f), 0.35f); break;
+                case "propagation":   for (int k = 0; k < 2; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), wood, 0.8f, 0.6f, 0.05f), 0.15f * k); Fx(Sprout(c.At, leaf, 3, 0.2f, 0.5f, false), 0.7f); break;
+                case "wither":        Fx(Burst(c.At, Palette.LeafRust, 12, 0.6f, 0.3f, 0.7f, 0.06f, leafy: true)); for (int k = 0; k < 2; k++) Fx(Bolt(c.At, c.At2 + Jitter(k), wood, 0.8f, 0.6f, 0.05f), 0.3f + 0.15f * k); break;
+                case "half_bloom": case "bloom_forth": Fx(Burst(c.At, pink, 10, 0.6f, 0.5f, 0.6f, 0.06f, leafy: true)); break;
+                // ---- Goat Cabal
+                case "sparagmos":     Fx(Burst(c.At, hell, 12, 0.6f, 0.5f, 0.6f, 0.06f)); Fx(Rise(c.At, Palette.CharredGround, 6, 0.6f, 0.9f, 0.09f), 0.2f); break;
+                case "invocation":    Fx(Ring(c.At, hell, 0.9f, 0.8f)); Fx(Sprout(c.At, ink, 5, 0.32f, 0.6f, false), 0.2f); Fx(Rise(c.At, ember, 5, 0.6f, 0.8f, 0.04f), 0.5f); break;
+                case "canto_inferno": Fx(Ring(c.At, hell, 1.0f, 0.8f)); Fx(Pillar(c.At, fire, 1.6f, 1.0f, 0.2f), 0.2f); break;
+                case "effigy":        Fx(Sprout(c.At, wood, 3, 0.15f, 0.5f, false)); Fx(Rise(c.At, Palette.CharredGround, 5, 0.6f, 0.8f, 0.08f), 0.3f); break;
+                case "effigy_offering": Fx(Pillar(c.At, fire, 1.2f, 0.9f, 0.2f)); Fx(Rise(c.At, ember, 10, 1.0f, 1.0f, 0.05f), 0.2f); break;
+                case "bargain":       Fx(Spiral(c.Caster, gold, 8, 0.4f, 0.8f, 0.9f)); Fx(Flash(c.Caster, hell, 0.6f, 0.4f), 0.8f); break;
+                case "all_turns_to_gold": Fx(Rise(c.Caster, gold, 10, 0.9f, 1.0f, 0.06f, coin: true)); Fx(Flash(c.Caster, gold, 0.8f, 0.4f)); break;
+                case "royal_decree":  Fx(Bolt(c.Caster, c.At, ink, 0.6f, 0.7f, 0.1f)); Fx(Flash(c.At, ink, 1.0f, 0.6f), 0.7f); Fx(Ring(c.At, hell, 1.0f, 0.6f), 0.7f); break;
+                case "onslaught":     Fx(Ring(c.Caster, hell, 1.3f, 0.6f)); Fx(Ring(c.Caster, Palette.RuinStoneLight, 1.1f, 0.6f), 0.2f); Fx(Burst(c.Caster, hell, 8, 0.6f, 0.3f, 0.5f, 0.05f), 0.1f); break;
+                // ---- Carnivorous Queen
+                case "evolve":        Fx(Spiral(c.Caster, leaf, 12, 0.5f, 1.0f, 1.0f)); Fx(Burst(c.Caster, own, 12, 0.7f, 0.6f, 0.6f, 0.07f), 0.9f); break;
+                case "swarm": case "swarm_eggs": Fx(Burst(c.At, silk, 10, 0.5f, 0.4f, 0.5f, 0.06f)); Fx(Sprout(c.At, leaf, 3, 0.2f, 0.4f, true), 0.2f); break;
+                case "ensnare":       Fx(Spiral(c.Caster, silk, 12, 0.45f, 0.6f, 1.0f)); break;
+                case "verdant_voracity": Fx(Sprout(c.At, leaf, 6, 0.32f, 0.7f, false)); Fx(Burst(c.At, own, 6, 0.4f, 0.3f, 0.5f, 0.05f), 0.4f); break;
+                case "law_of_nature": Fx(Ring(c.Caster, leaf, 1.4f, 0.8f)); Fx(Ring(c.Caster, own, 1.1f, 0.8f), 0.25f); break;
+                case "darwinism":     Fx(Spiral(c.At, leaf, 8, 0.4f, 0.8f, 0.8f)); break;
+                case "nesting":       Fx(Sprout(c.At, silk, 4, 0.25f, 0.5f, true)); Fx(Ring(c.At, leaf, 0.7f, 0.6f), 0.2f); break;
+                case "mandibles":     Fx(Burst(c.Caster, Palette.TrapLeafRed, 10, 0.6f, 0.3f, 0.4f, 0.06f, cone: true)); break;
+                case "scaphism":      Fx(Rise(c.At, purple, 8, 0.7f, 0.9f, 0.08f)); Fx(Bolt(c.At, c.Caster, own, 0.4f, 0.6f, 0.07f), 0.5f); break;
+                // ---- Glacier Kingdom
+                case "ice_age":       Fx(Flash(c.At, ice, 1.0f, 0.5f)); Fx(Sprout(c.At, ice, 6, 0.35f, 0.7f, false), 0.1f); Fx(Drop(c.At, snow, 6, 0.6f, 0.05f, false), 0.2f); break;
+                case "snowfall":      Fx(Drop(c.At, snow, 14, 1.0f, 0.06f, false)); break;
+                case "cascade":       Fx(Drop(c.At, snow, 16, 0.9f, 0.08f, false)); Fx(Ring(c.At, snow, 3.6f, 1.0f, 18), 0.5f); Fx(Ring(c.At, ice, 2.6f, 0.9f, 16), 0.65f); break;
+                case "iceberg_wall":  Fx(Sprout(Vector3.Lerp(c.At, c.At2, 0.5f), ice, 5, 0.25f, 0.6f, false)); Fx(Drop(Vector3.Lerp(c.At, c.At2, 0.5f), snow, 6, 0.5f, 0.05f, false), 0.2f); break;
+                case "frozen_harbor": Fx(Sprout(c.At, ice, 6, 0.4f, 0.8f, false)); Fx(Ring(c.At, water, 1.0f, 0.7f), 0.3f); break;
+                case "deep_sea_fishing": Fx(Ring(c.At, water, 0.8f, 0.6f)); Fx(Ring(c.At, water, 0.6f, 0.6f), 0.25f); Fx(Burst(c.At, ice, 8, 0.4f, 0.6f, 0.6f, 0.05f), 0.5f); break;
+                case "slide":         Fx(Trail(c.At, c.At2, ice, 0.8f)); Fx(Burst(c.At2, snow, 8, 0.5f, 0.3f, 0.5f, 0.05f), 0.7f); break;
+                case "summon_emperor":Fx(Drop(c.At, snow, 10, 0.8f, 0.06f, false)); break;
+                case "attack_wall":   Fx(Burst(c.At2, ice, 12, 0.6f, 0.4f, 0.5f, 0.06f, cube: true)); break;
+                // ---- general (relic) abilities
+                case "catapult_craft":Fx(Work(c.CasterTile)); Fx(Burst(c.At, wood, 8, 0.4f, 0.4f, 0.5f, 0.05f, cube: true), 0.3f); break;
+                case "catapult_fire": Fx(Bolt(c.At, c.At2, stone, 1.4f, 0.8f, 0.10f)); Fx(Burst(c.At2, stone, 10, 0.6f, 0.4f, 0.5f, 0.06f, cube: true), 0.8f); break;
+                case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
+                default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
+            }
+        }
+
+        private Vector3 Jitter(int k) => new Vector3(((k * 37) % 5 - 2) * 0.12f * K, 0f, ((k * 53) % 5 - 2) * 0.10f * K);
+
+        // ------------------------------------------------------------------ summoning: one effect per special unit
+        /// <summary>A special unit has just been summoned (any faction except the Capybaras): its effect, then it rises in.</summary>
+        private void SummonFx(PieceMotion m, UnitInstance u, HexCoord tile)
+        {
+            var at = TileTop(tile);
+            var p = _engine.Players[u.OwnerPlayerIndex];
+            Color own = p.Faction != null ? p.Faction.UiColor : Color.white;
+            Color hell = new Color(0.49f, 0.12f, 0.13f), pink = new Color(1f, 0.30f, 0.46f);
+            switch (u.Definition.Id)
+            {
+                case "curly_tail":
+                    Fx(Ring(at, Palette.AuthorityGold, 1.2f, 0.7f)); Fx(Burst(at, Palette.AuthorityGold, 12, 0.7f, 0.7f, 0.8f, 0.06f), 0.3f); break;
+                case "king_of_the_millions":
+                    Fx(Burst(at, Palette.BoneWhite, 14, 0.8f, 0.5f, 0.7f, 0.08f)); Fx(Spiral(at, Palette.AuthorityGold, 8, 0.35f, 0.9f, 0.9f), 0.1f); break;
+                case "platy_pope":
+                    Fx(Pillar(at, Palette.HolyWhite, 1.8f, 1.1f, 0.2f)); Fx(Rise(at, Palette.AuthorityGold, 8, 1.0f, 1.0f, 0.05f), 0.2f); break;
+                case "band_of_troublemakers":
+                    Fx(Rise(at, Palette.RuinStoneLight, 10, 0.6f, 0.8f, 0.10f)); Fx(Burst(at, Palette.FallenLeafTile, 14, 0.8f, 0.6f, 0.7f, 0.06f, leafy: true), 0.1f); break;
+                case "necromouser": case "the_bloat": case "the_vanguard": case "the_brute":
+                    Fx(Ring(at, Palette.MiasmaTile, 1.0f, 0.8f)); Fx(Sprout(at, Palette.BoneWhite, 5, 0.3f, 0.6f, false), 0.1f);
+                    Fx(Rise(at, Palette.MiasmaMist, 10, 0.8f, 1.1f, 0.10f), 0.2f); break;
+                case "pyromaniac":
+                    Fx(Pillar(at, Palette.FireGround, 1.6f, 1.0f, 0.22f)); Fx(Burst(at, Palette.EmberYellow, 14, 0.8f, 0.8f, 0.8f, 0.06f), 0.3f); break;
+                case "blooming_briar":
+                    Fx(Sprout(at, Palette.LilyPad, 7, 0.4f, 0.8f, false)); Fx(Burst(at, pink, 16, 0.9f, 0.8f, 0.9f, 0.07f, leafy: true), 0.4f); break;
+                case "faust": case "the_midian": case "serpentine_sovereign": case "lord_of_war": case "horned_beast":
+                    Fx(Ring(at, hell, 1.2f, 0.9f)); Fx(Ring(at, Palette.FireGround, 0.9f, 0.9f), 0.15f);
+                    Fx(Pillar(at, Palette.FireGround, 2.0f, 1.1f, 0.24f), 0.2f); Fx(Rise(at, Palette.CharredGround, 10, 1.0f, 1.2f, 0.10f), 0.35f); break;
+                case "carnivorous_queen":
+                    Fx(Spiral(at, Palette.LilyPad, 12, 0.5f, 1.0f, 1.0f)); Fx(Burst(at, own, 12, 0.8f, 0.6f, 0.7f, 0.07f), 0.6f); break;
+                case "emperor_penguin":
+                    Fx(Sprout(at, Palette.IceBlue, 6, 0.4f, 0.7f, false)); Fx(Drop(at, Palette.SnowWhite, 14, 1.0f, 0.06f, false), 0.1f); break;
+                default:
+                    Fx(Sparkle(at, own)); break;
+            }
+            m.SummonIn(0.35f);
+        }
+
+        // ------------------------------------------------------------------ the building blocks
+        private void Fx(IEnumerator routine, float delay = 0f) => StartCoroutine(Delayed(routine, delay));
+
+        private IEnumerator Delayed(IEnumerator routine, float delay)
+        {
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            yield return routine;
+        }
+
+        private Transform FxNode(string name, Vector3 at)
+        {
+            var t = new GameObject("Fx_" + name).transform;
+            t.SetParent(FxRoot, false);
+            t.localPosition = at;
+            return t;
+        }
+
+        private Transform Bit(Transform root, Color c, float size, bool cube = false, bool leafy = false, bool cone = false, bool capsule = false, bool coin = false)
+        {
+            if (coin) return Prop(root, PrimitiveType.Cylinder, Vector3.zero, new Vector3(size * 2.2f, size * 0.3f, size * 2.2f), new Vector3(90f, 0f, 0f), c, 0.8f);
+            if (cube) return Prop(root, PrimitiveType.Cube, Vector3.zero, Vector3.one * size * 1.6f, new Vector3(20f, 35f, 10f), c);
+            if (leafy) return Prop(root, PrimitiveType.Sphere, Vector3.zero, new Vector3(size * 2.2f, size * 0.5f, size * 1.4f), new Vector3(0f, 0f, 30f), c);
+            if (cone || capsule) return Prop(root, PrimitiveType.Capsule, Vector3.zero, new Vector3(size, size * 2.2f, size), Vector3.zero, c);
+            return Prop(root, PrimitiveType.Sphere, Vector3.zero, Vector3.one * size * 2f, Vector3.zero, c);
+        }
+
+        /// <summary>Bits fly out and up from a point, then fall and shrink.</summary>
+        private IEnumerator Burst(Vector3 at, Color c, int n, float radius, float height, float dur, float size, bool cube = false, bool leafy = false, bool cone = false)
+        {
+            var root = FxNode("Burst", at + Vector3.up * 0.15f * K);
+            var bits = new List<(Transform t, Vector3 dir, float spin, Vector3 s0)>();
+            for (int i = 0; i < n; i++)
+            {
+                float ang = (i + 0.37f * (i % 3)) / n * Mathf.PI * 2f;
+                var dir = new Vector3(Mathf.Cos(ang), 0.6f + 0.5f * ((i * 7) % 5) / 5f, Mathf.Sin(ang));
+                var bt = Bit(root, c, size * K, cube, leafy, cone);
+                bits.Add((bt, dir, 200f + 90f * (i % 4), bt.localScale));
+            }
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                foreach (var b in bits)
+                {
+                    var p = new Vector3(b.dir.x * radius * t, b.dir.y * height * (4f * t * (1f - t)) * 1.4f, b.dir.z * radius * t) * K;
+                    b.t.localPosition = p;
+                    b.t.localRotation = Quaternion.Euler(t * b.spin, t * b.spin * 0.7f, 0f);
+                    b.t.localScale = b.s0 * Mathf.Lerp(1f, 0.1f, Mathf.Clamp01((t - 0.55f) / 0.45f));
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>Motes (smoke, mist, embers, coins, holy light) drift up from the tile and fade.</summary>
+        private IEnumerator Rise(Vector3 at, Color c, int n, float height, float dur, float size, bool coin = false)
+        {
+            var root = FxNode("Rise", at);
+            var bits = new List<(Transform t, Vector3 off, float delay, Vector3 s0)>();
+            for (int i = 0; i < n; i++)
+            {
+                float ang = i * 2.399f;
+                float rad = 0.15f + 0.35f * ((i * 5) % 7) / 7f;
+                var bt = Bit(root, c, size * K, coin: coin);
+                bits.Add((bt, new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad) * K, 0.35f * i / n, bt.localScale));
+                bt.localScale = Vector3.zero;
+            }
+            for (float t = 0f; t < 1f + 0.35f; t += BoardAnim.Dt / dur)
+            {
+                foreach (var b in bits)
+                {
+                    float u = Mathf.Clamp01((t - b.delay) / 1f);
+                    b.t.localPosition = b.off + Vector3.up * (0.1f + height * u) * K + new Vector3(Mathf.Sin(u * 6f + b.delay * 9f) * 0.05f * K, 0f, 0f);
+                    b.t.localScale = b.s0 * Mathf.Sin(u * Mathf.PI);
+                    if (coin) b.t.localRotation = Quaternion.Euler(90f, u * 720f, 0f);
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>A ring of beads that spreads out across the ground (a shockwave, a summoning circle, a ripple).</summary>
+        private IEnumerator Ring(Vector3 at, Color c, float radius, float dur, int n = 12)
+        {
+            var root = FxNode("Ring", at + Vector3.up * 0.04f * K);
+            var beads = new List<Transform>();
+            for (int i = 0; i < n; i++) beads.Add(Prop(root, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.1f * K, Vector3.zero, c, 0.5f));
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                float r = Mathf.Lerp(0.15f, radius, Mathf.SmoothStep(0f, 1f, t)) * K;
+                for (int i = 0; i < n; i++)
+                {
+                    float ang = i / (float)n * Mathf.PI * 2f + t * 0.8f;
+                    beads[i].localPosition = new Vector3(Mathf.Cos(ang) * r, 0.03f * K, Mathf.Sin(ang) * r);
+                    beads[i].localScale = new Vector3(0.16f, 0.06f, 0.16f) * K * (1f - t * 0.85f);
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>A column (fire, holy light, a sunbeam, hellfire) that shoots up from the tile and dies down.</summary>
+        private IEnumerator Pillar(Vector3 at, Color c, float height, float dur, float width)
+        {
+            var root = FxNode("Pillar", at);
+            var col = Prop(root, PrimitiveType.Cylinder, Vector3.zero, Vector3.zero, Vector3.zero, c, 0.6f);
+            var core = Prop(root, PrimitiveType.Cylinder, Vector3.zero, Vector3.zero, Vector3.zero, Color.Lerp(c, Color.white, 0.55f), 0.7f);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.3f));
+                float fade = 1f - Mathf.Clamp01((t - 0.6f) / 0.4f);
+                float h = height * grow * K, w = width * K * fade * (1f + 0.08f * Mathf.Sin(t * 40f));
+                col.localScale = new Vector3(w * 2f, h * 0.5f, w * 2f); col.localPosition = Vector3.up * h * 0.5f;
+                core.localScale = new Vector3(w, h * 0.52f, w); core.localPosition = Vector3.up * h * 0.5f;
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>A shot (a fireball, a thorn, a seed, a stone, holy light) that arcs from one point to another,
+        /// leaving a short trail.</summary>
+        private IEnumerator Bolt(Vector3 from, Vector3 to, Color c, float arc, float dur, float size, bool cone = false, bool capsule = false)
+        {
+            var root = FxNode("Bolt", from);
+            var head = Bit(root, c, size * K, cone: cone, capsule: capsule);
+            var trail = new List<Transform>();
+            for (int i = 0; i < 4; i++) trail.Add(Prop(root, PrimitiveType.Sphere, Vector3.zero, Vector3.one * size * K * (1.4f - 0.25f * i), Vector3.zero, Color.Lerp(c, Color.white, 0.3f), 0.5f));
+            to += Vector3.up * 0.2f * K;
+            Func<float, Vector3> path = u => Vector3.Lerp(from, to, u) + Vector3.up * arc * K * 4f * u * (1f - u) - from;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                var p = path(t);
+                head.localPosition = p;
+                var ahead = path(Mathf.Min(1f, t + 0.02f)) - p;
+                if (ahead.sqrMagnitude > 1e-6f) head.localRotation = Quaternion.FromToRotation(Vector3.up, ahead);
+                for (int i = 0; i < trail.Count; i++) trail[i].localPosition = path(Mathf.Max(0f, t - 0.05f * (i + 1)));
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>A ground trail between two tiles (sliding Penguins leave an icy streak).</summary>
+        private IEnumerator Trail(Vector3 from, Vector3 to, Color c, float dur)
+        {
+            var root = FxNode("Trail", Vector3.zero);
+            var bits = new List<Transform>();
+            int n = Mathf.Clamp(Mathf.RoundToInt(Vector3.Distance(from, to) / (0.25f * K)), 4, 30);
+            for (int i = 0; i < n; i++) bits.Add(Prop(root, PrimitiveType.Sphere, Vector3.Lerp(from, to, i / (float)(n - 1)) + Vector3.up * 0.03f * K, Vector3.zero, Vector3.zero, c, 0.85f));
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    float u = Mathf.Clamp01(t * 2f - i / (float)n);
+                    bits[i].localScale = new Vector3(0.22f, 0.03f, 0.22f) * K * Mathf.Sin(u * Mathf.PI);
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>Bits orbit the tile while climbing (gathering power, silk, gold), then pop.</summary>
+        private IEnumerator Spiral(Vector3 at, Color c, int n, float radius, float height, float dur)
+        {
+            var root = FxNode("Spiral", at);
+            var bits = new List<Transform>();
+            for (int i = 0; i < n; i++) bits.Add(Prop(root, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.08f * K, Vector3.zero, c, 0.6f));
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    float ang = i / (float)n * Mathf.PI * 2f + t * 9f;
+                    float r = radius * (1f - 0.6f * t) * K;
+                    bits[i].localPosition = new Vector3(Mathf.Cos(ang) * r, (0.1f + height * t) * K + 0.05f * K * Mathf.Sin(i), Mathf.Sin(ang) * r);
+                    bits[i].localScale = Vector3.one * 0.1f * K * (t < 0.85f ? 1f : (1f - t) / 0.15f);
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>Things fall onto the tile from above (snow, rain, crates).</summary>
+        private IEnumerator Drop(Vector3 at, Color c, int n, float dur, float size, bool cube)
+        {
+            var root = FxNode("Drop", at);
+            var bits = new List<(Transform t, Vector3 off, float delay, Vector3 s0)>();
+            for (int i = 0; i < n; i++)
+            {
+                float ang = i * 2.399f, rad = 0.65f * ((i * 3) % 7) / 7f;
+                var bt = Bit(root, c, size * K, cube: cube);
+                bits.Add((bt, new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad) * K, 0.4f * i / n, bt.localScale));
+                bt.localScale = Vector3.zero;
+            }
+            for (float t = 0f; t < 1.4f; t += BoardAnim.Dt / dur)
+            {
+                foreach (var b in bits)
+                {
+                    float u = Mathf.Clamp01((t - b.delay) / 1f);
+                    b.t.localPosition = b.off + Vector3.up * Mathf.Lerp(1.4f, 0.05f, u * u) * K;
+                    b.t.localScale = b.s0 * (u <= 0f ? 0f : u < 0.9f ? 1f : (1f - u) / 0.1f);
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>Spikes (ice, thorns, bones, vines, candles) push up out of the tile and sink back.</summary>
+        private IEnumerator Sprout(Vector3 at, Color c, int n, float height, float dur, bool round)
+        {
+            var root = FxNode("Sprout", at);
+            var bits = new List<(Transform t, float h)>();
+            for (int i = 0; i < n; i++)
+            {
+                float ang = i * 2.399f, rad = 0.2f + 0.45f * ((i * 5) % 7) / 7f;
+                var b = Prop(root, round ? PrimitiveType.Sphere : PrimitiveType.Capsule, new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad) * K,
+                             Vector3.zero, new Vector3(((i * 13) % 21) - 10f, 0f, ((i * 7) % 21) - 10f), c, 0.5f);
+                bits.Add((b, height * (0.7f + 0.3f * ((i * 3) % 4) / 4f)));
+            }
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                float up = t < 0.3f ? Mathf.SmoothStep(0f, 1f, t / 0.3f) : t > 0.75f ? 1f - (t - 0.75f) / 0.25f : 1f;
+                foreach (var b in bits)
+                {
+                    float h = b.h * up * K;
+                    b.t.localScale = round ? Vector3.one * h * 0.8f : new Vector3(0.09f * K * up, h * 0.5f, 0.09f * K * up);
+                    var p = b.t.localPosition; p.y = round ? h * 0.3f : h * 0.5f; b.t.localPosition = p;
+                }
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>A quick glow across the tile's surface.</summary>
+        private IEnumerator Flash(Vector3 at, Color c, float radius, float dur)
+        {
+            var root = FxNode("Flash", at + Vector3.up * 0.02f * K);
+            var disc = Prop(root, PrimitiveType.Cylinder, Vector3.zero, Vector3.zero, Vector3.zero, c, 0.7f);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                float r = radius * K * Mathf.Sin(Mathf.Min(1f, t * 1.4f) * Mathf.PI * 0.5f) * (1f - Mathf.Clamp01((t - 0.6f) / 0.4f));
+                disc.localScale = new Vector3(r * 2f, 0.01f, r * 2f);
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>The fallback: a little twinkle of the faction's color.</summary>
+        private IEnumerator Sparkle(Vector3 at, Color c)
+        {
+            Fx(Burst(at, c, 8, 0.4f, 0.6f, 0.6f, 0.04f));
+            yield return Spiral(at, Color.Lerp(c, Color.white, 0.4f), 6, 0.3f, 0.6f, 0.7f);
+        }
+
+        /// <summary>The units on a tile work at something (forging, crafting) while the effect plays.</summary>
+        private IEnumerator Work(HexCoord tile)
+        {
+            foreach (var m in UnitMotionsOn(tile).Take(3)) m.Work(Vector3.back, BoardAnim.Clock + 0.9f);
+            yield break;
+        }
+    }
+}

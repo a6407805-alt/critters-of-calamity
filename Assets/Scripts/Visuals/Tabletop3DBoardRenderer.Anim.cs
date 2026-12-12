@@ -59,7 +59,8 @@ namespace CrittersOfCalamity.Visuals
 
         private void HookAnimEvents(CrittersGameEngine old, CrittersGameEngine engine)
         {
-            if (old != null) { old.OnDiceRolled -= AnimBattle; old.OnLooted -= AnimLoot; old.OnBattleResolved -= AnimBattleOver; }
+            if (old != null) { old.OnDiceRolled -= AnimBattle; old.OnLooted -= AnimLoot; old.OnBattleResolved -= AnimBattleOver; old.OnAbilityUsed -= OnAbilityAnim; }
+            engine.OnAbilityUsed += OnAbilityAnim;
             engine.OnDiceRolled += AnimBattle;
             engine.OnLooted += AnimLoot;
             engine.OnBattleResolved += AnimBattleOver;
@@ -200,6 +201,12 @@ namespace CrittersOfCalamity.Visuals
                 {
                     groupDelay.TryGetValue(now, out int k); groupDelay[now] = k + 1;
                     var tile = _engine.Board[now];
+                    // a summoned special unit (every faction but the Capybaras) gets its own summoning effect
+                    if (!bulk && tag.Unit.Definition.IsSpecialUnit && tag.Unit.Faction != FactionId.CapybaraCaravan)
+                    {
+                        SummonFx(m, tag.Unit, now);
+                        continue;
+                    }
                     bool recruited = !bulk && tile.Building != null && tile.Building.OwnerPlayerIndex == tag.Unit.OwnerPlayerIndex &&
                                      tile.Building.Type != BuildingType.Chrysalis;
                     if (recruited)

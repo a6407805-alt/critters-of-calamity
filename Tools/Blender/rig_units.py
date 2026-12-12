@@ -7,7 +7,7 @@
 # Assets/Editor/RiggedModelImporter.cs) and falls back to the static model.
 #
 # Clips (30 fps):  Idle (loop), Walk (loop, one step each foot), Attack, Work (loop, a chopping/digging swing),
-#                  Hit, Cheer.  The game moves the piece itself; the clips only bend the body.
+#                  Hit, Cheer, Cast (using an ability).  The game moves the piece itself; the clips only bend the body.
 import bpy, sys, math, os
 from mathutils import Vector, Quaternion, Matrix
 
@@ -170,8 +170,16 @@ def rig(src, dst, name):
         for f, s in ((5, 1), (10, -1), (15, 1), (20, -1)):
             loc("Hips", f, (0, 0, 0.10 if s > 0 else 0)); scl("Hips", f, (0.95, 0.95, 1.08) if s > 0 else (1.06, 1.06, 0.92))
             rot("Head", f, Z, 8 * s); rot("Tail", f, Z, 22 * s); rot("Chest", f, X, -8 if s > 0 else 2)
+    def cast():
+        # wind up (rear back, swell), then thrust the power out toward the target, then settle
+        rot("Chest", 8, X, -22); rot("Head", 8, X, -16); loc("Hips", 8, (0, 0.05, 0.04)); scl("Hips", 8, (0.95, 0.95, 1.10))
+        scl("Chest", 8, (1.08, 1.08, 1.08)); rot("Tail", 8, X, -25); loc("FootL", 8, (0, 0, 0.03)); loc("FootR", 8, (0, 0, 0.03))
+        rot("Chest", 13, X, 24); rot("Head", 13, X, 10); loc("Hips", 13, (0, -0.10, 0.0)); scl("Hips", 13, (1.06, 1.06, 0.92))
+        scl("Chest", 13, (1.0, 1.0, 1.0)); rot("Tail", 13, X, 20); loc("FootL", 13, (0, 0, 0)); loc("FootR", 13, (0, 0, 0))
+        rot("Chest", 19, X, 8); rot("Head", 19, Z, 6); loc("Hips", 19, (0, -0.03, 0))
     acts = [clip("Idle", 60, idle, True), clip("Walk", 16, walk, True), clip("Attack", 20, attack, False),
-            clip("Work", 24, work, True), clip("Hit", 12, hit, False), clip("Cheer", 24, cheer, False)]
+            clip("Work", 24, work, True), clip("Hit", 12, hit, False), clip("Cheer", 24, cheer, False),
+            clip("Cast", 26, cast, False)]
     rigobj.animation_data.action = acts[0]
     bpy.context.scene.render.fps = 30
 

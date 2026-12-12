@@ -215,6 +215,65 @@ namespace CrittersOfCalamity.Visuals
             _move = null;
         }
 
+        /// <summary>A summoned special unit: rises out of the ground with a spin, after its summoning effect has begun.</summary>
+        public void SummonIn(float delay)
+        {
+            if (_move != null) StopCoroutine(_move);
+            _move = StartCoroutine(SummonRoutine(delay));
+        }
+
+        private IEnumerator SummonRoutine(float delay)
+        {
+            HoldStill(true);
+            transform.localScale = Vector3.zero;
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            var rot0 = transform.localRotation;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.75f)
+            {
+                float e = Mathf.SmoothStep(0f, 1f, t);
+                transform.localScale = BaseScale * (t < 0.8f ? Mathf.Lerp(0.2f, 1.15f, t / 0.8f) : Mathf.Lerp(1.15f, 1f, (t - 0.8f) / 0.2f));
+                transform.localPosition = Home + Vector3.down * 0.25f * (1f - e) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.12f;
+                transform.localRotation = rot0 * Quaternion.Euler(0f, 360f * (1f - e), 0f);
+                yield return null;
+            }
+            transform.localScale = BaseScale;
+            transform.localPosition = Home;
+            transform.localRotation = rot0;
+            PlayClip("Cheer", false);
+            HoldStill(false);
+            _move = null;
+        }
+
+        /// <summary>Uses an ability: turns toward the target (a local direction; zero = straight ahead), winds up and casts.</summary>
+        public void Cast(Vector3 toward, float delay)
+        {
+            if (Dying) return;
+            if (_act != null) StopCoroutine(_act);
+            _act = StartCoroutine(CastRoutine(toward, delay));
+        }
+
+        private IEnumerator CastRoutine(Vector3 toward, float delay)
+        {
+            while (Walking) yield return null;
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            HoldStill(true);
+            var face = Facing(toward);
+            if (_anim == null) _anim = GetComponentInChildren<Animation>();
+            if (Clip("Cast") != null) PlayClip("Cast", false, 0.08f);
+            else PlayClip("Attack", false, 0.08f);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.8f)
+            {
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, face, Mathf.Clamp01(BoardAnim.Dt * 10f));
+                // a little hop as the power leaves it (static models have no clip, so this is all they do)
+                transform.localPosition = Home + Vector3.up * (t > 0.35f && t < 0.75f ? Mathf.Sin((t - 0.35f) / 0.4f * Mathf.PI) * 0.06f : 0f);
+                yield return null;
+            }
+            transform.localPosition = Home;
+            yield return TurnTo(Quaternion.identity, 0.25f);
+            HoldStill(false);
+            _act = null;
+        }
+
         // ------------------------------------------------------------------ battle and loot (timed on BoardAnim.Clock so
         // they carry on smoothly when the board is redrawn in the middle)
         /// <summary>Lunges toward 'toward' (a local direction) and back, again and again until the clock reaches 'end'.</summary>
