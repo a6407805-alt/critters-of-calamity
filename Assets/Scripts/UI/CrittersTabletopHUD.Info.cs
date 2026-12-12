@@ -673,7 +673,7 @@ namespace CrittersOfCalamity.UI
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
                     lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
-                    lines.Add("Law of Nature: once per turn, consume a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity.");
+                    lines.Add("Law of Nature: once per turn, consume a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity.");
                     if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
                     else lines.Add("Apex Predator: she cannot evolve any further.");
                     break;
@@ -689,7 +689,7 @@ namespace CrittersOfCalamity.UI
                 }
                 case "curly_tail":
                 {
-                    if (p.CurlyTailThirstForGlory >= 3) lines.Add("Taunt: pull an enemy within 2 tiles 1 tile closer; if it lands on his tile, start a free battle.");
+                    if (p.CurlyTailThirstForGlory >= 3) lines.Add("Taunt: pull an enemy basic unit within 2 tiles 1 tile closer; if it lands on his tile, start a free battle.");
                     break;
                 }
                 case "blooming_briar":

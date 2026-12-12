@@ -72,6 +72,7 @@ namespace CrittersOfCalamity.UI
                 GrowToText.On(btn, stall ? 84f : 40f);
                 // Choices about relic cards (Prophetic Vision, Ignite, ...): hover a card's button to see the whole card
                 if (c.Cards != null && i < c.Cards.Count) AttachCardHover(btn.gameObject, c.Cards[i]);
+                else AttachLabelHover(btn.gameObject, c.Options[i]);   // any other option that names a card shows it too
             }
             if (c.CanSkip)
             {

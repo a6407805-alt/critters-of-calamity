@@ -488,8 +488,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "taunt", Name = "Taunt", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Thirst for Glory 3+, once per Main phase: move 1 enemy unit within 2 tiles of Curly Tail 1 tile closer. If it lands on his tile, start a free battle against its faction.",
-                Prompt1 = "Click a tile within 2 of Curly Tail that has an enemy unit.",
+                Summary = "Thirst for Glory 3+, once per Main phase: move 1 enemy basic unit within 2 tiles of Curly Tail 1 tile closer. If it lands on his tile, start a free battle against its faction.",
+                Prompt1 = "Click a tile within 2 of Curly Tail that has an enemy basic unit.",
                 Check = pl => pl.CurlyTailThirstForGlory < 3 ? "Needs Thirst for Glory level 3." :
                               Uses("taunt") > 0 ? "Already used this Main phase." :
                               !OnBoard(pl, "curly_tail") ? "Curly Tail isn't on the board." : null,
@@ -498,17 +498,17 @@ namespace CrittersOfCalamity.Engine
                     var ct = TileOf(pl, "curly_tail");
                     if (ct == null) return false;
                     int d = HexCoord.Distance(ct.Coord, t.Coord);
-                    return d >= 1 && d <= 2 && t.Units.Any(u => u.OwnerPlayerIndex != me && CanBeMovedByEnemyEffect(u));
+                    return d >= 1 && d <= 2 && t.Units.Any(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && CanBeMovedByEnemyEffect(u));
                 },
                 Choices = (pl, a, b) => Board.TryGetValue(a, out var t)
-                    ? t.Units.Where(u => u.OwnerPlayerIndex != me && CanBeMovedByEnemyEffect(u))
+                    ? t.Units.Where(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && CanBeMovedByEnemyEffect(u))
                              .Select(u => $"{u.Definition.Name} ({Players[u.OwnerPlayerIndex].DisplayName}, {u.CurrentHP} HP)").ToList()
                     : new List<string>(),
                 Run = (pl, a, b, o) =>
                 {
                     var from = Board[a];
                     var ct = TileOf(pl, "curly_tail");
-                    var targets = from.Units.Where(u => u.OwnerPlayerIndex != me && CanBeMovedByEnemyEffect(u)).ToList();
+                    var targets = from.Units.Where(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && CanBeMovedByEnemyEffect(u)).ToList();
                     var victim = targets[Mathf.Clamp(o, 0, targets.Count - 1)];
                     HexTileState dest = HexCoord.Distance(a, ct.Coord) == 1 ? ct
                         : Neighbors(from).FirstOrDefault(n => HexCoord.Distance(n.Coord, ct.Coord) == 1 && CanAddUnitToTile(n, victim.OwnerPlayerIndex));
@@ -864,11 +864,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "arise", Name = "Arise", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile.",
-                Prompt1 = "Click a Miasma Tile.",
+                Summary = "Once per turn: spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile or on the Necromouser's tile.",
+                Prompt1 = "Click a Miasma Tile or the Necromouser's tile.",
                 Check = pl => Uses("arise") >= 1 ? "Already used this turn." : pl.NecromouserCauldronDeadCount < 1 ? "The Cauldron is empty." :
                               UnitSupplyLeft(pl, "skeleton") <= 0 ? "No Skeletons left in your supply." : null,
-                Legal1 = (pl, t) => IsMiasma(t) && CanAddUnitToTile(t, me),
+                Legal1 = (pl, t) => (IsMiasma(t) || t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "necromouser")) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
                     pl.NecromouserCauldronDeadCount--;
@@ -1235,20 +1235,20 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "riverkeeper_rejuvenate", Name = "Rejuvenate", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Riverkeeper, any number of times in your Main phase: discard 2 Gold to heal the Riverkeeper 1 HP.",
+                Summary = "Riverkeeper, any number of times in your Main phase: discard 1 Gold to heal the Riverkeeper 1 HP.",
                 Check = pl =>
                 {
                     var rk = AllUnits.FirstOrDefault(u => u.OwnerPlayerIndex == me && u.Definition.Id == "riverkeeper");
                     if (rk == null) return "The Riverkeeper isn't on the board.";
                     if (rk.CurrentHP >= rk.MaxHP) return "The Riverkeeper is at full HP.";
-                    return Count(pl, ResourceType.Gold) < 2 ? "Needs 2 Gold." : null;
+                    return Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." : null;
                 },
                 Run = (pl, a, b, o) =>
                 {
                     var rk = AllUnits.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "riverkeeper");
-                    RemoveResources(pl, ResourceType.Gold, 2);
+                    RemoveResources(pl, ResourceType.Gold, 1);
                     rk.CurrentHP = Mathf.Min(rk.MaxHP, rk.CurrentHP + 1);
-                    Log($"{pl.DisplayName} paid 2 Gold: the Riverkeeper healed to {rk.CurrentHP} HP (Rejuvenate).");
+                    Log($"{pl.DisplayName} paid 1 Gold: the Riverkeeper healed to {rk.CurrentHP} HP (Rejuvenate).");
                     return true;
                 }
             });
@@ -1356,10 +1356,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "barrage_clear", Name = "Thistle Barrage: clear structures", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Counts as a Thistle Barrage use: spend 1 of a Briar's Thorns to remove all enemy buildings and tokens on a tile within 3 tiles of it when that faction has no units there (1 Authority each).",
+                Summary = "Counts as a Thistle Barrage use: spend 1 of a Briar's Thorns and 1 resource to remove all enemy buildings and tokens on a tile within 3 tiles of it when that faction has no units there (1 Authority each), plus 1 extra Authority for clearing.",
                 Prompt1 = "Click a tile within 3 tiles of a Briar with unguarded enemy buildings or tokens.",
                 Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns >= 1) ? "Needs 1 Thorn." :
-                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : null,
+                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." :
+                              pl.ResourcePile.Count < 1 ? "Needs 1 resource." : null,
                 Legal1 = (pl, t) =>
                 {
                     if (actingBriar(t, 3, 1) == null) return false;
@@ -1376,6 +1377,11 @@ namespace CrittersOfCalamity.Engine
                         RemoveStructureForAuthority(t, null, true, pl);
                     foreach (var tk in UnguardedStructures(t, me).ToList())
                         RemoveStructureForAuthority(t, tk, false, pl);
+                    AwardAuthority(me, 1, "Thistle Barrage: cleared structures");
+                    // the Briar player picks which resource pays for it
+                    var pay = NewChoice("barrage_pay", me, "Thistle Barrage", "Choose the resource to spend on clearing the structures.");
+                    AddResourceOptions(pay, pl);
+                    pay.Number = 1;
                     return true;
                 }
             });
@@ -1811,16 +1817,15 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = "tg_clay_edict", Name = "Clay Edict (Traded Good)", Phase = TurnPhase.MainPhase,
                     Target = AbilityTarget.Tile, General = true,
-                    Summary = "Equip to one of your units: it gets +1 tile movement this turn, then discard this card.",
-                    Prompt1 = "Click a tile with your unit.",
+                    Summary = "Pick a tile with your units: every one of your units on it gets +1 tile movement this turn, then discard this card.",
+                    Prompt1 = "Click a tile with your units.",
                     Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.ClayEdictTurns == 0),
                     Run = (pl, a, b, o) =>
                     {
-                        var u = Board[a].Units.Where(x => x.OwnerPlayerIndex == me && x.ClayEdictTurns == 0)
-                                    .OrderByDescending(x => x.Definition.IsSpecialUnit).First();
-                        u.ClayEdictTurns = 1;   // counts down at your next turn's start, so it lasts this turn
+                        var units = Board[a].Units.Where(x => x.OwnerPlayerIndex == me).ToList();
+                        foreach (var u in units) u.ClayEdictTurns = 1;   // counts down at your next turn's start, so it lasts this turn
                         spend("tg_clay_edict");
-                        Log($"{pl.DisplayName} equipped the Clay Edict to {u.Definition.Name} (+1 movement this turn).");
+                        Log($"{pl.DisplayName} used the Clay Edict on {units.Count} unit(s) at {a} (+1 movement this turn).");
                         return true;
                     }
                 });

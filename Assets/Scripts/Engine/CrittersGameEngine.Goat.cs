@@ -22,7 +22,7 @@ namespace CrittersOfCalamity.Engine
         public int DemonState(PlayerState p, string id) => p.DemonStates.TryGetValue(id, out var s) ? s : DemonUnsummoned;
         public static int DemonPurgedCost(string id) => id == "faust" || id == "the_midian" ? 2 : id == "horned_beast" ? 5 : 3;
         public static ResourceCost DemonResourceCost(string id) =>
-            id == "faust" ? new ResourceCost(wood: 1, stone: 1) : new ResourceCost();
+            id == "faust" ? new ResourceCost(wood: 1) : new ResourceCost();
         /// <summary>The Midian's summoning cost includes discarding 1 relic card from your Hand.</summary>
         public static int DemonRelicCost(string id) => id == "the_midian" ? 1 : 0;
 
@@ -357,7 +357,7 @@ namespace CrittersOfCalamity.Engine
                     break;
                 case "the_midian":
                 {
-                    int roll = RollD6();
+                    int roll = EffectRoll(p.PlayerIndex, "Unbound The Midian: 1-3 = lose 1 Gold, 4-6 = lose 1 Authority");
                     if (roll <= 3)
                     {
                         int g = Mathf.Min(1, Count(p, ResourceType.Gold));

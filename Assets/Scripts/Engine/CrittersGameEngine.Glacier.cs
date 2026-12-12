@@ -318,7 +318,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "cascade", Name = "Avalanche: Cascade", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every enemy unit within 2 tiles of it is pushed 1 tile (your Penguins never are): for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
+                Summary = "Avalanche (once per Draw phase, pick one): remove a Snowman. Every enemy unit and token within 2 tiles of it is pushed 1 tile (your Penguins never are): for each faction on each tile you pick an adjacent tile. Enemies pushed onto a Glacier Tile melt it and are frozen; a push through an Iceberg Wall breaks it and deals 1 HP.",
                 Prompt1 = "Click a tile with your Snowman.",
                 Check = pl => Uses("avalanche") > 0 ? "You already used Avalanche this Draw phase." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.OwnerPlayerIndex == me && k.Type == TokenType.Snowfall3),
@@ -329,12 +329,14 @@ namespace CrittersOfCalamity.Engine
                     MarkUsed("avalanche");
                     _avalanchePushed.Clear();
                     Log($"AVALANCHE at {a}!");
-                    Announce("Avalanche!", $"{pl.DisplayName}'s Snowfall at {a} came down. Every enemy unit within 2 tiles is pushed 1 tile.");
+                    Announce("Avalanche!", $"{pl.DisplayName}'s Snowfall at {a} came down. Every enemy unit and token within 2 tiles is pushed 1 tile.");
                     foreach (var src in Board.Values.Where(x => HexCoord.Distance(x.Coord, a) <= 2).OrderBy(x => HexCoord.Distance(x.Coord, a)).ThenBy(x => x.Coord.q).ThenBy(x => x.Coord.r).ToList())
-                        foreach (var seat in src.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
+                        foreach (var seat in src.Units.Where(u => u.OwnerPlayerIndex != me).Select(u => u.OwnerPlayerIndex)
+                                              .Concat(src.Tokens.Where(k => k.OwnerPlayerIndex >= 0 && k.OwnerPlayerIndex != me).Select(k => k.OwnerPlayerIndex))
+                                              .Distinct().OrderBy(x => x).ToList())
                         {
                             var c = NewChoice("avalanche_push", me, "Avalanche",
-                                $"Push {Players[seat].DisplayName}'s units at {src.Coord}: click a green adjacent tile (their own tile leaves them where they are).");
+                                $"Push {Players[seat].DisplayName}'s units and tokens at {src.Coord}: click a green adjacent tile (their own tile leaves them where they are).");
                             c.Coord = src.Coord;
                             c.Number = seat;
                             c.Tiles = Board.Values.Where(x => HexCoord.Distance(x.Coord, src.Coord) <= 1 && (x == src || CanAddUnitToTile(x, seat)))
@@ -505,13 +507,16 @@ namespace CrittersOfCalamity.Engine
                     var from = Board[c.Coord];
                     var movers = from.Units.Where(u => u.OwnerPlayerIndex == c.Number && !_avalanchePushed.Contains(u.InstanceId)).ToList();
                     foreach (var u in movers) _avalanchePushed.Add(u.InstanceId);
-                    if (tile.Equals(c.Coord) || movers.Count == 0) return true;
+                    bool hasTokens = from.Tokens.Any(k => k.OwnerPlayerIndex == c.Number);
+                    if (tile.Equals(c.Coord) || (movers.Count == 0 && !hasTokens)) return true;
                     var to = Board[tile];
                     var wall = WallInTheWay(c.Coord, tile);
-                    var moved = ShoveUnits(from, to, c.Number, movers);
-                    if (moved.Count == 0) return true;
-                    Log($"The Avalanche swept {moved.Count} of {Players[c.Number].DisplayName}'s units from {c.Coord} to {tile}.");
-                    if (wall != null)
+                    int tokensBefore = from.Tokens.Count(k => k.OwnerPlayerIndex == c.Number);
+                    var moved = ShoveUnits(from, to, c.Number, movers, tokensToo: true);
+                    int tokensMoved = tokensBefore - from.Tokens.Count(k => k.OwnerPlayerIndex == c.Number);
+                    if (moved.Count == 0 && tokensMoved == 0) return true;
+                    Log($"The Avalanche swept {moved.Count} unit(s) and {tokensMoved} token(s) of {Players[c.Number].DisplayName}'s from {c.Coord} to {tile}.");
+                    if (wall != null && moved.Count > 0)
                     {
                         IcebergWalls.Remove(wall);
                         var hurt = moved[0];
@@ -519,7 +524,7 @@ namespace CrittersOfCalamity.Engine
                         Log($"They smashed through an Iceberg Wall: {hurt.Definition.Name} takes 1 HP.");
                         if (hurt.CurrentHP <= 0) RemoveUnitFromBoard(to, hurt, p.PlayerIndex);
                     }
-                    if (c.Number != p.PlayerIndex && IsGlacier(to))
+                    if (c.Number != p.PlayerIndex && IsGlacier(to) && moved.Count > 0)
                     {
                         to.Overlay = FactionOverlayTileType.None;
                         to.OverlayOwnerPlayerIndex = -1;

@@ -57,7 +57,7 @@ namespace CrittersOfCalamity.Model
                     S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
                     S("Spoils of War and Pillage", "Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win."),
                     S("Supply Line", "Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move."),
-                    S("Taunt", "At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
+                    S("Taunt", "At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
                     S("Recruit", "1 Warband at every War Party.")
                 },
                 End = new[]
@@ -196,7 +196,7 @@ namespace CrittersOfCalamity.Model
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
                 Main = new[]
                 {
-                    S("Arise", "Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile."),
+                    S("Arise", "Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
                     S("Necromancy", "Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority)."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
@@ -221,7 +221,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.FirestartingSquirrels] = new Guide
             {
                 Description = "Arsonists who burn the forest down and profit from the chaos.",
-                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.",
+                Objective = "Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 3), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.",
                 Engine = "Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
@@ -302,7 +302,7 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Thistle Barrage", "Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit."),
-                    S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn."),
+                    S("Clear structures", "A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn and 1 resource: 1 Authority each, plus 1 extra Authority for clearing."),
                     S("Sun Eater", "Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns."),
                     S("Bursting Into Bloom", "1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP."),
                     S("Furious Lashing", "At 0 Thorns: 1 HP to an enemy on or next to the Briar."),
@@ -344,7 +344,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Sparagmos", "Once per turn: Purge 1 Goat from a Summoning Circle."),
                     S("Invocation", "Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle."),
-                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
+                    S("Canto Inferno", "Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority."),
                     S("Recruit", "1 Goat at every Summoning Circle.")
                 },
                 End = new[] { S("Bindings", "Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.") },
@@ -380,7 +380,7 @@ namespace CrittersOfCalamity.Model
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
-                    S("Law of Nature", "Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity."),
+                    S("Law of Nature", "Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity."),
                     S("Nesting", "Once per turn: discard a relic card for an Egg Token on a Chrysalis tile."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
                     S("Recruit", "1 Egg Token at every Chrysalis.")
@@ -395,8 +395,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Membranous Wings", "If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
-                    S("Ensnared turn back", "If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit."),
-                    S("Scaphism", "Its +1 Defense lasts until the start of your next turn, so it protects the Queen through everyone else's turns.")
+                    S("Ensnared turn back", "If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
                 BuildWhere = "Chrysalis: on a forest tile at least 2 tiles away from every enemy unit."
@@ -409,7 +408,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[]
                 {
                     S("Ice Age", "Place a Glacier Tile next to your ice; enemies on it are pushed off."),
-                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit within 2 tiles is pushed 1 tile; Penguins stay put).")
+                    S("Avalanche", "Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put).")
                 },
                 Excavation = new[]
                 {

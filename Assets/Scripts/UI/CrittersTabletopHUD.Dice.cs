@@ -43,6 +43,70 @@ namespace CrittersOfCalamity.UI
             return CreateText(box, "Face", "?", 48, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Palette.FromHex("#2A2030"));
         }
 
+        // ---- Single dice rolled for effects (looting, relic cards, Greed...) ----
+        private const float EffectRollSeconds = 1.6f;
+        private readonly Queue<(int seat, string what, int sides, int result)> _effectRolls = new Queue<(int, string, int, int)>();
+        private bool _effectRollRunning;
+
+        /// <summary>Every die an effect rolls is shown on screen: one die tumbles and lands, with what it was for.
+        /// Rolls made while the battle dice are on screen wait their turn.</summary>
+        private void QueueEffectRoll(int seat, string what, int sides, int result)
+        {
+            if (_diceOverlay == null || InTutorial) return;
+            _effectRolls.Enqueue((seat, what, sides, result));
+            if (!_effectRollRunning) StartCoroutine(RunEffectRolls());
+        }
+
+        private IEnumerator RunEffectRolls()
+        {
+            _effectRollRunning = true;
+            while (_effectRolls.Count > 0)
+            {
+                while (_diceRolling) yield return null;   // let the battle dice finish first
+                var roll = _effectRolls.Dequeue();
+                _diceRolling = true;
+                var atkBox = _diceAtkFace.transform.parent as RectTransform;
+                var defBox = _diceDefFace.transform.parent.gameObject;
+                var oldMin = atkBox.anchorMin; var oldMax = atkBox.anchorMax;
+                atkBox.anchorMin = new Vector2(0.35f, oldMin.y); atkBox.anchorMax = new Vector2(0.65f, oldMax.y);
+                defBox.SetActive(false);
+                _diceDefName.text = "";
+                string who = roll.seat >= 0 && roll.seat < _engine.Players.Count ? _engine.Players[roll.seat].DisplayName : "";
+                _diceAtkName.rectTransform.anchorMax = new Vector2(0.96f, 0.22f);
+                _diceAtkName.text = roll.what;
+                _diceTitle.text = (who.Length > 0 ? who + " rolls" : "Rolling") + (roll.sides == 3 ? " (1 to 3)..." : " a die...");
+                _diceOverlay.transform.SetAsLastSibling();
+                _diceOverlay.SetActive(true);
+                float t = 0f, nextFace = 0f;
+                while (t < EffectRollSeconds - 0.5f)
+                {
+                    if (t >= nextFace)
+                    {
+                        _diceAtkFace.text = UnityEngine.Random.Range(1, roll.sides + 1).ToString();
+                        nextFace = t + Mathf.Lerp(0.06f, 0.25f, t / EffectRollSeconds);
+                    }
+                    atkBox.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 22f) * 14f * (1f - t / EffectRollSeconds));
+                    t += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                atkBox.localRotation = Quaternion.identity;
+                _diceAtkFace.text = roll.result.ToString();
+                _diceTitle.text = (who.Length > 0 ? who + " rolled " : "Rolled ") + roll.result;
+                yield return new WaitForSecondsRealtime(0.9f);
+                _diceOverlay.SetActive(false);
+                atkBox.anchorMin = oldMin; atkBox.anchorMax = oldMax;
+                _diceAtkName.rectTransform.anchorMax = new Vector2(0.48f, 0.22f);
+                defBox.SetActive(true);
+                _diceRolling = false;
+                var queued = new List<Action>(_afterDice);
+                _afterDice.Clear();
+                foreach (var a in queued) a();
+                if (_announcements.Count > 0 && _announcePopup != null && !_announcePopup.activeSelf) NextAnnouncement();
+                RefreshChoicePopup();
+            }
+            _effectRollRunning = false;
+        }
+
         private void StartDiceTumble(BattleReport r)
         {
             if (_diceOverlay == null || r == null) return;

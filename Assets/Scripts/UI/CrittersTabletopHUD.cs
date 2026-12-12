@@ -186,6 +186,7 @@ namespace CrittersOfCalamity.UI
                 _engine.OnAnnouncement -= OnEngineAnnouncement;
                 _engine.OnPrivateNotice -= OnEnginePrivateNotice;
                 _engine.OnDiceRolled -= StartDiceTumble;
+                _engine.OnEffectRoll -= QueueEffectRoll;
             }
             _engine = engine;
             _engine.OnStateChanged += RefreshHUD;
@@ -194,6 +195,7 @@ namespace CrittersOfCalamity.UI
             _engine.OnAnnouncement += OnEngineAnnouncement;
             _engine.OnPrivateNotice += OnEnginePrivateNotice;
             _engine.OnDiceRolled += StartDiceTumble;
+            _engine.OnEffectRoll += QueueEffectRoll;
             _announcements.Clear();
             _afterDice.Clear();
             _diceRolling = false;
@@ -822,6 +824,48 @@ namespace CrittersOfCalamity.UI
         }
 
         /// <summary>Hovering this UI element pops up the full relic card (name, cost, effect, disassemble).</summary>
+        static List<RelicCardDef> _allRelicDefs;
+        static List<FactionSubDeckCardDef> _allTradedGoods;
+
+        /// <summary>Any menu option that names a card (a relic card, a Traded Good, a piece of equipment or a Mutation)
+        /// shows that card when hovered, wherever the option comes from. Returns true if it found one.</summary>
+        internal bool AttachLabelHover(GameObject go, string label)
+        {
+            if (go == null || string.IsNullOrEmpty(label)) return false;
+            if (_allRelicDefs == null) _allRelicDefs = RulebookDatabase.GetAllRelicCardDefs();
+            if (_allTradedGoods == null) _allTradedGoods = RulebookDatabase.BuildCapybaraTradedGoodsDeck8().GroupBy(g => g.Id).Select(g => g.First()).ToList();
+            var relic = _allRelicDefs.Where(r => label.IndexOf(r.Name, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                                     .OrderByDescending(r => r.Name.Length).FirstOrDefault();
+            if (relic != null) { AttachCardHover(go, relic); return true; }
+            var good = _allTradedGoods.Where(g => label.IndexOf(TradedGoodShortName(g), System.StringComparison.OrdinalIgnoreCase) >= 0)
+                                      .OrderByDescending(g => g.Title.Length).FirstOrDefault();
+            if (good != null)
+            {
+                AttachTextHover(go, $"<size=20><b>{good.Title}</b></size>  <color=#F2B83B>Traded Good</color>\n<color=#F2B83B>Cost:</color> {good.Cost}\n\n{good.EffectText}");
+                return true;
+            }
+            if (_engine != null)
+                foreach (var pl in _engine.Players)
+                {
+                    if (pl.Faction == null) continue;
+                    var eq = pl.Faction.Equipment.Where(e => label.IndexOf(e.Name, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                                                 .OrderByDescending(e => e.Name.Length).FirstOrDefault();
+                    if (eq != null)
+                    {
+                        AttachTextHover(go, $"<size=20><b>{eq.Name}</b></size>  <color=#F2B83B>{pl.Faction.Name}</color>\n\n{eq.EffectText}");
+                        return true;
+                    }
+                }
+            return false;
+        }
+
+        static string TradedGoodShortName(FactionSubDeckCardDef g)
+        {
+            // "Equipment - Clay Edict" is offered as "Clay Edict"
+            int dash = g.Title.LastIndexOf(" - ", System.StringComparison.Ordinal);
+            return dash >= 0 ? g.Title.Substring(dash + 3) : g.Title;
+        }
+
         private void AttachCardHover(GameObject go, RelicCardDef card)
         {
             var trig = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();

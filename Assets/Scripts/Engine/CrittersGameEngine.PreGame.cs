@@ -236,7 +236,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile at least 3 tiles from every other player's units for 3 Tanukis, a Shrine and a random Fallen Leaves tile. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your Miasma Tiles.";
-                case FactionId.FirestartingSquirrels: return "Click a forest tile with no enemy units, at least 4 tiles from every enemy building, for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel.";
+                case FactionId.FirestartingSquirrels: return "Click a forest tile at least 4 tiles from every other player's units and buildings for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel. No one else may set up within 3 tiles of your pieces.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Saplings and a Prickly Thicket.";
                 case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
@@ -296,6 +296,21 @@ namespace CrittersOfCalamity.Engine
                     if (near) { reason = "Too close to the Briared Flower (it keeps everyone 4 tiles away during setup)."; return false; }
                 }
             }
+
+            // The Firestarting Squirrels and everyone else stay at least 4 tiles apart during setup, both ways
+            // (no Squirrel piece within 3 tiles of anyone else's units, and no one sets up within 3 tiles of a Squirrel piece).
+            if (p.Faction.Id != FactionId.FirestartingSquirrels)
+            {
+                foreach (var sq in Players.Where(o => o.PlayerIndex != p.PlayerIndex && o.Faction != null && o.Faction.Id == FactionId.FirestartingSquirrels))
+                {
+                    bool near = Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= SquirrelSetupRing &&
+                        (t.Units.Any(u => u.OwnerPlayerIndex == sq.PlayerIndex) || (t.Building != null && t.Building.OwnerPlayerIndex == sq.PlayerIndex) ||
+                         (t.Overlay == FactionOverlayTileType.Fire && t.OverlayOwnerPlayerIndex == sq.PlayerIndex)));
+                    if (near) { reason = "Too close to the Firestarting Squirrels (everyone sets up at least 4 tiles away from them)."; return false; }
+                }
+            }
+            else if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= SquirrelSetupRing && t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)))
+            { reason = "The Squirrels must set up at least 4 tiles away from every other player's units."; return false; }
 
             // Nobody else may place within 2 tiles of a Goat unit during setup.
             if (p.Faction.Id != FactionId.GoatCabal && NearGoatUnit(p.PlayerIndex, c))

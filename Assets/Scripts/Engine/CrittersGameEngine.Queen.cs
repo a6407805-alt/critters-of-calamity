@@ -370,7 +370,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "law_of_nature", Name = "Law of Nature", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn: remove 1 of your Larvae on the Queen's tile. She heals 1 HP and gains 1 Feeding and 1 Voracity.",
+                Summary = "Once per turn: remove 1 of your Larvae on the Queen's tile. She heals 1 HP and gains 1 Feeding and 2 Voracity.",
                 Check = pl => needQueen() ?? (Uses("law_of_nature") > 0 ? "Already used this turn." :
                               !Has(qTile(), pl, "larvae") ? "No Larvae on the Queen's tile." : null),
                 Choices = (pl, a, b) =>
@@ -394,7 +394,7 @@ namespace CrittersOfCalamity.Engine
                     if (food == "chrysalis" && t.Building != null && t.Building.Type == BuildingType.Chrysalis) t.Building = null;
                     HealQueen(pl, 1);
                     pl.QueenFeeding = Mathf.Min(QueenFeedingMax, pl.QueenFeeding + 1);
-                    GainVoracity(pl, 1, "Law of Nature");
+                    GainVoracity(pl, 2, "Law of Nature");
                     Log($"{pl.DisplayName}'s Queen consumed her own {u.Definition.Name} (Law of Nature): healed 1 HP, Feeding {pl.QueenFeeding}/{QueenFeedingMax}.");
                     return true;
                 }
@@ -496,7 +496,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove 1 of your Ensnared or Larvae from the board. The Queen gains 1 Defense (until the start of your next turn) and you gain 1 Authority.",
+                    Summary = $"1 Main phase action and {ScaphismCost} Voracity: remove 1 of your Ensnared or Larvae from the board. The Queen gains 2 Voracity and you gain 1 Authority.",
                     Prompt1 = "Click a tile with your Ensnared or Larvae.",
                     Check = pl => needQueen() ?? (pl.QueenVoracity < ScaphismCost ? $"Needs {ScaphismCost} Voracity." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
                                   !OnBoard(pl, "ensnared") && !OnBoard(pl, "larvae") ? "No Ensnared or Larvae on the board." : null),
@@ -521,10 +521,9 @@ namespace CrittersOfCalamity.Engine
                         t.Units.Remove(u);
                         pl.QueenVoracity -= ScaphismCost;
                         MainPhaseActionsRemaining--;
-                        pl.QueenScaphismDefense++;
-                        var q = QueenUnit(pl); if (q != null) ApplyQueenStage(q, pl);
+                        GainVoracity(pl, 2, "Scaphism");
                         AwardAuthority(me, 1, "Scaphism");
-                        Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +1 Defense until her next turn.");
+                        Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +2 Voracity.");
                         return true;
                     }
                 });

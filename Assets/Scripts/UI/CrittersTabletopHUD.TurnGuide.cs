@@ -185,6 +185,8 @@ namespace CrittersOfCalamity.UI
                 AttachTextHover(go, $"<size=20><b>{g.Title}</b></size>  <color=#F2B83B>Traded Good in the stall</color>\n<color=#F2B83B>Cost:</color> {g.Cost}\n\n{g.EffectText}\n\n" +
                                     "<color=#C8B89A>Dredge takes this card out of the stall; you then pick any other Traded Good from the deck to replace it.</color>");
             }
+            else if (_abilityChoiceList != null && option < _abilityChoiceList.Count)
+                AttachLabelHover(go, _abilityChoiceList[option]);   // Broken Pickaxe and every other list that names cards
         }
 
         /// <summary>What looting each kind of tile gives (shown under the Loot button and while picking a tile).</summary>

@@ -385,6 +385,16 @@ namespace CrittersOfCalamity.Engine
         public event Action<BattleDecision> OnBattleDecisionRequired;
         /// <summary>Both battle dice have just been rolled (the HUD animates them).</summary>
         public event Action<BattleReport> OnDiceRolled;
+        /// <summary>A die rolled for an effect (looting, a relic card, Greed...): seat (-1 if no one in particular), what it was for, sides, result.</summary>
+        public event Action<int, string, int, int> OnEffectRoll;
+
+        /// <summary>Rolls a die for an effect and tells the screen, so every roll is seen.</summary>
+        private int EffectRoll(int seat, string what, int sides = 6)
+        {
+            int r = sides == 3 ? RollD3() : RollD6();
+            OnEffectRoll?.Invoke(seat, what, sides, r);
+            return r;
+        }
 
         public CrittersGameEngine(int seed = 0)
         {
@@ -1581,7 +1591,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             // Flames of War: 1 Authority per 1 HP dealt to enemies and per 2 enemy units moved (max 4 per End phase)
-            int flamesAuth = Mathf.Min(4, totalEnemyDamageDealt + (totalEnemiesDrivenOut / 2));
+            int flamesAuth = Mathf.Min(3, totalEnemyDamageDealt + (totalEnemiesDrivenOut / 2));
             if (flamesAuth > 0)
                 AwardAuthority(me, flamesAuth, "Flames of War");
         }
@@ -2738,7 +2748,7 @@ namespace CrittersOfCalamity.Engine
             }
             else if (tile.EffectiveTerrain == TileTerrainType.Stream)
             {
-                int roll = RollD6();
+                int roll = EffectRoll(p.PlayerIndex, "Looting a stream: odd = 1 Stone, even = 1 Gold");
                 if (roll % 2 == 1)
                 {
                     GainSpecificResourceFromDeck(p, ResourceType.Stone);
@@ -2752,7 +2762,7 @@ namespace CrittersOfCalamity.Engine
             }
             else if (tile.EffectiveTerrain == TileTerrainType.Ruin)
             {
-                int roll = RollD6();
+                int roll = EffectRoll(p.PlayerIndex, "Looting a ruin: odd = 1 relic card, even = 1 Gold");
                 if (roll % 2 == 1)
                 {
                     var relic = DrawRelicCard();
@@ -3056,7 +3066,7 @@ namespace CrittersOfCalamity.Engine
                     case BattleDecisionKind.OvergrownWall:
                         if (DiscardTableRelic(player, "overgrown_wall"))
                         {
-                            int r = RollD6();
+                            int r = EffectRoll(player.PlayerIndex, "Overgrown Wall: subtracted from the Attacker's roll");
                             pb.Report.AttackerDiceBonus -= r;
                             Log($"{player.DisplayName} discarded Overgrown Wall and rolled {r}: -{r} to the Attacker's dice roll.");
                         }
@@ -3064,7 +3074,7 @@ namespace CrittersOfCalamity.Engine
                     case BattleDecisionKind.IronHalberd:
                         if (DiscardTableRelic(player, "iron_halberd"))
                         {
-                            int r = RollD6();
+                            int r = EffectRoll(player.PlayerIndex, "Iron Halberd: added to the Attacker's roll");
                             pb.Report.AttackerDiceBonus += r;
                             Log($"{player.DisplayName} discarded Iron Halberd and rolled {r}: +{r} to the Attacker's dice roll.");
                         }
@@ -3072,7 +3082,7 @@ namespace CrittersOfCalamity.Engine
                     case BattleDecisionKind.PoliticalTreatise:
                         if (DiscardTableRelic(player, "political_treatise"))
                         {
-                            int r = RollD6();
+                            int r = EffectRoll(player.PlayerIndex, "Political Treatise: added to the Defender's roll");
                             pb.Report.DefenderDiceBonus += r;
                             Log($"{player.DisplayName} discarded Political Treatise and rolled {r}: +{r} to the Defender's dice roll.");
                         }
@@ -3108,7 +3118,7 @@ namespace CrittersOfCalamity.Engine
                         TradedGoodsDiscard.Add(fig);
                         TradedGoodUsed(player, fig);
                         var r = pb.Report;
-                        int roll = RollD3();
+                        int roll = EffectRoll(player.PlayerIndex, "Copper Figurine: your new battle die", 3);
                         if (player == pb.Attacker) pb.AttackerRoll = r.AttackerDice1 = roll;
                         else pb.DefenderRoll = r.DefenderDice1 = roll;
                         Log($"{player.DisplayName} used the Copper Figurine and re-rolled a {roll}.");
@@ -3296,7 +3306,7 @@ namespace CrittersOfCalamity.Engine
                             var low = side.FirstOrDefault(u => u.Definition.Id == "lord_of_war");
                             if (low == null) continue;
                             var goatP = Players[low.OwnerPlayerIndex];
-                            int g = RollD6();
+                            int g = EffectRoll(goatP.PlayerIndex, "Greed (The Lord of War): even = 1 Authority, odd = lose 1 Gold");
                             if (g % 2 == 0) AwardAuthority(goatP.PlayerIndex, 1, $"Greed (rolled {g})");
                             else { RemoveResources(goatP, ResourceType.Gold, 1); Log($"Greed rolled {g}: {goatP.DisplayName} lost 1 Gold."); }
                             Reaction(goatP, "Greed (The Lord of War)", $"The Lord of War is in this battle, so the Goat player rolled a {g}: " + (g % 2 == 0 ? "even, 1 Authority." : "odd, they lose 1 Gold."));
@@ -4166,7 +4176,7 @@ namespace CrittersOfCalamity.Engine
 
             if (requested == ResourceType.Gold)
             {
-                int roll = RollD6();
+                int roll = EffectRoll(p.PlayerIndex, "No Gold left in the deck: odd = Stone, even = Wood");
                 ResourceType fallback = (roll % 2 == 1) ? ResourceType.Stone : ResourceType.Wood;
                 Log($"No Gold left in Resource Deck -> Rolled {roll} for fallback ({fallback}).");
                 GainSpecificResourceFromDeck(p, fallback);

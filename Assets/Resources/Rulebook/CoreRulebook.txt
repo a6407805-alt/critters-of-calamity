@@ -106,7 +106,7 @@ A turn, phase by phase
  • Move and Battle: Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0.
  • Spoils of War and Pillage: Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win.
  • Supply Line: Free, up to twice: discard 1 Wood to place a token next to a War Party or another token. Units can move between any linked tokens in one move.
- • Taunt: At Thirst for Glory 3: pull an enemy unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
+ • Taunt: At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail.
  • Recruit: 1 Warband at every War Party.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -295,7 +295,7 @@ A turn, phase by phase
  • No building: You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Arise: Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile.
+ • Arise: Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
  • Necromancy: Once per turn, with the Necromouser on the board: The Bloat (1 Dead, 1 Authority), The Vanguard (3 Dead, 3 Authority) or The Brute (3 Dead, 3 Authority).
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
@@ -331,7 +331,7 @@ Firestarting Squirrels (difficulty 6 of 10)
 Arsonists who burn the forest down and profit from the chaos.
 
 Objective
-Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 4), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.
+Reach 30 Authority first. Your Fire Tiles burn every End phase. Score 1 Authority per 1 HP of fire damage and per 2 enemy units driven out (Flames of War, up to 3), 1 per Gold card you burn, and 1 per relic card you burn that costs Gold to craft.
 
 How it fits together
 Charcoal (from looting Fire Tiles) pays for Acorn Firestarters and the Pyromaniac's Oil Spills. Firestarters start fires next to enemies; Oil lets fire take any tile, ruins, streams and other factions' tiles included. Each Fire Tile spreads once and burns out after 2 of your End phases, so keep lighting new ones.
@@ -443,7 +443,7 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Thistle Barrage: Up to twice: hit a tile within 3 tiles (4 from a Thicket). 1 Thorn and 1 resource per unit, 1 HP each, then Saplings appear next to it. The owner picks which units are hit.
- • Clear structures: A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn.
+ • Clear structures: A Barrage can instead remove unguarded enemy buildings and tokens for 1 Thorn and 1 resource: 1 Authority each, plus 1 extra Authority for clearing.
  • Sun Eater: Remove 2 Saplings near a Briar and 3 resources (your choice) to give it 2 Thorns.
  • Bursting Into Bloom: 1 Main action: remove a Sapling on a tile with an enemy unit to deal it 1 HP.
  • Furious Lashing: At 0 Thorns: 1 HP to an enemy on or next to the Briar.
@@ -494,7 +494,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Sparagmos: Once per turn: Purge 1 Goat from a Summoning Circle.
  • Invocation: Purge a Goat and pay 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on a Summoning Circle.
- • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood and 1 Stone, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
+ • Canto Inferno: Remove the token and pay a demon's cost in Purged: Faust (2), The Midian (2), Serpentine Sovereign (3), The Lord of War (3), The Horned Beast (5). Faust also costs 1 Wood, and The Midian also costs 1 relic card from your Hand. The first time you summon each demon you gain 2 Authority.
  • Recruit: 1 Goat at every Summoning Circle.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -546,7 +546,7 @@ A turn, phase by phase
  • Move: 1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1.
  • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Authority and 1 Feeding.
  • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
- • Law of Nature: Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 1 Voracity.
+ • Law of Nature: Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity.
  • Nesting: Once per turn: discard a relic card for an Egg Token on a Chrysalis tile.
  • Darwinism: If she was removed: an Egg and a Larvae bring her back at a Chrysalis.
  • Recruit: 1 Egg Token at every Chrysalis.
@@ -557,7 +557,6 @@ A turn, phase by phase
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Membranous Wings: If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority.
  • Ensnared turn back: If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit.
- • Scaphism: Its +1 Defense lasts until the start of your next turn, so it protects the Queen through everyone else's turns.
 
 
 Words to know
@@ -589,7 +588,7 @@ Ice Age spreads a Glacier Tile every Draw phase, shoving enemies off it. Penguin
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Ice Age: Place a Glacier Tile next to your ice; enemies on it are pushed off.
- • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit within 2 tiles is pushed 1 tile; Penguins stay put).
+ • Avalanche: Pick one: Snowfall (new token), Buildup (raise a token; Level 2 builds into a Snowman for 1 Authority: No, Snow Day!) or Cascade (remove a Snowman: every enemy unit and token within 2 tiles is pushed 1 tile; Penguins stay put).
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Craft an Igloo: 1 Wood and 1 Stone on a Glacier Tile with a Penguin.
