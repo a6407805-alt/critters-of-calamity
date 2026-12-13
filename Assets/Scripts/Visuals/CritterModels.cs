@@ -231,6 +231,8 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Fur") ? new Color(0.85f, 0.82f, 0.75f)
                             : n.StartsWith("Hell") ? new Color(0.49f, 0.12f, 0.13f)
                             : n.StartsWith("Tar") ? Palette.TarBlack
+                            : n.StartsWith("Pale") ? new Color(0.75f, 0.69f, 0.72f)   // the Necromouser's pale undead skin
+                            : n.StartsWith("Glow") ? new Color(0.69f, 0.45f, 1.00f)   // purple soul-fire
                             : n.StartsWith("Petal") ? Color.Lerp(a, Palette.InkAccent, 0.30f)   // darker petal backs and tips
                             : n.StartsWith("Slate") ? new Color(0.44f, 0.45f, 0.49f)
                             : n.StartsWith("Stone") ? Palette.RuinStoneLight
