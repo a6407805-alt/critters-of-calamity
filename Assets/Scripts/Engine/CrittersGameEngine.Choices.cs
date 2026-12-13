@@ -138,6 +138,13 @@ namespace CrittersOfCalamity.Engine
 
         public bool ResolveChoice(int seat, int option, HexCoord tile)
         {
+            bool ok = ResolveChoiceCore(seat, option, tile);
+            if (ok && _deferredAbilityAnim != null) { FlushDeferredAbilityAnim(); if (_deferredAbilityAnim == null) OnStateChanged?.Invoke(); }
+            return ok;
+        }
+
+        private bool ResolveChoiceCore(int seat, int option, HexCoord tile)
+        {
             if (!CanResolveChoice(seat, option, tile, out var why)) { if (why != null) Log(why); return false; }
             var c = PendingChoice;
             PendingChoice = null;
@@ -253,6 +260,10 @@ namespace CrittersOfCalamity.Engine
                     break;
                 case "cowardice_miasma":
                     if (!skip) ResolveCowardiceMiasma(p, c, tile);
+                    break;
+
+                case "fire_entry":
+                    ResolveFireEntry(p, c, option);
                     break;
 
                 case "plague":

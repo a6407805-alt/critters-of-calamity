@@ -87,6 +87,15 @@ namespace CrittersOfCalamity.Visuals
             _camPitch = pitch;
         }
 
+        /// <summary>Frames the camera on any point of the table (the title art uses it to centre on a group of tiles).</summary>
+        public void SetCameraView(Vector3 pivot, float distance, float yaw, float pitch)
+        {
+            _camPivot = pivot;
+            _camDistance = distance * K;
+            _camYaw = yaw;
+            _camPitch = pitch;
+        }
+
         public void ResetCameraToOverview()
         {
             _camPivot = OverviewPivot;

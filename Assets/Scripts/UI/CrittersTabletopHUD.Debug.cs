@@ -67,7 +67,7 @@ namespace CrittersOfCalamity.UI
             foreach (var p in _engine.Players)
             {
                 if (p.Faction != null && p.Faction.Id == FactionId.PlatypusPapacy) { p.CrusadeActive = true; p.CrusadeTurnsRemaining = 2; }
-                p.SubservienceRestriction = 1 + (p.PlayerIndex % 4); p.SubservienceTurnsLeft = 2;
+                p.SubservienceRestriction = 1 + (p.PlayerIndex % 3); p.SubservienceTurnsLeft = 2;
             }
             if (!_engine.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.PlatypusPapacy))
             { var p0 = _engine.Players[0]; p0.CrusadeTurnsRemaining = 2; _debugCrusadeAny = true; }

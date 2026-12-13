@@ -137,9 +137,32 @@ namespace CrittersOfCalamity.Engine
 
             bool ok = s.Run(p, t1, t2, option);
             if (ok) { TidyChrysalides(); }
-            if (ok) OnAbilityUsed?.Invoke(p.PlayerIndex, id, t1, t2);   // for the board's ability animations (raised before the redraw)
+            if (ok)
+            {
+                // an ability that asks its user to pay a cost in a popup animates once the cost is paid
+                if (PendingChoice != null && PendingChoice.PlayerIndex == p.PlayerIndex && IsCostChoice(PendingChoice.Kind))
+                    _deferredAbilityAnim = new DeferredAnim { Seat = p.PlayerIndex, Id = id, A = t1, B = t2 };
+                else OnAbilityUsed?.Invoke(p.PlayerIndex, id, t1, t2);   // for the board's ability animations (raised before the redraw)
+            }
             if (ok) OnStateChanged?.Invoke();
             return ok;
+        }
+
+        private class DeferredAnim { public int Seat; public string Id; public HexCoord A, B; }
+        private DeferredAnim _deferredAbilityAnim;
+
+        /// <summary>Popups that pay an ability's cost (the ability's animation waits for them).</summary>
+        private static bool IsCostChoice(string kind) =>
+            kind != null && (kind.EndsWith("_pay") || kind.StartsWith("disruption_burn") || kind == "flameweaver_burn");
+
+        /// <summary>Plays an ability animation that was waiting for its cost popup, once that popup is done.</summary>
+        private void FlushDeferredAbilityAnim()
+        {
+            var d = _deferredAbilityAnim;
+            if (d == null) return;
+            if (PendingChoice != null && PendingChoice.PlayerIndex == d.Seat && IsCostChoice(PendingChoice.Kind)) return;
+            _deferredAbilityAnim = null;
+            OnAbilityUsed?.Invoke(d.Seat, d.Id, d.A, d.B);
         }
 
         /// <summary>Whether the player has anything to do in their Draw phase (otherwise it passes automatically).</summary>
@@ -243,7 +266,6 @@ namespace CrittersOfCalamity.Engine
                 case "ice_age": return $"Glacier Tiles left: {GlacierTilesLeft(p)} of {GlacierTileSupply}";
                 case "iceberg_wall": return $"Iceberg Walls left: {WallsLeft(p)} of {IcebergWallSupply}";
                 case "bad_news": return $"Miasma Tiles left: {MiasmaTilesLeft(p)} of {MiasmaSupply}";
-                case "supply_line": return $"Supply Line Tiles left: {SupplyLineTilesLeft(p)} of {SupplyLineSupply}";
                 case "firestarter": case "pyromancy": return $"Fire Tiles left: {FireTilesLeft(p)} of 6";
                 case "scampering": case "belly_drums": return $"Fallen Leaves tiles left: {p.FallenLeavesStack.Count}";
                 case "propagation": case "wither": return $"Thorn Seed Tokens left: {TokenSupplyLeft(p, TokenType.ThornSeed)} of 6";
@@ -348,11 +370,50 @@ namespace CrittersOfCalamity.Engine
             if (tile.Overlay != FactionOverlayTileType.Fire) return;
             var victim = entered.FirstOrDefault(u => u.Faction != FactionId.FirestartingSquirrels && u.Definition.Id != "pyromaniac" && tile.Units.Contains(u));
             if (victim == null) return;
+            var owner = Players[victim.OwnerPlayerIndex];
+            if (owner.ResourcePile.Contains(ResourceType.Stone))
+            {
+                // the entering player may smother the fire with 1 Stone instead of taking the damage
+                var c = NewChoice("fire_entry", owner.PlayerIndex, "Fire Tile",
+                    $"Your {victim.Definition.Name} moved onto the Fire Tile at {tile.Coord}. Pay 1 Stone to put the fire out, or take 1 HP.");
+                AddOption(c, "Pay 1 Stone: put the fire out (no damage, +1 Authority)");
+                AddOption(c, $"Take 1 HP ({victim.Definition.Name} has {victim.CurrentHP} HP)");
+                c.Coord = tile.Coord;
+                c.UnitIds.Add(victim.InstanceId);
+                c.CanSkip = false;
+                return;
+            }
+            FireEntryHurt(tile, victim);
+        }
+
+        /// <summary>The Fire Tile's 1 HP to a unit that moved onto it.</summary>
+        private void FireEntryHurt(HexTileState tile, UnitInstance victim)
+        {
             victim.CurrentHP -= 1;
             Log($"{victim.Definition.Name} took 1 HP entering the Fire Tile at {tile.Coord}.");
             if (tile.OverlayOwnerPlayerIndex >= 0)
                 Reaction(Players[tile.OverlayOwnerPlayerIndex], "Fire Tile", $"{Players[victim.OwnerPlayerIndex].DisplayName}'s {victim.Definition.Name} took 1 HP moving onto the Fire Tile at {tile.Coord}.");
             if (victim.CurrentHP <= 0) RemoveUnitFromBoard(tile, victim, tile.OverlayOwnerPlayerIndex);
+        }
+
+        /// <summary>The fire_entry choice: 0 = pay 1 Stone and put the Fire Tile out, otherwise take the 1 HP.</summary>
+        private void ResolveFireEntry(PlayerState p, PendingChoiceState c, int option)
+        {
+            if (!Board.TryGetValue(c.Coord, out var tile)) return;
+            var victim = tile.Units.FirstOrDefault(u => c.UnitIds.Contains(u.InstanceId));
+            if (tile.Overlay != FactionOverlayTileType.Fire || victim == null) return;
+            if (option == 0 && p.ResourcePile.Contains(ResourceType.Stone))
+            {
+                RemoveResources(p, ResourceType.Stone, 1);
+                int sq = tile.OverlayOwnerPlayerIndex;
+                RemoveFireTile(tile);   // whatever the fire was covering comes back
+                Log($"{p.DisplayName} paid 1 Stone to put out the Fire Tile at {tile.Coord}.");
+                AwardAuthority(p.PlayerIndex, 1, "Put out a Fire Tile");
+                if (sq >= 0 && sq < Players.Count)
+                    Reaction(Players[sq], "Fire Tile", $"{p.DisplayName} smothered your Fire Tile at {tile.Coord} with 1 Stone instead of taking the damage.");
+                return;
+            }
+            FireEntryHurt(tile, victim);
         }
 
         /// <summary>Moves units by an effect (not a Move action), keeping guest status and Tanuki coins right.</summary>
@@ -502,28 +563,7 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
-            L.Add(new AbilitySpec
-            {
-                Id = "supply_line", Name = "Supply Line", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Up to twice per Main phase: discard 1 Wood to place a Supply Line Tile on a forest tile with Curly Tail or a Warband unit, adjacent to your War Party or a Supply Line Tile.",
-                Prompt1 = "Click a forest tile with Curly Tail or a Warband unit, next to your War Party or a Supply Line Tile.",
-                Check = pl => Uses("supply_line") >= 2 ? "Already used twice this Main phase." :
-                              Count(pl, ResourceType.Wood) < 1 ? "Needs 1 Wood." :
-                              SupplyLineTilesLeft(pl) <= 0 ? $"All {SupplyLineSupply} Supply Line Tiles are on the board." : null,
-                Legal1 = (pl, t) => CanTakeForestOverlay(t) &&
-                                    (Has(t, pl, "warband") || Has(t, pl, "curly_tail")) &&
-                                    Neighbors(t).Any(o =>
-                                        (o.Building != null && o.Building.Type == BuildingType.WarParty && o.Building.OwnerPlayerIndex == me) ||
-                                        (o.Overlay == FactionOverlayTileType.SupplyLine && o.OverlayOwnerPlayerIndex == me)),
-                Run = (pl, a, b, o) =>
-                {
-                    RemoveResources(pl, ResourceType.Wood, 1);
-                    PlaceOverlayTile(a, FactionOverlayTileType.SupplyLine, me);
-                    MarkUsed("supply_line");
-                    Log($"{pl.DisplayName} placed a Supply Line Tile at {a}.");
-                    return true;
-                }
-            });
+            // (Supply Line was removed from Curly Tail's Warband; War Parties still link to each other.)
 
             foreach (var eq in p.Faction.Equipment)
             {

@@ -23,8 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -34,8 +34,8 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 3, 0);
-        public const string RulebookUrl = RawBase + "rulebook.txt";
+        public static readonly Version LauncherVersion = new Version(1, 4, 0);
+        public const string PatchNotesUrl = RawBase + "patchnotes.txt";
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");
         public static string GameDir => Path.Combine(InstallRoot, "Game");
@@ -44,8 +44,8 @@ namespace CrittersOfCalamity.Launcher
         public static string DisplayFile => Path.Combine(InstallRoot, "display.txt");
         /// <summary>"off" when the player has muted the launcher's music.</summary>
         public static string MusicFile => Path.Combine(InstallRoot, "launcher-music.txt");
-        /// <summary>The last rulebook downloaded, so it opens without an internet connection.</summary>
-        public static string RulebookCache => Path.Combine(InstallRoot, "rulebook.txt");
+        /// <summary>The last patch notes downloaded, so they open without an internet connection.</summary>
+        public static string PatchNotesCache => Path.Combine(InstallRoot, "patchnotes.txt");
     }
 
     class ReleaseInfo
@@ -61,13 +61,13 @@ namespace CrittersOfCalamity.Launcher
 
     class LauncherForm : Form
     {
-        // Colors from the game's Palette (art bible): slate panels, parchment text, gold accent
-        static readonly Color Bg = ColorTranslator.FromHtml("#1A222D");
-        static readonly Color Panel = ColorTranslator.FromHtml("#2A3442");
-        static readonly Color Parchment = ColorTranslator.FromHtml("#E5D5B5");
-        static readonly Color Gold = ColorTranslator.FromHtml("#F2B83B");
-        static readonly Color Muted = ColorTranslator.FromHtml("#AAB8C6");
-        static readonly Color Orange = ColorTranslator.FromHtml("#C87A28");
+        // The in-game HUD's overgrown-ruins theme: deep moss panels, sandstone trim, relic gold for the main action
+        static readonly Color Bg = Theme.Moss950;
+        static readonly Color Panel = Theme.Moss800;
+        static readonly Color Parchment = Theme.Text;
+        static readonly Color Gold = Theme.Gold200;
+        static readonly Color Muted = Theme.Muted;
+        static readonly Color Orange = Theme.Gold500;
 
         readonly Label _status = new Label();
         readonly Label _versions = new Label();
@@ -75,7 +75,7 @@ namespace CrittersOfCalamity.Launcher
         readonly Button _play = new Button();
         readonly Button _check = new Button();
         readonly Button _settings = new Button();
-        readonly Button _rulebook = new Button();
+        readonly Button _notes = new Button();
         readonly PictureBox _banner = new PictureBox();
         readonly Button _music = new Button();
         System.Media.SoundPlayer _player;
@@ -92,10 +92,15 @@ namespace CrittersOfCalamity.Launcher
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Bg;
             ForeColor = Parchment;
-            Font = new Font("Segoe UI", 10f);
+            Font = Theme.Body(10f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            Paint += (s, e) =>
+            {
+                // a sandstone rule under the picture, like the carved bands on the HUD's windows
+                using (var pen = new Pen(Theme.Sand500, 3f)) e.Graphics.DrawLine(pen, 0, 331, 720, 331);
+            };
 
-            // The title picture: Curly Tail's Warband charging the Horde of the Millions (rendered from the game)
+            // The title picture: Curly Tail, the Squirrels, the Necromouser and the Briar brawling (rendered from the game)
             _banner.SetBounds(0, 0, 720, 330);
             _banner.SizeMode = PictureBoxSizeMode.StretchImage;
             _banner.BackColor = Bg;
@@ -114,10 +119,10 @@ namespace CrittersOfCalamity.Launcher
             _check.Text = "Check for updates";
             _check.Click += async (s, e) => await CheckForUpdates();
 
-            _rulebook.SetBounds(168, 414, 115, 52);
-            StyleButton(_rulebook, Panel, 11f);
-            _rulebook.Text = "Rulebook";
-            _rulebook.Click += async (s, e) => await OpenRulebook();
+            _notes.SetBounds(168, 414, 115, 52);
+            StyleButton(_notes, Panel, 11f);
+            _notes.Text = "Patch Notes";
+            _notes.Click += async (s, e) => await OpenPatchNotes();
 
             _settings.SetBounds(291, 414, 90, 52);
             StyleButton(_settings, Panel, 11f);
@@ -130,40 +135,44 @@ namespace CrittersOfCalamity.Launcher
 
             _play.SetBounds(497, 414, 203, 52);
             StyleButton(_play, Orange, 14f);
+            _play.ForeColor = Theme.TextOnGold;
+            _play.Font = Theme.Heading(15f);
             _play.Click += async (s, e) => await PlayOrUpdate();
 
-            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _rulebook, _settings, _music });
+            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _notes, _settings, _music });
             Shown += async (s, e) => { StartMusic(); await CheckForUpdates(); };
             FormClosing += (s, e) => StopMusic();
         }
 
-        /// <summary>Downloads the latest rulebook (falling back to the cached copy offline) and shows it in a reader window.</summary>
-        async Task OpenRulebook()
+        /// <summary>Downloads the latest patch notes (falling back to the cached copy offline) and shows them in a reader window.</summary>
+        async Task OpenPatchNotes()
         {
             string text = null;
-            _rulebook.Enabled = false;
-            _status.Text = "Opening the rulebook...";
+            _notes.Enabled = false;
+            _status.Text = "Opening the patch notes...";
             try
             {
                 using (var wc = new WebClient())
                 {
                     wc.Encoding = Encoding.UTF8;
-                    text = await wc.DownloadStringTaskAsync(Config.RulebookUrl + "?t=" + DateTime.UtcNow.Ticks);
+                    text = await wc.DownloadStringTaskAsync(Config.PatchNotesUrl + "?t=" + DateTime.UtcNow.Ticks);
                 }
-                try { Directory.CreateDirectory(Config.InstallRoot); File.WriteAllText(Config.RulebookCache, text, Encoding.UTF8); } catch { }
+                try { Directory.CreateDirectory(Config.InstallRoot); File.WriteAllText(Config.PatchNotesCache, text, Encoding.UTF8); } catch { }
             }
             catch
             {
-                if (File.Exists(Config.RulebookCache)) text = File.ReadAllText(Config.RulebookCache, Encoding.UTF8);
+                if (File.Exists(Config.PatchNotesCache)) text = File.ReadAllText(Config.PatchNotesCache, Encoding.UTF8);
             }
-            _rulebook.Enabled = true;
+            _notes.Enabled = true;
             _status.Text = "";
+            if (string.IsNullOrEmpty(text) && _latest != null && !string.IsNullOrEmpty(_latest.Notes))
+                text = "Version " + Clean(_latest.Tag) + "\n" + _latest.Notes;
             if (string.IsNullOrEmpty(text))
             {
-                MessageBox.Show(this, "The rulebook couldn't be downloaded. Check your internet connection and try again.", "Rulebook");
+                MessageBox.Show(this, "The patch notes couldn't be downloaded. Check your internet connection and try again.", "Patch Notes");
                 return;
             }
-            var f = new RulebookForm(text);
+            var f = new PatchNotesForm(text);
             f.Show(this);
         }
 
@@ -182,14 +191,19 @@ namespace CrittersOfCalamity.Launcher
                     if (art != null) using (var img = Image.FromStream(art)) g.DrawImage(img, 0, 0, 720, 330);
                 }
                 catch { }
-                using (var band = new SolidBrush(Color.FromArgb(175, 12, 16, 22))) g.FillRectangle(band, 0, 0, 720, 62);
-                using (var font = new Font("Segoe UI", 24f, FontStyle.Bold))
-                using (var shadow = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
-                using (var gold = new SolidBrush(Gold))
+                // a moss-dark scrim fading down from the top, then the title in the HUD's heavy display face, relic gold
+                // with a dark carved outline (as the game's main menu draws it)
+                using (var band = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, 720, 96), Color.FromArgb(215, 14, 24, 16), Color.FromArgb(0, 14, 24, 16), 90f))
+                    g.FillRectangle(band, 0, 0, 720, 96);
+                using (var path = new System.Drawing.Drawing2D.GraphicsPath())
                 {
                     var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                    g.DrawString("CRITTERS OF CALAMITY", font, shadow, new RectangleF(2, 2, 720, 62), fmt);
-                    g.DrawString("CRITTERS OF CALAMITY", font, gold, new RectangleF(0, 0, 720, 62), fmt);
+                    var fam = Theme.HeadingFamily;
+                    path.AddString("Critters of Calamity", fam, (int)FontStyle.Regular, 44f, new RectangleF(0, 4, 720, 66), fmt);
+                    using (var m = new System.Drawing.Drawing2D.Matrix()) { m.Translate(3, 5);
+                        using (var sh = (System.Drawing.Drawing2D.GraphicsPath)path.Clone()) { sh.Transform(m); using (var b = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillPath(b, sh); } }
+                    using (var pen = new Pen(Theme.Ink, 5f) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round }) g.DrawPath(pen, path);
+                    using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 10, 720, 56), Theme.Gold200, Theme.Gold500, 90f)) g.FillPath(fill, path);
                 }
             }
             return bmp;
@@ -227,10 +241,14 @@ namespace CrittersOfCalamity.Launcher
         internal static void StyleButton(Button b, Color bg, float size)
         {
             b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.BorderSize = 2;
+            b.FlatAppearance.BorderColor = bg == Theme.Gold500 ? Theme.Gold700 : Theme.Sand700;   // sandstone trim, gold on the main action
+            b.FlatAppearance.MouseOverBackColor = ControlPaint.Light(bg, 0.25f);
+            b.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(bg, 0.1f);
             b.BackColor = bg;
-            b.ForeColor = Color.White;
-            b.Font = new Font("Segoe UI", size, FontStyle.Bold);
+            b.ForeColor = Theme.Text;
+            b.Font = Theme.Bold(size);
+            b.UseCompatibleTextRendering = true;   // GDI+ text, so the embedded fonts draw
             b.Cursor = Cursors.Hand;
         }
 
@@ -517,12 +535,12 @@ namespace CrittersOfCalamity.Launcher
     /// <summary>Lets the player pick the game's screen size and display mode before playing.</summary>
     class SettingsForm : Form
     {
-        static readonly Color Bg = ColorTranslator.FromHtml("#1A222D");
-        static readonly Color Panel = ColorTranslator.FromHtml("#2A3442");
-        static readonly Color Parchment = ColorTranslator.FromHtml("#E5D5B5");
-        static readonly Color Gold = ColorTranslator.FromHtml("#F2B83B");
-        static readonly Color Muted = ColorTranslator.FromHtml("#AAB8C6");
-        static readonly Color Green = ColorTranslator.FromHtml("#2F7A3E");
+        static readonly Color Bg = Theme.Moss950;
+        static readonly Color Panel = Theme.Moss800;
+        static readonly Color Parchment = Theme.Text;
+        static readonly Color Gold = Theme.Gold200;
+        static readonly Color Muted = Theme.Muted;
+        static readonly Color Green = Theme.Moss600;
 
         readonly ComboBox _res = new ComboBox();
         readonly ComboBox _mode = new ComboBox();
@@ -536,9 +554,9 @@ namespace CrittersOfCalamity.Launcher
             MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Bg; ForeColor = Parchment;
-            Font = new Font("Segoe UI", 10f);
+            Font = Theme.Body(10f);
 
-            var title = new Label { Text = "SCREEN SETTINGS", ForeColor = Gold, Font = new Font("Segoe UI", 15f, FontStyle.Bold), Bounds = new Rectangle(20, 14, 380, 32) };
+            var title = new Label { Text = "Screen settings", ForeColor = Gold, Font = Theme.Heading(17f), Bounds = new Rectangle(20, 10, 380, 36) };
             var native = Screens.Native();
             var cur = DisplaySettings.Load();
 
@@ -586,45 +604,101 @@ namespace CrittersOfCalamity.Launcher
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; // GitHub requires TLS 1.2
             Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetCompatibleTextRenderingDefault(true);   // GDI+ text everywhere, so the embedded HUD fonts draw
             Application.Run(new LauncherForm());
         }
     }
 
-    /// <summary>A resizable reader for the rulebook: Part headings in gold, the rest in parchment on slate.</summary>
-    class RulebookForm : Form
+    /// <summary>A resizable reader for the patch notes: each "Version x.y.z" heading in gold, the notes in cream on moss.</summary>
+    class PatchNotesForm : Form
     {
-        public RulebookForm(string text)
+        public PatchNotesForm(string text)
         {
-            Text = "Critters of Calamity: Rulebook";
+            Text = "Critters of Calamity: Patch Notes";
             ClientSize = new Size(820, 720);
             StartPosition = FormStartPosition.CenterParent;
-            BackColor = ColorTranslator.FromHtml("#1A222D");
+            BackColor = Theme.Moss950;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             var box = new RichTextBox
             {
                 Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, DetectUrls = false,
-                BackColor = ColorTranslator.FromHtml("#2A3442"), ForeColor = ColorTranslator.FromHtml("#E5D5B5"),
-                Font = new Font("Segoe UI", 11f)
+                BackColor = Theme.Moss850, ForeColor = Theme.Text,
+                Font = Theme.Body(11f)
             };
-            var gold = ColorTranslator.FromHtml("#F2B83B");
-            var heading = new Font("Segoe UI", 15f, FontStyle.Bold);
-            var sub = new Font("Segoe UI", 11.5f, FontStyle.Bold);
+            var heading = Theme.Heading(16f);
             foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
             {
                 string line = raw.TrimEnd();
-                bool part = line.StartsWith("Part ") && line.Contains(":") && line.Length < 90;
-                bool title = !part && line.Length > 0 && line.Length < 70 && !line.Contains(".") && !line.StartsWith("\t") && !line.StartsWith("•");
+                bool version = line.StartsWith("Version ") && line.Length < 40;
                 box.SelectionStart = box.TextLength;
-                box.SelectionFont = part ? heading : title ? sub : box.Font;
-                box.SelectionColor = part || title ? gold : box.ForeColor;
-                box.AppendText((part ? "\n" : "") + line + "\n");
+                box.SelectionFont = version ? heading : box.Font;
+                box.SelectionColor = version ? Theme.Gold200 : Theme.Text;
+                box.AppendText(line + "\n");
+                if (version) { box.SelectionStart = box.TextLength; }
             }
             box.SelectionStart = 0;
             box.ScrollToCaret();
-            var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14), BackColor = ColorTranslator.FromHtml("#2A3442") };
+            var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16), BackColor = Theme.Moss850 };
             pad.Controls.Add(box);
             Controls.Add(pad);
         }
+    }
+
+    /// <summary>The in-game HUD's colors and fonts (Fraunces for headings, Bricolage Grotesque for text), embedded in the exe.</summary>
+    static class Theme
+    {
+        public static readonly Color Moss950 = ColorTranslator.FromHtml("#0E1810");
+        public static readonly Color Moss850 = ColorTranslator.FromHtml("#1A2B1E");
+        public static readonly Color Moss800 = ColorTranslator.FromHtml("#213626");
+        public static readonly Color Moss600 = ColorTranslator.FromHtml("#3E663D");
+        public static readonly Color Gold700 = ColorTranslator.FromHtml("#7A5716");
+        public static readonly Color Gold500 = ColorTranslator.FromHtml("#D4A842");
+        public static readonly Color Gold200 = ColorTranslator.FromHtml("#F4DFA2");
+        public static readonly Color Sand700 = ColorTranslator.FromHtml("#6F604A");
+        public static readonly Color Sand500 = ColorTranslator.FromHtml("#A8946F");
+        public static readonly Color Text = ColorTranslator.FromHtml("#E2D8BF");
+        public static readonly Color Muted = ColorTranslator.FromHtml("#A99E84");
+        public static readonly Color TextOnGold = ColorTranslator.FromHtml("#2A1D08");
+        public static readonly Color Ink = ColorTranslator.FromHtml("#1A140C");
+
+        static System.Drawing.Text.PrivateFontCollection _fonts;
+        static FontFamily _heading, _body, _bold;
+        static readonly List<IntPtr> _keep = new List<IntPtr>();
+
+        static FontFamily Load(string resource, string fallback)
+        {
+            try
+            {
+                if (_fonts == null) _fonts = new System.Drawing.Text.PrivateFontCollection();
+                using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource))
+                {
+                    if (st == null) return new FontFamily(fallback);
+                    var bytes = new byte[st.Length];
+                    st.Read(bytes, 0, bytes.Length);
+                    var ptr = Marshal.AllocCoTaskMem(bytes.Length);
+                    Marshal.Copy(bytes, 0, ptr, bytes.Length);
+                    _keep.Add(ptr);   // GDI+ reads the font from this memory for as long as it is used
+                    int before = _fonts.Families.Length;
+                    _fonts.AddMemoryFont(ptr, bytes.Length);
+                    var fams = _fonts.Families;
+                    return fams.Length > before ? fams[fams.Length - 1] : fams.LastOrDefault() ?? new FontFamily(fallback);
+                }
+            }
+            catch { return new FontFamily(fallback); }
+        }
+
+        public static FontFamily HeadingFamily => _heading ?? (_heading = Load("Fraunces-SoftBlack.ttf", "Georgia"));
+        static FontFamily BodyFamily => _body ?? (_body = Load("BricolageGrotesque-Regular.ttf", "Segoe UI"));
+        static FontFamily BoldFamily => _bold ?? (_bold = Load("BricolageGrotesque-ExtraBold.ttf", "Segoe UI"));
+
+        static Font Make(FontFamily f, float size, FontStyle style)
+        {
+            foreach (var st in new[] { style, FontStyle.Regular, FontStyle.Bold })
+                if (f.IsStyleAvailable(st)) return new Font(f, size, st);
+            return new Font("Segoe UI", size, style);
+        }
+        public static Font Heading(float size) => Make(HeadingFamily, size, FontStyle.Regular);
+        public static Font Body(float size) => Make(BodyFamily, size, FontStyle.Regular);
+        public static Font Bold(float size) => Make(BoldFamily, size, FontStyle.Regular);
     }
 }

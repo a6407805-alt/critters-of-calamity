@@ -44,8 +44,11 @@ namespace CrittersOfCalamity.Engine
                 default: supply = false; break;
             }
             if (!supply) return list;
+            // within 2 tiles of one of your units
+            var mine = Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me)).Select(t => t.Coord).ToList();
             foreach (var t in Board.Values)
-                if (!(t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex == me))
+                if (!(t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex == me) &&
+                    mine.Any(c => HexCoord.Distance(c, t.Coord) <= 2))
                     list.Add(t.Coord);
             return list;
         }
@@ -106,9 +109,27 @@ namespace CrittersOfCalamity.Engine
             var t = Board[at];
             int owner = t.OverlayOwnerPlayerIndex;
             string what = OverlayLabel(t);
+            int worth = UniqueTileRemovalAuthority(t);
             ClearUniqueTile(t);
             Log($"Windmill: {p.DisplayName} blew away {(owner >= 0 ? Players[owner].DisplayName + "'s " : "")}{what} at {at}.");
-            if (owner >= 0) Announce("Windmill", $"{p.DisplayName}'s Windmill removed {Players[owner].DisplayName}'s {what} at {at}.");
+            if (owner >= 0) Announce("Windmill", $"{p.DisplayName}'s Windmill removed {Players[owner].DisplayName}'s {what} at {at}." +
+                                                  (worth > 0 ? $" It scores the {worth} Authority that removing it is worth." : ""));
+            if (worth > 0) AwardAuthority(p.PlayerIndex, worth, $"Windmill removed a {what}");
+        }
+
+        /// <summary>The Authority another player scores for removing this unique faction tile: a Miasma Tile, a Fire Tile
+        /// or a flipped Trap Fallen Leaves tile is worth 1; the rest are worth nothing.</summary>
+        public static int UniqueTileRemovalAuthority(HexTileState t)
+        {
+            switch (t.Overlay)
+            {
+                case FactionOverlayTileType.Miasma_Hidden:
+                case FactionOverlayTileType.Miasma_Revealed:
+                case FactionOverlayTileType.Fire:
+                case FactionOverlayTileType.FallenLeaf_Trap:
+                    return 1;
+                default: return 0;
+            }
         }
 
         /// <summary>Takes a unique faction tile off a tile. Under a Fire Tile, whatever the fire was covering comes back;

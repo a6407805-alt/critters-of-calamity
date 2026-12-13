@@ -37,10 +37,20 @@ namespace CrittersOfCalamity.UI
                 new Color(0.06f, 0.08f, 0.11f, 0.97f));
             _mainMenuRoot = root.gameObject;
 
-            var titleText = CreateText(root, "Title", "Critters of Calamity", 64, TextAnchor.MiddleCenter,
-                new Vector2(0.1f, 0.82f), new Vector2(0.9f, 0.96f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            titleText.font = RuinTheme.Display;
+            // the title in the HUD's heavy display face: relic gold, carved with a dark outline and a soft drop shadow
+            var titleText = CreateText(root, "Title", "Critters of Calamity", 78, TextAnchor.MiddleCenter,
+                new Vector2(0.1f, 0.80f), new Vector2(0.9f, 0.96f), Vector2.zero, Vector2.zero, Palette.FromHex("#F4DFA2"));
+            titleText.font = RuinTheme.Heading;
             titleText.fontStyle = FontStyle.Normal;
+            var tOut = titleText.gameObject.AddComponent<Outline>();
+            tOut.effectColor = RuinTheme.Outline; tOut.effectDistance = new Vector2(2.5f, -2.5f);
+            var tSh = titleText.gameObject.AddComponent<Shadow>();
+            tSh.effectColor = new Color(0f, 0f, 0f, 0.75f); tSh.effectDistance = new Vector2(4f, -6f);
+            var sub = CreateText(root, "Subtitle", "The ruins of Ananke are waking. Gather your warband.", 20, TextAnchor.MiddleCenter,
+                new Vector2(0.2f, 0.765f), new Vector2(0.8f, 0.815f), Vector2.zero, Vector2.zero, Palette.FromHex("#E2D8BF"));
+            sub.font = RuinTheme.Body;
+            var sOut = sub.gameObject.AddComponent<Outline>();
+            sOut.effectColor = new Color(0f, 0f, 0f, 0.85f); sOut.effectDistance = new Vector2(1.5f, -1.5f);
             CreateText(root, "Version", $"Version {Application.version}", 13, TextAnchor.LowerRight,
                 new Vector2(0.75f, 0.005f), new Vector2(0.995f, 0.04f), Vector2.zero, Vector2.zero, Palette.UITextMuted);
 
@@ -60,15 +70,36 @@ namespace CrittersOfCalamity.UI
                 artRt.offsetMin = artRt.offsetMax = Vector2.zero;
                 var raw = artGo.AddComponent<RawImage>();
                 raw.texture = titleArt;
-                raw.color = new Color(1f, 1f, 1f, 0.55f);
+                raw.color = new Color(1f, 1f, 1f, 0.92f);   // the key art is the picture; a vignette keeps the text readable
                 raw.raycastTarget = false;
                 var fit = artGo.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
                 fit.aspectRatio = (float)titleArt.width / titleArt.height;
             }
-            var title = CreatePanel(root, "TitleView", new Vector2(0.36f, 0.14f), new Vector2(0.64f, 0.52f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.88f));
+            if (titleArt != null)
+            {
+                // moss-dark vignette top and bottom, as the HUD's scrims do, so the title and buttons sit on shade
+                foreach (var (lo, hi, top) in new[] { (0.70f, 1f, true), (0f, 0.30f, false) })
+                {
+                    var v = new GameObject(top ? "VignetteTop" : "VignetteBottom", typeof(RectTransform), typeof(RawImage));
+                    v.transform.SetParent(root, false);
+                    v.transform.SetSiblingIndex(1);
+                    var vrt = (RectTransform)v.transform;
+                    vrt.anchorMin = new Vector2(0f, lo); vrt.anchorMax = new Vector2(1f, hi); vrt.offsetMin = vrt.offsetMax = Vector2.zero;
+                    var tex = new Texture2D(1, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                    for (int y = 0; y < 32; y++)
+                    {
+                        float k = y / 31f; if (!top) k = 1f - k;
+                        tex.SetPixel(0, y, new Color(0.055f, 0.094f, 0.063f, 0.85f * k * k));
+                    }
+                    tex.Apply();
+                    var ri = v.GetComponent<RawImage>(); ri.texture = tex; ri.raycastTarget = false;
+                }
+            }
+            var title = CreatePanel(root, "TitleView", new Vector2(0.38f, 0.10f), new Vector2(0.62f, 0.46f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.12f, 0.09f, 0.90f));
             _titleView = title.gameObject;
+            RuinTheme.MakeWindow(title, moss: true, draggable: false);   // the carved stone and moss frame of the HUD's windows
             CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.90f),
                 Palette.UIButtonWarm, () =>
                 {
@@ -76,15 +107,19 @@ namespace CrittersOfCalamity.UI
                     _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu();
                 });
             SetFontSize(title.Find("BtnPlay").GetComponentInChildren<Text>(), 30);
+            RuinTheme.SetButtonFace(title.Find("BtnPlay").GetComponent<Button>(), RuinTheme.ButtonGoldSprite);
+            title.Find("BtnPlay").GetComponentInChildren<Text>().font = RuinTheme.Heading;
+            title.Find("BtnPlay").GetComponentInChildren<Text>().color = Palette.FromHex("#2A1D08");
             CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.36f), new Vector2(0.90f, 0.56f),
                 Palette.FromHex("#3A4B63"), () => OpenSettings());
             CreateButton(title, "BtnTitleQuit", "Quit Game", new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.30f),
                 Palette.FromHex("#5A2A2A"), () => Application.Quit());
 
             // ----- PLAY VIEW: choose how to play (left), details (right) -----
-            var menu = CreatePanel(root, "MenuView", new Vector2(0.18f, 0.10f), new Vector2(0.82f, 0.82f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 0.95f));
+            var menu = CreatePanel(root, "MenuView", new Vector2(0.18f, 0.08f), new Vector2(0.82f, 0.75f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.12f, 0.09f, 0.95f));
             _menuView = menu.gameObject;
+            RuinTheme.MakeWindow(menu, moss: true, draggable: false);
 
             CreateText(menu, "NameLabel", "Your name", 16, TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.89f), new Vector2(0.14f, 0.97f), Vector2.zero, Vector2.zero, Color.white);

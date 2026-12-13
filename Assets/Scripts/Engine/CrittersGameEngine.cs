@@ -2111,8 +2111,13 @@ namespace CrittersOfCalamity.Engine
                     reason = "A Wallow goes on a tile with one of your Capybaras on it (not next to one).";
                     return false;
                 case BuildingType.SummoningCircle:
-                    if (t.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "goat") < 5) { reason = "A Summoning Circle needs 5 or more Goats on the tile."; return false; }
-                    return true;
+                    if (t.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "goat") >= 5) return true;
+                    // or: any tile but a stream with one of your summoned demons on it, and no enemy units
+                    if (t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.IsSpecialUnit) && !stream && !HasEnemyUnits(t, me)) return true;
+                    reason = stream && t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.IsSpecialUnit)
+                        ? "A Summoning Circle can't go on a stream."
+                        : "A Summoning Circle needs 5 or more Goats on the tile, or one of your demons on a tile (not a stream) with no enemy units.";
+                    return false;
                 case BuildingType.Chrysalis:
                     if (!forest) { reason = "A Chrysalis goes on a forest tile."; return false; }
                     if (Board.Values.Any(x => HexCoord.Distance(x.Coord, t.Coord) < 2 && x.Units.Any(u => u.OwnerPlayerIndex != me)))
@@ -2958,7 +2963,6 @@ namespace CrittersOfCalamity.Engine
                 // Flipped Fallen Leaves or isolated Miasma Tile removal (Unflipped Fallen Leaves cannot be removed - Line 231)
                 if (canRemove > 0 && tile.OverlayOwnerPlayerIndex == defender.PlayerIndex &&
                     (tile.Overlay == FactionOverlayTileType.Miasma_Revealed || tile.Overlay == FactionOverlayTileType.Miasma_Hidden ||
-                     tile.Overlay == FactionOverlayTileType.SupplyLine ||
                      tile.Overlay == FactionOverlayTileType.FallenLeaf_Trap || tile.Overlay == FactionOverlayTileType.FallenLeaf_Prank))
                 {
                     var oldOverlay = tile.Overlay;
@@ -3830,14 +3834,14 @@ namespace CrittersOfCalamity.Engine
                 Kind = BattleDecisionKind.AssignDamage, PlayerIndex = player.PlayerIndex, Title = "Assign damage",
                 Prompt = BattleSummaryForPrompt(pb) + $"\n\nYour units take {dmg}HP in this battle. Choose which unit takes the next 1HP ({order.Count + 1} of {dmg})."
             };
-            // one option per kind of unit (identical units are one choice), special units first, each with its HP
-            foreach (var g in left.GroupBy(u => new { u.Definition.Id, u.CurrentHP, u.MaxHP, u.Thorns })
-                                  .OrderBy(g => g.First().Definition.IsSpecialUnit ? 0 : 1))
+            // one box per unit, special units first, each with its own HP
+            var same = new Dictionary<string, int>();
+            foreach (var u in left.OrderBy(u => u.Definition.IsSpecialUnit ? 0 : 1))
             {
-                var u = g.First();
-                int n = g.Count();
                 string hp = u.Definition.Id == "blooming_briar" && u.Thorns > 0 ? $"{u.CurrentHP}/{u.MaxHP} HP, {u.Thorns} Thorns" : $"{u.CurrentHP}/{u.MaxHP} HP";
-                d.Options.Add($"{u.Definition.Name}{(n > 1 ? $" x{n}" : "")} ({hp})");
+                int dup = left.Count(x => x.Definition.Id == u.Definition.Id);
+                same.TryGetValue(u.Definition.Id, out int k); same[u.Definition.Id] = ++k;
+                d.Options.Add($"{u.Definition.Name}{(dup > 1 ? $" {k}" : "")} ({hp})");
                 d.UnitIds.Add(u.InstanceId);
             }
             pb.CurrentDecision = d;
@@ -3949,11 +3953,14 @@ namespace CrittersOfCalamity.Engine
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
                                 Players[removerPlayerIndex].CrusadeActive) ? 1 : 0;
 
-            // 1. Necro-mouser Cowardice: when isolated and removed, he moves 2 tiles away and places 3 adjacent Miasma Tiles (no Authority lost)
+            // 1. Necro-mouser Cowardice: when isolated and removed, he moves 2 tiles away and places 3 adjacent Miasma Tiles; the remover scores 2 Authority
             if (u.Definition.Id == "necromouser")
             {
                 u.CurrentHP = 1;
                 tile.Units.Remove(u);
+                // the player who knocked him down scores 2 Authority
+                if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
+                    AwardAuthority(removerPlayerIndex, 2 + crusadeBonus, "Reduced the Necromouser to 0 HP (Cowardice)");
                 // the Necromouser player picks where he flees: any tile 2 away he can stand on
                 var escapes = Board.Values.Where(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)).Select(t => t.Coord).ToList();
                 var escapeTile = escapes.Count > 0 ? Board[escapes[0]] : tile;

@@ -117,7 +117,11 @@ namespace CrittersOfCalamity.UI.Toolkit
                 if (n != kv.Value.Value) kv.Value.SetValue(n, true);   // retargets a count already running
             }
             Ui.Hide(_counters[ResourceType.Charcoal], p.Faction.Id != FactionId.FirestartingSquirrels);
-            _pileCap.text = p.Faction.Id == FactionId.GoatCabal ? "" : $"{p.ResourcePile.Count}/{CrittersGameEngine.ResourceCap(p)}";
+            int myGold = p.ResourcePile.Count(r => r == ResourceType.Gold);
+            _pileCap.text = p.Faction.Id == FactionId.GoatCabal ? $"{p.ResourcePile.Count - myGold}/6, Gold {myGold}/10" : $"{p.ResourcePile.Count}/{CrittersGameEngine.ResourceCap(p)}";
+            _pileCap.tooltip = p.Faction.Id == FactionId.GoatCabal ? "Resource cap: 6 resources plus up to 10 Gold (Kleptomancy)."
+                             : p.Faction.Id == FactionId.Necromouser ? $"Resource cap: {CrittersGameEngine.ResourceCap(p)} (the Necromouser keeps 2 more than other factions)."
+                             : $"Resource cap: {CrittersGameEngine.ResourceCap(p)}.";
 
             // the Authority track
             _track.Bind(e.Players.Where(x => x.Faction != null).Select(x => new AuthorityTrack.Entry
@@ -258,7 +262,17 @@ namespace CrittersOfCalamity.UI.Toolkit
                 int n = x.ResourcePile.Count(r => r == rt);
                 if (n > 0 || rt != ResourceType.Charcoal) parts.Add($"{n} {rt}");
             }
-            Row("Resources", x.Faction.Id == FactionId.GoatCabal ? $"{x.ResourcePile.Count}" : $"{x.ResourcePile.Count} / {CrittersGameEngine.ResourceCap(x)}");
+            if (x.Faction.Id == FactionId.GoatCabal)
+            {
+                int gold = x.ResourcePile.Count(r => r == ResourceType.Gold);
+                Row("Resources", $"{x.ResourcePile.Count - gold} / 6");
+                Row("Gold (Kleptomancy)", $"{gold} / 10");
+            }
+            else Row("Resources", $"{x.ResourcePile.Count} / {CrittersGameEngine.ResourceCap(x)}");
+            if (x.Faction.Id == FactionId.GoatCabal)
+                _oppCard.Add(Ui.Text("Resource cap: 6 resources plus up to 10 Gold. Extra goes back at the end of their turn.", "opponent-card__line"));
+            else if (x.Faction.Id == FactionId.Necromouser)
+                _oppCard.Add(Ui.Text($"Resource cap: {CrittersGameEngine.ResourceCap(x)} (the Necromouser keeps 2 more than other factions). Extra goes back at the end of their turn.", "opponent-card__line"));
             _oppCard.Add(Ui.Text(string.Join(", ", parts), "opponent-card__line"));
             Row("Relic cards in hand", x.RelicHand.Count.ToString());
             var crafted = _ui.Hud.ToolkitCraftedCards(x);
@@ -281,16 +295,16 @@ namespace CrittersOfCalamity.UI.Toolkit
         void RefreshPileBoxes(CrittersGameEngine e)
         {
             if (_pileBoxes == null) return;
-            var rows = new List<(string label, string sub, int n)>();
+            var rows = new List<(string label, string sub, int n, string kind)>();
             int goats = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.GoatCabal);
             int mice = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.Necromouser);
             foreach (var x in e.Players)
             {
                 if (x.Faction == null) continue;
                 if (x.Faction.Id == FactionId.GoatCabal)
-                    rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged));
+                    rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged, "purgatory"));
                 else if (x.Faction.Id == FactionId.Necromouser)
-                    rows.Add(("Dead units", (mice > 1 ? x.DisplayName + ": " : "") + "in the Cauldron", x.NecromouserCauldronDeadCount));
+                    rows.Add(("The Cauldron", (mice > 1 ? x.DisplayName + ": " : "") + "dead units brewing", x.NecromouserCauldronDeadCount, "cauldron"));
             }
             string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n));
             if (key == _pileKey) return;
@@ -299,6 +313,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             foreach (var r in rows)
             {
                 var box = Ui.El("pile-box");
+                box.AddToClassList("pile-box--" + r.kind);
                 box.pickingMode = PickingMode.Ignore;
                 var col = Ui.El("pile-box__text");
                 col.pickingMode = PickingMode.Ignore;

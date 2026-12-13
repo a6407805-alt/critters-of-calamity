@@ -45,7 +45,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "A warband led by a ferocious boar. Strong early, it wins by attacking and by dressing Curly Tail in golden gear.",
                 Objective = "Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Supply Lines let your army cross the map in one move to reach the next fight.",
+                Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Linked War Parties let your army cross the map in one move to reach the next fight.",
                 Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.") },
                 Excavation = new[]
                 {
@@ -56,7 +56,6 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
                     S("Spoils of War and Pillage", "Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win."),
-                    S("Supply Line", "Up to twice per Main phase: discard 1 Wood to place a Supply Line Tile on a forest tile next to a War Party or another Supply Line Tile. Units can move between any linked tiles in one move."),
                     S("Taunt", "At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
                     S("Recruit", "1 Warband at every War Party.")
                 },
@@ -212,7 +211,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("The Cauldron", "Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron."),
                     S("Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
-                    S("Cowardice", "If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose and places up to 3 Miasma Tiles around him, with no Authority lost.")
+                    S("Cowardice", "If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose and places up to 3 Miasma Tiles around him. The player who knocked him down scores 2 Authority.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
                 BuildWhere = "Necromouser has no building."
@@ -243,13 +242,13 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Fire Tile", "Hurts units that enter. Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds."),
+                    S("Fire Tile", "Hurts units that enter (unless they pay 1 Stone to put it out). Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds."),
                     S("Burned Area", "Cards burned by Squirrel effects leave the game. See them on the table."),
                     S("Charcoal", "A resource only Squirrels use.")
                 },
                 OffTurn = new[]
                 {
-                    S("Fire Tiles hurt", "When other players move onto one of your Fire Tiles, 1 of the units that entered takes 1 HP."),
+                    S("Fire Tiles hurt", "When other players move onto one of your Fire Tiles, 1 of the units that entered takes 1 HP, unless that player pays 1 Stone to put the fire out."),
                     S("Thaw", "At the start of your Draw phase, Glacier Tiles next to your Fire Tiles melt back into the tiles they were.")
                 },
                 Watch = "Fire hurts your own units too unless they're in a Bunker or are the Pyromaniac.",
@@ -361,7 +360,7 @@ namespace CrittersOfCalamity.Model
                     S("Subservience (Horned Beast)", "A player under a Subservience restriction pays it in their own Draw phase.")
                 },
                 Watch = "Some Grimoire cards and Bindings cost Authority. Keep a cushion.",
-                BuildWhere = "Summoning Circle: on a tile with 5 or more of your Goats (Purge 1)."
+                BuildWhere = "Summoning Circle: on a tile with 5 or more of your Goats (Purge 1), or on any tile but a stream with one of your demons and no enemy units."
             },
             [FactionId.CarnivorousQueen] = new Guide
             {

@@ -48,7 +48,7 @@ namespace CrittersOfCalamity.Model
             var list = new List<KeyValuePair<TokenType, int>>();
             switch (faction)
             {
-                case FactionId.CurlyTail: break;   // Supply Lines are tiles now (8, counted on the board)
+                case FactionId.CurlyTail: break;
                 case FactionId.HordeOfTheMillions:
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Gluttony, 3));
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Catapult, 2));
@@ -78,7 +78,6 @@ namespace CrittersOfCalamity.Model
             switch (faction)
             {
                 case FactionId.TroubleMakingTanukis: list.Add(new KeyValuePair<string, int>("Fallen Leaves", 13)); break;
-                case FactionId.CurlyTail: list.Add(new KeyValuePair<string, int>("Supply Line", 8)); break;
                 case FactionId.Necromouser: list.Add(new KeyValuePair<string, int>("Miasma", 9)); break;
                 case FactionId.FirestartingSquirrels: list.Add(new KeyValuePair<string, int>("Fire", 6)); break;
                 case FactionId.CapybaraCaravan: list.Add(new KeyValuePair<string, int>("Stream", 6)); break;
@@ -312,7 +311,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(stone: 1, gold: 1),
                     DisassembleGain = new ResourceCost(stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: place 1 of your faction's unique tiles (Fire, Miasma, Fallen Leaves, Capybara Stream or Glacier Tile) on any tile, even one holding another faction's unique tile (that tile is removed). Factions without unique faction tiles can't unearth or assemble this card."
+                    EffectText = "When Crafted: place 1 of your faction's unique tiles (Fire, Miasma, Fallen Leaves, Capybara Stream or Glacier Tile) on any tile within 2 tiles of one of your units, even one holding another faction's unique tile (that tile is removed). Factions without unique faction tiles can't unearth or assemble this card."
                 },
                 new RelicCardDef
                 {
@@ -320,7 +319,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 3 tiles of one of your units (Glacier Tiles included). Can't be crafted if there is none in range."
+                    EffectText = "When Crafted: you may remove 1 unique faction tile (not your own faction's) within 3 tiles of one of your units (Glacier Tiles included). If removing that tile normally scores Authority (a Miasma Tile, a Fire Tile or a flipped Trap Fallen Leaves tile: 1), you score it. Can't be crafted if there is none in range."
                 }
             };
         }
@@ -366,14 +365,13 @@ namespace CrittersOfCalamity.Model
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
-                        "Removing a Supply Line Tile: 1 Authority.",
                         "Removing a War Party: 1 Authority.",
                         "Removing Curly Tail (Strategic Retreat): 2 Authority. Curly Tail then sits out until the start of your next Draw phase, and his Hunger, Momentum and Thirst for Glory drop to 0."
                     },
                     MaterialsManifest = new List<string>
                     {
                         "20 Warband units", "1 Curly Tail special unit",
-                        "5 War Party Buildings", "8 Supply Line Tiles", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
+                        "5 War Party Buildings", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
                         "5 Golden Equipment Cards (Golden Sword, Golden War Axe, Golden Gauntlet, Golden Chest Plate, Tyrant's Crown)"
                     },
                     Units = new List<UnitDef>
@@ -550,6 +548,7 @@ namespace CrittersOfCalamity.Model
                     EnemyAuthorityScoring = new List<string>
                     {
                         "Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/3) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).",
+                        "Reducing the Necromouser to 0 HP (Cowardice triggers): 2 Authority.",
                         "Removing an isolated Miasma Tile: Attacker gains 1 Authority, Necromouser adds 1 Skeleton from supply to Cauldron."
                     },
                     MaterialsManifest = new List<string>
@@ -561,7 +560,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "skeleton", Name = "Skeleton", Faction = FactionId.Necromouser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Arise trait or Miasma awakening", AbilitiesText = "Spread the Bad News: Once during your main phase, remove 1 Skeleton Unit from the board (does not go to Cauldron) to place a Miasma Tile on its tile. Summoned by Arise: once per turn, spend 1 Dead from the Cauldron to summon 1 Skeleton on a Miasma Tile or on the Necromouser's tile." },
-                        new UnitDef { Id = "necromouser", Name = "Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move to a tile 2 away of your choice and place 3 adjacent Miasma Tiles. The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
+                        new UnitDef { Id = "necromouser", Name = "Necromouser", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "First time a unit is removed on/adjacent to a Miasma Tile: summon the Necromouser + 2 Skeletons on a tile next to where it fell (the Necromouser player picks; Miasma Tiles are not flipped).", AbilitiesText = "Necromancy: Summon 1 special unit/turn. Cowardice: Cannot be attacked while friendly units share his tile; when isolated and removed, move to a tile 2 away of your choice and place 3 adjacent Miasma Tiles (the player who reduced him to 0 HP scores 2 Authority). The Cauldron (on any turn): whenever a unit is removed on or next to a Miasma Tile, 1 Dead per faction goes into the Cauldron. Awakening: the first unit removed near your Miasma brings him out with 2 Skeletons on a tile next to it." },
                         new UnitDef { Id = "the_bloat", Name = "Bloat", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 1, SupplyCount = 3, SummoningCondition = "Remove 1 Dead from Cauldron -> Gain 1 Authority, summon on Necromouser's tile.", AbilitiesText = "Necrosis (Draw phase): Explode to deal 2HP damage to all enemy units on tile (bypasses 1HP cap). If removed before exploding, remover gains 1 Authority + 1 resource." },
                         new UnitDef { Id = "the_vanguard", Name = "Vanguard", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Devotion: If Necromouser is defending on an adjacent tile, Vanguard and all friendly units on Vanguard's tile join the defending battle." },
                         new UnitDef { Id = "the_brute", Name = "Brute", Faction = FactionId.Necromouser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 3, SummoningCondition = "Remove 3 Dead from Cauldron -> Gain 3 Authority, summon on Necromouser's tile.", AbilitiesText = "Can equip up to 2 Anankian Swords (+1 ATK each) and 1 Leather Boots (+1 Move)." }
@@ -588,7 +587,7 @@ namespace CrittersOfCalamity.Model
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 3 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
                     SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile and 1 crafted Acorn Firestarter card faceup on your table. During setup, no other player may place units within 3 tiles of a Bunker.",
-                    PrimaryColor = Palette.FromHex("#D9481C"),   // the Fire Tile color (Palette.FireGround)
+                    PrimaryColor = Palette.FromHex("#E85E1C"),   // a slightly more orange take on the Fire Tile color
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
                     PrimaryBuildingCost = new ResourceCost(stone: 2),
@@ -724,7 +723,7 @@ namespace CrittersOfCalamity.Model
                     BannerColor = Palette.FromHex("#7E1F22"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.SummoningCircle,
                     PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
-                    BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units, Purge 1 of those Goats and discard 1 Wood and 1 Stone to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
+                    BuildingRules = "Summoning Circle: Once during your Excavation phase, on a tile with 5 or more Goat units (Purge 1 of those Goats), or on any tile but a stream with one of your demons and no enemy units, discard 1 Wood and 1 Stone to craft a Summoning Circle there. Recruit summons 1 Goat at each Summoning Circle.",
                     SpeciesTraits = new List<string>
                     {
                         "Purgatory: Purged Goats go onto the Purgatory card, an off-board spot only you use.",
@@ -749,9 +748,9 @@ namespace CrittersOfCalamity.Model
                         new UnitDef { Id = "goat", Name = "Goat", Faction = FactionId.GoatCabal, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at Summoning Circles", AbilitiesText = "Invocation: Purge 1 Goat on a Summoning Circle and discard 1 Wood, 1 Stone, 1 Gold to place an Invocation Token on that Summoning Circle. Canto Inferno: once per Main phase, remove an Invocation Token and pay a demon's cost to summon it there. Effigy: once per Excavation phase, return 1 Purged to supply to place an Effigy Token on a Summoning Circle. Suspicion (on any turn): enemies can only move onto a Summoning Circle tile with at least as many units as there are Goats there. Sparagmos: once per Main phase, Purge 1 Goat from a Summoning Circle tile." },
                         new UnitDef { Id = "faust", Name = "Faust", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and 1 Wood.", AbilitiesText = "In the Pursuit of Knowledge: when summoned, read 2 Grimoire cards. Bargain: once per turn, return 1 Purged to your supply to read the top Grimoire card. Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
                         new UnitDef { Id = "the_midian", Name = "Midian", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Canto Inferno: 2 Purged to supply and discard 1 relic card from your Hand.", AbilitiesText = "A Gift: when summoned, gain 1 Authority per Summoning Circle. All Turns to Gold: once per Main phase, gain 1 free Gold. Binding: in your End phase, purge 1 Goat on his tile. Unbound: roll a die (1-3: lose 1 Gold, 4-6: lose 1 Authority)." },
-                        new UnitDef { Id = "serpentine_sovereign", Name = "Serpentine Sovereign", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Royal Decree: in your Main phase, use 1 Main Phase action to mark a tile up to 4 tiles away; at the start of your next Draw phase everything on it is removed. You can use it again once it resolves. Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
+                        new UnitDef { Id = "serpentine_sovereign", Name = "Serpentine Sovereign", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Royal Decree: in your Main phase, use 1 Main Phase action to mark a tile up to 4 tiles away; at the start of your next Draw phase everything on it is removed (+1 Authority if that destroys another faction's unique tile). You can use it again once it resolves. Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
                         new UnitDef { Id = "lord_of_war", Name = "Lord of War", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 0, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 3 Purged to supply.", AbilitiesText = "Fear: all enemy units on its tile lose 1 Defense. Onslaught: 3 free battles per Main phase. Greed: in each of its battles roll a die (even: +1 Authority, odd: lose 1 Gold). Binding: lose 1 Gold in your End phase. Unbound: lose 1 Authority." },
-                        new UnitDef { Id = "horned_beast", Name = "Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 6, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns: (1) every Move costs 1 more action; (2) no unearthing, assembling or disassembling; (3) in their Draw phase they give you a relic card, or you gain 1 Authority if they can't; (4) in their Draw phase they give you up to 3 random resources. Binding: lose 2 Gold in your End phase. Unbound: lose 1 Authority." }
+                        new UnitDef { Id = "horned_beast", Name = "Horned Beast", Faction = FactionId.GoatCabal, IsSpecialUnit = true, BaseAttack = 6, BaseDefense = 6, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Canto Inferno: 5 Purged to supply.", AbilitiesText = "Subservience: when summoned, choose a restriction on every other player for their next two turns: (1) every Move costs 1 more action; (2) no unearthing, assembling or disassembling; (3) in their Draw phase they each give you 1 random resource, and you gain 1 Authority for each player who can't. Binding: lose 2 Gold in your End phase. Unbound: lose 1 Authority." }
                     },
                     SubDeckCards = BuildGoatGrimoire14()
                 },

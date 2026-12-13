@@ -186,6 +186,7 @@ namespace CrittersOfCalamity.UI
                 _engine.OnBattleResolved -= ShowBattleReportPopup;
                 _engine.OnBattleDecisionRequired -= ShowBattleDecisionModal;
                 _engine.OnAnnouncement -= OnEngineAnnouncement;
+                _engine.OnGrimoireRead -= OnEngineGrimoireRead;
                 _engine.OnPrivateNotice -= OnEnginePrivateNotice;
                 _engine.OnDiceRolled -= StartDiceTumble;
                 _engine.OnEffectRoll -= QueueEffectRoll;
@@ -195,6 +196,7 @@ namespace CrittersOfCalamity.UI
             _engine.OnBattleResolved += ShowBattleReportPopup;
             _engine.OnBattleDecisionRequired += ShowBattleDecisionModal;
             _engine.OnAnnouncement += OnEngineAnnouncement;
+            _engine.OnGrimoireRead += OnEngineGrimoireRead;
             _engine.OnPrivateNotice += OnEnginePrivateNotice;
             _engine.OnDiceRolled += StartDiceTumble;
             _engine.OnEffectRoll += QueueEffectRoll;

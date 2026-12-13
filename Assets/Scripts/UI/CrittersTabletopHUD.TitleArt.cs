@@ -9,7 +9,7 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// Editor only: renders the title picture (Curly Tail's Warband charging the Horde of the Millions) with the
+    /// Editor only: renders the title picture (Curly Tail, the Squirrels, the Necromouser and the Briar fighting) with the
     /// game's own board and models. In Play mode, drop a file at Builds/render-request.txt; the picture is written
     /// to Builds/TitleArt.png (1920x1080) and the game goes back to the menu.
     /// </summary>
@@ -26,38 +26,63 @@ namespace CrittersOfCalamity.UI
             // optional "yaw pitch distance q r" in the request file frames the shot
             var parts = File.ReadAllText(RenderRequest).Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
             File.Delete(RenderRequest);
-            float[] v = { 150f, 24f, 5f, -1f, -1f };
+            float[] v = { 0f, 21f, 4.3f, 0f, 0f };
             for (int i = 0; i < parts.Length && i < v.Length; i++) float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
             StartCoroutine(RenderTitleArt(v[0], v[1], v[2], new HexCoord((int)v[3], (int)v[4])));
         }
 
         private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, HexCoord pivot)
         {
-            var e = TutorialScript.CreateGame();
-            var you = e.Players[TutorialScript.You]; var horde = e.Players[TutorialScript.Horde];
-            var front = new HexCoord(-1, -1);    // the clash
-            var behind = new HexCoord(-2, -1 + 1);
-            var swarm1 = new HexCoord(0, -2);
-            var swarm2 = new HexCoord(-1, -2);
-            var swarm3 = new HexCoord(0, -1);
-            e.PlaceBuilding(new HexCoord(-3, 1), BuildingType.WarParty, you);
-            var ct = e.SpawnUnit(front, "curly_tail", you, 1, true);
-            foreach (var u in ct)
-                foreach (var eq in you.Faction.Equipment.Where(x => x.Id == "golden_sword" || x.Id == "golden_chest_plate" || x.Id == "tyrants_crown"))
+            // Curly Tail's Warband, the Firestarting Squirrels, the Necromouser and the Briared Flower brawling across four
+            // tiles in a row, each on its own ground (War Party, Fire Tiles, Miasma, the Briar's forest), all facing the camera.
+            var e = new CrittersGameEngine(20261212);
+            e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.CurlyTail, FactionId.FirestartingSquirrels, FactionId.Necromouser, FactionId.BriaredFlower },
+                            new System.Collections.Generic.List<string> { "Curly Tail", "Squirrels", "Necromouser", "Briar" });
+            foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; }
+            var ct = e.Players[0]; var sq = e.Players[1]; var nm = e.Players[2]; var br = e.Players[3];
+            System.Action<HexCoord, TileTerrainType, FactionOverlayTileType, int> ground = (c, terr, ov, owner) =>
+            {
+                if (!e.Board.TryGetValue(c, out var t)) return;
+                t.BaseTerrain = terr; t.Overlay = ov; t.OverlayOwnerPlayerIndex = ov == FactionOverlayTileType.None ? -1 : owner;
+            };
+            // front row (r = 0), left to right
+            var curly = new HexCoord(-2, 0); var fire = new HexCoord(-1, 0); var miasma = new HexCoord(0, 0); var thorns = new HexCoord(1, 0);
+            ground(curly, TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
+            ground(fire, TileTerrainType.Forest, FactionOverlayTileType.Fire, sq.PlayerIndex);
+            ground(miasma, TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
+            ground(thorns, TileTerrainType.Forest, FactionOverlayTileType.None, -1);
+            // the back row (r = 1) carries each faction's ground and buildings behind the fight
+            ground(new HexCoord(-3, 1), TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
+            ground(new HexCoord(-2, 1), TileTerrainType.Forest, FactionOverlayTileType.Fire, sq.PlayerIndex);
+            ground(new HexCoord(-1, 1), TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
+            ground(new HexCoord(0, 1), TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
+            ground(new HexCoord(1, 1), TileTerrainType.Forest, FactionOverlayTileType.None, -1);
+            // the row in front of the fight is open ruin ground, so no trees stand between the camera and the brawl
+            for (int q = -3; q <= 3; q++) ground(new HexCoord(q, -1), TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
+            e.PlaceBuilding(new HexCoord(-3, 1), BuildingType.WarParty, ct);
+            e.PlaceBuilding(new HexCoord(-2, 1), BuildingType.Bunker, sq);
+            e.PlaceBuilding(new HexCoord(1, 1), BuildingType.PricklyThicket, br);
+
+            var cu = e.SpawnUnit(curly, "curly_tail", ct, 1, true);
+            foreach (var u in cu)
+                foreach (var eq in ct.Faction.Equipment.Where(x => x.Id == "golden_sword" || x.Id == "golden_chest_plate" || x.Id == "tyrants_crown"))
                     u.EquippedItems.Add(eq);
-            e.SpawnUnit(front, "warband", you, 3, true);
-            e.SpawnUnit(behind, "warband", you, 5, true);
-            e.SpawnUnit(swarm1, "millions", horde, 6, true);
-            e.SpawnUnit(swarm2, "king_of_the_millions", horde, 1, true);
-            e.SpawnUnit(swarm2, "millions", horde, 5, true);
-            e.SpawnUnit(swarm3, "millions", horde, 6, true);
-            e.PlaceBuilding(new HexCoord(2, -3), BuildingType.Burrow, horde);
-            e.SpawnUnit(new HexCoord(2, -3), "millions", horde, 4, true);
+            e.SpawnUnit(curly, "warband", ct, 3, true);
+            e.SpawnUnit(fire, "pyromaniac", sq, 1, true);
+            e.SpawnUnit(fire, "squirrel", sq, 3, true);
+            e.SpawnUnit(miasma, "necromouser", nm, 1, true);
+            e.SpawnUnit(miasma, "the_brute", nm, 1, true);
+            e.SpawnUnit(miasma, "skeleton", nm, 2, true);
+            e.SpawnUnit(thorns, "blooming_briar", br, 1, true);
+            e.SpawnUnit(thorns, "thorned_seed", br, 2, true);
 
             BindToEngine(e);
             var canvases = GetComponentsInChildren<Canvas>(true).Where(c => c.gameObject.activeSelf).ToList();
             foreach (var c in canvases) c.gameObject.SetActive(false);
-            _boardRenderer.SetCameraView(pivot, distance, yaw, pitch);
+            // centred between the middle two tiles; yaw 0 looks the way the miniatures face, so they all face the camera
+            var mid = (new HexCoord(-1, 0).ToWorldPosition(_boardRenderer.HexRadius) + new HexCoord(0, 0).ToWorldPosition(_boardRenderer.HexRadius)) * 0.5f
+                      + new Vector3(0f, 0f, 0.15f * _boardRenderer.HexRadius);
+            _boardRenderer.SetCameraView(mid, distance, yaw, pitch);
             for (int i = 0; i < 20; i++) yield return null;
 
             var cam = Camera.main;

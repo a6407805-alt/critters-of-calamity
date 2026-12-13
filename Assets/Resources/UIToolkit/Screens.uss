@@ -113,6 +113,30 @@
 .pile-box__label { font-size: var(--size-small); color: var(--sand-100); white-space: normal; flex-shrink: 1; }
 .pile-box__sub { font-size: 12px; color: var(--text-muted); }
 .pile-box__count { font-size: 30px; color: var(--gold-200); -unity-font-style: bold; margin-left: 10px; }
+/* the Goat Cabal's Purgatory (hellfire and a summoning ring) and the Necromouser's Cauldron (a bubbling brew of bones) */
+.pile-box--purgatory, .pile-box--cauldron {
+    min-height: 66px; padding: 6px 14px 6px 31%;
+    border-width: 0; border-radius: 0;
+    background-color: rgba(0,0,0,0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.pile-box--purgatory { background-image: url("Textures/purgatory_box.png"); }
+.pile-box--cauldron { background-image: url("Textures/cauldron_box.png"); }
+.pile-box--purgatory .pile-box__label, .pile-box--cauldron .pile-box__label {
+    -unity-font-definition: url("Fonts/Fraunces-SoftBlack.ttf"); font-size: 17px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.9);
+}
+.pile-box--purgatory .pile-box__label { color: #FFD9A8; }
+.pile-box--cauldron .pile-box__label { color: #E6D4FF; }
+.pile-box--purgatory .pile-box__sub { color: #E8A27A; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
+.pile-box--cauldron .pile-box__sub { color: #B9A6D6; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
+.pile-box--purgatory .pile-box__count, .pile-box--cauldron .pile-box__count {
+    font-size: 30px; min-width: 50px; -unity-text-align: middle-center;
+    border-radius: 25px; border-width: 2px; padding: 2px 6px;
+    text-shadow: 0 0 4px rgba(0,0,0,0.9);
+}
+.pile-box--purgatory .pile-box__count { color: #FFE2A0; background-color: rgba(60,8,6,0.85); border-color: #C4752E; }
+.pile-box--cauldron .pile-box__count { color: #E2CCFF; background-color: rgba(24,10,40,0.85); border-color: #8E5CC4; }
 .end-cluster {
     position: absolute;
     right: 0.5%;

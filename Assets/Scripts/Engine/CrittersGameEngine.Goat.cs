@@ -87,6 +87,9 @@ namespace CrittersOfCalamity.Engine
             p.GrimoireDiscard.Clear();
         }
 
+        /// <summary>A Grimoire card was read: seat, card title, effect text, and whether it took effect.</summary>
+        public event Action<int, string, string, bool> OnGrimoireRead;
+
         public void MillGrimoire(PlayerState p, int count)
         {
             for (int i = 0; i < count; i++) MillOneGrimoire(p);
@@ -108,7 +111,9 @@ namespace CrittersOfCalamity.Engine
             bool paid = ApplyGrimoire(p, card.Id);
             p.LastGrimoireText = card.EffectText + (paid ? "" : " (fizzled)");
             Log($"{p.DisplayName} read the Grimoire: {card.EffectText}{(paid ? "" : " -> couldn't pay, the card fizzled.")}");
-            Announce($"{p.DisplayName} read the Grimoire", $"<b>{card.Title}</b>\n{card.EffectText}" + (paid ? "" : "\n<i>They couldn't pay its cost, so it fizzled.</i>"));
+            // the table sees a Grimoire open and flip to this page (falls back to a popup with no animation listening)
+            if (OnGrimoireRead != null) OnGrimoireRead(p.PlayerIndex, card.Title, card.EffectText, paid);
+            else Announce($"{p.DisplayName} read the Grimoire", $"<b>{card.Title}</b>\n{card.EffectText}" + (paid ? "" : "\n<i>They couldn't pay its cost, so it fizzled.</i>"));
         }
 
         /// <summary>Applies one Grimoire card. Returns false (doing nothing) when its cost can't be paid.</summary>
@@ -190,30 +195,15 @@ namespace CrittersOfCalamity.Engine
                 else Log("Royal Decree lapsed: the Serpentine Sovereign is no longer bound.");
             }
 
-            // Subservience restrictions 3 and 4 are paid in the restricted player's Draw phase
-            if (p.SubservienceTurnsLeft > 0 && (p.SubservienceRestriction == 3 || p.SubservienceRestriction == 4))
+            // Subservience restriction 3 is paid in the restricted player's Draw phase
+            if (p.SubservienceTurnsLeft > 0 && p.SubservienceRestriction == 3)
             {
                 var goat = Players.FirstOrDefault(o => o.Faction != null && o.Faction.Id == FactionId.GoatCabal && o.PlayerIndex != p.PlayerIndex);
-                if (goat != null && p.SubservienceRestriction == 3)
+                if (goat != null)
                 {
-                    // 3: give the Goat player a relic card from your Hand; if you can't, they gain 1 Authority
-                    if (p.RelicHand.Count > 0)
-                    {
-                        int k = _rng.Next(p.RelicHand.Count);
-                        var card = p.RelicHand[k];
-                        p.RelicHand.RemoveAt(k);
-                        goat.RelicHand.Add(card);
-                        Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} a relic card ({card.Name}).");
-                    }
-                    else AwardAuthority(goat.PlayerIndex, 1, $"Subservience: {p.DisplayName} had no relic card to give");
-                }
-                else if (goat != null)
-                {
-                    // 4: give up to 3 random resources
-                    int n = 0;
-                    for (; n < 3; n++)
-                        if (!StealRandomResource(p, goat)) break;
-                    Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} {n} random resource(s).");
+                    // 3: give the Goat player 1 random resource; if you can't, they gain 1 Authority
+                    if (StealRandomResource(p, goat)) Log($"Subservience: {p.DisplayName} gave {goat.DisplayName} 1 random resource.");
+                    else AwardAuthority(goat.PlayerIndex, 1, $"Subservience: {p.DisplayName} had no resource to give");
                 }
             }
         }
@@ -234,13 +224,15 @@ namespace CrittersOfCalamity.Engine
                 if (tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin) RemoveStructureForAuthority(t, tk, false, p);
                 else t.Tokens.Remove(tk);
             }
-            if (t.Overlay != FactionOverlayTileType.None)
+            // every unique faction tile goes (a Fire Tile and whatever it covered); +1 Authority if another faction's went
+            bool destroyedEnemyTile = false;
+            for (int guard = 0; guard < 3 && t.Overlay != FactionOverlayTileType.None; guard++)
             {
-                if (IsLeaves(t) && t.OverlayOwnerPlayerIndex >= 0)
-                    Players[t.OverlayOwnerPlayerIndex].FallenLeavesStack.Add(t.Overlay == FactionOverlayTileType.FallenLeaf_Trap);
-                t.Overlay = FactionOverlayTileType.None;
-                t.OverlayOwnerPlayerIndex = -1;
+                if (t.OverlayOwnerPlayerIndex >= 0 && t.OverlayOwnerPlayerIndex != p.PlayerIndex) destroyedEnemyTile = true;
+                ClearUniqueTile(t);
             }
+            if (t.Overlay != FactionOverlayTileType.None) { t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; }
+            if (destroyedEnemyTile) AwardAuthority(p.PlayerIndex, 1, "Royal Decree destroyed a unique faction tile");
         }
 
         /// <summary>Bound demons whose binding has been dealt with in this End phase.</summary>
@@ -390,8 +382,7 @@ namespace CrittersOfCalamity.Engine
                     var c = NewChoice("subservience", p.PlayerIndex, "Subservience", "Choose a restriction for every other player during their next two turns.");
                     AddOption(c, "1: Movements cost 1 more action");
                     AddOption(c, "2: No unearthing, assembling or disassembling relic cards");
-                    AddOption(c, "3: In their Draw phase they give you a relic card (if they can't, you gain 1 Authority)");
-                    AddOption(c, "4: In their Draw phase they give you up to 3 random resources");
+                    AddOption(c, "3: In their Draw phase they give you 1 random resource (if they can't, you gain 1 Authority)");
                     break;
                 }
             }
@@ -473,8 +464,7 @@ namespace CrittersOfCalamity.Engine
             {
                 case 1: what = "every Move costs 1 more action"; break;
                 case 2: what = "no unearthing, assembling or disassembling"; break;
-                case 3: what = "in your Draw phase you give the Goat Cabal a relic card (or they gain 1 Authority)"; break;
-                case 4: what = "in your Draw phase you give the Goat Cabal up to 3 random resources"; break;
+                case 3: what = "in your Draw phase you give the Goat Cabal 1 random resource (or they gain 1 Authority)"; break;
                 default: return null;
             }
             return $"Horned Beast's Subservience: {what} ({p.SubservienceTurnsLeft} turn{(p.SubservienceTurnsLeft == 1 ? "" : "s")} left)";
@@ -608,8 +598,8 @@ namespace CrittersOfCalamity.Engine
             if (bound("faust"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "bargain", Name = "Bargain (Faust)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = "Once per turn: return 1 Purged to your supply to read the top Grimoire card and apply it.",
+                    Id = "bargain", Name = "Bargain (Faust)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                    Summary = "Once per turn, in your Main phase: return 1 Purged to your supply to read the top Grimoire card and apply it.",
                     Check = pl => Uses("bargain") > 0 ? "Already used this turn." : pl.GoatPurged < 1 ? "Needs 1 Purged." : null,
                     Run = (pl, a, b, o) =>
                     {
@@ -640,7 +630,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "royal_decree", Name = "Royal Decree (Serpentine Sovereign)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Uses 1 Main Phase action: mark a tile up to 4 tiles from the Serpentine Sovereign. At the start of your next Draw phase, everything still on it is removed. You can't use it again until that happens.",
+                    Summary = "Uses 1 Main Phase action: mark a tile up to 4 tiles from the Serpentine Sovereign. At the start of your next Draw phase, everything still on it is removed (+1 Authority if that destroys another faction's unique tile). You can't use it again until that happens.",
                     Prompt1 = "Click a tile up to 4 tiles from the Serpentine Sovereign.",
                     Check = pl => pl.RoyalDecreeArmed ? $"Your Royal Decree on {pl.RoyalDecreeTile} hasn't resolved yet." :
                                   MainPhaseActionsRemaining < 1 ? "No Main Phase actions left." :

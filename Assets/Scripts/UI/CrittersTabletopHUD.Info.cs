@@ -623,7 +623,7 @@ namespace CrittersOfCalamity.UI
                                       "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
                     else if (tile.Overlay == FactionOverlayTileType.Fire)
                     {
-                        sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe).\n" +
+                        sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe). The entering player may pay 1 Stone instead to put the fire out (no damage, +1 Authority); the tile goes back to what it was before.\n" +
                                       "• In the Squirrels' End phase it burns, in this order: Squirrels on it go back to supply for 1 Charcoal each; 1 building or token on it burns (never a Bunker or a Coin); " +
                                       "other factions' units are driven to an adjacent tile and take 1 HP if they end on a Fire, forest or ruin tile; the first time it burns, the fire spreads to a random adjacent tile that can take one, dealing 1 HP there (each Fire Tile spreads only once); " +
                                       "the top card of the resource deck burns.\n" +
@@ -927,7 +927,6 @@ namespace CrittersOfCalamity.UI
                 }
                 case FactionId.Necromouser: sb.AppendLine($"Miasma tiles: {_engine.MiasmaTilesLeft(p)} of {CrittersGameEngine.MiasmaSupply} in supply"); break;
                 case FactionId.FirestartingSquirrels: sb.AppendLine($"Fire tiles: {_engine.FireTilesLeft(p)} of 6 in supply"); break;
-                case FactionId.CurlyTail: sb.AppendLine($"Supply Line tiles: {_engine.SupplyLineTilesLeft(p)} of {CrittersGameEngine.SupplyLineSupply} in supply"); break;
                 case FactionId.CapybaraCaravan:
                 {
                     int on = _engine.Board.Values.Count(t => t.Overlay == FactionOverlayTileType.CapybaraStream && t.OverlayOwnerPlayerIndex == p.PlayerIndex);
