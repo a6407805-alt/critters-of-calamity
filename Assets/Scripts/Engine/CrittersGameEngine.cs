@@ -113,6 +113,10 @@ namespace CrittersOfCalamity.Engine
         public List<RelicCardDef> RelicHand = new List<RelicCardDef>();
         public List<RelicCardDef> TableRelics = new List<RelicCardDef>();
         public List<FactionSubDeckCardDef> PurchasedTradedGoods = new List<FactionSubDeckCardDef>();
+        /// <summary>The Riverkeeper's Pact gear the Capybaras have bought ("deluge", "stomp", "morale"); lost if he leaves the board.</summary>
+        public List<string> RiverkeeperGear = new List<string>();
+        /// <summary>Morale: the guest chosen to fight for the Capybaras in their next battle on the Riverkeeper's tile this turn.</summary>
+        public string MoraleGuestId;
         public bool HorseHairBrushReady;   // Traded Good discarded in an Excavation phase: the next unearth or assemble costs 1 less
 
         // Faction 1: Curly Tail's Warband Meters & State
@@ -296,6 +300,9 @@ namespace CrittersOfCalamity.Engine
         public List<UnitInstance> AttackerDamageOrder = new List<UnitInstance>();
         public List<UnitInstance> DefenderDamageOrder = new List<UnitInstance>();
         public int QuickFeetEligiblePlayerIndex = -1;
+        /// <summary>Morale (Riverkeeper): a guest fighting for the Capybaras in this battle, and on which side.</summary>
+        public UnitInstance MoraleGuest;
+        public bool MoraleForAttacker;
     }
 
     /// <summary>
@@ -955,6 +962,7 @@ namespace CrittersOfCalamity.Engine
 
             CurrentTurnPlayerIndex = playerIndex;
             var p = Players[CurrentTurnPlayerIndex];
+            foreach (var pl in Players) pl.MoraleGuestId = null;   // Morale lasts only for the turn it was used
 
             // Reset per-turn flags
             UsedUnearthThisTurn = false;
@@ -1119,6 +1127,9 @@ namespace CrittersOfCalamity.Engine
         /// Curly Tail's meters at the end of the Main phase: 1. Thirst +1, 2. pay Hunger, 3. Hunger +1.
         /// Returns false when the player has to choose which resources Curly Tail eats (the End phase waits for that choice).
         /// </summary>
+        /// <summary>What Curly Tail eats at each Hunger level: 0, 1, 1, 2 and 3 resources.</summary>
+        public static int HungerResources(int level) => level <= 0 ? 0 : level <= 2 ? 1 : level == 3 ? 2 : 3;
+
         private bool ResolveCurlyTailEndOfMainPhaseMeters(PlayerState p)
         {
             // 1. Raise Thirst for Glory by 1
@@ -1131,15 +1142,9 @@ namespace CrittersOfCalamity.Engine
                 FinishCurlyTailHunger(p, true);
                 return true;
             }
-            int resNeeded = (p.CurlyTailHunger == 1) ? 1 : 2;
-            bool paidFully = p.ResourcePile.Count >= resNeeded && (p.CurlyTailHunger < 4 || p.RelicHand.Count >= 1);
+            int resNeeded = HungerResources(p.CurlyTailHunger);
+            bool paidFully = p.ResourcePile.Count >= resNeeded;
             int resPay = Mathf.Min(resNeeded, p.ResourcePile.Count);   // pay what you can
-            if (p.CurlyTailHunger == 4 && p.RelicHand.Count > 0)
-            {
-                RelicDiscardPile.Add(p.RelicHand[0]);
-                Log($"{p.DisplayName} discarded '{p.RelicHand[0].Name}' for Hunger Level 4.");
-                p.RelicHand.RemoveAt(0);
-            }
             if (resPay == 0)
             {
                 FinishCurlyTailHunger(p, paidFully);
@@ -1306,10 +1311,10 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.CapybaraCaravan:
-                    int guestOwners = Players.Count(pl => pl.PlayerIndex != p.PlayerIndex && Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == pl.PlayerIndex && u.IsGuest));
+                    int guestOwners = Players.Count(pl => Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == pl.PlayerIndex && u.IsGuest));
                     // capped at 1 Authority per turn however many players have a Guest
                     if (guestOwners > 0) AwardAuthority(p.PlayerIndex, 1, $"Customary Greeting: {guestOwners} player(s) have a Guest unit (1 Authority per turn)");
-                    else Log("Customary Greeting: no other player has a Guest unit, so nothing was scored.");
+                    else Log("Customary Greeting: no player has a Guest unit, so nothing was scored.");
                     break;
 
                 case FactionId.GoatCabal:
@@ -1346,14 +1351,7 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Capybara Caravan Watering Hole Guest draw (Line 823) & Stall refill (Line 840)
-            bool controlsGuest = Board.Values.SelectMany(t => t.Units).Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.IsGuest);
-            if (controlsGuest)
-            {
-                var guestRes = DrawRandomResourceCard();
-                p.ResourcePile.Add(guestRes);
-                Log($"{p.DisplayName} controls a Guest unit -> Drew 1 Resource ({guestRes}) from Watering Hole.");
-            }
+            // Capybara Caravan: the Trader's stall refills (Guests no longer draw a resource)
             RefillTradedGoodsStall();
 
             if (CurrentPhase == TurnPhase.GameOver) return;
@@ -1367,6 +1365,14 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>Total relic cards held: the hand plus crafted cards.</summary>
         public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count;
+
+        /// <summary>The crafted cards Ceremonial Bow and Arrow can shoot: facedown Table relics, then crafted Acorn
+        /// Firestarters, then bought Traded Goods (in that order, for the target index).</summary>
+        public static int BowTargetCount(PlayerState p) => p.TableRelics.Count + p.SquirrelsCraftedFirestarters + p.PurchasedTradedGoods.Count;
+        public static string BowTargetName(PlayerState p, int i) =>
+            i < p.TableRelics.Count ? $"facedown card #{i + 1}" :
+            i < p.TableRelics.Count + p.SquirrelsCraftedFirestarters ? "crafted Acorn Firestarter" :
+            p.PurchasedTradedGoods[i - p.TableRelics.Count - p.SquirrelsCraftedFirestarters].Title;
 
         /// <summary>The most resources a player can hold at any moment: 6 (the Necromouser's Hoarder keeps 8, the Goat Cabal's Kleptomancy 10 Gold and 6 others).</summary>
         public static int ResourceCap(PlayerState p) => p.Faction != null && p.Faction.Id == FactionId.Necromouser ? 8 : 6;
@@ -2515,11 +2521,11 @@ namespace CrittersOfCalamity.Engine
                 fromTile.Units.Remove(u);
                 toTile.Units.Add(u);
                 u.HasMovedThisTurn = true;
-                u.IsGuest = BecomesGuestOnArrival(toTile, u.OwnerPlayerIndex);   // leaving its tile ends guest status
+                u.IsGuest = BecomesGuestOnArrival(toTile, u.OwnerPlayerIndex, u.Definition.Id);   // leaving its tile ends guest status
             }
-            if (movableUnits.Any(u => u.IsGuest))
+            if (movableUnits.Any(u => u.IsGuest && p.Faction.Id != FactionId.CapybaraCaravan))
                 Reaction(Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan), "Watering Hole",
-                    $"{p.DisplayName}'s units moved onto {toCoord}, a Capybara Wallow (or the Riverkeeper's tile), and became Guests. They draw 1 resource in their owner's End phase, and the Capybaras score Customary Greeting for them.");
+                    $"{p.DisplayName}'s units moved onto {toCoord}, a Capybara Wallow (or the Riverkeeper's tile), and became Guests. The Capybaras score Customary Greeting for them.");
             if (movableUnits.Any(u => u.Definition.Id == "riverkeeper")) WelcomeGuestsAtRiverkeeper(toTile);
 
             // Trouble Making Tanukis: The Coin Hunt (compulsory - Line 614) & Shrine Coin Scoring (+2 Authority - Line 612)
@@ -3012,6 +3018,21 @@ namespace CrittersOfCalamity.Engine
                 }
             };
             Log($"{attacker.DisplayName} declared an attack on {defender.DisplayName} at {coord}.");
+            // Morale: the guest the Capybaras chose fights for them here (never against its own owner)
+            foreach (var side in new[] { attacker, defender })
+            {
+                if (string.IsNullOrEmpty(side.MoraleGuestId)) continue;
+                var other = side == attacker ? defender : attacker;
+                var g = tile.Units.FirstOrDefault(u => u.InstanceId == side.MoraleGuestId);
+                if (g != null && g.IsGuest && g.OwnerPlayerIndex != other.PlayerIndex &&
+                    tile.Units.Any(u => u.OwnerPlayerIndex == side.PlayerIndex && u.Definition.Id == "riverkeeper"))
+                {
+                    PendingBattle.MoraleGuest = g;
+                    PendingBattle.MoraleForAttacker = side == attacker;
+                    side.MoraleGuestId = null;
+                    Log($"Morale: {Players[g.OwnerPlayerIndex].DisplayName}'s {g.Definition.Name} fights for {side.DisplayName}.");
+                }
+            }
 
             ContinuePendingBattle();
             return PendingBattle == null ? LastBattleReport : null;
@@ -3162,7 +3183,7 @@ namespace CrittersOfCalamity.Engine
             switch (relicId)
             {
                 case "abandoned_road": return CurrentPhase == TurnPhase.MainPhase; // "During your Main phase"
-                case "ceremonial_bow_and_arrow": return Players.Any(o => o.PlayerIndex != p.PlayerIndex && o.TableRelics.Count > 0); // "During your turn"
+                case "ceremonial_bow_and_arrow": return Players.Any(o => o.PlayerIndex != p.PlayerIndex && BowTargetCount(o) > 0); // "During your turn"
             }
             return false;
         }
@@ -3189,13 +3210,30 @@ namespace CrittersOfCalamity.Engine
             {
                 if (targetPlayer < 0 || targetPlayer >= Players.Count || targetPlayer == seat) return false;
                 var victim = Players[targetPlayer];
-                if (targetIndex < 0 || targetIndex >= victim.TableRelics.Count) return false;
+                if (targetIndex < 0 || targetIndex >= BowTargetCount(victim)) return false;
                 DiscardTableRelic(p, relicId);
-                var lost = victim.TableRelics[targetIndex];
-                victim.TableRelics.RemoveAt(targetIndex);
-                RelicDiscardPile.Add(lost);
-                Log($"{p.DisplayName} used Ceremonial Bow and Arrow: {victim.DisplayName} discarded '{lost.Name}' from their Table.");
-                Announce("Ceremonial Bow and Arrow", $"{p.DisplayName} shot down {victim.DisplayName}'s crafted card: {lost.Name}. It went to the Discard Area.");
+                string lostName;
+                if (targetIndex < victim.TableRelics.Count)
+                {
+                    var lost = victim.TableRelics[targetIndex];
+                    victim.TableRelics.RemoveAt(targetIndex);
+                    RelicDiscardPile.Add(lost);
+                    lostName = lost.Name;
+                }
+                else if (targetIndex < victim.TableRelics.Count + victim.SquirrelsCraftedFirestarters)
+                {
+                    victim.SquirrelsCraftedFirestarters--;   // the Acorn Firestarter goes back to the Squirrels' faction cards
+                    lostName = "Acorn Firestarter";
+                }
+                else
+                {
+                    var g = victim.PurchasedTradedGoods[targetIndex - victim.TableRelics.Count - victim.SquirrelsCraftedFirestarters];
+                    victim.PurchasedTradedGoods.Remove(g);
+                    TradedGoodsDiscard.Add(g);
+                    lostName = g.Title;
+                }
+                Log($"{p.DisplayName} used Ceremonial Bow and Arrow: {victim.DisplayName} lost their crafted '{lostName}'.");
+                Announce("Ceremonial Bow and Arrow", $"{p.DisplayName} shot down {victim.DisplayName}'s crafted card: {lostName}.");
             }
             else return false;
 
@@ -3241,6 +3279,13 @@ namespace CrittersOfCalamity.Engine
             pb.AttackerDefensePoints = pb.AttackerUnits.Sum(u => GetUnitBattleDefense(pb.Attacker, pb.Tile, u));
             pb.DefenderAttackPoints = pb.DefenderUnits.Sum(u => GetUnitBattleAttack(pb.Defender, pb.Tile, u));
             pb.DefenderDefensePoints = pb.DefenderUnits.Sum(u => GetUnitBattleDefense(pb.Defender, pb.Tile, u));
+            if (pb.MoraleGuest != null && pb.Tile.Units.Contains(pb.MoraleGuest))
+            {
+                var gOwner = Players[pb.MoraleGuest.OwnerPlayerIndex];
+                int ga = GetUnitBattleAttack(gOwner, pb.Tile, pb.MoraleGuest), gd = GetUnitBattleDefense(gOwner, pb.Tile, pb.MoraleGuest);
+                if (pb.MoraleForAttacker) { pb.AttackerAttackPoints += ga; pb.AttackerDefensePoints += gd; }
+                else { pb.DefenderAttackPoints += ga; pb.DefenderDefensePoints += gd; }
+            }
             pb.Report.AttackerUnitAttackSum = pb.AttackerAttackPoints;
             pb.Report.DefenderUnitDefenseSum = pb.DefenderDefensePoints;
         }
@@ -4350,7 +4395,7 @@ namespace CrittersOfCalamity.Engine
                     Definition = def,
                     CurrentHP = def.BaseMaxHP + bonusHp,
                     MaxHP = def.BaseMaxHP + bonusHp,
-                    IsGuest = BecomesGuestOnArrival(tile, owner.PlayerIndex)
+                    IsGuest = BecomesGuestOnArrival(tile, owner.PlayerIndex, unitId)
                 };
                 tile.Units.Add(inst);
                 list.Add(inst);
@@ -4371,10 +4416,13 @@ namespace CrittersOfCalamity.Engine
         /// Watering Hole (Part 15 Faction 7): an enemy unit that enters a tile with a Wallow and a Capybara unit, or a tile
         /// with the Riverkeeper, becomes a Guest.
         /// </summary>
-        internal bool BecomesGuestOnArrival(HexTileState tile, int unitOwner)
+        internal bool BecomesGuestOnArrival(HexTileState tile, int unitOwner, string unitId = null)
         {
             var capy = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
-            if (capy == null || capy.PlayerIndex == unitOwner) return false;
+            if (capy == null) return false;
+            if (capy.PlayerIndex == unitOwner && unitId != "riverkeeper" && unitId != "capybara_trader") return false;   // of the Capybaras' own units, only these two can be Guests
+            if (unitId == "riverkeeper" && capy.PlayerIndex == unitOwner)
+                return tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "capybara");
             bool wallow = tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Building.OwnerPlayerIndex == capy.PlayerIndex;
             bool capybara = tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "capybara");
             bool riverkeeper = tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "riverkeeper");
@@ -4386,7 +4434,7 @@ namespace CrittersOfCalamity.Engine
         {
             var rk = tile.Units.FirstOrDefault(u => u.Definition.Id == "riverkeeper");
             if (rk == null) return;
-            foreach (var u in tile.Units.Where(u => u.OwnerPlayerIndex != rk.OwnerPlayerIndex)) u.IsGuest = true;
+            foreach (var u in tile.Units.Where(u => u.OwnerPlayerIndex != rk.OwnerPlayerIndex || u.Definition.Id == "capybara_trader")) u.IsGuest = true;
         }
 
         /// <summary>Watering Hole: guests that attack the Trader or the Riverkeeper, or destroy a Wallow, stop being guests.</summary>
@@ -4417,7 +4465,9 @@ namespace CrittersOfCalamity.Engine
             // Capybara Caravan Watering Hole case 2: building a Wallow on a tile that already has enemy units makes them Guests
             if (type == BuildingType.Wallow)
             {
-                foreach (var enemy in tile.Units.Where(u => u.OwnerPlayerIndex != owner.PlayerIndex))
+                foreach (var enemy in tile.Units.Where(u => u.OwnerPlayerIndex != owner.PlayerIndex ||
+                                                            ((u.Definition.Id == "riverkeeper" || u.Definition.Id == "capybara_trader") &&
+                                                             tile.Units.Any(c => c.OwnerPlayerIndex == owner.PlayerIndex && c.Definition.Id == "capybara"))))
                     enemy.IsGuest = true;
             }
             // The Chrysalis is also a 0/2/2 unit standing on its own tile

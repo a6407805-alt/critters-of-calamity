@@ -215,8 +215,7 @@ namespace CrittersOfCalamity.UI
             if (_handCardsRoot == null) return;
             foreach (Transform c in _handCardsRoot) Destroy(c.gameObject);
             HideCardPreview();
-            var crafted = viewer.TableRelics.ToList();
-            for (int f = 0; f < viewer.SquirrelsCraftedFirestarters; f++) crafted.Add(AcornFirestarterCard);
+            var crafted = CraftedCardsOf(viewer);
             // Overlap the cards a little when the hand is big, so they always fit
             var hl = _handCardsRoot.GetComponent<HorizontalLayoutGroup>();
             float width = ((RectTransform)_handCardsRoot).rect.width;

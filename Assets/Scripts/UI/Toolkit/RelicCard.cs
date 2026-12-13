@@ -57,7 +57,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             EnableInClassList("needs-renovation", !crafted);
             _name.text = card?.Name ?? "";
             _effect.text = card?.EffectText ?? "";
-            _state.text = crafted ? "Repaired" : "Needs renovation";
+            _state.text = crafted ? "Assembled" : "Needs to be assembled";
             _cost.text = costText ?? "";
             Ui.Hide(_cost, string.IsNullOrEmpty(costText));
         }

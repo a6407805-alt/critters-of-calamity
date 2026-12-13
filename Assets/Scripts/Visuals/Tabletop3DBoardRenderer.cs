@@ -44,6 +44,7 @@ namespace CrittersOfCalamity.Visuals
         private Dictionary<Color, Material> _matCache = new Dictionary<Color, Material>();
         private Dictionary<HexCoord, GameObject> _tileObjects = new Dictionary<HexCoord, GameObject>();
         private Dictionary<HexCoord, GameObject> _tileDecos = new Dictionary<HexCoord, GameObject>();
+        private Dictionary<HexCoord, TileTerrainType> _tileDecoTerrain = new Dictionary<HexCoord, TileTerrainType>();
         private GameObject _selectionRing;
 
         // Camera orbit / pan state sized for the 108-tile Continent board
@@ -409,6 +410,7 @@ namespace CrittersOfCalamity.Visuals
                 CreateTerrainDecorations(deco, tileState.BaseTerrain);
                 _tileObjects[coord] = hexGo;
                 _tileDecos[coord] = deco.gameObject;
+                _tileDecoTerrain[coord] = tileState.BaseTerrain;
             }
         }
 
@@ -474,6 +476,16 @@ namespace CrittersOfCalamity.Visuals
         private void ApplyOverlayLook(HexTileState tile)
         {
             if (!_tileObjects.TryGetValue(tile.Coord, out var hexGo)) return;
+            // a tile whose ground changed (Deluge, the Capybaras' Forbidden Jar) gets new props for its new terrain
+            if (_tileDecoTerrain.TryGetValue(tile.Coord, out var builtFor) && builtFor != tile.BaseTerrain && _tileDecos.TryGetValue(tile.Coord, out var oldDeco))
+            {
+                Destroy(oldDeco);
+                var nd = new GameObject("Deco").transform;
+                nd.SetParent(hexGo.transform, false);
+                CreateTerrainDecorations(nd, tile.BaseTerrain);
+                _tileDecos[tile.Coord] = nd.gameObject;
+                _tileDecoTerrain[tile.Coord] = tile.BaseTerrain;
+            }
             bool overlay = tile.Overlay != FactionOverlayTileType.None;
             hexGo.GetComponent<MeshRenderer>().sharedMaterial = overlay ? GetOverlayMaterial(tile.Overlay) : GetTerrainMaterial(tile.BaseTerrain);
             if (_tileDecos.TryGetValue(tile.Coord, out var deco))

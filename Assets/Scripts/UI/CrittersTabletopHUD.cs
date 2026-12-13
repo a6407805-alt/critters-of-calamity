@@ -812,6 +812,22 @@ namespace CrittersOfCalamity.UI
             EffectText = "Crafted card (Firestarting Squirrels). Once per Main phase, discard it to place a Fire Tile on a tile with a Squirrel or the Pyromaniac: a forest tile, or any tile with an Oil Token."
         };
 
+        /// <summary>A Traded Good bought from the Capybara Trader, shown in the buyer's hand as a crafted card.</summary>
+        internal static RelicCardDef TradedGoodAsCrafted(FactionSubDeckCardDef g) => new RelicCardDef
+        {
+            Id = g.Id, Name = g.Title, Cost = g.Cost, DisassembleGain = new ResourceCost(),
+            EffectText = "Crafted Traded Good (bought from the Capybara Trader). " + g.EffectText
+        };
+
+        /// <summary>Every crafted card a player holds: Table relics, Acorn Firestarters and bought Traded Goods.</summary>
+        internal static List<RelicCardDef> CraftedCardsOf(PlayerState p)
+        {
+            var l = p.TableRelics.ToList();
+            for (int f = 0; f < p.SquirrelsCraftedFirestarters; f++) l.Add(AcornFirestarterCard);
+            foreach (var g in p.PurchasedTradedGoods) l.Add(TradedGoodAsCrafted(g));
+            return l;
+        }
+
         /// <summary>A compact hand card: name, cost and effect. (Assemble and Disassemble are in the Turn Guide.)</summary>
         private void CreateRelicHandCardWidget(Transform parent, RelicCardDef card, int handIdx, bool crafted = false)
         {

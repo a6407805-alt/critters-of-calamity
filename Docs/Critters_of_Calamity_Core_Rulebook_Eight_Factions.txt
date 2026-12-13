@@ -119,7 +119,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 Words to know
  • Momentum: Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority.
- • Hunger: Rises every turn. Curly Tail eats that many resources. Losing a battle resets it.
+ • Hunger: Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, 2 at Level 3 and 3 at Level 4. Losing a battle resets it.
  • Thirst for Glory: Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt.
  • Strategic Retreat: When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.
 
@@ -346,7 +346,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
- • Disruption: At most 3 times per game: burn 2 of your resources to burn 1 Excavation card and 1 card from every other player.
+ • Disruption: At most 3 times per game: burn 1 of your resources and 1 Excavation card.
  • Pyromaniac: Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -370,9 +370,6 @@ Units (Attack / Defense / HP)
  • Squirrel 1/0/1
  • Pyromaniac 2/0/2, special
 How other players score against them
- • Removing a Bunker or Oil Token: 1 Authority.
- • Removing a Fire Tile (during Main phase with unit on it, discard 1 Stone): 1 Authority.
- • Removing the Pyromaniac: 2 Authority.
 
 Capybara Caravan (difficulty 5 of 10)
 Peaceful hosts and traders who grow the river network and profit from everyone passing through.
@@ -381,7 +378,7 @@ Objective
 Reach 30 Authority first. Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader.
 
 How it fits together
-Wallows on busy streams turn visitors into Guests, and Guests pay you every turn. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.
+Wallows on busy streams turn visitors into Guests, and each turn a Guest is on the board scores you Customary Greeting. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -397,18 +394,19 @@ A turn, phase by phase
  • Mellow: When the Trader is attacked, he deals no damage back.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
+ • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Morale (1 Gold, a guest on his tile fights for you).
  • Recruit: 1 Capybara at every Wallow.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Customary Greeting: 1 Authority if any player has a Guest (at most 1 per turn).
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Watering Hole: Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests. Each player with a Guest draws 1 resource in their End phase, and you score Customary Greeting for them.
+ • Watering Hole: Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests (so do your Riverkeeper and Trader at a Wallow with a Capybara), and you score Customary Greeting for them.
  • Guests never block you: Guests don't stop you looting their tile or building a Wallow there.
 
 
 Words to know
- • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there.
+ • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there.
  • Traded Goods Stall: 3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card.
  • Semiaquatic: One Move action carries Capybaras across 2 stream tiles.
 
@@ -417,7 +415,7 @@ You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives en
 Units (Attack / Defense / HP)
  • Capybara 0/0/2
  • Capybara Trader 0/2/2, special
- • Riverkeeper 3/4/2, special
+ • Riverkeeper 3/3/3, special
 How other players score against them
  • Buying a Traded Good Card from the Capybara Trader: 1 Authority to the Capybara player (the buyer gains none for buying; they gain 1 when they use the card).
  • Removing the Capybara Trader or a Wallow: 1 Authority.

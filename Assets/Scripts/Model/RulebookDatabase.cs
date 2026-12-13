@@ -279,7 +279,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1),
                     DisassembleGain = new ResourceCost(wood: 1),
                     KeepOnTableWhenCrafted = true, HasCraftedEffect = true,
-                    EffectText = "Effect: During your turn, discard this card to choose 1 relic card on another player's Table. That player discards it."
+                    EffectText = "Effect: During your turn, discard this card to choose 1 crafted card another player holds (a relic on their Table, a crafted Acorn Firestarter or a bought Traded Good). They lose it."
                 },
                 new RelicCardDef
                 {
@@ -360,7 +360,7 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Spoils of War: The first time you win a battle each turn, after the battle gain 1 Wood or 1 Stone (your choice) from the resource deck.",
-                        "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (you choose which resources Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
+                        "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (Level 1: 1 resource, Level 2: 1 resource, Level 3: 2 resources, Level 4: 3 resources; you choose which resources Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
                         "Momentum Meter (Attacker battles only): Attack win -> +1 Momentum. Attack loss -> Momentum and Hunger drop to 0, -2 Thirst for Glory. Level 1+: Pillage, draw 1 random resource after every battle you win (never more than 1, and no relic card).",
                     },
                     EnemyAuthorityScoring = new List<string>
@@ -385,7 +385,7 @@ namespace CrittersOfCalamity.Model
                         new EquipmentDef { Id = "golden_war_axe", Name = "Golden War Axe", Faction = FactionId.CurlyTail, TargetUnitId = "curly_tail", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(gold: 2), AuthorityOnCraft = 2, EffectText = "When Crafted: Gain 2 Authority. Effect: Once per turn, start 1 free Battle on Curly Tail's tile that includes Curly Tail (it does not use a Main phase action; use it from the Turn Guide). Curly Tail cannot be moved by enemy effects." },
                         new EquipmentDef { Id = "golden_gauntlet", Name = "Golden Gauntlet", Faction = FactionId.CurlyTail, TargetUnitId = "curly_tail", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(gold: 2), AuthorityOnCraft = 2, EffectText = "When Crafted: Gain 2 Authority. Effect: When Curly Tail wins a battle, choose 1 enemy special unit to take 2 HP of the damage dealt (ignoring 1 HP limit)." },
                         new EquipmentDef { Id = "golden_chestplate", Name = "Golden Chest Plate", Faction = FactionId.CurlyTail, TargetUnitId = "curly_tail", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(gold: 1), BonusDefense = 2, AuthorityOnCraft = 2, EffectText = "When Crafted: Gain 2 Authority. Effect: Curly Tail gains +2 Defense." },
-                        new EquipmentDef { Id = "tyrants_crown", Name = "Tyrant's Crown", Faction = FactionId.CurlyTail, TargetUnitId = "curly_tail", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(gold: 2), BonusHP = 2, AuthorityOnCraft = 2, EffectText = "When Crafted: Gain 2 Authority. Effect: Curly Tail gains +2 maximum HP and heals 2 HP when equipped." }
+                        new EquipmentDef { Id = "tyrants_crown", Name = "Tyrant's Crown", Faction = FactionId.CurlyTail, TargetUnitId = "curly_tail", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(gold: 2), BonusHP = 2, AuthorityOnCraft = 2, EffectText = "When Crafted: Gain 2 Authority. Effect: Curly Tail gains +2 maximum HP and heals to full HP when equipped." }
                     }
                 },
 
@@ -598,11 +598,7 @@ namespace CrittersOfCalamity.Model
                         "Flames of War: End of Fire Tile resolutions -> +1 Authority per 1 HP damage dealt to enemies, +1 Authority per 2 enemies moved by Fire (max 3/turn).",
                         "Burn Out: a Fire Tile leaves the board after it has burned in 2 of your End phases. It spreads only once in its life.",
                         "Thaw: at the start of your Draw phase, every Glacier Tile next to one of your Fire Tiles melts back into the tile it was before.",
-                        "Disruption: Once per Main phase, at most 3 times per game -> Burn 2 cards of your choice in your Resource Pile to burn 1 Excavation card and 1 card from each player's Resource Pile (+1 Authority if any Gold burned, and +1 if the burned relic costs Gold to craft)."
-                    },
-                    EnemyAuthorityScoring = new List<string>
-                    {
-                        "Removing a Bunker or Oil Token: 1 Authority.",
+                        "Disruption: Once per Main phase, at most 3 times per game -> Burn 1 card of your choice from your Resource Pile and 1 card from the Excavation Area (+1 Authority if you burned Gold, and +1 if the burned relic costs Gold to craft).",
                         "Removing a Fire Tile (during Main phase with unit on it, discard 1 Stone): 1 Authority.",
                         "Removing the Pyromaniac: 2 Authority."
                     },
@@ -626,7 +622,7 @@ namespace CrittersOfCalamity.Model
                     Tier = FactionDifficultyTier.RecommendedForNewPlayers,
                     DifficultyRatingOutOf10 = 5,
                     ShortSummary = "Peaceful economic faction that expands the stream network and profits from enemy movements through guests and trade.",
-                    HowToScoreAuthority = "Customary Greeting (once in your End phase, if any other player has a Guest unit at your Wallows): 1 Authority (at most 1 per turn). Traveling Caravan (another player buys a Traded Good from your Trader's stall): 1 Authority each sale. Removing enemy buildings, tokens and special units.",
+                    HowToScoreAuthority = "Customary Greeting (once in your End phase, if any player has a Guest unit): 1 Authority (at most 1 per turn). Traveling Caravan (another player buys a Traded Good from your Trader's stall): 1 Authority each sale. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "At the bottom of the stream are remnants of the Ananke, and the capybaras dredge that memory up one relic at a time and sell those relics using their merchants.",
                     SetupInstructions = "Special Setup (before any other player sets up): Place all 4 Stream Tiles one at a time onto forest tiles, each adjacent to another Stream Tile and never on the outer ring of the map. Regular Setup: Place 3 Capybara units, the Capybara Trader, and 1 Wallow on a stream tile.",
                     PrimaryColor = Palette.FromHex("#68B5D6"),
@@ -636,8 +632,8 @@ namespace CrittersOfCalamity.Model
                     BuildingRules = "Wallow: Craft (1 Wood, 1 Stone) on a stream or forest tile with one of your Capybara units on it.",
                     SpeciesTraits = new List<string>
                     {
-                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. Each player with a Guest draws 1 resource in their End phase. A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow. Guests never stop the Capybaras from looting a tile or building a Wallow on it.",
-                        "Customary Greeting: Once during your End phase, gain 1 Authority if any player has a Guest unit (at most 1 Authority per turn)."
+                        "Watering Hole: An enemy unit becomes a Guest when it enters a tile with a Wallow and a Capybara unit, when a Wallow is built on its tile, when it is placed after buying from the Capybara Trader, or while it is on the Riverkeeper's tile. The Capybaras' own Riverkeeper and Capybara Trader become Guests the same ways (at a Wallow with a Capybara, when a Wallow is built on their tile, and the Trader on the Riverkeeper's tile). A Guest stops being one when it leaves its tile, attacks the Capybara Trader or the Riverkeeper, or destroys a Wallow. Guests never stop the Capybaras from looting a tile or building a Wallow on it.",
+                        "Customary Greeting: Once during your End phase, gain 1 Authority if any player (you included) has a Guest unit (at most 1 Authority per turn)."
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
@@ -647,7 +643,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "3 Wallows", "Traded Goods Deck (8 cards)",
+                        "3 Wallows", "Traded Goods Deck (8 cards)", "Riverkeeper's Pact gear (3 cards: Deluge, Stomp, Morale)",
                         "1 Riverkeeper special unit", "1 Capybara Trader special unit",
                         "15 Capybara units", "4 Stream Tiles"
                     },
@@ -655,7 +651,7 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "capybara", Name = "Capybara", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 15, SummoningCondition = "Recruit at Wallows", AbilitiesText = "Forage: Once per Main phase on a stream tile, draw 1 relic deck card. Semiaquatic: For 1 Move action, move across 2 stream tiles. Watering Hole (on any turn): enemy units that move onto a tile with your Wallow and a Capybara become Guests. Customary Greeting: in your End phase, 1 Authority if any player has a Guest unit." },
                         new UnitDef { Id = "capybara_trader", Name = "Capybara Trader", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board; if off board during Excavation phase, discard 2 relic cards of your choice from your Hand to place it at a Wallow.", AbilitiesText = "Traveling Caravan: Players with a unit on the Trader's tile can buy from the 3-card Traded Goods Stall, choosing which resources pay for it (+1 Auth to buyer & Capybara, buyer places 1 basic unit as Guest at a Wallow). Using a Traded Good's effect gives its owner 1 Authority. Peddling: 1 free Move action each turn (up to 2 land or 3 stream tiles). Dredge: discard 1 relic card to remove 1 card from the Trader's stall, then replace it with any other Traded Good card from the deck. Buying is always optional. Mellow: when attacked, he deals no damage back." },
-                        new UnitDef { Id = "riverkeeper", Name = "Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 4, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 1 Gold to heal the Riverkeeper 1 HP (repeatable)." }
+                        new UnitDef { Id = "riverkeeper", Name = "Riverkeeper", Faction = FactionId.CapybaraCaravan, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 3, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "During Main phase with 2+ Wallows on board: Discard 1 Stone + 2 Gold -> Summon at a Wallow.", AbilitiesText = "Don't Wallow: Capybara units on the Riverkeeper's tile gain +1 Attack. Rejuvenate: During your Main phase, discard 1 Gold to heal the Riverkeeper 1 HP (repeatable). The Riverkeeper's Pact: once per turn while he is on the board, buy 1 of his 3 gear cards (a faction deck of their own; only he can wear them, no one else can buy them, and he loses them if he leaves the board). Deluge (1 Stone): free, once per Main phase, his tile becomes a river tile (any tile, even another faction's unique tile). Stomp (1 Wood): free, once per Main phase, destroy 1 building or token on his tile, even a protected one. Morale (1 Gold): once per turn, choose 1 guest on his tile; it fights for you in your next battle there this turn." }
                     },
                     SubDeckCards = BuildCapybaraTradedGoodsDeck8()
                 },
@@ -804,7 +800,7 @@ namespace CrittersOfCalamity.Model
                     {
                         new EquipmentDef { Id = "mut_serrated_claws", Name = "Serrated Claws", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "When the Queen removes an enemy unit: +2 Attack until your End phase, 1 free Move action, and 1 Authority." },
                         new EquipmentDef { Id = "mut_membranous_wings", Name = "Membranous Wings", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "After the Queen battles or Ensnares, you may spend 1 Voracity to move her up to 2 tiles. Each time she flies, gain 1 Authority." },
-                        new EquipmentDef { Id = "mut_mandibles", Name = "Mandibles", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Main phase, spend 1 Voracity and 2 resources (or 1 Gold) to deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle." },
+                        new EquipmentDef { Id = "mut_mandibles", Name = "Mandibles", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Main phase, spend 1 Voracity and 2 resources (or 1 Gold) to deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle. You gain 1 Authority." },
                         new EquipmentDef { Id = "mut_abdomen", Name = "Abdomen", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once per turn, Ensnare without using a Main phase action (it still costs 1 Voracity and still gives 1 Authority and 1 Feeding)." },
                         new EquipmentDef { Id = "mut_thoracic_hinges", Name = "Thoracic Hinges", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once in your Draw phase, discard 1 relic card to place 2 Egg Tokens on your Chrysalis tiles and gain 1 Authority." },
                         new EquipmentDef { Id = "mut_scaphism", Name = "Scaphism", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Spend 1 Main phase action to remove 1 Ensnared or 1 Larvae from the board: the Queen gains 2 Voracity and you gain 1 Authority." },

@@ -9,7 +9,7 @@ using CrittersOfCalamity.Engine;
 namespace CrittersOfCalamity.Visuals
 {
     /// <summary>
-    /// Ability and summoning animations (every faction except the Capybara Caravan):
+    /// Ability and summoning animations (every faction):
     ///  - when a faction ability is used, the units that use it turn and cast (the rigged "Cast" clip), and an effect
     ///    made for that ability plays on the board (fire bolts, thorn volleys, miasma, ice, holy light, hellfire...),
     ///  - when a special unit is summoned, its own summoning effect plays and the unit rises out of the ground.
@@ -25,7 +25,7 @@ namespace CrittersOfCalamity.Visuals
             if (!BoardAnim.Enabled || _engine == null || id == null) return;
             if (seat < 0 || seat >= _engine.Players.Count) return;
             var p = _engine.Players[seat];
-            if (p.Faction == null || p.Faction.Id == FactionId.CapybaraCaravan) return;
+            if (p.Faction == null) return;
             StartCoroutine(AbilitySequence(seat, id, a, b));
         }
 
@@ -175,15 +175,60 @@ namespace CrittersOfCalamity.Visuals
                 // ---- general (relic) abilities
                 case "catapult_craft":Fx(Work(c.CasterTile)); Fx(Burst(c.At, wood, 8, 0.4f, 0.4f, 0.5f, 0.05f, cube: true), 0.3f); break;
                 case "catapult_fire": Fx(Bolt(c.At, c.At2, stone, 1.4f, 0.8f, 0.10f)); Fx(Burst(c.At2, stone, 10, 0.6f, 0.4f, 0.5f, 0.06f, cube: true), 0.8f); break;
+                // Capybara Caravan
+                case "trader_return": Fx(Rise(c.At, water, 8, 0.6f, 0.8f, 0.07f)); Fx(Ring(c.At, water, 0.8f, 0.7f), 0.2f); break;
+                case "dredge":        Fx(Ring(c.Caster, water, 0.8f, 0.6f)); Fx(Rise(c.Caster, Palette.CharredGround, 6, 0.5f, 0.7f, 0.08f), 0.15f); Fx(Burst(c.Caster, gold, 6, 0.4f, 0.6f, 0.6f, 0.05f, cube: true), 0.5f); break;
+                case "capy_forage":   Fx(Ring(c.Caster, water, 0.7f, 0.6f)); Fx(Rise(c.Caster, Palette.ParchmentMap, 4, 0.4f, 0.8f, 0.08f, coin: false), 0.3f); break;
+                case "peddling":      Fx(Trail(c.Caster, c.At, Palette.WoodPlank, 0.7f)); Fx(Sparkle(c.At, gold), 0.6f); break;
+                case "summon_riverkeeper": Fx(Ring(c.At, water, 1.0f, 0.8f)); Fx(Drop(c.At, water, 12, 0.9f, 0.05f, false), 0.1f); break;
+                case "riverkeeper_rejuvenate": Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); Fx(Flash(c.Caster, water, 0.6f, 0.4f), 0.3f); break;
+                case "riverkeeper_pact": Fx(Spiral(c.Caster, water, 8, 0.35f, 0.8f, 0.9f)); Fx(Sparkle(c.Caster, gold), 0.8f); break;
+                case "rk_deluge":     Fx(Drop(c.Caster, water, 18, 1.0f, 0.07f, false)); Fx(Ring(c.Caster, water, 1.3f, 0.9f), 0.4f); Fx(Ring(c.Caster, Palette.SnowWhite, 1.0f, 0.7f), 0.6f); break;
+                case "rk_stomp":      for (int k = 0; k < 2; k++) Fx(Ring(c.Caster, Palette.CharredGround, 1.2f, 0.45f), 0.25f * k); Fx(Burst(c.Caster, stone, 12, 0.7f, 0.4f, 0.6f, 0.07f, cube: true), 0.1f); break;
+                case "rk_morale":     Fx(Ring(c.Caster, gold, 1.0f, 0.7f)); Fx(Rise(c.Caster, water, 6, 0.6f, 0.9f, 0.06f), 0.2f); break;
                 case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
                 default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
             }
         }
 
+        /// <summary>Title art: every unit on the given tiles freezes mid-strike (attacks and casts, each at its own moment),
+        /// turned part-way toward the nearest enemy group but still showing its face, and the factions' powers fly
+        /// between them (fire, thorns, soul-fire and a gold war cry).</summary>
+        public void TitleBattlePose(IList<HexCoord> tiles)
+        {
+            var centers = tiles.Select(TileTop).ToList();
+            int k = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                // the enemy group it fights: the next tile toward the middle of the row
+                int foe = i < tiles.Count / 2 ? i + 1 : i - 1;
+                Vector3 dir = centers[foe] - centers[i]; dir.y = 0f;
+                float turn = dir.x > 0 ? -32f : 32f;   // models face -Z; a quarter turn toward the foe keeps the face in view
+                foreach (var m in UnitMotionsOn(tiles[i]))
+                {
+                    string clip = (k % 3 == 1) ? "Cast" : "Attack";
+                    float t = 0.30f + 0.12f * (k % 4);
+                    m.FreezePose(clip, t, turn + ((k * 37) % 11 - 5), dir.normalized * 0.05f * K * ((k % 2) + 1));
+                    k++;
+                }
+            }
+            if (tiles.Count < 4) return;
+            Vector3 lift = Vector3.up * 0.35f * K;
+            // the Squirrels' fire at Curly Tail's Warband, Curly Tail's war cry, the Necromouser's soul-fire at the Briar,
+            // and the Briar's thorns at the Necromouser
+            Fx(Bolt(centers[1] + lift, centers[0] + lift, Palette.FireGround, 0.12f, 0.9f, 0.10f));
+            Fx(Burst(centers[0] + lift, Palette.EmberYellow, 12, 0.5f, 0.5f, 0.9f, 0.05f), 0.35f);
+            Fx(Ring(centers[0], Palette.AuthorityGold, 1.0f, 0.9f));
+            Fx(Bolt(centers[2] + lift, centers[3] + lift, new Color(0.69f, 0.45f, 1f), 0.12f, 0.9f, 0.10f));
+            Fx(Rise(centers[2], Palette.MiasmaMist, 8, 0.7f, 1.0f, 0.10f));
+            for (int j = 0; j < 4; j++) Fx(Bolt(centers[3] + lift, centers[2] + lift + Jitter(j), Palette.LeafRust, 0.2f, 0.9f, 0.05f, cone: true), 0.05f * j);
+            Fx(Burst(centers[2] + lift, new Color(1f, 0.30f, 0.46f), 10, 0.5f, 0.4f, 0.9f, 0.06f, leafy: true), 0.3f);
+        }
+
         private Vector3 Jitter(int k) => new Vector3(((k * 37) % 5 - 2) * 0.12f * K, 0f, ((k * 53) % 5 - 2) * 0.10f * K);
 
         // ------------------------------------------------------------------ summoning: one effect per special unit
-        /// <summary>A special unit has just been summoned (any faction except the Capybaras): its effect, then it rises in.</summary>
+        /// <summary>A special unit has just been summoned: its effect, then it rises in.</summary>
         private void SummonFx(PieceMotion m, UnitInstance u, HexCoord tile)
         {
             var at = TileTop(tile);
@@ -212,6 +257,11 @@ namespace CrittersOfCalamity.Visuals
                     Fx(Pillar(at, Palette.FireGround, 2.0f, 1.1f, 0.24f), 0.2f); Fx(Rise(at, Palette.CharredGround, 10, 1.0f, 1.2f, 0.10f), 0.35f); break;
                 case "carnivorous_queen":
                     Fx(Spiral(at, Palette.LilyPad, 12, 0.5f, 1.0f, 1.0f)); Fx(Burst(at, own, 12, 0.8f, 0.6f, 0.7f, 0.07f), 0.6f); break;
+                case "riverkeeper":
+                    Fx(Ring(at, Palette.RiverTile, 1.1f, 0.8f)); Fx(Drop(at, Palette.RiverTile, 14, 1.0f, 0.06f, false), 0.1f);
+                    Fx(Rise(at, Palette.SnowWhite, 6, 0.6f, 0.8f, 0.06f), 0.4f); break;
+                case "capybara_trader":
+                    Fx(Ring(at, Palette.RiverTile, 0.8f, 0.7f)); Fx(Sparkle(at, Palette.AuthorityGold), 0.3f); break;
                 case "emperor_penguin":
                     Fx(Sprout(at, Palette.IceBlue, 6, 0.4f, 0.7f, false)); Fx(Drop(at, Palette.SnowWhite, 14, 1.0f, 0.06f, false), 0.1f); break;
                 default:

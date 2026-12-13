@@ -66,7 +66,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Momentum", "Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority."),
-                    S("Hunger", "Rises every turn. Curly Tail eats that many resources. Losing a battle resets it."),
+                    S("Hunger", "Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, 2 at Level 3 and 3 at Level 4. Losing a battle resets it."),
                     S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
                     S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
                 },
@@ -231,7 +231,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
-                    S("Disruption", "At most 3 times per game: burn 2 of your resources to burn 1 Excavation card and 1 card from every other player."),
+                    S("Disruption", "At most 3 times per game: burn 1 of your resources and 1 Excavation card."),
                     S("Pyromaniac", "Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
@@ -258,7 +258,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "Peaceful hosts and traders who grow the river network and profit from everyone passing through.",
                 Objective = "Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader.",
-                Engine = "Wallows on busy streams turn visitors into Guests, and Guests pay you every turn. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.",
+                Engine = "Wallows on busy streams turn visitors into Guests, and each turn a Guest is on the board scores you Customary Greeting. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
@@ -272,18 +272,19 @@ namespace CrittersOfCalamity.Model
                     S("Mellow", "When the Trader is attacked, he deals no damage back."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
                     S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack."),
+                    S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Morale (1 Gold, a guest on his tile fights for you)."),
                     S("Recruit", "1 Capybara at every Wallow.")
                 },
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
                 Mechanics = new[]
                 {
-                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Its owner draws a resource each End phase, and you score for it. Guests don't stop you from looting their tile or building a Wallow there."),
+                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there."),
                     S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
                 OffTurn = new[]
                 {
-                    S("Watering Hole", "Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests. Each player with a Guest draws 1 resource in their End phase, and you score Customary Greeting for them."),
+                    S("Watering Hole", "Enemy units that move onto a tile with your Wallow and a Capybara, or onto the Riverkeeper's tile, become Guests (so do your Riverkeeper and Trader at a Wallow with a Capybara), and you score Customary Greeting for them."),
                     S("Guests never block you", "Guests don't stop you looting their tile or building a Wallow there.")
                 },
                 Watch = "You're weak in battle. Removing the Trader, a Wallow or the Riverkeeper gives enemies Authority.",

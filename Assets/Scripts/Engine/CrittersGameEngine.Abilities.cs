@@ -368,22 +368,23 @@ namespace CrittersOfCalamity.Engine
         private void ApplyFireEntryDamage(HexTileState tile, List<UnitInstance> entered, int moverSeat)
         {
             if (tile.Overlay != FactionOverlayTileType.Fire) return;
-            var victim = entered.FirstOrDefault(u => u.Faction != FactionId.FirestartingSquirrels && u.Definition.Id != "pyromaniac" && tile.Units.Contains(u));
-            if (victim == null) return;
-            var owner = Players[victim.OwnerPlayerIndex];
-            if (owner.ResourcePile.Contains(ResourceType.Stone))
+            var hurtable = entered.Where(u => u.Faction != FactionId.FirestartingSquirrels && u.Definition.Id != "pyromaniac" && tile.Units.Contains(u)).ToList();
+            if (hurtable.Count == 0) return;
+            var owner = Players[hurtable[0].OwnerPlayerIndex];
+            bool canPay = owner.ResourcePile.Contains(ResourceType.Stone);
+            if (!canPay && hurtable.Count == 1) { FireEntryHurt(tile, hurtable[0]); return; }
+            // the entering player may smother the fire with 1 Stone, or chooses which one of the units takes the 1 HP
+            var c = NewChoice("fire_entry", owner.PlayerIndex, "Fire Tile",
+                $"Your units moved onto the Fire Tile at {tile.Coord}. " + (canPay ? "Pay 1 Stone to put the fire out, or choose which unit takes 1 HP." : "Choose which unit takes 1 HP."));
+            if (canPay) AddOption(c, "Pay 1 Stone: put the fire out (no damage, +1 Authority)");
+            c.Number = canPay ? 1 : 0;   // where the unit options start
+            foreach (var u in hurtable)
             {
-                // the entering player may smother the fire with 1 Stone instead of taking the damage
-                var c = NewChoice("fire_entry", owner.PlayerIndex, "Fire Tile",
-                    $"Your {victim.Definition.Name} moved onto the Fire Tile at {tile.Coord}. Pay 1 Stone to put the fire out, or take 1 HP.");
-                AddOption(c, "Pay 1 Stone: put the fire out (no damage, +1 Authority)");
-                AddOption(c, $"Take 1 HP ({victim.Definition.Name} has {victim.CurrentHP} HP)");
-                c.Coord = tile.Coord;
-                c.UnitIds.Add(victim.InstanceId);
-                c.CanSkip = false;
-                return;
+                AddOption(c, $"1 HP to {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)");
+                c.UnitIds.Add(u.InstanceId);
             }
-            FireEntryHurt(tile, victim);
+            c.Coord = tile.Coord;
+            c.CanSkip = false;
         }
 
         /// <summary>The Fire Tile's 1 HP to a unit that moved onto it.</summary>
@@ -396,13 +397,15 @@ namespace CrittersOfCalamity.Engine
             if (victim.CurrentHP <= 0) RemoveUnitFromBoard(tile, victim, tile.OverlayOwnerPlayerIndex);
         }
 
-        /// <summary>The fire_entry choice: 0 = pay 1 Stone and put the Fire Tile out, otherwise take the 1 HP.</summary>
+        /// <summary>The fire_entry choice: (with Stone) 0 = pay 1 Stone and put the Fire Tile out; otherwise the unit picked takes the 1 HP.</summary>
         private void ResolveFireEntry(PlayerState p, PendingChoiceState c, int option)
         {
             if (!Board.TryGetValue(c.Coord, out var tile)) return;
-            var victim = tile.Units.FirstOrDefault(u => c.UnitIds.Contains(u.InstanceId));
+            int pick = option - c.Number;
+            string id = pick >= 0 && pick < c.UnitIds.Count ? c.UnitIds[pick] : c.UnitIds.FirstOrDefault();
+            var victim = tile.Units.FirstOrDefault(u => u.InstanceId == id) ?? tile.Units.FirstOrDefault(u => c.UnitIds.Contains(u.InstanceId));
             if (tile.Overlay != FactionOverlayTileType.Fire || victim == null) return;
-            if (option == 0 && p.ResourcePile.Contains(ResourceType.Stone))
+            if (c.Number == 1 && option == 0 && p.ResourcePile.Contains(ResourceType.Stone))
             {
                 RemoveResources(p, ResourceType.Stone, 1);
                 int sq = tile.OverlayOwnerPlayerIndex;
@@ -426,7 +429,7 @@ namespace CrittersOfCalamity.Engine
             {
                 from.Units.Remove(u);
                 to.Units.Add(u);
-                u.IsGuest = BecomesGuestOnArrival(to, u.OwnerPlayerIndex);
+                u.IsGuest = BecomesGuestOnArrival(to, u.OwnerPlayerIndex, u.Definition.Id);
             }
             if (units.Any(u => u.Definition.Id == "riverkeeper")) WelcomeGuestsAtRiverkeeper(to);
             var tanukiMover = units.FirstOrDefault(u => u.Faction == FactionId.TroubleMakingTanukis);
@@ -470,7 +473,9 @@ namespace CrittersOfCalamity.Engine
             if (eq.BonusHP > 0)
             {
                 target.MaxHP += eq.BonusHP;
-                target.CurrentHP = Mathf.Min(target.MaxHP, target.CurrentHP + eq.BonusHP); // Tyrant's Crown heals 2
+                target.CurrentHP = eq.Id == "tyrants_crown" ? target.MaxHP   // Tyrant's Crown heals Curly Tail to full
+                                 : Mathf.Min(target.MaxHP, target.CurrentHP + eq.BonusHP);
+                if (eq.Id == "tyrants_crown") Log($"Tyrant's Crown: Curly Tail is healed to {target.CurrentHP}/{target.MaxHP} HP.");
             }
             if (eq.AuthorityOnCraft > 0 && !p.CraftedGoldenItemIds.Contains(eq.Id))
             {
@@ -519,7 +524,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.TroubleMakingTanukis: AddTanukis(L, p, me); break;
                 case FactionId.Necromouser: AddNecromouser(L, p, me); break;
                 case FactionId.FirestartingSquirrels: AddSquirrels(L, p, me); break;
-                case FactionId.CapybaraCaravan: AddCapybara(L, p, me); break;
+                case FactionId.CapybaraCaravan: AddCapybara(L, p, me); AddRiverkeeperPact(L, p, me); break;
                 case FactionId.BriaredFlower: AddBriar(L, p, me); break;
                 case FactionId.GoatCabal: AddGoat(L, p, me); break;
                 case FactionId.CarnivorousQueen: AddQueen(L, p, me); break;
@@ -642,15 +647,6 @@ namespace CrittersOfCalamity.Engine
                 BurnedRelics.Add(card);
                 Log($"Disruption burned {card.Name} from the Excavation Area.");
                 SquirrelsBurnedRelic(pl, card);
-            }
-            foreach (var op in Players.Where(x => x.PlayerIndex != me && x.ResourcePile.Count > 0))
-            {
-                int idx = _rng.Next(op.ResourcePile.Count);
-                var r = op.ResourcePile[idx];
-                op.ResourcePile.RemoveAt(idx);
-                BurnedResources.Add(r);
-                if (r == ResourceType.Gold) gold = true;
-                Log($"Disruption burned 1 {r} from {op.DisplayName}.");
             }
             if (gold) AwardAuthority(me, 1, "Disruption burned Gold");
         }
@@ -934,14 +930,20 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "necrosis", Name = "Necrosis (explode a Bloat)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Draw phase: explode a Bloat. It deals 2 HP to every enemy unit on its tile (past the 1 HP cap). Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there.",
+                Summary = "Draw phase: explode a Bloat. It deals 2 HP to every enemy unit on its tile (past the 1 HP cap). Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there." +
+                          BloatGearNote(p),
                 Prompt1 = "Click a tile with your Bloat. Red tiles show where its explosion hits.",
                 Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." : null,
                 Legal1 = (pl, t) => Has(t, pl, "the_bloat"),
+                // more than one Bloat on the tile: the Necromouser player picks which one explodes
+                Choices = (pl, a, b) => Board.TryGetValue(a, out var bt) && bt.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat") > 1
+                    ? bt.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat").Select(u => "Explode the Bloat " + BloatGearLabel(u)).ToList()
+                    : null,
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
-                    var bloat = t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat");
+                    var bloats = t.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat").ToList();
+                    var bloat = bloats[Mathf.Clamp(o, 0, bloats.Count - 1)];
                     bool locket = bloat.EquippedItems.Any(e => e.Id == "locket_of_memory");
                     bool ring = bloat.EquippedItems.Any(e => e.Id == "ring_of_favor");
                     t.Units.Remove(bloat); // exploding is not being removed by an enemy
@@ -1121,9 +1123,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase, at most 3 times per game: burn 2 of your resources to burn 1 card from the Excavation Area and 1 random card from each other player's Resource Pile. Burning any Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
+                Summary = "Once per Main phase, at most 3 times per game: burn 1 of your resources and 1 card from the Excavation Area. Burning Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
                 Check = pl => pl.DisruptionsUsed >= 3 ? "Disruption can only be used 3 times per game, and you've used all 3." :
-                              Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." : null,
+                              Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 1 ? "Needs 1 resource." : null,
                 Choices = (pl, a, b) => ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
                     : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
@@ -1132,10 +1134,10 @@ namespace CrittersOfCalamity.Engine
                     MarkUsed("disruption");
                     pl.DisruptionsUsed++;
                     Log($"Disruption: {pl.DisplayName} has used {pl.DisruptionsUsed} of 3 this game.");
-                    // The player picks the 2 resources to burn, one at a time; then the rest resolves.
-                    var c = NewChoice("disruption_burn", me, "Disruption", "Choose the first resource to burn.");
+                    // The player picks the resource to burn; then the Excavation card burns.
+                    var c = NewChoice("disruption_burn2", me, "Disruption", "Choose the resource to burn.");
                     AddResourceOptions(c, pl);
-                    c.Number = o;
+                    c.Number = o * 2;
                     return true;
                 }
             });
@@ -1331,6 +1333,7 @@ namespace CrittersOfCalamity.Engine
                     RemoveResources(pl, ResourceType.Stone, 1);
                     RemoveResources(pl, ResourceType.Gold, 2);
                     SpawnUnit(a, "riverkeeper", pl, 1);
+                    pl.RiverkeeperGear.Clear();   // a returning Riverkeeper starts without his gear
                     WelcomeGuestsAtRiverkeeper(Board[a]);   // Watering Hole case 4
                     Log($"{pl.DisplayName} summoned the Riverkeeper at {a}.");
                     return true;
@@ -1357,6 +1360,134 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
             });
+        }
+
+        /// <summary>The Riverkeeper's Pact: three pieces of gear only the Riverkeeper can wear (a faction deck of their own,
+        /// not in the relic deck or the Traded Goods, and no one else can buy them).</summary>
+        public static readonly (string Id, string Name, ResourceCost Cost, string Text)[] RiverkeeperGearCards =
+        {
+            ("deluge", "Deluge", new ResourceCost(stone: 1), "Free action, once per Main phase: turn the Riverkeeper's tile into a river tile (any tile, even one with another faction's unique tile)."),
+            ("stomp", "Stomp", new ResourceCost(wood: 1), "Free action, once per Main phase: destroy 1 building or token on the Riverkeeper's tile, even a protected one (scores like any removal)."),
+            ("morale", "Morale", new ResourceCost(gold: 1), "Once per turn: choose 1 guest on the Riverkeeper's tile. In your next battle there this turn it fights for you (its Attack and Defense join yours)."),
+        };
+        public static string RiverkeeperGearName(string id) => RiverkeeperGearCards.FirstOrDefault(g => g.Id == id).Name ?? id;
+
+        private void AddRiverkeeperPact(List<AbilitySpec> L, PlayerState p, int me)
+        {
+            Func<HexTileState> rkTile = () => Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "riverkeeper"));
+            Func<string, bool> hasGear = id => p.RiverkeeperGear.Contains(id) && rkTile() != null;
+
+            L.Add(new AbilitySpec
+            {
+                Id = "riverkeeper_pact", Name = "The Riverkeeper's Pact", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Once per turn while the Riverkeeper is on the board: buy 1 of his 3 gear cards (Deluge 1 Stone, Stomp 1 Wood, Morale 1 Gold). Only the Riverkeeper can wear them, and he loses them if he leaves the board.",
+                Check = pl =>
+                {
+                    if (rkTile() == null) return "The Riverkeeper isn't on the board.";
+                    if (Uses("riverkeeper_pact") > 0) return "Already bought gear this turn.";
+                    var left = RiverkeeperGearCards.Where(g => !pl.RiverkeeperGear.Contains(g.Id)).ToList();
+                    if (left.Count == 0) return "The Riverkeeper already wears all 3.";
+                    return left.Any(g => CanAfford(pl, g.Cost)) ? null : "Can't afford any of the gear left.";
+                },
+                Choices = (pl, a, b) => RiverkeeperGearCards.Where(g => !pl.RiverkeeperGear.Contains(g.Id))
+                                                            .Select(g => $"{g.Name} ({g.Cost}): {g.Text}").ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var left = RiverkeeperGearCards.Where(x => !pl.RiverkeeperGear.Contains(x.Id)).ToList();
+                    if (left.Count == 0) return false;
+                    var gear = left[Mathf.Clamp(o, 0, left.Count - 1)];
+                    if (!CanAfford(pl, gear.Cost)) { Log($"{pl.DisplayName} can't afford {gear.Name}."); return false; }
+                    SpendResources(pl, gear.Cost);
+                    pl.RiverkeeperGear.Add(gear.Id);
+                    MarkUsed("riverkeeper_pact");
+                    Log($"{pl.DisplayName} bought {gear.Name} for the Riverkeeper.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "rk_deluge", Name = "Deluge (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free, once per Main phase: the Riverkeeper's tile becomes a river tile (any tile, even another faction's unique tile).",
+                Check = pl => !hasGear("deluge") ? "The Riverkeeper isn't wearing Deluge." : Uses("rk_deluge") > 0 ? "Already used this Main phase." :
+                              rkTile().BaseTerrain == TileTerrainType.Stream && rkTile().Overlay == FactionOverlayTileType.None ? "The Riverkeeper is already on a river." : null,
+                Run = (pl, a, b, o) =>
+                {
+                    var t = rkTile();
+                    int owner = t.OverlayOwnerPlayerIndex; string what = t.Overlay != FactionOverlayTileType.None ? OverlayLabel(t) : null;
+                    ConvertToRiver(t);
+                    MarkUsed("rk_deluge");
+                    Log($"Deluge: {pl.DisplayName}'s Riverkeeper flooded {t.Coord} into a river.");
+                    if (owner >= 0 && owner != me && what != null) Reaction(Players[owner], "Deluge", $"{pl.DisplayName}'s Riverkeeper flooded your {what} at {t.Coord}; it is a river now.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "rk_stomp", Name = "Stomp (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free, once per Main phase: destroy 1 building or token on the Riverkeeper's tile, even a protected one. It scores like any removal.",
+                Check = pl => !hasGear("stomp") ? "The Riverkeeper isn't wearing Stomp." : Uses("rk_stomp") > 0 ? "Already used this Main phase." :
+                              StompTargets(rkTile(), me).Count == 0 ? "No other player's building or token on his tile." : null,
+                Choices = (pl, a, b) => StompTargets(rkTile(), me).Select(x => x.Label).ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var t = rkTile();
+                    var targets = StompTargets(t, me);
+                    if (targets.Count == 0) return false;
+                    var pick = targets[Mathf.Clamp(o, 0, targets.Count - 1)];
+                    RemoveStructureForAuthority(t, pick.Token, pick.Token == null, pl);
+                    MarkUsed("rk_stomp");
+                    Log($"Stomp: the Riverkeeper flattened {pick.Label}.");
+                    return true;
+                }
+            });
+
+            L.Add(new AbilitySpec
+            {
+                Id = "rk_morale", Name = "Morale (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Once per turn: choose 1 guest on the Riverkeeper's tile. In your next battle on that tile this turn it fights for you: its Attack and Defense join your side (it can't be picked if its owner is the one you fight).",
+                Check = pl => !hasGear("morale") ? "The Riverkeeper isn't wearing Morale." : Uses("rk_morale") > 0 ? "Already used this turn." :
+                              !rkTile().Units.Any(u => u.IsGuest && u.OwnerPlayerIndex != me) ? "No guest on the Riverkeeper's tile." : null,
+                Choices = (pl, a, b) => rkTile().Units.Where(u => u.IsGuest && u.OwnerPlayerIndex != me)
+                                                .Select(u => $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.Definition.BaseAttack}/{u.Definition.BaseDefense}/{u.CurrentHP} HP)").ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var guests = rkTile().Units.Where(u => u.IsGuest && u.OwnerPlayerIndex != me).ToList();
+                    if (guests.Count == 0) return false;
+                    var g = guests[Mathf.Clamp(o, 0, guests.Count - 1)];
+                    pl.MoraleGuestId = g.InstanceId;
+                    MarkUsed("rk_morale");
+                    Log($"Morale: {Players[g.OwnerPlayerIndex].DisplayName}'s {g.Definition.Name} will fight for {pl.DisplayName} in their next battle on the Riverkeeper's tile this turn.");
+                    return true;
+                }
+            });
+        }
+
+        private class StompTarget { public string Label; public TokenInstance Token; }
+        private List<StompTarget> StompTargets(HexTileState t, int me)
+        {
+            var l = new List<StompTarget>();
+            if (t == null) return l;
+            if (t.Building != null && t.Building.OwnerPlayerIndex != me)
+                l.Add(new StompTarget { Label = $"{Players[t.Building.OwnerPlayerIndex].DisplayName}'s {t.Building.Type}" });
+            foreach (var k in t.Tokens.Where(k => k.OwnerPlayerIndex >= 0 && k.OwnerPlayerIndex != me && k.Type != TokenType.Coin))
+                l.Add(new StompTarget { Label = $"{Players[k.OwnerPlayerIndex].DisplayName}'s {TokenNames.Of(k.Type)} Token", Token = k });
+            return l;
+        }
+
+        private static string BloatGearLabel(UnitInstance u)
+        {
+            bool locket = u.EquippedItems.Any(e => e.Id == "locket_of_memory"), ring = u.EquippedItems.Any(e => e.Id == "ring_of_favor");
+            return locket && ring ? "(Locket of Memory and Ring of Favor)" : locket ? "(Locket of Memory)" : ring ? "(Ring of Favor)" : "(no equipment)";
+        }
+
+        /// <summary>The Turn Guide's Necrosis note: each Bloat on the board and the equipment it would explode with.</summary>
+        private string BloatGearNote(PlayerState p)
+        {
+            var bloats = Board.Values.SelectMany(t => t.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "the_bloat").Select(u => (Coord: t.Coord, u: u))).ToList();
+            if (bloats.Count == 0) return "";
+            return "\nYour Bloats: " + string.Join("; ", bloats.Select(x => $"at {x.Coord} {BloatGearLabel(x.u)}")) + ".";
         }
 
         /// <summary>Peddling: up to 2 tiles over any terrain, or up to 3 steps along stream tiles.</summary>

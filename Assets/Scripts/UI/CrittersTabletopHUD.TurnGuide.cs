@@ -521,13 +521,13 @@ namespace CrittersOfCalamity.UI
                     new Color(0.30f, 0.20f, 0.12f, 1f), () => ConfirmAction("Use the Abandoned Road?", () => _mpManager.Submit(GameCommand.UseTableRelic("abandoned_road"))), 48f);
             if (bow)
             {
-                GuideNote("   <b>Ceremonial Bow and Arrow</b>: pick another player's facedown Table card to make them discard it:");
+                GuideNote("   <b>Ceremonial Bow and Arrow</b>: pick another player's crafted card (a facedown Table card, an Acorn Firestarter or a Traded Good) to destroy it:");
                 foreach (var other in _engine.Players.Where(o => o.PlayerIndex != p.PlayerIndex))
                 {
-                    for (int i = 0; i < other.TableRelics.Count; i++)
+                    for (int i = 0; i < CrittersGameEngine.BowTargetCount(other); i++)
                     {
                         int target = other.PlayerIndex, index = i;
-                        GuideButton($"      {other.DisplayName}'s facedown card #{i + 1}", new Color(0.30f, 0.20f, 0.12f, 1f),
+                        GuideButton($"      {other.DisplayName}'s {CrittersGameEngine.BowTargetName(other, i)}", new Color(0.30f, 0.20f, 0.12f, 1f),
                             () => ConfirmAction("Use the Ceremonial Bow and Arrow on that card?", () => _mpManager.Submit(GameCommand.UseTableRelic("ceremonial_bow_and_arrow", target, index))), 36f);
                     }
                 }
@@ -680,7 +680,8 @@ namespace CrittersOfCalamity.UI
                 {
                     _guideHint.text = $"<b>Move</b> from {_tileActionOrigin}: pick which units go (all are selected to start), then click a green tile.";
                     var tile = _engine.Board[_tileActionOrigin];
-                    foreach (var u in tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex))
+                    // units that never move themselves (the Platy-Pope, the Chrysalis, the Ensnared) aren't listed
+                    foreach (var u in tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(x)))
                     {
                         var unit = u;
                         bool on = _moveSelection.Count == 0 || _moveSelection.Contains(u.InstanceId);
@@ -733,7 +734,7 @@ namespace CrittersOfCalamity.UI
             switch (_tileAction)
             {
                 case TileAction.MoveFrom:
-                    return board.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me && !u.CannotMoveThisTurn)).Select(t => t.Coord).ToList();
+                    return board.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me && !u.CannotMoveThisTurn && !NeverMoves(u))).Select(t => t.Coord).ToList();
                 case TileAction.MoveTo:
                     return _engine.LegalMoveDestinations(_tileActionOrigin, _moveSelection.ToList());
                 case TileAction.Battle:
@@ -816,6 +817,9 @@ namespace CrittersOfCalamity.UI
 
         private void CancelTileAction() => ClearTileState();
 
+        /// <summary>The Platy-Pope (Unyielding), the Chrysalis and the Ensnared never move with a Move action.</summary>
+        private static bool NeverMoves(UnitInstance u) => u.Definition.Id == "platy_pope" || u.Definition.Id == "chrysalis" || u.Definition.Id == "ensnared";
+
         /// <summary>Board clicks while the guide is waiting for a tile. Returns true if the click was used.</summary>
         private bool HandleGuideTileClick(HexCoord coord)
         {
@@ -825,7 +829,7 @@ namespace CrittersOfCalamity.UI
             switch (_tileAction)
             {
                 case TileAction.MoveFrom:
-                    if (!_engine.Board[coord].Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) return true;
+                    if (!_engine.Board[coord].Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u))) return true;
                     _tileActionOrigin = coord;
                     _moveSelection.Clear();
                     _tileAction = TileAction.MoveTo;

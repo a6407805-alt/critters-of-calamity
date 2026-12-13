@@ -39,7 +39,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels: supply = FireTilesLeft(p) > 0; break;
                 case FactionId.Necromouser: supply = MiasmaTilesLeft(p) > 0; break;
                 case FactionId.TroubleMakingTanukis: supply = p.FallenLeavesStack.Count > 0; break;
-                case FactionId.CapybaraCaravan: supply = StreamTilesLeft(p) > 0; break;
+                case FactionId.CapybaraCaravan: supply = true; break;   // a stream needs no supply: the tile turns into a river
                 case FactionId.GlacierKingdom: supply = GlacierTilesLeft(p) > 0; break;
                 default: supply = false; break;
             }
@@ -48,6 +48,7 @@ namespace CrittersOfCalamity.Engine
             var mine = Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me)).Select(t => t.Coord).ToList();
             foreach (var t in Board.Values)
                 if (!(t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex == me) &&
+                    !(p.Faction.Id == FactionId.CapybaraCaravan && t.BaseTerrain == TileTerrainType.Stream && t.Overlay == FactionOverlayTileType.None) &&
                     mine.Any(c => HexCoord.Distance(c, t.Coord) <= 2))
                     list.Add(t.Coord);
             return list;
@@ -98,10 +99,22 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels: PlaceFireTile(t, p.PlayerIndex); break;
                 case FactionId.Necromouser: PlaceOverlayTile(at, FactionOverlayTileType.Miasma_Revealed, p.PlayerIndex); break;
                 case FactionId.TroubleMakingTanukis: PlaceOverlayTile(at, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex); break;
-                case FactionId.CapybaraCaravan: PlaceOverlayTile(at, FactionOverlayTileType.CapybaraStream, p.PlayerIndex); break;
+                case FactionId.CapybaraCaravan:
+                    if (StreamTilesLeft(p) > 0) PlaceOverlayTile(at, FactionOverlayTileType.CapybaraStream, p.PlayerIndex);
+                    else ConvertToRiver(t);   // all 4 Stream Tiles are out: the tile itself becomes a river
+                    break;
                 case FactionId.GlacierKingdom: PlaceGlacierTile(p, at); break;
             }
             Log($"Forbidden Jar: {p.DisplayName} placed a {UniqueTileName(p.Faction.Id)} at {at}.");
+        }
+
+        /// <summary>Turns a tile into a river (stream terrain) for good: any unique faction tiles on it are removed first.
+        /// Buildings, tokens and units stay. Used by the Capybaras' Forbidden Jar and the Riverkeeper's Deluge.</summary>
+        internal void ConvertToRiver(HexTileState t)
+        {
+            for (int guard = 0; guard < 3 && t.Overlay != FactionOverlayTileType.None; guard++) ClearUniqueTile(t);
+            if (t.Overlay != FactionOverlayTileType.None) { t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; }
+            t.BaseTerrain = TileTerrainType.Stream;
         }
 
         void ResolveWindmill(PlayerState p, HexCoord at)

@@ -99,10 +99,9 @@ namespace CrittersOfCalamity.Visuals
                 case "squirrel": if (!SculptedModel(body, "Models/Squirrel", a, b, 0.46f, u)) Squirrel(body, a, b); break;
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
-                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 0.62f)) { Capybara(body, a, b); Pack(body, b); } break;
+                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 0.68f)) { Capybara(body, a, b); Pack(body, b); } break;
                 case "riverkeeper":
-                    // Darker fur, a river-blue blanket and a raised stone plinth so he stands out from the capybaras in front of him
-                    a = Palette.FromHex("#5A3A22");
+                    // the same brown fur as the other capybaras, a river-blue blanket and a raised stone plinth so he stands out
                     b = Palette.FromHex("#68B5D6");
                     Cyl(root, new Vector3(0f, 0.06f, 0f), new Vector3(0.30f, 0.04f, 0.30f), Vector3.zero, Palette.RuinStoneLight, 0.4f);
                     body.localPosition = new Vector3(0f, 0.10f, 0f);

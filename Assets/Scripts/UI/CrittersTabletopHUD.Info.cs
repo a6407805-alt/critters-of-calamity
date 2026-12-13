@@ -496,7 +496,9 @@ namespace CrittersOfCalamity.UI
                     sb.AppendLine($"Attack <b>{atk}</b>   Defense <b>{dfn}</b>   HP <b>{u.CurrentHP}/{u.MaxHP}</b>" +
                                   (atk != def.BaseAttack || dfn != def.BaseDefense || u.MaxHP != def.BaseMaxHP ? $"   <size=14>(base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP})</size>" : ""));
                     var tags = new List<string>();
-                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (its owner draws 1 resource each End phase; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
+                    if (u.Definition.Id == "riverkeeper" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Count > 0)
+                        tags.Add("<color=#68B5D6><b>Gear:</b></color> " + string.Join(", ", _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Select(CrittersGameEngine.RiverkeeperGearName)));
+                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
                     if (tags.Count > 0) sb.AppendLine(string.Join(" · ", tags));
@@ -631,6 +633,8 @@ namespace CrittersOfCalamity.UI
                                       (tile.FireBurns > 0 ? $" (it has burned {tile.FireBurns} time{(tile.FireBurns == 1 ? "" : "s")}).\n" : ".\n") +
                                       "• Only the Squirrels can loot it, for Charcoal.\n" +
                                       "• Put it out: another faction with a unit here discards 1 Stone in its Main phase for 1 Authority. The tile goes back to what it was.");
+                        sb.AppendLine(tile.FireSpread ? "<color=#E8A27A><b>Spread: used.</b></color> This fire has already spread once and won't spread again."
+                                                      : "<color=#F2B83B><b>Spread: not used yet.</b></color> It will spread to an adjacent tile the next time it burns (if one can take a fire).");
                     }
                     if (full) sb.AppendLine($"\nTile: {piece.Coord}, {tile.EffectiveTerrain}");
                     break;
@@ -750,7 +754,7 @@ namespace CrittersOfCalamity.UI
         private static string FormatAbilityList(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
-            var parts = Regex.Split(text.Trim(), @"(?<=[.)])\s+(?=[A-Z][A-Za-z'\- ]{1,40}(?:\([^)]*\))?\s?:)|(?<=\)\.)\s+(?=[A-Z])");
+            var parts = Regex.Split(text.Trim(), @"(?<=[.)!?])\s+(?=[A-Z][A-Za-z'\- ]{1,40}(?:\([^)]*\))?\s?:)|(?<=\)\.)\s+(?=[A-Z])");
             return string.Join("\n", parts.Where(x => !string.IsNullOrWhiteSpace(x)).Select(BoldAbilityName));
         }
 
@@ -817,11 +821,11 @@ namespace CrittersOfCalamity.UI
                         "+1 maximum HP for Curly Tail", "+1 Attack" });
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
-                        string[] pay = { "nothing", "1 resource", "2 resources", "2 resources", "2 resources and 1 Hand card" };
+                        string[] pay = { "nothing", "1 resource", "1 resource", "2 resources", "3 resources" };
                         int lvl = Mathf.Clamp(p.CurlyTailHunger, 0, 4);
                         int res = p.ResourcePile.Count;
                         sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource(s) and {p.RelicHand.Count} Hand card(s)." +
-                                      (lvl >= 1 && res < (lvl == 1 ? 1 : 2) ? " <color=#E06060>You can't pay it all: you'll lose 2 Momentum and 2 Thirst for Glory.</color>" : ""));
+                                      (lvl >= 1 && res < CrittersGameEngine.HungerResources(lvl) ? " <color=#E06060>You can't pay it all: you'll lose 2 Momentum and 2 Thirst for Glory.</color>" : ""));
                     }
                     break;
                 }

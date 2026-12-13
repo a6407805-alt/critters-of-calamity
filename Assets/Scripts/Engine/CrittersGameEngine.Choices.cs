@@ -793,7 +793,7 @@ namespace CrittersOfCalamity.Engine
                 return;
             }
             var c = NewChoice("guest_wallow", buyer.PlayerIndex, "Visit a Wallow",
-                $"You bought a Traded Good, so you place 1 {basic.Name} from your supply on a Wallow. It gains guest status: while it is a guest you draw 1 resource in each of your End phases. Click a green Wallow.");
+                $"You bought a Traded Good, so you place 1 {basic.Name} from your supply on a Wallow. It gains guest status. Click a green Wallow.");
             c.Tiles = wallows;
             c.UnitIds.Add(unitId);
         }

@@ -202,7 +202,7 @@ namespace CrittersOfCalamity.Visuals
                     groupDelay.TryGetValue(now, out int k); groupDelay[now] = k + 1;
                     var tile = _engine.Board[now];
                     // a summoned special unit (every faction but the Capybaras) gets its own summoning effect
-                    if (!bulk && tag.Unit.Definition.IsSpecialUnit && tag.Unit.Faction != FactionId.CapybaraCaravan)
+                    if (!bulk && tag.Unit.Definition.IsSpecialUnit)
                     {
                         SummonFx(m, tag.Unit, now);
                         continue;

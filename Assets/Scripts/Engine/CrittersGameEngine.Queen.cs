@@ -449,7 +449,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "mandibles", Name = "Mandibles", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = $"Once per Main phase, spend {MandiblesCost} Voracity and 1 Gold (or 2 other resources): deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle.",
+                    Summary = $"Once per Main phase, spend {MandiblesCost} Voracity and 1 Gold (or 2 other resources): deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle, and gain 1 Authority.",
                     Check = pl => needQueen() ?? (Uses("mandibles") > 0 ? "Already used this Main phase." : pl.QueenVoracity < MandiblesCost ? $"Needs {MandiblesCost} Voracity." :
                                   !pl.ResourcePile.Contains(ResourceType.Gold) && pl.ResourcePile.Count < 2 ? "Needs 1 Gold or 2 resources." :
                                   !qTile().Units.Any(u => u.OwnerPlayerIndex != me) ? "No enemy unit is on the Queen's tile." : null),
@@ -483,6 +483,7 @@ namespace CrittersOfCalamity.Engine
                         var v = pick.Key;
                         v.CurrentHP -= 1;
                         Log($"{pl.DisplayName}'s Queen bit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} for 1 HP (Mandibles).");
+                        AwardAuthority(me, 1, "Mandibles");
                         if (v.CurrentHP <= 0)
                         {
                             RemoveUnitFromBoard(t, v, me);

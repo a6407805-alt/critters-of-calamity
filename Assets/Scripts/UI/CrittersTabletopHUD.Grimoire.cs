@@ -9,7 +9,7 @@ namespace CrittersOfCalamity.UI
     /// <summary>
     /// Reading the Grimoire: the book appears in the middle of the screen, falls open, its pages riffle to a random
     /// page, and that page shows the card. The page glows as the effect takes hold, then the book closes and fades.
-    /// Click anywhere to skip. Several reads in a row play one after the other.
+    /// Click anywhere to skip. Several reads in a row play one after the other, each after any open popup is closed.
     /// </summary>
     public partial class CrittersTabletopHUD
     {
@@ -37,7 +37,12 @@ namespace CrittersOfCalamity.UI
             _grimoirePlaying = true;
             if (_grCover == null) { _grCover = GrSprite("grimoire_cover"); _grLeft = GrSprite("grimoire_left"); _grRight = GrSprite("grimoire_right"); _grFlip = GrSprite("grimoire_flip"); }
             while (_grimoireQueue.Count > 0)
+            {
+                // the book opens once the End phase popup (and any other table-wide popup or dice roll) has been closed
+                yield return null;
+                while ((_announcePopup != null && _announcePopup.activeSelf) || _announcements.Count > 0 || _diceRolling) yield return null;
                 yield return PlayGrimoire(_grimoireQueue.Dequeue());
+            }
             _grimoirePlaying = false;
         }
 

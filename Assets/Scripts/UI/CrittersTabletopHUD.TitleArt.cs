@@ -23,15 +23,16 @@ namespace CrittersOfCalamity.UI
             if (Time.unscaledTime < _nextRenderPoll) return;
             _nextRenderPoll = Time.unscaledTime + 2f;
             if (!File.Exists(RenderRequest)) return;
-            // optional "yaw pitch distance q r" in the request file frames the shot
+            // optional "yaw pitch distance fov lift" in the request file frames the shot (fov 0 = the board camera's own;
+            // lift raises the point the camera looks at, in tile radii)
             var parts = File.ReadAllText(RenderRequest).Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
             File.Delete(RenderRequest);
-            float[] v = { 0f, 21f, 4.3f, 0f, 0f };
+            float[] v = { 0f, 22f, 7.5f, 26f, 0.25f };
             for (int i = 0; i < parts.Length && i < v.Length; i++) float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
-            StartCoroutine(RenderTitleArt(v[0], v[1], v[2], new HexCoord((int)v[3], (int)v[4])));
+            StartCoroutine(RenderTitleArt(v[0], v[1], v[2], v[3], v[4]));
         }
 
-        private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, HexCoord pivot)
+        private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, float fov, float lift)
         {
             // Curly Tail's Warband, the Firestarting Squirrels, the Necromouser and the Briared Flower brawling across four
             // tiles in a row, each on its own ground (War Party, Fire Tiles, Miasma, the Briar's forest), all facing the camera.
@@ -81,20 +82,28 @@ namespace CrittersOfCalamity.UI
             foreach (var c in canvases) c.gameObject.SetActive(false);
             // centred between the middle two tiles; yaw 0 looks the way the miniatures face, so they all face the camera
             var mid = (new HexCoord(-1, 0).ToWorldPosition(_boardRenderer.HexRadius) + new HexCoord(0, 0).ToWorldPosition(_boardRenderer.HexRadius)) * 0.5f
-                      + new Vector3(0f, 0f, 0.15f * _boardRenderer.HexRadius);
+                      + new Vector3(0f, lift * _boardRenderer.HexRadius, 0.05f * _boardRenderer.HexRadius);
             _boardRenderer.SetCameraView(mid, distance, yaw, pitch);
             for (int i = 0; i < 20; i++) yield return null;
+            // mid-battle: every unit frozen part-way through an attack or a cast, their powers in the air between them
+            _boardRenderer.TitleBattlePose(new[] { curly, fire, miasma, thorns });
+            for (float w = 0f; w < 0.45f; w += Time.deltaTime) yield return null;
 
+            // rendered at twice the size (downscaled afterwards) so it stays sharp
+            const int W = 3840, H = 2160;
             var cam = Camera.main;
-            var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 8 };
+            float fov0 = cam.fieldOfView;
+            if (fov > 1f) cam.fieldOfView = fov;   // a long lens: less distortion, more like a close-up photo of the table
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = 8 };
             var prev = cam.targetTexture;
             cam.targetTexture = rt;
             cam.Render();
             RenderTexture.active = rt;
-            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
             tex.Apply();
             cam.targetTexture = prev;
+            cam.fieldOfView = fov0;
             RenderTexture.active = null;
             Directory.CreateDirectory("Builds");
             File.WriteAllBytes("Builds/TitleArt.png", tex.EncodeToPNG());

@@ -312,6 +312,27 @@ namespace CrittersOfCalamity.Visuals
             _act = null;
         }
 
+        /// <summary>Title art only: stops everything and holds a clip frozen part-way through (t01 of its length), turned
+        /// 'turn' degrees about Y and leaning toward its foe, so the picture shows the units mid-strike.</summary>
+        public void FreezePose(string clip, float t01, float turn, Vector3 lunge)
+        {
+            StopAllCoroutines();
+            _act = null; _move = null;
+            HoldStill(true);
+            transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+            transform.localPosition = Home + lunge;
+            if (_anim == null) _anim = GetComponentInChildren<Animation>();
+            string c = Clip(clip) ?? Clip("Attack");
+            if (_anim == null || c == null) return;
+            _anim.Stop();
+            var st = _anim[c];
+            st.enabled = true; st.weight = 1f; st.speed = 0f;
+            st.time = Mathf.Clamp01(t01) * st.length;
+            _anim.Play(c);
+            st.speed = 0f;
+            _anim.Sample();
+        }
+
         /// <summary>Winners cheer, losers flinch (after the battle dice).</summary>
         public void React(bool won) => PlayClip(won ? "Cheer" : "Hit", false);
 

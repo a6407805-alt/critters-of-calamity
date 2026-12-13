@@ -62,9 +62,7 @@ namespace CrittersOfCalamity.UI
         public string ToolkitSupply(PlayerState p) => SupplySummary(p);
         public List<RelicCardDef> ToolkitCraftedCards(PlayerState p)
         {
-            var l = p.TableRelics.ToList();
-            for (int f = 0; f < p.SquirrelsCraftedFirestarters; f++) l.Add(AcornFirestarterCard);
-            return l;
+            return CraftedCardsOf(p);
         }
         public bool ToolkitDiceRolling => _diceRolling;
         /// <summary>Units knocked out are still falling over on the board (the battle result waits for them).</summary>
