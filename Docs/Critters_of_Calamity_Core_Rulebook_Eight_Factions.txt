@@ -56,7 +56,7 @@ Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). During you
 
 Relic cards are the Ananke's leftovers. Each shows a cost, an effect and what it gives when disassembled:
  • When Crafted cards do their effect once and are discarded.
- • Effect cards stay with you as crafted cards (light green frame, Repaired band) until you use them.
+ • Effect cards stay with you as crafted cards (light green frame, Assembled band) until you use them.
 
 You can hold more during your turn, but in your End phase you keep at most 6 relic cards, crafted and uncrafted together, and you choose which to discard.
 
