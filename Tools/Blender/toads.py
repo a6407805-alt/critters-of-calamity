@@ -1,3 +1,4 @@
+# NOTE: the unit models here were superseded by ref_units.py (run it after this script).
 # Scripted Toadstool Apothecaries miniatures (Blender 5.x, headless bpy): the Frog (a poison dart frog, with a
 # Mushroom Hat that only shows while worn), the Toad Alchemist, the Garden building, and the Seed and Mushroom Tokens.
 #   python3 toads.py <models dir> <preview.png>

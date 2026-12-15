@@ -177,8 +177,10 @@ namespace CrittersOfCalamity.Visuals
                     // Troublemakers, whose whole float of three tanukis has to show.
                     float h = bounds.size.y, w = bounds.size.x;   // width across the camera only (long bodies run away from it)
                     bool wide = f.Id == FactionId.CapybaraCaravan || f.Id == FactionId.TroubleMakingTanukis;
-                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.62f : 0.72f), bounds.center.z);
-                    float frame = wide ? Mathf.Max(h * 0.78f, w * 0.95f) : Mathf.Max(h * 0.52f, w * 0.62f);
+                    // tall hats, wings and a shrew on top push the face down: these aim lower and frame by height only
+                    float aim = f.Id == FactionId.Cockatrice ? 0.62f : f.Id == FactionId.ToadstoolApothecaries ? 0.40f : f.Id == FactionId.ShrewdNegotiators ? 0.50f : -1f;
+                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.62f : aim > 0f ? aim : 0.72f), bounds.center.z);
+                    float frame = wide ? Mathf.Max(h * 0.78f, w * 0.95f) : aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                     var dir = new Vector3(0f, 0.22f, -1f).normalized;
                     cam.transform.position = target + dir * dist;

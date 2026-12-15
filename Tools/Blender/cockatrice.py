@@ -1,3 +1,4 @@
+# NOTE: the unit models here were superseded by ref_units.py (run it after this script).
 # Scripted Cockatrice miniatures (Blender 5.x, headless bpy): the Cockatrice (a rooster with a serpent's tail and
 # leathery wings) and its Egg building (a speckled egg in a twig nest).
 #   python3 cockatrice.py <models dir> <preview.png>

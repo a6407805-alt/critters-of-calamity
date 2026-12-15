@@ -296,6 +296,17 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Quilt") ? new Color(0.49f, 0.61f, 0.77f)   // the Capybara Trader's blue quilted blanket
                             : n.StartsWith("Stitch") ? new Color(0.93f, 0.95f, 0.96f)
                             : n.StartsWith("Fleece") ? new Color(0.92f, 0.87f, 0.78f)
+                            : n.StartsWith("Toad") ? new Color(0.50f, 0.57f, 0.31f)      // olive frog skin
+                            : n.StartsWith("Cream") ? new Color(0.90f, 0.85f, 0.69f)     // pale bellies
+                            : n.StartsWith("Wizard") ? new Color(0.36f, 0.27f, 0.44f)    // the Alchemist's purple hat and cape
+                            : n.StartsWith("Potion") ? new Color(0.48f, 0.77f, 0.42f)
+                            : n.StartsWith("Glass") ? new Color(0.81f, 0.89f, 0.87f)
+                            : n.StartsWith("Feather") ? new Color(0.66f, 0.61f, 0.54f)   // the Cockatrice's grey-tan plumage
+                            : n.StartsWith("Scale") ? new Color(0.55f, 0.57f, 0.59f)
+                            : n.StartsWith("Beak") ? new Color(0.89f, 0.72f, 0.29f)      // rooster-yellow
+                            : n.StartsWith("Wing") ? new Color(0.50f, 0.42f, 0.40f)      // the Cockatrice's leathery dragon wings
+                            : n.StartsWith("Brown") ? new Color(0.42f, 0.29f, 0.20f)     // the Mole's fur
+                            : n.StartsWith("Mouse") ? new Color(0.55f, 0.48f, 0.42f)     // the Shrew's fur
                             : n.StartsWith("Ice") ? Palette.IceBlue
                             : n.StartsWith("Snow") ? Palette.SnowWhite
                             : Palette.InkAccent;                   // Quilt, Ink
