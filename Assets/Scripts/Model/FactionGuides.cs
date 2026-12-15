@@ -513,6 +513,42 @@ namespace CrittersOfCalamity.Model
                 },
                 Watch = "The Cockatrice is your only unit. If it falls, the remover scores 2 Authority and you spend turns laying, hatching and growing it back.",
                 BuildWhere = "Egg: on a forest tile with no enemy units, 3+ tiles from every shiny, while the Cockatrice is off the board."
+            },
+            [FactionId.ToadstoolApothecaries] = new Guide
+            {
+                Description = "Poison dart frogs in mushroom hats. They grow strange gardens, brew potions, and leave the forest sick wherever they're stepped on.",
+                Objective = "Every enemy unit removed by poison is worth 2 Authority. Every Rotten card an enemy draws is worth 1, and every Antidote you give another player is worth 1. Removing enemy buildings, tokens and special units scores too.",
+                Engine = "Frogs are living traps: any enemy that moves onto their tile kills them, and each frog that dies leaves poison behind. The Toad Alchemist can send Frogs leaping onto enemies. Gardens grow mushrooms, worn as hats (spreading Rotten cards when Frogs die) or harvested into potions. Rotten cards poison whoever draws them. Poison builds up slowly, then pays out big.",
+                Draw = new[] { S("Draw", "You draw 1 relic card."), S("Sprouting", "Every Seed Token on your Gardens becomes a Mushroom Token.") },
+                Excavation = new[]
+                {
+                    S("Craft a Garden", "1 Wood and 1 Stone on a forest tile with a Frog and no enemy units."),
+                    S("Brew", "Free, once per Excavation phase: spend mushrooms from your Foraging Bag on a potion. Tonic (1) heals 1 HP; Antidote (1) cures another player's unit for 1 Authority; Vigor Draught (2) gives +1/+1 this turn; Venom Flask (2) puts 2 poison counters on an enemy within 2 tiles of a Frog. Potions count toward your 6-card limit.")
+                },
+                Main = new[]
+                {
+                    S("Plant", "Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most)."),
+                    S("Don a Mushroom Hat", "Free: a Frog on a Garden takes a Mushroom Token from that tile and wears it."),
+                    S("Harvest", "Main action: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks."),
+                    S("Summon the Toad", "While the Toad Alchemist is off the board: 3 mushrooms and 1 Gold, at a Garden."),
+                    S("Croak", "Main action, once per turn: up to 2 Frogs on the Toad's tile leap onto an adjacent tile with enemy units and burst there (Fragile)."),
+                    S("Field Kit", "Free, once per turn while the Toad is on the board: Brew in your Main phase too."),
+                    S("Use a potion", "Free: flip it faceup and resolve it."),
+                    S("Recruit", "1 Frog at every Garden.")
+                },
+                End = new[] { S("Cleanup", "Keep at most 6 relic cards (crafted cards and potions count) and 6 resources.") },
+                Mechanics = new[]
+                {
+                    S("Poison counters", "At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Toad are immune."),
+                    S("Rotten cards", "8 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be crafted, disassembled or spent and count toward the limits. If you draw one, discard it and draw again.")
+                },
+                OffTurn = new[]
+                {
+                    S("Fragile", "An enemy unit moving or pushed onto your Frogs removes every Frog there; each leaves 1 poison counter on a unit of that faction on the tile. For every 2 hat-wearing Frogs removed at once, a Rotten pair goes into the decks."),
+                    S("Toxic Hide", "Each time the Toad Alchemist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.")
+                },
+                Watch = "Frogs can't hold ground. Without the Toad they only work as traps on tiles enemies want to cross. An unguarded Garden is free Authority for enemies.",
+                BuildWhere = "Garden: on a forest tile with one of your Frogs and no enemy units."
             }
         };
 

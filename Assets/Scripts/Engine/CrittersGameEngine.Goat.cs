@@ -146,7 +146,7 @@ namespace CrittersOfCalamity.Engine
                 }
                 case "gr_res_for_purged":
                 {
-                    if (p.ResourcePile.Count < 2) return false;
+                    if (p.SpendableCount < 2) return false;
                     var c = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the first resource to discard (you gain 2 Purged after the second).");
                     AddResourceOptions(c, p);
                     c.Number = 2;

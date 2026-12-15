@@ -83,6 +83,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 case FactionId.GlacierKingdom: return 3;       // Glacier Tiles, walls, Snowfall and Avalanches
                 case FactionId.Kaiser: return 2;               // Fortress tiers, many unit types
                 case FactionId.Cockatrice: return 2;           // one piece, shinies, the Gizzard
+                case FactionId.ToadstoolApothecaries: return 3;// gardens, potions, poison, Rotten cards
             }
             return 2;
         }

@@ -55,6 +55,7 @@
     --faction-glacier: #3D6E9E;
     --faction-kaiser: #B0303A;
     --faction-cockatrice: #2A9D6F;
+    --faction-toadstool: #E0702A;
     --faction-none: #6F604A;
 
     /* type scale: display is at least 3x the body size */
@@ -110,6 +111,7 @@
 .resource-counter--stone .resource-counter__icon { background-image: url("Textures/icon_stone.png"); }
 .resource-counter--gold .resource-counter__icon { background-image: url("Textures/icon_gold.png"); }
 .resource-counter--charcoal .resource-counter__icon { background-image: url("Textures/icon_charcoal.png"); }
+.resource-counter--rotten .resource-counter__icon { background-image: url("Textures/icon_rotten.png"); }
 .authority-track__icon { background-image: url("Textures/icon_authority.png"); }
 
 /* repaired (crafted): no cracks, just the green outline */
@@ -130,6 +132,7 @@
 .faction--glacier { --faction: var(--faction-glacier); }
 .faction--kaiser { --faction: var(--faction-kaiser); }
 .faction--cockatrice { --faction: var(--faction-cockatrice); }
+.faction--toadstool { --faction: var(--faction-toadstool); }
 .faction--none { --faction: var(--faction-none); }
 
 /* the Settings button on the top bar is a gear */

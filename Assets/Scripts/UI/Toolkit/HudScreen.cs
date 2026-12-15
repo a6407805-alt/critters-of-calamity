@@ -63,7 +63,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             root.Q("crest-host").Add(_crest);
 
             var res = root.Q("top-resources");
-            foreach (var r in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
+            foreach (var r in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal, ResourceType.Rotten })
             {
                 var c = new ResourceCounter(r.ToString().ToLowerInvariant(), r.ToString());
                 _counters[r] = c;
@@ -117,6 +117,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                 if (n != kv.Value.Value) kv.Value.SetValue(n, true);   // retargets a count already running
             }
             Ui.Hide(_counters[ResourceType.Charcoal], p.Faction.Id != FactionId.FirestartingSquirrels);
+            Ui.Hide(_counters[ResourceType.Rotten], !p.ResourcePile.Contains(ResourceType.Rotten));   // Toadstool Apothecaries' Rotten Resources
+            _counters[ResourceType.Rotten].tooltip = "Rotten Resources (Toadstool Apothecaries): they can't be spent and count toward your resource limit. Discard them at the end of your turn when you're over the limit.";
             int myGold = p.ResourcePile.Count(r => r == ResourceType.Gold);
             _pileCap.text = p.Faction.Id == FactionId.GoatCabal ? $"{p.ResourcePile.Count - myGold}/6, Gold {myGold}/10" : $"{p.ResourcePile.Count}/{CrittersGameEngine.ResourceCap(p)}";
             _pileCap.tooltip = p.Faction.Id == FactionId.GoatCabal ? "Resource cap: 6 resources plus up to 10 Gold (Kleptomancy)."
@@ -257,10 +259,10 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
             Row("Authority", $"{x.Authority} / {AuthorityTrack.Goal}");
             var parts = new List<string>();
-            foreach (var rt in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal })
+            foreach (var rt in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal, ResourceType.Rotten })
             {
                 int n = x.ResourcePile.Count(r => r == rt);
-                if (n > 0 || rt != ResourceType.Charcoal) parts.Add($"{n} {rt}");
+                if (n > 0 || (rt != ResourceType.Charcoal && rt != ResourceType.Rotten)) parts.Add($"{n} {rt}");
             }
             if (x.Faction.Id == FactionId.GoatCabal)
             {

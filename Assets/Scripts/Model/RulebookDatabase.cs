@@ -40,6 +40,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.FrozenHarbor: return 1;
                 case BuildingType.Fortress: return 4;
                 case BuildingType.CockatriceEgg: return 1;
+                case BuildingType.Garden: return 3;
             }
             return 0;
         }
@@ -947,6 +948,54 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "cockatrice", Name = "Cockatrice", Faction = FactionId.Cockatrice, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 3, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Hatches from an Egg at 0/0/3 and grows back +1 Attack and +1 Defense each Draw phase.", AbilitiesText = "Oh Shiny! (Move action, once per turn): charge up to 2 tiles toward the nearest shiny within 3 tiles, pushing enemy units out of the way. Impulsive: after any move, eat a lone Shiny Token or start a free battle for one. The Gizzard: spend sets of eaten gems." }
+                    }
+                },
+                // Faction 14: the Toadstool Apothecaries
+                new FactionDef
+                {
+                    Id = FactionId.ToadstoolApothecaries,
+                    Name = "Toadstool Apothecaries",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 6,
+                    ShortSummary = "Poison dart frogs in mushroom hats. They grow strange gardens, brew potions, and leave the forest sick wherever they're stepped on.",
+                    HowToScoreAuthority = "Every enemy unit removed by poison is worth 2 Authority. Every Rotten card an enemy draws is worth 1, and every Antidote you give another player is worth 1. Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "Poison dart frogs in mushroom hats. They grow strange gardens, brew potions, and leave the forest sick wherever they're stepped on. Poison builds up slowly, then pays out big.",
+                    SetupInstructions = "Place 1 Garden and 3 Frogs on a forest tile with no enemy units.",
+                    PrimaryColor = Palette.FromHex("#A8501A"),
+                    SecondaryColor = Palette.FromHex("#3BB0C9"),
+                    BannerColor = Palette.FromHex("#E0702A"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
+                    PrimaryBuilding = BuildingType.Garden,
+                    PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
+                    BuildingRules = "Garden (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your Frogs and no enemy units. Recruit places 1 Frog at every Garden. Plant Seeds on Gardens; in your Draw phase they sprout into Mushrooms.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Sprouting (Draw phase): every Seed Token on your Gardens becomes a Mushroom Token.",
+                        "Brew (free, once per Excavation phase): spend mushrooms from your Foraging Bag to make 1 potion. Tonic (1): heal 1 HP on one of your units. Antidote (1): remove all poison counters from another player's unit, and you gain 1 Authority. Vigor Draught (2): one of your units gets +1 Attack and +1 Defense until the end of the turn. Venom Flask (2): 2 poison counters on an enemy unit within 2 tiles of one of your Frogs. You have 4 of each; potions count toward your 6-card limit.",
+                        "Plant (free, once per Garden each turn): place a Seed Token on a Garden tile with one of your Frogs (at most 2 tokens per tile, 8 Seed and Mushroom Tokens in all).",
+                        "Don a Mushroom Hat (free): a Frog on a Garden takes a Mushroom Token from that tile and wears it (6 hats).",
+                        "Harvest (Main action): move all Mushroom Tokens on one Garden into your Foraging Bag. Then shuffle 1 Rotten Relic into the relic deck and 1 Rotten Resource into the resource deck.",
+                        "Summon the Toad: if the Toad Alchemist isn't on the board, spend 3 mushrooms and discard 1 Gold to place him at a Garden. Croak (Main action, once per turn): up to 2 Frogs on his tile leap onto an adjacent tile with enemy units and trigger Fragile as they land. Field Kit (free, once per turn): while he is on the board, you may Brew once in your Main phase too.",
+                        "Fragile: when an enemy unit moves or is pushed onto a tile with your Frogs, every Frog there is removed. For each Frog removed, 1 poison counter goes on a random unit of that faction on that tile. Your own units never trigger Fragile, and Frogs removed this way give nobody Authority. For every 2 hat-wearing Frogs removed at once, shuffle 1 Rotten Relic and 1 Rotten Resource into their decks.",
+                        "Poison: at the start of a player's Draw phase, each of their units with 3 or more poison counters takes 1 HP and loses 3 counters. If that removes the unit, you gain 2 Authority. Your Frogs and the Toad are immune to poison.",
+                        "Rotten cards (8 Rotten Relics, 8 Rotten Resources): when another player draws one, 1 of their units at random gains 1 poison counter and you gain 1 Authority. Rotten cards can't be crafted, disassembled or spent, and count toward the limits. A discarded Rotten card goes back to your supply. If you draw one yourself, discard it and draw again.",
+                        "Toxic Hide: each time the Toad Alchemist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Removing a Garden: 1 Authority.",
+                        "Removing a Seed or Mushroom Token: 1 Authority.",
+                        "Removing the Toad Alchemist: 2 Authority.",
+                        "Frogs give no Authority when removed."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Toad Alchemist Special Unit", "15 Frog Units", "3 Garden Buildings", "8 Seed / Mushroom Tokens", "6 Mushroom Hat markers",
+                        "8 Rotten Relic Cards and 8 Rotten Resource Cards", "20 Poison Counters", "4 Potion Cards of each type (Tonic, Antidote, Vigor Draught, Venom Flask)"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "frog", Name = "Frog", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 15, SummoningCondition = "Recruit: 1 Frog at every Garden", AbilitiesText = "Fragile: an enemy unit moving or pushed onto its tile removes every Frog there, and each leaves 1 poison counter on a unit of that faction. Immune to poison." },
+                        new UnitDef { Id = "toad_alchemist", Name = "Toad Alchemist", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Summon the Toad: 3 mushrooms from your Foraging Bag and 1 Gold, at a Garden.", AbilitiesText = "Croak: send up to 2 Frogs leaping onto an adjacent enemy tile. Field Kit: Brew in your Main phase too. Toxic Hide: HP damage he takes poisons the faction that dealt it. Immune to poison." }
                     }
                 }
             };

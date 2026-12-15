@@ -30,7 +30,8 @@ namespace CrittersOfCalamity.Model
         CarnivorousQueen = 9,
         GlacierKingdom = 10,
         Kaiser = 11,
-        Cockatrice = 12
+        Cockatrice = 12,
+        ToadstoolApothecaries = 13
     }
 
     public enum FactionDifficultyTier
@@ -43,7 +44,8 @@ namespace CrittersOfCalamity.Model
         Wood,
         Stone,
         Gold,
-        Charcoal // Firestarting Squirrels faction resource (6 cards)
+        Charcoal, // Firestarting Squirrels faction resource (6 cards)
+        Rotten    // Toadstool Apothecaries: can't be spent; poisons whoever draws it
     }
 
     /// <summary>
@@ -103,7 +105,8 @@ namespace CrittersOfCalamity.Model
         Igloo,           // Glacier Kingdom (4 pieces)
         FrozenHarbor,    // Glacier Kingdom (1 piece)
         Fortress,        // The Kaiser (4 pieces, tier 1 to 3, ruins only)
-        CockatriceEgg    // The Cockatrice (1 piece: it lays an Egg to come back)
+        CockatriceEgg,   // The Cockatrice (1 piece: it lays an Egg to come back)
+        Garden           // Toadstool Apothecaries (3 pieces)
     }
 
     /// <summary>The names players see for buildings.</summary>
@@ -139,7 +142,9 @@ namespace CrittersOfCalamity.Model
         Snowfall1,       // Glacier Kingdom Snowfall Token, Level 1 (3 pieces)
         Snowfall2,       // Level 2 (3 pieces)
         Snowfall3,       // Level 3, the Snowman (3 pieces)
-        ThornSeed        // Briared Flower Thorn Seed Token (6 pieces)
+        ThornSeed,       // Briared Flower Thorn Seed Token (6 pieces)
+        Seed,            // Toadstool Apothecaries: a planted Seed (8 Seed and Mushroom Tokens together)
+        Mushroom         // Toadstool Apothecaries: a sprouted Seed
     }
 
     /// <summary>The names players see for tokens (the enum names are kept for saved games and replays).</summary>
@@ -156,6 +161,8 @@ namespace CrittersOfCalamity.Model
                 case TokenType.Snowfall2: return "Snowfall Level 2";
                 case TokenType.Snowfall3: return "Snowman";
                 case TokenType.ThornSeed: return "Thorn Seed";
+                case TokenType.Seed: return "Seed Token";
+                case TokenType.Mushroom: return "Mushroom Token";
                 default: return t.ToString();
             }
         }

@@ -47,6 +47,9 @@ namespace CrittersOfCalamity.Engine
         public string EnsnaredFromUnitId;  // an Ensnared: the unit it was before the Queen caught it
         public int EnsnaredFromSeat = -1;  // an Ensnared: the player who controlled that unit
         public List<EquipmentDef> EquippedItems = new List<EquipmentDef>();
+        public int Poison;                 // Toadstool Apothecaries poison counters (3 deal 1 HP in the owner's Draw phase)
+        public bool MushroomHat;           // a Frog wearing a Mushroom Hat
+        public int VigorTurn = -1;         // the turn a Vigor Draught was drunk (+1/+1 until it ends)
 
         public int EffectiveAttack => Mathf.Max(0, Definition.BaseAttack + BonusAttack + EquippedItems.Sum(e => e.BonusAttack));
         public int EffectiveDefense => Mathf.Max(0, Definition.BaseDefense + BonusDefense + EquippedItems.Sum(e => e.BonusDefense));
@@ -195,6 +198,11 @@ namespace CrittersOfCalamity.Engine
         public int KaiserMartialLawCooldown;                 // 0 ready, 1 used (rests next turn), 2 resting this turn
         // Faction 13: the Cockatrice
         public List<int> Gizzard = new List<int>();          // eaten gems (GemType), up to 4
+        // Faction 14: the Toadstool Apothecaries
+        public int ForagingBag;                              // harvested mushrooms
+        public List<string> Potions = new List<string>();
+        public int SpendableCount => ResourcePile.Count(r => r != ResourceType.Rotten);   // Rotten cards can't be spent    // crafted potion cards (tonic, antidote, vigor, venom)
+        public int RottenRelicsSeen, RottenResourcesSeen;    // Rotten cards already resolved in this hand or pile
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
         public int SubservienceRestriction;
         public int SubservienceTurnsLeft;
@@ -887,6 +895,12 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(homeCoord, "cockatrice", p, 1, ignoreStackingLimit: true);
                     break;
 
+                case FactionId.ToadstoolApothecaries:
+                    // 1 Garden and 3 Frogs on a forest tile with no enemy units
+                    PlaceBuilding(homeCoord, BuildingType.Garden, p);
+                    SpawnUnit(homeCoord, "frog", p, 3, ignoreStackingLimit: true);
+                    break;
+
                 case FactionId.Kaiser:
                     // Kaiser Rolls and a tier 1 Fortress on a ruin (no Authority for it); with no free ruin, Kaiser Rolls and 2 Legionaries
                     if (Board[homeCoord].EffectiveTerrain == TileTerrainType.Ruin && Board[homeCoord].Building == null)
@@ -1062,6 +1076,7 @@ namespace CrittersOfCalamity.Engine
             Log($"{p.DisplayName} began turn {TurnNumber} (1. Draw Phase).");
             GoatStartOfDrawPhase(p);
             CockatriceDrawPhase(p);
+            ToadStartOfDrawPhase(p);
             if (p.Faction.Id == FactionId.FirestartingSquirrels) MeltGlaciersNearFire(p);
             if (!OfferPropheticVision(p))
                 FinishDrawPhaseDraw(p);
@@ -1185,8 +1200,8 @@ namespace CrittersOfCalamity.Engine
                 return true;
             }
             int resNeeded = HungerResources(p.CurlyTailHunger);
-            bool paidFully = p.ResourcePile.Count >= resNeeded;
-            int resPay = Mathf.Min(resNeeded, p.ResourcePile.Count);   // pay what you can
+            bool paidFully = p.SpendableCount >= resNeeded;
+            int resPay = Mathf.Min(resNeeded, p.SpendableCount);   // pay what you can
             if (resPay == 0)
             {
                 FinishCurlyTailHunger(p, paidFully);
@@ -1429,7 +1444,7 @@ namespace CrittersOfCalamity.Engine
         private bool _endPhaseEffectsDone;
 
         /// <summary>Total relic cards held: the hand plus crafted cards.</summary>
-        public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count;
+        public static int RelicCardsHeld(PlayerState p) => p.RelicHand.Count + p.TableRelics.Count + p.Potions.Count;
 
         /// <summary>The crafted cards Ceremonial Bow and Arrow can shoot: facedown Table relics, then crafted Acorn
         /// Firestarters, then bought Traded Goods (in that order, for the target index).</summary>
@@ -1509,6 +1524,7 @@ namespace CrittersOfCalamity.Engine
                     $"You hold {RelicCardsHeld(p)} relic cards (crafted and uncrafted together). Discard {over} so you end your turn with 6. Pick one to discard.");
                 foreach (var card in p.RelicHand) AddOption(hc, $"Discard {card.Name} (uncrafted, in hand)", true);
                 foreach (var card in p.TableRelics) AddOption(hc, $"Discard {card.Name} (crafted)", true);
+                foreach (var k in p.Potions) AddOption(hc, $"Discard a {PotionName(k)} (potion)", true);
                 hc.CanSkip = false;
                 OnStateChanged?.Invoke();
                 return;
@@ -1988,7 +2004,12 @@ namespace CrittersOfCalamity.Engine
                     if (idx < 0) break;
                     ReturnResourceToDeck(p.ResourcePile, idx);
                 }
-                else ReturnResourceToDeck(p.ResourcePile, 0);
+                else
+                {
+                    int idx = p.ResourcePile.FindIndex(r => r != ResourceType.Rotten);   // Rotten cards can't be spent
+                    if (idx < 0) break;
+                    ReturnResourceToDeck(p.ResourcePile, idx);
+                }
             }
         }
 
@@ -2069,6 +2090,7 @@ namespace CrittersOfCalamity.Engine
             if (handIndex < 0 || handIndex >= p.RelicHand.Count) return false;
 
             var card = p.RelicHand[handIndex];
+            if (IsRotten(card)) return Nope("a Rotten Relic can't be crafted.");
             var cost = RelicCostFor(p, card);
             if (!CanAfford(p, cost)) return Nope($"{card.Name} costs {cost} and you can't pay it.");
             var effectProblem = CraftEffectProblem(p, card, true);
@@ -2097,6 +2119,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[CurrentTurnPlayerIndex];
             var pile = fromTable ? p.TableRelics : p.RelicHand;
             if (handIndex < 0 || handIndex >= pile.Count) return false;
+            if (IsRotten(pile[handIndex])) return Nope("a Rotten Relic can't be disassembled.");
 
             if (ResourcesObtainable() == 0) return Nope("the resource deck is empty, so disassembling would give you nothing.");
             int before = p.ResourcePile.Count;
@@ -2142,7 +2165,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Part 8 Comeback Mechanic: no basic units and no buildings on the board (special units, like Curly Tail
         /// or a summoned demon, don't stop it; not the Papacy, which rebuilds its Citadel instead).</summary>
         public bool QualifiesForComeback(PlayerState p) =>
-            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.Id != FactionId.Cockatrice && p.Faction.PrimaryBuilding != BuildingType.None &&
+            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.Id != FactionId.Cockatrice && p.Faction.Id != FactionId.ToadstoolApothecaries && p.Faction.PrimaryBuilding != BuildingType.None &&
             !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !u.Definition.IsSpecialUnit) ||
                                    (t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex));
 
@@ -2215,6 +2238,10 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.CockatriceEgg:
                     return EggTileLegal(p, t, out reason);
+                case BuildingType.Garden:
+                    if (!forest) { reason = "A Garden goes on a forest tile."; return false; }
+                    if (!Has(t, p, "frog")) { reason = "A Garden needs one of your Frogs on the tile."; return false; }
+                    return true;
                 case BuildingType.Fortress:
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
                     if (!Has(t, p, "kaiser_rolls")) { reason = "Kaiser Rolls must be on the ruin to build a Fortress."; return false; }
@@ -2688,6 +2715,7 @@ namespace CrittersOfCalamity.Engine
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
             // The Cockatrice's shinies: another faction picks up a Shiny Token; the Cockatrice turns Impulsive after its moves
             ShinyPickUp(p, toTile, movableUnits);
+            CheckFragileArrival(toTile, movableUnits);
             if (IsCockatrice(p) && movableUnits.Any(u => u.Definition.Id == "cockatrice" && toTile.Units.Contains(u))) CockatriceImpulsive(p);
             OnStateChanged?.Invoke();
             return true;
@@ -3556,7 +3584,11 @@ namespace CrittersOfCalamity.Engine
                         break;
 
                     case PendingBattleStage.ApplyDamage:
+                    {
+                        var toadHp = pb.AttackerUnits.Concat(pb.DefenderUnits).Where(u => u.Definition.Id == "toad_alchemist").ToDictionary(u => u, u => u.CurrentHP);
                         ApplyPendingBattleDamage(pb);
+                        if (toadHp.Count > 0) ToxicHide(pb, toadHp);
+                    }
                         pb.Stage = PendingBattleStage.QuickFeetWindow;
                         break;
 
@@ -4466,7 +4498,7 @@ namespace CrittersOfCalamity.Engine
             if (index < 0 || index >= pile.Count) return;
             var card = pile[index];
             pile.RemoveAt(index);
-            if (card != ResourceType.Charcoal)
+            if (card != ResourceType.Charcoal && card != ResourceType.Rotten)   // a discarded Rotten card goes back to the Apothecaries' supply
             {
                 ResourceDeck.Insert(_rng.Next(ResourceDeck.Count + 1), card);
             }

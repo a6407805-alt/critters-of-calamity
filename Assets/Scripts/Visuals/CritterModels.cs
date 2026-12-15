@@ -101,6 +101,9 @@ namespace CrittersOfCalamity.Visuals
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
                 // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
                 case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.74f, u)) Boar(body, a, b, true); break;
+                // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
+                case "frog": if (!SculptedModel(body, "Models/Frog", a, b, 0.40f, u)) Capybara(body, a, b); break;
+                case "toad_alchemist": if (!SculptedModel(body, "Models/ToadAlchemist", a, b, 0.66f, u)) Capybara(body, a, b); break;
                 case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
                 case "legionary": if (!SculptedModel(body, "Models/Legionary", a, b, 0.52f, u)) Boar(body, a, b, false); break;
                 case "centurion": if (!SculptedModel(body, "Models/Centurion", a, b, 0.54f, u)) Boar(body, a, b, false); break;
@@ -221,7 +224,7 @@ namespace CrittersOfCalamity.Visuals
                 if (child.name.StartsWith("Gear_"))
                 {
                     string id = child.name.Substring(5);
-                    child.gameObject.SetActive(unit != null && unit.EquippedItems.Exists(e => e.Id == id));
+                    child.gameObject.SetActive(unit != null && (unit.EquippedItems.Exists(e => e.Id == id) || (id == "mushroom_hat" && unit.MushroomHat)));
                 }
                 else if (child.name.StartsWith("Count_") && int.TryParse(child.name.Substring(6), out int n))
                     child.gameObject.SetActive(n <= count);   // e.g. one thorn per Thorn the Blooming Briar carries

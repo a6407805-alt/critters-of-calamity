@@ -98,6 +98,16 @@ namespace CrittersOfCalamity.Visuals
             if (id.StartsWith("equip:"))   { Fx(Spiral(c.At, mist, 8, 0.35f, 0.7f, 0.9f)); Fx(Burst(c.At + Vector3.up * 0.3f * K, bone, 6, 0.3f, 0.2f, 0.4f, 0.04f), 0.8f); return; }
             if (id.StartsWith("summon:"))  { Fx(Ring(c.Caster, purple, 0.6f, 0.7f)); return; }   // the summoning itself has its own effect
             if (id.StartsWith("tg_"))      { Fx(Sparkle(c.Caster, own)); return; }
+            Color venom = new Color(0.55f, 0.85f, 0.20f), potion = new Color(0.69f, 0.44f, 1f), toadstool = new Color(0.76f, 0.15f, 0.18f);
+            if (id.StartsWith("potion:"))
+            {
+                // a flask arcs from the Apothecaries to the target and bursts in the potion's color
+                Color pc = id.EndsWith("venom") ? venom : id.EndsWith("antidote") ? water : id.EndsWith("vigor") ? Palette.CarrotOrange : Palette.LilyPad;
+                Fx(Bolt(c.Caster, c.At, potion, 1.0f, 0.55f, 0.08f, capsule: true));
+                Fx(Burst(c.At, pc, 12, 0.5f, 0.5f, 0.6f, 0.05f), 0.55f);
+                Fx(id.EndsWith("venom") ? Rise(c.At, venom, 6, 0.5f, 0.8f, 0.07f) : Sparkle(c.At, pc), 0.6f);
+                return;
+            }
             switch (id)
             {
                 // ---- Curly Tail's Warband
@@ -213,6 +223,18 @@ namespace CrittersOfCalamity.Visuals
                 case "pass_shiny": Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Sparkle(c.At, gold), 0.5f); break;
                 case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;
+                // ---- Toadstool Apothecaries
+                case "plant":         Fx(Sprout(c.At, leaf, 3, 0.18f, 0.4f, false)); Fx(Burst(c.At, Palette.CharredGround, 6, 0.3f, 0.3f, 0.4f, 0.04f), 0.1f); break;
+                case "mushroom_hat":  Fx(Rise(c.At, toadstool, 4, 0.3f, 0.6f, 0.07f)); Fx(Sparkle(c.At, bone), 0.4f); break;
+                case "harvest":       Fx(Work(c.CasterTile)); Fx(Rise(c.At, toadstool, 6, 0.5f, 0.9f, 0.08f), 0.2f); Fx(Rise(c.At, venom, 4, 0.5f, 1.0f, 0.05f), 0.5f); break;
+                case "brew": case "field_kit": Fx(Spiral(c.Caster, potion, 10, 0.35f, 0.9f, 0.9f)); Fx(Rise(c.Caster, venom, 6, 0.4f, 0.8f, 0.05f), 0.4f); Fx(Flash(c.Caster, potion, 0.6f, 0.4f), 0.9f); break;
+                case "summon_toad":   Fx(Ring(c.At, venom, 0.9f, 0.7f)); Fx(Rise(c.At, potion, 8, 0.6f, 1.0f, 0.07f), 0.1f); Fx(Flash(c.At, own, 0.8f, 0.4f), 0.7f); break;
+                case "croak":
+                    for (int k = 0; k < 3; k++) Fx(Ring(c.Caster, venom, 0.9f + 0.2f * k, 0.45f), 0.15f * k);
+                    for (int k = 0; k < 2; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), own, 0.9f, 0.5f, 0.09f, capsule: true), 0.25f + 0.1f * k);
+                    Fx(Burst(c.At, venom, 16, 0.8f, 0.5f, 0.7f, 0.07f), 0.8f);
+                    Fx(Rise(c.At, venom, 8, 0.6f, 0.9f, 0.08f), 0.9f);
+                    break;
                 case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
                 default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
             }

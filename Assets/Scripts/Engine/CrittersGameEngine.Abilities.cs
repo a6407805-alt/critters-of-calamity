@@ -208,7 +208,7 @@ namespace CrittersOfCalamity.Engine
 
         // ---- board helpers ----
 
-        private IEnumerable<UnitInstance> AllUnits => Board.Values.SelectMany(t => t.Units);
+        public IEnumerable<UnitInstance> AllUnits => Board.Values.SelectMany(t => t.Units);
         private bool OnBoard(PlayerState p, string unitId) => AllUnits.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId);
         private HexTileState TileOf(PlayerState p, string unitId) =>
             Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId));
@@ -350,7 +350,7 @@ namespace CrittersOfCalamity.Engine
         {
             var order = new[] { ResourceType.Charcoal, ResourceType.Wood, ResourceType.Stone, ResourceType.Gold };
             var gone = new List<ResourceType>();
-            for (int i = 0; i < n && p.ResourcePile.Count > 0; i++)
+            for (int i = 0; i < n && p.SpendableCount > 0; i++)
             {
                 foreach (var r in order)
                 {
@@ -533,6 +533,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.GlacierKingdom: AddGlacier(L, p, me); break;
                 case FactionId.Kaiser: AddKaiser(L, p, me); break;
                 case FactionId.Cockatrice: AddCockatrice(L, p, me); break;
+                case FactionId.ToadstoolApothecaries: AddApothecary(L, p, me); break;
             }
             AddGeneral(L, p, me);
             AddRoadRemoval(L, p, me);
@@ -1132,7 +1133,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
                 Summary = "Once per Main phase, at most 3 times per game: burn 1 of your resources and 1 card from the Excavation Area. Burning Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
                 Check = pl => pl.DisruptionsUsed >= 3 ? "Disruption can only be used 3 times per game, and you've used all 3." :
-                              Uses("disruption") > 0 ? "Already used this Main phase." : pl.ResourcePile.Count < 1 ? "Needs 1 resource." : null,
+                              Uses("disruption") > 0 ? "Already used this Main phase." : pl.SpendableCount < 1 ? "Needs 1 resource." : null,
                 Choices = (pl, a, b) => ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
                     : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
@@ -1557,7 +1558,7 @@ namespace CrittersOfCalamity.Engine
                 Summary = "Up to twice per Main phase (shared with the structure option), with 1+ Thorns: pick a tile with enemy units within 3 tiles of a Briar (4 while it is on your Prickly Thicket). Spend 1 of that Briar's Thorns and 1 resource per unit to deal 1 HP each (the owner chooses which of their units are hit), then place that many Thorned Saplings on a forest tile next to it. 1 Authority per 2 HP dealt.",
                 Prompt1 = "Click a tile with enemy units in range of a Blooming Briar.",
                 Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns >= 1) ? "Needs 1 Thorn." :
-                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : pl.ResourcePile.Count < 1 ? "Needs 1 resource per target." : null,
+                              Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." : pl.SpendableCount < 1 ? "Needs 1 resource per target." : null,
                 Legal1 = (pl, t) => HasEnemyUnits(t, me) && actingBriar(t, -1, 1) != null,
                 Choices = (pl, a, b) =>
                 {
@@ -1575,7 +1576,7 @@ namespace CrittersOfCalamity.Engine
                     var br = actingBriar(t, -1, 1);
                     if (br == null) return false;
                     var enemies = t.Units.Where(u => u.OwnerPlayerIndex != me).OrderBy(u => u.CurrentHP).ThenBy(u => u.Definition.IsSpecialUnit ? 0 : 1).ToList();
-                    int max = Mathf.Min(enemies.Count, Mathf.Min(br.Thorns, pl.ResourcePile.Count));
+                    int max = Mathf.Min(enemies.Count, Mathf.Min(br.Thorns, pl.SpendableCount));
                     if (max < 1) return false;
                     int k = Mathf.Clamp(max - o, 1, max);
                     MarkUsed("barrage");
@@ -1608,7 +1609,7 @@ namespace CrittersOfCalamity.Engine
                 Prompt1 = "Click a tile within 3 tiles of a Briar with unguarded enemy buildings or tokens.",
                 Check = pl => BriarsOf(pl).Count == 0 ? "The Blooming Briar isn't on the board." : !BriarsOf(pl).Any(br => br.Thorns >= 1) ? "Needs 1 Thorn." :
                               Uses("barrage") >= 2 ? "Thistle Barrage was already used twice this Main phase." :
-                              pl.ResourcePile.Count < 1 ? "Needs 1 resource." : null,
+                              pl.SpendableCount < 1 ? "Needs 1 resource." : null,
                 Legal1 = (pl, t) =>
                 {
                     if (actingBriar(t, 3, 1) == null) return false;
@@ -1671,7 +1672,7 @@ namespace CrittersOfCalamity.Engine
                     if (briars.Count == 0) return "The Blooming Briar isn't on the board.";
                     if (!briars.Any(br => br.Thorns >= 1)) return "Needs 1 Thorn (at 0 Thorns the Briar is in Frenzied Bloom).";
                     if (!briars.Any(br => br.Thorns >= 1 && br.Thorns < 6)) return "The Briar already has 6 Thorns.";
-                    if (pl.ResourcePile.Count < 3) return "Needs 3 resources.";
+                    if (pl.SpendableCount < 3) return "Needs 3 resources.";
                     return !briars.Any(br => br.Thorns >= 1 && br.Thorns < 6 && saplingsNear(FindUnitTile(br)) >= 2) ? "Needs 2 Thorned Saplings on or next to the Briar's tile." : null;
                 },
                 Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns >= 1 && u.Thorns < 6) && saplingsNear(t) >= 2,
@@ -1758,7 +1759,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "half_bloom", Name = "In Half Bloom", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "If no Blooming Briar is on the board: remove 2 resources and 3 Thorned Saplings to place a Blooming Briar with 2 Thorns on a Prickly Thicket.",
                 Prompt1 = "Click one of your Prickly Thickets.",
-                Check = pl => BriarsOf(pl).Count > 0 ? "A Blooming Briar is already on the board." : pl.ResourcePile.Count < 2 ? "Needs 2 resources." :
+                Check = pl => BriarsOf(pl).Count > 0 ? "A Blooming Briar is already on the board." : pl.SpendableCount < 2 ? "Needs 2 resources." :
                               AllUnits.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed") < 3 ? "Needs 3 Thorned Saplings on the board." : null,
                 Legal1 = (pl, t) => ownThicket(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>

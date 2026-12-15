@@ -39,6 +39,7 @@ namespace CrittersOfCalamity.Visuals
             { FactionId.GlacierKingdom, ("emperor_penguin", "EmperorPenguin") },
             { FactionId.Kaiser, ("kaiser_rolls", "KaiserRolls") },
             { FactionId.Cockatrice, ("cockatrice", "Cockatrice") },
+            { FactionId.ToadstoolApothecaries, ("toad_alchemist", "ToadAlchemist") },
         };
 
         /// <summary>Call every frame; does nothing unless the request file is there.</summary>

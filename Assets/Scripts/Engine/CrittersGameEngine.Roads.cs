@@ -148,8 +148,8 @@ namespace CrittersOfCalamity.Engine
                 {
                     var r = ResourceForOption(option);
                     int i = p.ResourcePile.IndexOf(r);
-                    if (i < 0) i = 0;
-                    if (p.ResourcePile.Count > 0) { var paid = p.ResourcePile[i]; ReturnResourceToDeck(p.ResourcePile, i); Log($"{p.DisplayName} paid 1 {paid} to remove it."); }
+                    if (i < 0) i = Mathf.Max(0, p.ResourcePile.FindIndex(x => x != ResourceType.Rotten));
+                    if (p.SpendableCount > 0) { var paid = p.ResourcePile[i]; ReturnResourceToDeck(p.ResourcePile, i); Log($"{p.DisplayName} paid 1 {paid} to remove it."); }
                     return true;
                 }
             }
@@ -194,14 +194,14 @@ namespace CrittersOfCalamity.Engine
                 Id = "remove_road", Name = "Tear up a road or bridge", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
                 Summary = "Free: with a unit on an end of an isolated Curly Tail road or bridge (no other road, bridge or War Party touching it), pay any 1 resource to remove it and gain 1 Authority.",
                 Prompt1 = "Click a tile with your unit at the end of an isolated road or bridge.",
-                Check = pl => pl.ResourcePile.Count == 0 ? "Needs 1 resource." : Board.Values.Any(t => removable(t).Count > 0) ? null : "None of your units is at the end of an isolated road or bridge.",
+                Check = pl => pl.SpendableCount == 0 ? "Needs 1 resource." : Board.Values.Any(t => removable(t).Count > 0) ? null : "None of your units is at the end of an isolated road or bridge.",
                 Legal1 = (pl, t) => removable(t).Count > 0,
                 Choices = (pl, a, b) => Board.TryGetValue(a, out var t) && removable(t).Count > 1
                     ? removable(t).Select(r => $"Remove the {(r.IsBridge ? "bridge" : "road")} to {r.Other(a)}").ToList() : null,
                 Run = (pl, a, b, o) =>
                 {
                     var list = removable(Board[a]);
-                    if (list.Count == 0 || pl.ResourcePile.Count == 0) return false;
+                    if (list.Count == 0 || pl.SpendableCount == 0) return false;
                     var r = list[Mathf.Clamp(o, 0, list.Count - 1)];
                     Roads.Remove(r);
                     Log($"{pl.DisplayName} tore up Curly Tail's {(r.IsBridge ? "bridge" : "road")} between {r.A} and {r.B}.");

@@ -360,6 +360,14 @@ namespace CrittersOfCalamity.Engine
 
                 case "hand_limit":
                 {
+                    int potionAt = option - p.RelicHand.Count - p.TableRelics.Count;
+                    if (potionAt >= 0 && potionAt < p.Potions.Count)
+                    {
+                        Log($"Hand limit: {p.DisplayName} discarded a {PotionName(p.Potions[potionAt])}.");
+                        p.Potions.RemoveAt(potionAt);
+                        ContinueEndPhase();
+                        break;
+                    }
                     bool fromHand = option < p.RelicHand.Count;
                     var gone = fromHand ? p.RelicHand[option] : p.TableRelics[option - p.RelicHand.Count];
                     if (fromHand) p.RelicHand.RemoveAt(option); else p.TableRelics.RemoveAt(option - p.RelicHand.Count);
@@ -399,16 +407,16 @@ namespace CrittersOfCalamity.Engine
 
                 case "hunger_pay":
                 {
-                    var r = skip ? p.ResourcePile[0] : ResourceForOption(option);
+                    var r = skip ? p.ResourcePile.FirstOrDefault(x => x != ResourceType.Rotten) : ResourceForOption(option);
                     int ri = p.ResourcePile.IndexOf(r);
-                    if (ri < 0) ri = 0;
-                    if (p.ResourcePile.Count > 0)
+                    if (ri < 0) ri = Mathf.Max(0, p.ResourcePile.FindIndex(x => x != ResourceType.Rotten));
+                    if (p.SpendableCount > 0)
                     {
                         var eaten = p.ResourcePile[ri];
                         ReturnResourceToDeck(p.ResourcePile, ri);
                         Log($"Curly Tail ate 1 {eaten}.");
                     }
-                    if (c.Number > 1 && p.ResourcePile.Count > 0)
+                    if (c.Number > 1 && p.SpendableCount > 0)
                     {
                         var next = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry", "Choose the next resource for Curly Tail to eat.");
                         AddResourceOptions(next, p);
@@ -428,7 +436,7 @@ namespace CrittersOfCalamity.Engine
                     if (c.Good == null) break;
                     var r = skip ? p.ResourcePile.FirstOrDefault() : ResourceForOption(option);
                     int ri = p.ResourcePile.IndexOf(r);
-                    if (ri < 0 && p.ResourcePile.Count > 0) ri = 0;
+                    if (ri < 0 && p.SpendableCount > 0) ri = p.ResourcePile.FindIndex(x => x != ResourceType.Rotten);
                     if (ri >= 0) { r = p.ResourcePile[ri]; ReturnResourceToDeck(p.ResourcePile, ri); Log($"{p.DisplayName} paid 1 {r} for {c.Good.Title}."); }
                     PayTradedGoodRest(p, c.Good, c.Number - 1);
                     break;
@@ -438,9 +446,9 @@ namespace CrittersOfCalamity.Engine
                 {
                     var r = skip ? (p.ResourcePile.Count > 0 ? p.ResourcePile[0] : ResourceType.Wood) : ResourceForOption(option);
                     int ri = p.ResourcePile.IndexOf(r);
-                    if (ri < 0 && p.ResourcePile.Count > 0) ri = 0;
+                    if (ri < 0 && p.SpendableCount > 0) ri = p.ResourcePile.FindIndex(x => x != ResourceType.Rotten);
                     if (ri >= 0) { r = p.ResourcePile[ri]; ReturnResourceToDeck(p.ResourcePile, ri); Log($"{c.Title}: {p.DisplayName} spent 1 {r}."); }
-                    if (c.Number > 1 && p.ResourcePile.Count > 0)
+                    if (c.Number > 1 && p.SpendableCount > 0)
                     {
                         var next = NewChoice("barrage_pay", p.PlayerIndex, c.Title, "Choose the next resource to spend.");
                         AddResourceOptions(next, p);
@@ -522,9 +530,9 @@ namespace CrittersOfCalamity.Engine
                 {
                     var r = ResourceForOption(option);
                     int idx = p.ResourcePile.IndexOf(r);
-                    if (idx < 0) idx = 0;
+                    if (idx < 0) idx = Mathf.Max(0, p.ResourcePile.FindIndex(x => x != ResourceType.Rotten));
                     if (p.ResourcePile.Count > 0) { r = p.ResourcePile[idx]; ReturnResourceToDeck(p.ResourcePile, idx); Log($"Grimoire: {p.DisplayName} discarded 1 {r}."); }
-                    if (c.Number > 1 && p.ResourcePile.Count > 0)
+                    if (c.Number > 1 && p.SpendableCount > 0)
                     {
                         var next = NewChoice("grimoire_res_purged", p.PlayerIndex, "Grimoire", "Choose the second resource to discard.");
                         AddResourceOptions(next, p);
@@ -539,8 +547,8 @@ namespace CrittersOfCalamity.Engine
                 {
                     var r = ResourceForOption(option);
                     int idx = p.ResourcePile.IndexOf(r);
-                    if (idx < 0) idx = 0;
-                    if (p.ResourcePile.Count > 0)
+                    if (idx < 0) idx = Mathf.Max(0, p.ResourcePile.FindIndex(x => x != ResourceType.Rotten));
+                    if (p.SpendableCount > 0)
                     {
                         r = p.ResourcePile[idx];
                         p.ResourcePile.RemoveAt(idx);

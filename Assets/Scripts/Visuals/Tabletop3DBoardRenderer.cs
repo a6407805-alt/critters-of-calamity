@@ -801,6 +801,7 @@ namespace CrittersOfCalamity.Visuals
                         TagPiece(uGo, PieceKind.Unit, coord, new Vector3(0f, 0.25f, 0f), new Vector3(0.4f, 0.55f, 0.4f), unit: u);
                         var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                         if (held != null) GemMarker(uGo.transform, held.Gem, true);
+                        if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
                     }
                 }
             }
@@ -835,6 +836,19 @@ namespace CrittersOfCalamity.Visuals
             Prop(g, PrimitiveType.Cube, Vector3.zero, new Vector3(k, k, k), new Vector3(45f, 0f, 45f), c, 0.95f);
             Prop(g, PrimitiveType.Cube, new Vector3(0f, k * 0.35f, 0f), new Vector3(k * 0.8f, k * 0.3f, k * 0.8f), new Vector3(0f, 45f, 0f), Color.Lerp(c, Color.white, 0.5f), 0.95f);
             g.gameObject.AddComponent<GemSpin>();
+        }
+
+        /// <summary>Toadstool Apothecaries poison counters: up to 3 sickly green drops over the unit (3 hurt in its Draw phase).</summary>
+        private void PoisonMarker(Transform parent, int n, bool gemToo)
+        {
+            var g = new GameObject("Poison").transform;
+            g.SetParent(parent, false);
+            g.localPosition = new Vector3(0f, gemToo ? 1.05f : 0.85f, 0f);
+            int shown = Mathf.Min(3, n);
+            var c = n >= 3 ? new Color(0.62f, 0.95f, 0.20f) : new Color(0.42f, 0.70f, 0.18f);
+            for (int i = 0; i < shown; i++)
+                Prop(g, PrimitiveType.Sphere, new Vector3((i - (shown - 1) * 0.5f) * 0.13f, 0f, 0f), new Vector3(0.09f, 0.12f, 0.09f), Vector3.zero, c, 0.9f);
+            if (n > 3) Prop(g, PrimitiveType.Sphere, new Vector3(0f, 0.13f, 0f), new Vector3(0.07f, 0.07f, 0.07f), Vector3.zero, c, 0.9f);
         }
 
         private void CreateIcebergWall(IcebergWall w)

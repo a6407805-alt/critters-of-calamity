@@ -815,12 +815,14 @@ namespace CrittersOfCalamity.UI
             int sCount = viewer.ResourcePile.Count(r => r == ResourceType.Stone);
             int gCount = viewer.ResourcePile.Count(r => r == ResourceType.Gold);
             int cCount = viewer.ResourcePile.Count(r => r == ResourceType.Charcoal);
+            int rotCount = viewer.ResourcePile.Count(r => r == ResourceType.Rotten);
             _handAndResourcesText.text =
                 $"<b>{(_mpManager.IsOnline ? "Your resources" : viewer.DisplayName + "'s resources")}:</b>  " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.WoodPlank)}>Wood</color> <b>{wCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Gold</color> <b>{gCount}</b>" +
                 (cCount > 0 || viewer.Faction.Id == FactionId.FirestartingSquirrels ? $"   <color=#{ColorUtility.ToHtmlStringRGB(Palette.FireTile)}>Charcoal</color> <b>{cCount}</b>" : "") +
+                (rotCount > 0 ? $"   <color=#8CAA3C>Rotten</color> <b>{rotCount}</b>" : "") +
                 (viewer.Faction.Id == FactionId.GoatCabal ? "" : $"   <color=#C8B89A>({viewer.ResourcePile.Count} of {CrittersGameEngine.ResourceCap(viewer)})</color>") +
                 $"      <color=#C8B89A>Relic cards {CrittersGameEngine.RelicCardsHeld(viewer)} of {CrittersGameEngine.RelicHandLimit} (crafted ones count)</color>";
 
@@ -1122,6 +1124,17 @@ namespace CrittersOfCalamity.UI
                     return $"<b>Cockatrice:</b> " + (bird == null ? "off the board (lay an Egg, then hatch it)" : $"{_engine.DisplayAttack(bird)}/{_engine.DisplayDefense(bird)}/{bird.CurrentHP} of {bird.MaxHP} HP") +
                            $"\n<b>Gizzard ({p.Gizzard.Count}/4):</b> {giz}" +
                            $"\n<b>Shinies:</b> {held} held by units, {lying} Shiny Token(s) on the board";
+                }
+                case FactionId.ToadstoolApothecaries:
+                {
+                    var toad = _engine.AllUnits.FirstOrDefault(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "toad_alchemist");
+                    int gardens = _engine.Board.Values.Count(t => t.Building != null && t.Building.Type == BuildingType.Garden && t.Building.OwnerPlayerIndex == p.PlayerIndex);
+                    int poisoned = _engine.AllUnits.Count(u => u.Poison > 0);
+                    string pots = p.Potions.Count == 0 ? "none" : string.Join(", ", p.Potions.GroupBy(x => x).Select(g => $"{CrittersGameEngine.PotionName(g.Key)} x{g.Count()}"));
+                    return $"<b>Foraging Bag:</b> {p.ForagingBag} mushroom(s) | <b>Gardens:</b> {gardens}/3 | <b>Toad Alchemist:</b> " +
+                           (toad == null ? "not summoned (3 mushrooms and 1 Gold)" : $"{_engine.DisplayAttack(toad)}/{_engine.DisplayDefense(toad)}/{toad.CurrentHP} of {toad.MaxHP} HP") +
+                           $"\n<b>Potions:</b> {pots}" +
+                           $"\n<b>Seeds and Mushrooms:</b> {_engine.SeedTokensOut}/8 | <b>Hats:</b> {_engine.HatsOut}/6 | <b>Rotten cards out:</b> {_engine.RottenRelicsOut} relics, {_engine.RottenResourcesOut} resources | <b>Poisoned units:</b> {poisoned}";
                 }
                 case FactionId.Kaiser:
                 {
