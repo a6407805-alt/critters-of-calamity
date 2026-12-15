@@ -549,6 +549,41 @@ namespace CrittersOfCalamity.Model
                 },
                 Watch = "Frogs can't hold ground. Without the Toad they only work as traps on tiles enemies want to cross. An unguarded Garden is free Authority for enemies.",
                 BuildWhere = "Garden: on a forest tile with one of your Frogs and no enemy units."
+            },
+            [FactionId.ShrewdNegotiators] = new Guide
+            {
+                Description = "A mole and a shrew who run the forest's black market. The Mole tunnels in, snatches critters and hires them out as Snatchlings. The Shrew digs through the trash, sells secrets and peddles junk. Everyone hates them, and everyone buys from them.",
+                Objective = "Every deal another player makes with you is worth 1 Authority: hiring Snatchlings or buying from the Shrew's Ledger. Every hired Snatchling that comes back alive is worth 1 more (Debt Collected). Removing enemy buildings, tokens and special units scores too.",
+                Engine = "The Mole abducts enemy basic units and turns them into Snatchlings at your Black Market, your shop's stock. Other players hire Snatchlings through your tunnels for their own battles, and you profit when the contract ends. The Shrew dumpster dives for discarded relics, stocks the Fence and sells secrets and Weak Points. Your Tunnel Tokens grow into a network your units travel in one move.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[]
+                {
+                    S("Craft a Black Market", "1 Wood and 1 Stone on a forest tile with one of your units and no enemy units."),
+                    S("Back in Business", "Once per Excavation phase: discard 1 relic card to place the missing Mole or Shrew on the other's tile (they rejoin as the duo at 0/0/2), or one of them at a Black Market if neither is on the board.")
+                },
+                Main = new[]
+                {
+                    S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market."),
+                    S("Dumpster Diving", "The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most)."),
+                    S("Tunnel Network", "Move action: your units on a Tunnel tile move to any other Tunnel tile."),
+                    S("Sapper", "Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one."),
+                    S("Recruit", "Once per turn: 1 Snatchling of your choice at one Black Market.")
+                },
+                End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
+                Mechanics = new[]
+                {
+                    S("Snatchlings", "Thug 2/0/1, pure muscle. Bodyguard 0/3/1, takes damage before other units on its side. Sapper 0/1/1, blows up an enemy building or token on its tile."),
+                    S("The Shrew's Ledger", "Whispers (1): see a player's hand or resources. Fenced Goods (cost + 1): a card from the Fence. Weak Point (2): the marked unit takes 1 extra HP in its next battle. Switcheroo (1 Gold): swap random cards with another player. Knockoff Blade (1): +1 Attack for a unit's next battle, snapping on a roll of 1."),
+                    S("Exploit", "Your own Snatchlings deal 1 extra HP to a unit with a Weak Point.")
+                },
+                OffTurn = new[]
+                {
+                    S("One deal per turn", "Each other player may make one deal with you on their turn while you have a Black Market: hire Snatchlings (needs the Mole, 1 resource each, up to 2) or buy one Ledger service (needs the Shrew). Payments go to you, and each deal is 1 Authority."),
+                    S("Contracts", "Hired Snatchlings act as the buyer's units, take damage after the buyer's own units, and go home after 2 of the buyer's turns (Fine Print): 1 Authority each (Debt Collected)."),
+                    S("The Split", "When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). It flees to an adjacent tile with 2 Snatchlings, and hired Snatchlings within 2 tiles break their contracts to join it.")
+                },
+                Watch = "The Mole and Shrew are fragile, and losing either one shuts off half your shop: no hiring without the Mole, no Ledger without the Shrew. Keep a Bodyguard nearby and a relic card in hand to bring them back.",
+                BuildWhere = "Black Market: on a forest tile with one of your units and no enemy units."
             }
         };
 

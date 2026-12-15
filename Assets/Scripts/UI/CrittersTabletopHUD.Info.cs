@@ -502,6 +502,9 @@ namespace CrittersOfCalamity.UI
                     var heldShiny = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                     if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
                                                     (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) for 1 Authority." : ""));
+                    if (u.HiredFromSeat >= 0) tags.Add($"<color=#D9B26A><b>hired from {_engine.Players[u.HiredFromSeat].DisplayName}</b></color> ({u.HireTurnsLeft} turn(s) left)" + (full ? ". It fights for its hirer, taking damage after their own units (a Bodyguard still goes first), then goes home (Fine Print) and the Negotiators score Debt Collected." : ""));
+                    if (u.WeakPoint) tags.Add("<color=#D93A3A><b>Weak Point</b></color>" + (full ? " (takes 1 extra HP in its next battle, 2 if the Negotiators' own Snatchlings are fighting it)" : ""));
+                    if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (+1 Attack in its next battle; if that battle's die rolls a 1, it snaps and the unit takes 1 HP)" : ""));
                     if (u.Poison > 0) tags.Add($"<color=#9CD43A><b>{u.Poison} poison counter{(u.Poison == 1 ? "" : "s")}</b></color>" + (full ? " (every 3 deal 1 HP at the start of its owner's Draw phase; a unit removed by poison is worth 2 Authority to the Toadstool Apothecaries)" : ""));
                     if (u.MushroomHat) tags.Add("<color=#C1272D><b>Mushroom Hat</b></color>" + (full ? " (when 2 hat-wearing Frogs burst at once, a Rotten Relic and a Rotten Resource go into the decks)" : ""));
                     if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
@@ -873,6 +876,7 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
+                case TokenType.Tunnel: return "Tunnel (Shrewd Negotiators): dug by Abduction and hiring. Their units move between any two Tunnels in one Move action. Worth 1 Authority to whoever removes it.";
                 case TokenType.Seed: return "Seed Token (Toadstool Apothecaries): planted on a Garden. It sprouts into a Mushroom Token in the Apothecaries' next Draw phase. Worth 1 Authority to whoever removes it.";
                 case TokenType.Mushroom: return "Mushroom Token (Toadstool Apothecaries): Harvest moves it into their Foraging Bag (for potions and the Toad Alchemist), or a Frog on the Garden wears it as a Mushroom Hat. Worth 1 Authority to whoever removes it.";
                 case TokenType.ThornSeed: return "Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
@@ -895,6 +899,8 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
                            "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
+                case BuildingType.BlackMarket:
+                    return "Black Market: the Shrewd Negotiators' building (3). Crafted (1 Wood, 1 Stone) on a forest tile with one of their units and no enemy units. Recruit places 1 Snatchling here; Snatchlings on Black Market tiles are for hire. While one stands, each other player may make one deal with the Negotiators per turn. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Garden:
                     return "Garden: the Toadstool Apothecaries' building (3). Crafted (1 Wood, 1 Stone) on a forest tile with one of their Frogs and no enemy units. Recruit places 1 Frog here. Seeds planted here sprout into Mushrooms in their Draw phase, which are harvested or worn as hats. Worth 1 Authority to whoever removes it.";
                 case BuildingType.CockatriceEgg:

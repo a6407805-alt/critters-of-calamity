@@ -227,7 +227,7 @@ namespace CrittersOfCalamity.Engine
         {
             var def = p.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return 0;
-            return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == unitId)
+            return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => (u.OwnerPlayerIndex == p.PlayerIndex || u.HiredFromSeat == p.PlayerIndex) && u.Definition.Id == unitId)
                                  - (unitId == "goat" ? p.GoatPurged : 0));
         }
         private static bool IsMiasma(HexTileState t) => t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed;
@@ -534,10 +534,13 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.Kaiser: AddKaiser(L, p, me); break;
                 case FactionId.Cockatrice: AddCockatrice(L, p, me); break;
                 case FactionId.ToadstoolApothecaries: AddApothecary(L, p, me); break;
+                case FactionId.ShrewdNegotiators: AddNegotiators(L, p, me); break;
             }
             AddGeneral(L, p, me);
             AddRoadRemoval(L, p, me);
             AddShinyPassing(L, p, me);
+            AddShrewdDeals(L, p, me);
+            AddSappers(L, p, me);
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;

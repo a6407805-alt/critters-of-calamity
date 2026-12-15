@@ -16,7 +16,7 @@ UNITS = ["BandOfTroublemakers", "BloomingBriar", "Capybara", "CapybaraTrader", "
          "Larvae", "LordOfWar", "Millions", "Necromouser", "Penguin", "Pilgrim", "PlatyPope", "Pyromaniac",
          "Riverkeeper", "SerpentineSovereign", "Skeleton", "Squirrel", "Tanuki", "TheBloat", "TheBrute", "TheMidian",
          "TheVanguard", "ThornedSeed", "Warband",
-         "KaiserRolls", "Legionary", "Centurion", "Archer", "Cavalry", "Bombard", "Consul", "Cockatrice", "Frog", "ToadAlchemist"]
+         "KaiserRolls", "Legionary", "Centurion", "Archer", "Cavalry", "Bombard", "Consul", "Cockatrice", "Frog", "ToadAlchemist", "Mole", "Shrew", "MoleAndShrew", "Thug", "Bodyguard", "Sapper"]
 # Figures with no legs to step with (seeds, cocoons, grubs): they hop and sway but keep their base planted.
 NO_FEET = {"ChrysalisPupa", "Ensnared", "ThornedSeed", "Larvae", "BloomingBriar", "SerpentineSovereign"}
 

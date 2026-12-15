@@ -223,6 +223,18 @@ namespace CrittersOfCalamity.Visuals
                 case "pass_shiny": Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Sparkle(c.At, gold), 0.5f); break;
                 case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;
+                // ---- Shrewd Negotiators
+                case "abduction":
+                    Fx(Burst(c.Caster, Palette.CharredGround, 10, 0.5f, 0.4f, 0.5f, 0.07f, cube: true));
+                    Fx(Trail(c.Caster, c.At, Palette.CharredGround, 0.7f), 0.2f);
+                    Fx(Burst(c.At, Palette.CharredGround, 14, 0.7f, 0.6f, 0.6f, 0.08f, cube: true), 0.8f);
+                    Fx(Ring(c.At, own, 0.9f, 0.6f), 0.85f);
+                    break;
+                case "dumpster_diving": Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, Palette.ParchmentMap, 8, 0.5f, 0.6f, 0.6f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.Caster, gold), 0.6f); break;
+                case "tunnel_network": Fx(Burst(c.At, Palette.CharredGround, 8, 0.4f, 0.4f, 0.5f, 0.06f, cube: true)); Fx(Trail(c.At, c.At2, Palette.CharredGround, 0.7f), 0.2f); Fx(Burst(c.At2, Palette.CharredGround, 8, 0.4f, 0.5f, 0.5f, 0.06f, cube: true), 0.8f); break;
+                case "sapper":        Fx(Flash(c.At, fire, 0.6f, 0.3f), 0.3f); Fx(Burst(c.At, ember, 14, 0.7f, 0.6f, 0.6f, 0.06f), 0.3f); Fx(Burst(c.At, stone, 10, 0.6f, 0.5f, 0.6f, 0.07f, cube: true), 0.35f); break;
+                case "back_in_business": Fx(Rise(c.At, gold, 8, 0.6f, 0.9f, 0.05f, coin: true)); Fx(Ring(c.At, own, 0.9f, 0.6f), 0.3f); break;
+                case "shrewd_deal":   Fx(Rise(c.Caster, gold, 6, 0.5f, 0.8f, 0.05f, coin: true)); Fx(Sparkle(c.Caster, own), 0.4f); break;
                 // ---- Toadstool Apothecaries
                 case "plant":         Fx(Sprout(c.At, leaf, 3, 0.18f, 0.4f, false)); Fx(Burst(c.At, Palette.CharredGround, 6, 0.3f, 0.3f, 0.4f, 0.04f), 0.1f); break;
                 case "mushroom_hat":  Fx(Rise(c.At, toadstool, 4, 0.3f, 0.6f, 0.07f)); Fx(Sparkle(c.At, bone), 0.4f); break;

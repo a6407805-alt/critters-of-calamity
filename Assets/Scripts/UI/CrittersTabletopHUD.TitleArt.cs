@@ -42,8 +42,26 @@ namespace CrittersOfCalamity.UI
             for (int i = 0; i < p.Length && i < v.Length; i++) float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
             float r = _boardRenderer.HexRadius;
             bool kaiserLine = p.Length > 5 && p[5] == "kaiser";
-            bool toadLine = p.Length > 5 && p[5] == "toads";
-            bool lineup = p.Length > 5 && p[5] == "capy" || kaiserLine || toadLine;
+            bool toadLine = p.Length > 5 && p[5] == "toads", shrewLine = p.Length > 5 && p[5] == "shrews";
+            bool lineup = p.Length > 5 && p[5] == "capy" || kaiserLine || toadLine || shrewLine;
+            if (shrewLine)
+            {
+                var e = new CrittersGameEngine(7);
+                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.ShrewdNegotiators, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
+                                new System.Collections.Generic.List<string> { "Negotiators", "Curly Tail", "Queen", "Necromouser" });
+                foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Forest; }
+                var S = e.Players[0];
+                e.SpawnUnit(new HexCoord(-2, 0), "mole_and_shrew", S, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "thug", S, 1, true);
+                e.SpawnUnit(new HexCoord(-1, 0), "mole", S, 1, true); e.SpawnUnit(new HexCoord(-1, 0), "shrew", S, 1, true);
+                e.PlaceBuilding(new HexCoord(0, 0), BuildingType.BlackMarket, S);
+                e.SpawnUnit(new HexCoord(0, 0), "bodyguard", S, 1, true); e.SpawnUnit(new HexCoord(0, 0), "sapper", S, 1, true);
+                e.Board[new HexCoord(0, 0)].Tokens.Add(new TokenInstance { Type = TokenType.Tunnel, OwnerPlayerIndex = 0, Faction = S.Faction.Id });
+                var w = e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 1, true); w[0].WeakPoint = true;
+                var h = e.SpawnUnit(new HexCoord(1, 0), "thug", S, 1, true)[0]; e.Board[new HexCoord(1, 0)].Units.Remove(h); h.OwnerPlayerIndex = 1; h.HiredFromSeat = 0; h.HireTurnsLeft = 2; e.Board[new HexCoord(1, 0)].Units.Add(h);
+                BindToEngine(e);
+                for (int i = 0; i < 20; i++) yield return null;
+            }
+            else
             if (toadLine)
             {
                 var e = new CrittersGameEngine(7);

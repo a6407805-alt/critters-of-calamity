@@ -31,7 +31,8 @@ namespace CrittersOfCalamity.Model
         GlacierKingdom = 10,
         Kaiser = 11,
         Cockatrice = 12,
-        ToadstoolApothecaries = 13
+        ToadstoolApothecaries = 13,
+        ShrewdNegotiators = 14
     }
 
     public enum FactionDifficultyTier
@@ -106,7 +107,8 @@ namespace CrittersOfCalamity.Model
         FrozenHarbor,    // Glacier Kingdom (1 piece)
         Fortress,        // The Kaiser (4 pieces, tier 1 to 3, ruins only)
         CockatriceEgg,   // The Cockatrice (1 piece: it lays an Egg to come back)
-        Garden           // Toadstool Apothecaries (3 pieces)
+        Garden,          // Toadstool Apothecaries (3 pieces)
+        BlackMarket      // Shrewd Negotiators (3 pieces)
     }
 
     /// <summary>The names players see for buildings.</summary>
@@ -122,6 +124,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.SummoningCircle: return "Summoning Circle";
                 case BuildingType.FrozenHarbor: return "Frozen Harbor";
                 case BuildingType.CockatriceEgg: return "Egg";
+                case BuildingType.BlackMarket: return "Black Market";
                 default: return b.ToString();
             }
         }
@@ -144,7 +147,8 @@ namespace CrittersOfCalamity.Model
         Snowfall3,       // Level 3, the Snowman (3 pieces)
         ThornSeed,       // Briared Flower Thorn Seed Token (6 pieces)
         Seed,            // Toadstool Apothecaries: a planted Seed (8 Seed and Mushroom Tokens together)
-        Mushroom         // Toadstool Apothecaries: a sprouted Seed
+        Mushroom,        // Toadstool Apothecaries: a sprouted Seed
+        Tunnel           // Shrewd Negotiators (8 pieces)
     }
 
     /// <summary>The names players see for tokens (the enum names are kept for saved games and replays).</summary>
@@ -163,6 +167,7 @@ namespace CrittersOfCalamity.Model
                 case TokenType.ThornSeed: return "Thorn Seed";
                 case TokenType.Seed: return "Seed Token";
                 case TokenType.Mushroom: return "Mushroom Token";
+                case TokenType.Tunnel: return "Tunnel";
                 default: return t.ToString();
             }
         }

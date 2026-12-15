@@ -246,6 +246,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for Kaiser Rolls and a tier 1 Fortress.";
                 case FactionId.Cockatrice: return "Click a forest tile at least 3 tiles away from every Shiny Token for the Cockatrice.";
                 case FactionId.ToadstoolApothecaries: return "Click a forest tile with no enemy units for a Garden and 3 Frogs.";
+                case FactionId.ShrewdNegotiators: return "Click a forest tile with no enemy units for the Mole and Shrew, a Black Market and 2 Thugs.";
             }
             return "Click a tile.";
         }
@@ -432,6 +433,12 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.BriaredFlower:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitTiles.Any(e => HexCoord.Distance(e, c) <= 4)) { reason = "No enemy units may be within 4 tiles."; return false; }
+                    return true;
+
+                case FactionId.ShrewdNegotiators:
+                    if (terrain != TileTerrainType.Forest) { reason = "The Negotiators set up on a forest tile."; return false; }
+                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (tile.Building != null) { reason = "That tile already has a building."; return false; }
                     return true;
 
                 case FactionId.ToadstoolApothecaries:

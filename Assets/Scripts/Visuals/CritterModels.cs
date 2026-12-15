@@ -103,6 +103,13 @@ namespace CrittersOfCalamity.Visuals
                 case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.74f, u)) Boar(body, a, b, true); break;
                 // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
                 case "frog": if (!SculptedModel(body, "Models/Frog", a, b, 0.40f, u)) Capybara(body, a, b); break;
+                // The Shrewd Negotiators: the Mole and Shrew and their hooded rat Snatchlings
+                case "mole_and_shrew": if (!SculptedModel(body, "Models/MoleAndShrew", a, b, 0.80f, u)) Capybara(body, a, b); break;
+                case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.56f, u)) Capybara(body, a, b); break;
+                case "shrew": if (!SculptedModel(body, "Models/Shrew", a, b, 0.56f, u)) Capybara(body, a, b); break;
+                case "thug": if (!SculptedModel(body, "Models/Thug", a, b, 0.50f, u)) Capybara(body, a, b); break;
+                case "bodyguard": if (!SculptedModel(body, "Models/Bodyguard", a, b, 0.50f, u)) Capybara(body, a, b); break;
+                case "sapper": if (!SculptedModel(body, "Models/Sapper", a, b, 0.50f, u)) Capybara(body, a, b); break;
                 case "toad_alchemist": if (!SculptedModel(body, "Models/ToadAlchemist", a, b, 0.66f, u)) Capybara(body, a, b); break;
                 case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
                 case "legionary": if (!SculptedModel(body, "Models/Legionary", a, b, 0.52f, u)) Boar(body, a, b, false); break;

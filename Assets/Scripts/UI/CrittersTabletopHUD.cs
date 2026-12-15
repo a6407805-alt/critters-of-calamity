@@ -1125,6 +1125,16 @@ namespace CrittersOfCalamity.UI
                            $"\n<b>Gizzard ({p.Gizzard.Count}/4):</b> {giz}" +
                            $"\n<b>Shinies:</b> {held} held by units, {lying} Shiny Token(s) on the board";
                 }
+                case FactionId.ShrewdNegotiators:
+                {
+                    var mole = _engine.MoleOf(p.PlayerIndex); var shrew = _engine.ShrewOf(p.PlayerIndex);
+                    string duo = mole != null && mole == shrew ? "together (the duo)" : $"Mole {(mole != null ? "on the board" : "gone")}, Shrew {(shrew != null ? "on the board" : "gone")}";
+                    int hiredOut = _engine.AllUnits.Count(u => u.HiredFromSeat == p.PlayerIndex);
+                    int tunnels = _engine.Board.Values.Sum(t => t.Tokens.Count(k => k.Type == TokenType.Tunnel && k.OwnerPlayerIndex == p.PlayerIndex));
+                    return $"<b>Mole and Shrew:</b> {duo} | <b>Stock for hire:</b> {_engine.SnatchlingStock(p.PlayerIndex).Count} | <b>Hired out:</b> {hiredOut}" +
+                           $"\n<b>Fence ({p.Fence.Count}/3):</b> {(p.Fence.Count == 0 ? "empty" : string.Join(", ", p.Fence.Select(c => c.Name)))}" +
+                           $"\n<b>Tunnels:</b> {tunnels}/8 | <b>Weak Points:</b> {_engine.WeakPointsOut}/4";
+                }
                 case FactionId.ToadstoolApothecaries:
                 {
                     var toad = _engine.AllUnits.FirstOrDefault(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "toad_alchemist");

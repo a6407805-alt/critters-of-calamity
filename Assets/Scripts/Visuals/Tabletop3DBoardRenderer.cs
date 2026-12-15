@@ -797,11 +797,13 @@ namespace CrittersOfCalamity.Visuals
                         if (nf == 1 && mine.Count == 1) cx = 0f;
                         var pos = tileCenter + new Vector3(cx * K, 0f, rz * K);
                         var u = mine[ui];
-                        var uGo = CreateCritterMiniature(pos, u, _engine.Players[u.OwnerPlayerIndex], ui, unitScale);
+                        // a hired Snatchling keeps the Negotiators' colors (a contract scroll over its head shows who hired it)
+                        var uGo = CreateCritterMiniature(pos, u, _engine.Players[u.HiredFromSeat >= 0 ? u.HiredFromSeat : u.OwnerPlayerIndex], ui, unitScale);
                         TagPiece(uGo, PieceKind.Unit, coord, new Vector3(0f, 0.25f, 0f), new Vector3(0.4f, 0.55f, 0.4f), unit: u);
                         var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                         if (held != null) GemMarker(uGo.transform, held.Gem, true);
                         if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
+                        if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
                     }
                 }
             }
@@ -849,6 +851,29 @@ namespace CrittersOfCalamity.Visuals
             for (int i = 0; i < shown; i++)
                 Prop(g, PrimitiveType.Sphere, new Vector3((i - (shown - 1) * 0.5f) * 0.13f, 0f, 0f), new Vector3(0.09f, 0.12f, 0.09f), Vector3.zero, c, 0.9f);
             if (n > 3) Prop(g, PrimitiveType.Sphere, new Vector3(0f, 0.13f, 0f), new Vector3(0.07f, 0.07f, 0.07f), Vector3.zero, c, 0.9f);
+        }
+
+        /// <summary>Shrewd Negotiators markers: a contract scroll in the hirer's color, a red Weak Point target, a Knockoff Blade.</summary>
+        private void DealMarker(Transform parent, UnitInstance u, PlayerState owner)
+        {
+            var g = new GameObject("Deal").transform;
+            g.SetParent(parent, false);
+            g.localPosition = new Vector3(0f, u.Poison > 0 ? 1.05f : 0.85f, 0f);
+            float x = 0f;
+            if (u.HiredFromSeat >= 0)
+            {
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0f, 0f), new Vector3(0.07f, 0.11f, 0.07f), new Vector3(0f, 0f, 90f), Palette.ParchmentMap, 0.3f);
+                Prop(g, PrimitiveType.Cube, new Vector3(x, 0f, 0f), new Vector3(0.05f, 0.08f, 0.08f), Vector3.zero, owner.Faction.BannerColor ?? owner.Faction.PrimaryColor, 0.3f);
+                x += 0.22f;
+            }
+            if (u.WeakPoint)
+            {
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0f, 0f), new Vector3(0.16f, 0.01f, 0.16f), new Vector3(90f, 0f, 0f), new Color(0.85f, 0.15f, 0.15f), 0.6f);
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0f, -0.01f), new Vector3(0.08f, 0.012f, 0.08f), new Vector3(90f, 0f, 0f), Color.white, 0.6f);
+                x += 0.22f;
+            }
+            if (u.KnockoffBlade)
+                Prop(g, PrimitiveType.Cube, new Vector3(x, 0f, 0f), new Vector3(0.03f, 0.2f, 0.02f), new Vector3(0f, 0f, 25f), Palette.RuinStoneLight, 0.9f);
         }
 
         private void CreateIcebergWall(IcebergWall w)

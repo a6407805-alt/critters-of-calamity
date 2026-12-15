@@ -41,6 +41,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.Fortress: return 4;
                 case BuildingType.CockatriceEgg: return 1;
                 case BuildingType.Garden: return 3;
+                case BuildingType.BlackMarket: return 3;
             }
             return 0;
         }
@@ -64,6 +65,7 @@ namespace CrittersOfCalamity.Model
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Effigy, 3));
                     break;
                 case FactionId.CarnivorousQueen: list.Add(new KeyValuePair<TokenType, int>(TokenType.Egg, 8)); break;
+                case FactionId.ShrewdNegotiators: list.Add(new KeyValuePair<TokenType, int>(TokenType.Tunnel, 8)); break;
                 case FactionId.BriaredFlower: list.Add(new KeyValuePair<TokenType, int>(TokenType.ThornSeed, 6)); break;
                 case FactionId.GlacierKingdom:
                     list.Add(new KeyValuePair<TokenType, int>(TokenType.Snowfall1, 1));
@@ -996,6 +998,56 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "frog", Name = "Frog", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 15, SummoningCondition = "Recruit: 1 Frog at every Garden", AbilitiesText = "Fragile: an enemy unit moving or pushed onto its tile removes every Frog there, and each leaves 1 poison counter on a unit of that faction. Immune to poison." },
                         new UnitDef { Id = "toad_alchemist", Name = "Toad Alchemist", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = true, BaseAttack = 1, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Summon the Toad: 3 mushrooms from your Foraging Bag and 1 Gold, at a Garden.", AbilitiesText = "Croak: send up to 2 Frogs leaping onto an adjacent enemy tile. Field Kit: Brew in your Main phase too. Toxic Hide: HP damage he takes poisons the faction that dealt it. Immune to poison." }
+                    }
+                },
+                // Faction 15: the Shrewd Negotiators
+                new FactionDef
+                {
+                    Id = FactionId.ShrewdNegotiators,
+                    Name = "Shrewd Negotiators",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 7,
+                    ShortSummary = "A mole and a shrew who run the forest's black market. Everyone hates them, and everyone buys from them.",
+                    HowToScoreAuthority = "Every deal another player makes with you is worth 1 Authority: hiring Snatchlings or buying from the Shrew's Ledger. Every hired Snatchling that comes back alive is worth 1 more (Debt Collected). Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "A mole and a shrew who run the forest's black market. The Mole tunnels in, snatches critters and hires them out as Snatchlings. The Shrew digs through the trash, sells secrets and peddles junk.",
+                    SetupInstructions = "Place the Mole and Shrew, 1 Black Market and 2 Thug Snatchlings on a forest tile with no enemy units.",
+                    PrimaryColor = Palette.FromHex("#2E3570"),
+                    SecondaryColor = Palette.FromHex("#D9B26A"),
+                    BannerColor = Palette.FromHex("#4A5BD0"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
+                    PrimaryBuilding = BuildingType.BlackMarket,
+                    PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
+                    BuildingRules = "Black Market (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your units and no enemy units. Recruit (once per turn) places 1 Snatchling of your choice at one Black Market. Snatchlings on your Black Market tiles are your stock for hire.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Abduction (the Mole, Main action, once per turn): place a Tunnel Token on the Mole's tile and on a non-stream tile up to 3 tiles away (skip any tile that already has one). Remove 1 enemy basic unit on that tile, then place 1 Snatchling of your choice at a Black Market.",
+                        "Dumpster Diving (the Shrew, Main action, once per turn): take 1 card from the Discarded Relics pile into your Fence (3 cards at most).",
+                        "Tunnel Network (Move action): your units on a tile with one of your Tunnel Tokens move to any other tile with one.",
+                        "Back in Business (once per Excavation phase): discard 1 relic card to place the missing Mole or Shrew on the other's tile, where they rejoin as the duo at 0/0/2. If neither is on the board, place one of them at a Black Market.",
+                        "One deal per turn: once during each other player's turn, while you have a Black Market on the board, that player may make one deal with you: hire Snatchlings (needs the Mole) or buy one Ledger service (needs the Shrew). Payments go to you, and you gain 1 Authority per deal.",
+                        "Contractual Service (hiring): 1 resource per Snatchling, up to 2, picked from your Black Market tiles. Tunnel Tokens go on the Mole's tile and on the buyer's tile; the Snatchlings come out there and act as the buyer's units. Mercenaries First Fight Last: the buyer's own units take damage before hired Snatchlings (Bodyguards always first). Fine Print: after 2 of the buyer's turns they return to the Mole's tile (or a Black Market). Debt Collected: 1 Authority for each that returns alive.",
+                        "The Shrew's Ledger: Whispers (1 resource): look at another player's hand or Resource Pile. Fenced Goods (the card's cost + 1 resource): take a card from the Fence. Weak Point (2 resources): mark an enemy unit, which takes 1 extra HP in its next battle. Switcheroo (1 Gold): swap a random card in your hand with a random card in another player's hand. Knockoff Blade (1 resource): one of your units gets +1 Attack for its next battle; if that battle's die rolls a 1, it snaps and the unit takes 1 HP.",
+                        "Exploit: your own Snatchlings (not hired ones) deal 1 extra HP to a unit marked with a Weak Point.",
+                        "The Split: when the Mole and Shrew take HP damage, you choose one of them to remove (the remover gains 1 Authority). The other flees to an adjacent tile of your choice with 2 Snatchlings of your choice, and every hired Snatchling within 2 tiles breaks its contract and joins it."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Splitting the Mole and Shrew: 1 Authority.",
+                        "Removing a lone Mole or Shrew: 2 Authority.",
+                        "Removing a Black Market or a Tunnel Token: 1 Authority."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Mole and Shrew Duo, 1 Mole and 1 Shrew", "3 Black Market Buildings", "6 Thug, 4 Bodyguard and 4 Sapper Snatchlings",
+                        "8 Tunnel Tokens", "4 Weak Point markers", "6 Contract markers"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "thug", Name = "Thug", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = false, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 6, SummoningCondition = "A Snatchling: Recruit, Abduction or the Split", AbilitiesText = "Pure muscle." },
+                        new UnitDef { Id = "bodyguard", Name = "Bodyguard", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 3, BaseMaxHP = 1, SupplyCount = 4, SummoningCondition = "A Snatchling: Recruit, Abduction or the Split", AbilitiesText = "Must take damage before other units on its side, hired or not." },
+                        new UnitDef { Id = "sapper", Name = "Sapper", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 4, SummoningCondition = "A Snatchling: Recruit, Abduction or the Split", AbilitiesText = "Once per turn (once per contract when hired), removes an enemy building or token on its tile, even if it is guarded." },
+                        new UnitDef { Id = "mole_and_shrew", Name = "Mole and Shrew", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on the board; Back in Business reunites them.", AbilitiesText = "The duo: Abduction and hiring (the Mole), Dumpster Diving and the Ledger (the Shrew). Splits when it takes HP damage (The Split)." },
+                        new UnitDef { Id = "mole", Name = "Mole", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "After the Split, or Back in Business.", AbilitiesText = "Abduction and hiring." },
+                        new UnitDef { Id = "shrew", Name = "Shrew", Faction = FactionId.ShrewdNegotiators, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 1, SummoningCondition = "After the Split, or Back in Business.", AbilitiesText = "Dumpster Diving and the Shrew's Ledger." }
                     }
                 }
             };

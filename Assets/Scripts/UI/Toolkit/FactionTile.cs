@@ -84,6 +84,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 case FactionId.Kaiser: return 2;               // Fortress tiers, many unit types
                 case FactionId.Cockatrice: return 2;           // one piece, shinies, the Gizzard
                 case FactionId.ToadstoolApothecaries: return 3;// gardens, potions, poison, Rotten cards
+                case FactionId.ShrewdNegotiators: return 3;    // deals on other turns, hiring, the Ledger, the Split
             }
             return 2;
         }

@@ -778,3 +778,55 @@ How other players score against them
  • Removing the Toad Alchemist: 2 Authority.
  • Frogs give no Authority when removed.
 
+Shrewd Negotiators (difficulty 7 of 10)
+A mole and a shrew who run the forest's black market. The Mole tunnels in, snatches critters and hires them out as Snatchlings. The Shrew digs through the trash, sells secrets and peddles junk. Everyone hates them, and everyone buys from them.
+
+Objective
+Reach 30 Authority first. Every deal another player makes with you is worth 1 Authority: hiring Snatchlings or buying from the Shrew's Ledger. Every hired Snatchling that comes back alive is worth 1 more (Debt Collected). Removing enemy buildings, tokens and special units scores too.
+
+How it fits together
+The Mole abducts enemy basic units and turns them into Snatchlings at your Black Market, your shop's stock. Other players hire Snatchlings through your tunnels for their own battles, and you profit when the contract ends. The Shrew dumpster dives for discarded relics, stocks the Fence and sells secrets and Weak Points. Your Tunnel Tokens grow into a network your units travel in one move.
+
+A turn, phase by phase
+1. Draw phase  You always draw 1 relic card first.
+ • Draw: You draw 1 relic card.
+
+2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
+ • Craft a Black Market: 1 Wood and 1 Stone on a forest tile with one of your units and no enemy units.
+ • Back in Business: Once per Excavation phase: discard 1 relic card to place the missing Mole or Shrew on the other's tile (they rejoin as the duo at 0/0/2), or one of them at a Black Market if neither is on the board.
+
+3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
+ • Abduction: The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market.
+ • Dumpster Diving: The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most).
+ • Tunnel Network: Move action: your units on a Tunnel tile move to any other Tunnel tile.
+ • Sapper: Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one.
+ • Recruit: Once per turn: 1 Snatchling of your choice at one Black Market.
+
+4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
+ • Cleanup: Keep at most 6 relic cards and 6 resources.
+
+On other players' turns  These go off by themselves, and everyone gets a popup when they do.
+ • One deal per turn: Each other player may make one deal with you on their turn while you have a Black Market: hire Snatchlings (needs the Mole, 1 resource each, up to 2) or buy one Ledger service (needs the Shrew). Payments go to you, and each deal is 1 Authority.
+ • Contracts: Hired Snatchlings act as the buyer's units, take damage after the buyer's own units, and go home after 2 of the buyer's turns (Fine Print): 1 Authority each (Debt Collected).
+ • The Split: When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). It flees to an adjacent tile with 2 Snatchlings, and hired Snatchlings within 2 tiles break their contracts to join it.
+
+
+Words to know
+ • Snatchlings: Thug 2/0/1, pure muscle. Bodyguard 0/3/1, takes damage before other units on its side. Sapper 0/1/1, blows up an enemy building or token on its tile.
+ • The Shrew's Ledger: Whispers (1): see a player's hand or resources. Fenced Goods (cost + 1): a card from the Fence. Weak Point (2): the marked unit takes 1 extra HP in its next battle. Switcheroo (1 Gold): swap random cards with another player. Knockoff Blade (1): +1 Attack for a unit's next battle, snapping on a roll of 1.
+ • Exploit: Your own Snatchlings deal 1 extra HP to a unit with a Weak Point.
+
+Watch out
+The Mole and Shrew are fragile, and losing either one shuts off half your shop: no hiring without the Mole, no Ledger without the Shrew. Keep a Bodyguard nearby and a relic card in hand to bring them back.
+Units (Attack / Defense / HP)
+ • Thug 2/0/1
+ • Bodyguard 0/3/1
+ • Sapper 0/1/1
+ • Mole and Shrew 0/0/2, special
+ • Mole 0/0/1, special
+ • Shrew 0/0/1, special
+How other players score against them
+ • Splitting the Mole and Shrew: 1 Authority.
+ • Removing a lone Mole or Shrew: 2 Authority.
+ • Removing a Black Market or a Tunnel Token: 1 Authority.
+

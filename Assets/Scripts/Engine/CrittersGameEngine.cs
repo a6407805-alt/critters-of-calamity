@@ -50,6 +50,11 @@ namespace CrittersOfCalamity.Engine
         public int Poison;                 // Toadstool Apothecaries poison counters (3 deal 1 HP in the owner's Draw phase)
         public bool MushroomHat;           // a Frog wearing a Mushroom Hat
         public int VigorTurn = -1;         // the turn a Vigor Draught was drunk (+1/+1 until it ends)
+        public int HiredFromSeat = -1;     // a Shrewd Negotiators Snatchling under contract: the Negotiators' seat (owner is the buyer)
+        public int HireTurnsLeft;          // Fine Print: buyer's turns left on the contract
+        public bool SapperUsed;            // a Sapper's blast this turn (hired: this contract)
+        public bool WeakPoint;             // marked by the Shrew: 1 extra HP in its next battle
+        public bool KnockoffBlade;         // +1 Attack in its next battle; snaps on a roll of 1
 
         public int EffectiveAttack => Mathf.Max(0, Definition.BaseAttack + BonusAttack + EquippedItems.Sum(e => e.BonusAttack));
         public int EffectiveDefense => Mathf.Max(0, Definition.BaseDefense + BonusDefense + EquippedItems.Sum(e => e.BonusDefense));
@@ -201,6 +206,7 @@ namespace CrittersOfCalamity.Engine
         // Faction 14: the Toadstool Apothecaries
         public int ForagingBag;                              // harvested mushrooms
         public List<string> Potions = new List<string>();
+        public List<RelicCardDef> Fence = new List<RelicCardDef>();   // Shrewd Negotiators: dumpster-dived relic cards (up to 3)
         public int SpendableCount => ResourcePile.Count(r => r != ResourceType.Rotten);   // Rotten cards can't be spent    // crafted potion cards (tonic, antidote, vigor, venom)
         public int RottenRelicsSeen, RottenResourcesSeen;    // Rotten cards already resolved in this hand or pile
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
@@ -895,6 +901,13 @@ namespace CrittersOfCalamity.Engine
                     SpawnUnit(homeCoord, "cockatrice", p, 1, ignoreStackingLimit: true);
                     break;
 
+                case FactionId.ShrewdNegotiators:
+                    // the Mole and Shrew, 1 Black Market and 2 Thug Snatchlings on a forest tile with no enemy units
+                    PlaceBuilding(homeCoord, BuildingType.BlackMarket, p);
+                    SpawnUnit(homeCoord, "mole_and_shrew", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);
+                    break;
+
                 case FactionId.ToadstoolApothecaries:
                     // 1 Garden and 3 Frogs on a forest tile with no enemy units
                     PlaceBuilding(homeCoord, BuildingType.Garden, p);
@@ -1031,6 +1044,9 @@ namespace CrittersOfCalamity.Engine
             GlacierStartOfTurn(p);
             QueenStartOfTurn(p);
             KaiserStartOfTurn(p);
+            ToadStartOfTurn(p);
+            NegotiatorStartOfTurn(p);
+            if (WinnerPlayerIndex >= 0) { OnStateChanged?.Invoke(); return; }   // Debt Collected can win the game here
             CurlyTailRetreatReturn(p);
             TidyChrysalides();
             p.CurlyTailWonBattleThisTurn = false;
@@ -2238,6 +2254,10 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.CockatriceEgg:
                     return EggTileLegal(p, t, out reason);
+                case BuildingType.BlackMarket:
+                    if (!forest) { reason = "A Black Market goes on a forest tile."; return false; }
+                    if (!t.Units.Any(u => u.OwnerPlayerIndex == me)) { reason = "A Black Market needs one of your units on the tile."; return false; }
+                    return true;
                 case BuildingType.Garden:
                     if (!forest) { reason = "A Garden goes on a forest tile."; return false; }
                     if (!Has(t, p, "frog")) { reason = "A Garden needs one of your Frogs on the tile."; return false; }
@@ -2914,6 +2934,7 @@ namespace CrittersOfCalamity.Engine
             if (p.Faction.Id == FactionId.Necromouser) return Nope("the Necromouser has no buildings, so it can't Recruit. Use Necromancy instead."); // Necro-mouser has no building and cannot recruit
             if (p.Faction.Id == FactionId.Kaiser) return TryKaiserRecruit(p);
             if (p.Faction.Id == FactionId.Cockatrice) return TryHatch(p);
+            if (p.Faction.Id == FactionId.ShrewdNegotiators) return TryNegotiatorRecruit(p);
 
             var myBuildingTiles = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
             if (myBuildingTiles.Count == 0) return Nope("Recruit places units at your buildings, and you have none on the board.");
@@ -3588,6 +3609,7 @@ namespace CrittersOfCalamity.Engine
                         var toadHp = pb.AttackerUnits.Concat(pb.DefenderUnits).Where(u => u.Definition.Id == "toad_alchemist").ToDictionary(u => u, u => u.CurrentHP);
                         ApplyPendingBattleDamage(pb);
                         if (toadHp.Count > 0) ToxicHide(pb, toadHp);
+                        NegotiatorAfterDamage(pb);
                     }
                         pb.Stage = PendingBattleStage.QuickFeetWindow;
                         break;
@@ -3953,6 +3975,7 @@ namespace CrittersOfCalamity.Engine
             if (IsQueen(u)) atk += owner.QueenTempAttack;
             var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
             if (heldGem != null && heldGem.Gem == GemType.Ruby) atk += 1;   // a Ruby shiny: +1 Attack
+            if (u.KnockoffBlade) atk += 1;   // a Knockoff Blade from the Shrew
             if (owner.Faction.Id == FactionId.CurlyTail)
             {
                 if (u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 1) atk += 1;
@@ -4055,6 +4078,7 @@ namespace CrittersOfCalamity.Engine
             int dmg = attackerSide ? pb.DamageToAttacker : pb.DamageToDefender;
             if (dmg <= 0 || units.Count <= 1 || units.Count <= dmg || order.Count >= dmg) return false;
             var left = units.Where(u => !order.Contains(u)).ToList();
+            if (left.Count > 0) { int minP = left.Min(DamagePriority); left = left.Where(u => DamagePriority(u) == minP).ToList(); }   // Bodyguards first, hired Snatchlings last
             var d = new BattleDecision
             {
                 Kind = BattleDecisionKind.AssignDamage, PlayerIndex = player.PlayerIndex, Title = "Assign damage",
@@ -4080,7 +4104,7 @@ namespace CrittersOfCalamity.Engine
         private List<UnitInstance> ApplyBattleDamageToSide(HexTileState tile, List<UnitInstance> units, int totalDamage, int killerPlayerIndex, BattleReport report, bool allow2HpToSingleUnit = false, List<UnitInstance> chosenFirst = null)
         {
             var removed = new List<UnitInstance>();
-            var ordered = units.OrderBy(u => u.Definition.IsSpecialUnit ? 1 : 0).ToList();
+            var ordered = units.OrderBy(DamagePriority).ThenBy(u => u.Definition.IsSpecialUnit ? 1 : 0).ToList();
             if (chosenFirst != null && chosenFirst.Count > 0)
                 ordered = chosenFirst.Where(units.Contains).Concat(ordered.Where(u => !chosenFirst.Contains(u))).ToList();
             int remaining = totalDamage;
@@ -4103,6 +4127,7 @@ namespace CrittersOfCalamity.Engine
                 remaining -= hit;
                 hit = QueenCarapace(u, hit);
                 u.CurrentHP -= hit;
+                if (u.Definition.Id == "mole_and_shrew" && hit > 0) u.CurrentHP = 0;   // any HP damage splits the duo (The Split)
                 if (u.CurrentHP <= 0)
                 {
                     report.DestroyedUnitNames.Add(u.Definition.Name);
@@ -4321,9 +4346,9 @@ namespace CrittersOfCalamity.Engine
                     else if (u.Definition.Id == "the_vanguard") authGain = 2;
                     else if (u.Definition.Id == "the_brute") authGain = 2;
                 }
-                else if (u.Definition.Id == "capybara_trader")
+                else if (u.Definition.Id == "capybara_trader" || u.Definition.Id == "mole_and_shrew")
                 {
-                    authGain = 1;
+                    authGain = 1;   // the Trader; splitting the Mole and Shrew
                 }
                 AwardAuthority(removerPlayerIndex, authGain + crusadeBonus, $"Removed {u.Definition.Name}");
                 // Necro-mouser: an attacker who removes an equipped special unit may loot 1 material from its equipment
@@ -4331,6 +4356,8 @@ namespace CrittersOfCalamity.Engine
                     PendingBattle != null && PendingBattle.Attacker.PlayerIndex == removerPlayerIndex)
                     OfferNecroEquipmentLoot(Players[removerPlayerIndex], owner, u);
             }
+
+            if (u.Definition.Id == "mole_and_shrew") StartSplit(owner, tile);
 
             // Necro-mouser Miasma trigger (Line 667 & Line 675): Any unit removed on or adjacent to a Miasma Tile places 1 unit onto Cauldron & awakens Necromouser
             bool onOrAdjMiasma = (tile.Overlay == FactionOverlayTileType.Miasma_Hidden || tile.Overlay == FactionOverlayTileType.Miasma_Revealed) ||
@@ -4555,7 +4582,7 @@ namespace CrittersOfCalamity.Engine
             // the Briar's plants can only be placed or recruited on forest or Fallen Leaves tiles
             if ((unitId == "blooming_briar" || unitId == "thorned_seed") && !IsBriarGround(tile)) return list;
 
-            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => u.OwnerPlayerIndex == owner.PlayerIndex && u.Definition.Id == unitId);
+            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => (u.OwnerPlayerIndex == owner.PlayerIndex || u.HiredFromSeat == owner.PlayerIndex) && u.Definition.Id == unitId);
             if (unitId == "goat") onBoardSupplyUsed += owner.GoatPurged;   // Purged Goats sit on the Purgatory card, not in the supply
             int availableSupply = Mathf.Max(0, def.SupplyCount - onBoardSupplyUsed);
 
