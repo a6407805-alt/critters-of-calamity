@@ -799,13 +799,42 @@ namespace CrittersOfCalamity.Visuals
                         var u = mine[ui];
                         var uGo = CreateCritterMiniature(pos, u, _engine.Players[u.OwnerPlayerIndex], ui, unitScale);
                         TagPiece(uGo, PieceKind.Unit, coord, new Vector3(0f, 0.25f, 0f), new Vector3(0.4f, 0.55f, 0.4f), unit: u);
+                        var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
+                        if (held != null) GemMarker(uGo.transform, held.Gem, true);
                     }
                 }
+            }
+
+            // 4b. Shiny Tokens: a glittering gem on a little heap (its gem stays hidden until it is taken)
+            foreach (var sh in _engine.Shinies.Where(x => x.HolderId == null))
+            {
+                var root = new GameObject("ShinyToken").transform;
+                root.SetParent(_piecesRoot, false);
+                root.localPosition = sh.At.ToWorldPosition(HexRadius) + new Vector3(0.42f * K, TileThickness, -0.34f * K);
+                root.localScale = Vector3.one * K;
+                Prop(root, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0f), new Vector3(0.28f, 0.06f, 0.28f), Vector3.zero, Palette.RuinStoneLight, 0.2f);
+                GemMarker(root, null, false);
             }
 
             // 5. Iceberg Walls stand on the edge between two tiles (Glacier Kingdom)
             foreach (var w in _engine.IcebergWalls) CreateIcebergWall(w);
             AnimAfterRebuild();
+        }
+
+        /// <summary>A cut gem: floating over a holder's head (its color shows the gem), or sitting on a Shiny Token (hidden: white).</summary>
+        private void GemMarker(Transform parent, GemType? gem, bool overHead)
+        {
+            Color c = !gem.HasValue ? new Color(0.95f, 0.97f, 1f)
+                    : gem.Value == GemType.Ruby ? new Color(0.86f, 0.12f, 0.20f)
+                    : gem.Value == GemType.Emerald ? new Color(0.12f, 0.75f, 0.40f)
+                    : gem.Value == GemType.Lapis ? new Color(0.16f, 0.32f, 0.85f) : new Color(1f, 0.78f, 0.16f);
+            var g = new GameObject("Gem").transform;
+            g.SetParent(parent, false);
+            g.localPosition = overHead ? new Vector3(0f, 0.85f, 0f) : new Vector3(0f, 0.14f, 0f);
+            float k = overHead ? 0.16f : 0.13f;
+            Prop(g, PrimitiveType.Cube, Vector3.zero, new Vector3(k, k, k), new Vector3(45f, 0f, 45f), c, 0.95f);
+            Prop(g, PrimitiveType.Cube, new Vector3(0f, k * 0.35f, 0f), new Vector3(k * 0.8f, k * 0.3f, k * 0.8f), new Vector3(0f, 45f, 0f), Color.Lerp(c, Color.white, 0.5f), 0.95f);
+            g.gameObject.AddComponent<GemSpin>();
         }
 
         private void CreateIcebergWall(IcebergWall w)
@@ -1085,6 +1114,19 @@ namespace CrittersOfCalamity.Visuals
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
+        }
+    }
+
+    /// <summary>Turns a shiny gem slowly and bobs it, so it catches the eye.</summary>
+    public class GemSpin : MonoBehaviour
+    {
+        Vector3 _home; float _t;
+        void Start() { _home = transform.localPosition; _t = transform.position.x * 3f; }
+        void Update()
+        {
+            _t += Time.deltaTime;
+            transform.localRotation = Quaternion.Euler(0f, _t * 60f, 0f);
+            transform.localPosition = _home + Vector3.up * Mathf.Sin(_t * 2f) * 0.03f;
         }
     }
 }

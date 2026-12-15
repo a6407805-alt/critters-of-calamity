@@ -1114,6 +1114,15 @@ namespace CrittersOfCalamity.UI
                            (p.QueenStage < 4 ? $" (evolve at {next})" : " (fully evolved)") +
                            $"\n<b>Mutations:</b> {muts}";
                 }
+                case FactionId.Cockatrice:
+                {
+                    var bird = _engine.CockatriceUnit(p);
+                    string giz = p.Gizzard.Count == 0 ? "empty" : string.Join(", ", p.Gizzard.Select(x => CrittersGameEngine.GemName((GemType)x)));
+                    int held = _engine.Shinies.Count(x => x.HolderId != null), lying = _engine.Shinies.Count(x => x.HolderId == null);
+                    return $"<b>Cockatrice:</b> " + (bird == null ? "off the board (lay an Egg, then hatch it)" : $"{_engine.DisplayAttack(bird)}/{_engine.DisplayDefense(bird)}/{bird.CurrentHP} of {bird.MaxHP} HP") +
+                           $"\n<b>Gizzard ({p.Gizzard.Count}/4):</b> {giz}" +
+                           $"\n<b>Shinies:</b> {held} held by units, {lying} Shiny Token(s) on the board";
+                }
                 case FactionId.Kaiser:
                 {
                     var forts = _engine.Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();

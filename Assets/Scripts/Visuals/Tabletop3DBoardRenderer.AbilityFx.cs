@@ -207,6 +207,10 @@ namespace CrittersOfCalamity.Visuals
                     Fx(Ring(c.At, Palette.RuinStoneLight, 0.9f, 0.6f), 0.65f);
                     break;
                 }
+                // ---- Cockatrice
+                case "oh_shiny": Fx(Trail(c.Caster, c.At + Vector3.up * 0.3f * K, gold, 0.5f)); Fx(Burst(c.At, Palette.FallenLeafTile, 10, 0.6f, 0.4f, 0.6f, 0.05f, leafy: true), 0.35f); Fx(Sparkle(c.At, gold), 0.5f); break;
+                case "gizzard": Fx(Spiral(c.Caster, new Color(0.86f, 0.12f, 0.20f), 4, 0.3f, 0.8f, 0.8f)); Fx(Spiral(c.Caster, new Color(0.16f, 0.32f, 0.85f), 4, 0.35f, 0.8f, 0.8f), 0.1f); Fx(Spiral(c.Caster, new Color(0.12f, 0.75f, 0.40f), 4, 0.4f, 0.8f, 0.8f), 0.2f); Fx(Ring(c.Caster, gold, 1.4f, 0.7f), 0.6f); break;
+                case "pass_shiny": Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Sparkle(c.At, gold), 0.5f); break;
                 case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;
                 case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;

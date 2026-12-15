@@ -39,6 +39,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.Igloo: return 2;
                 case BuildingType.FrozenHarbor: return 1;
                 case BuildingType.Fortress: return 4;
+                case BuildingType.CockatriceEgg: return 1;
             }
             return 0;
         }
@@ -901,6 +902,51 @@ namespace CrittersOfCalamity.Model
                         new UnitDef { Id = "bombard", Name = "Bombard", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 2, SummoningCondition = "Recruit at a tier 3 Fortress", AbilitiesText = "Siege: once per turn per Bombard, as a Main action, choose an arc and deal 1 HP to one enemy unit on each tile of it (you choose the units). Or instead, remove 1 enemy building or token on an adjacent tile, even if it is guarded (1 Authority)." },
                         new UnitDef { Id = "consul", Name = "Consul", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 2, SummoningCondition = "Recruit at a tier 3 Fortress", AbilitiesText = "Martial Law: when your side wins a battle the Consul is in, deal 1 extra HP to one enemy unit in that battle, ignoring the damage cap and the 1 HP per unit limit. He can't use it again during your next turn." },
                         new UnitDef { Id = "kaiser_rolls", Name = "Kaiser Rolls", Faction = FactionId.Kaiser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on the board. If removed, discard 2 Gold in your Excavation phase to return him at a Fortress.", AbilitiesText = "Imperial Standard: your other units on his tile get +1 Attack. He builds Fortresses on ruins." }
+                    }
+                },
+                // Faction 13: the Cockatrice
+                new FactionDef
+                {
+                    Id = FactionId.Cockatrice,
+                    Name = "Cockatrice",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 5,
+                    ShortSummary = "A lone bird that charges across the board after anything that glitters, eating the gemstones it finds.",
+                    HowToScoreAuthority = "Every shiny the Cockatrice eats is worth 2 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "A lone bird that charges across the board after anything that glitters. It doesn't know the shinies are Ananke gemstones, but it eats them all the same.",
+                    SetupInstructions = "Before any faction sets up, the game places 6 Shiny Tokens: 3 on random stream tiles and 3 on random ruin tiles. Place the Cockatrice on a forest tile at least 3 tiles away from every Shiny Token. After every player has set up, 1 random unit of each other player gets a shiny.",
+                    PrimaryColor = Palette.FromHex("#1E7A57"),
+                    SecondaryColor = Palette.FromHex("#E9C46A"),
+                    BannerColor = Palette.FromHex("#2A9D6F"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
+                    PrimaryBuilding = BuildingType.CockatriceEgg,
+                    PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
+                    BuildingRules = "Egg (your only building): Lay an Egg (Craft) only while the Cockatrice is not on the board: 1 Wood and 1 Stone on a forest tile with no enemy units, at least 3 tiles away from every shiny. Hatch (Recruit action): remove your Egg and place the Cockatrice on its tile at 0/0/3. Growing back: in your Draw phase, a hatched Cockatrice below 3/3/3 gains +1 Attack and +1 Defense.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Oh Shiny! (Move action, once per turn): if the Cockatrice is within 3 tiles of a shiny, it moves up to 2 tiles and must end closer to the nearest shiny. Enemy units on any tile it passes through (not the tile it ends on) are pushed to a random adjacent tile. Pushed units follow stacking and terrain rules, and a unit with no legal tile stays put. Shiny holders are never pushed.",
+                        "Impulsive (free): after any Move action ends, check the Cockatrice's tile. A Shiny Token with no enemy units: it eats the shiny. A Shiny Token with enemy units: it starts a free battle against one faction there and eats the shiny if it wins. A unit holding a shiny: it starts a free battle against that unit's faction, and if it wins, it snatches and eats the shiny.",
+                        "Eating: each shiny eaten is worth 2 Authority. Its gem is logged in the Gizzard and goes back into the Gem Bag. A new gem is drawn and given to a random unit on the board (never the Cockatrice, never the faction that held the shiny just eaten); if no unit qualifies, it becomes a Shiny Token on a random stream tile.",
+                        "The Gizzard records up to 4 eaten gems (a fifth makes you drop one). Once per Main phase, free, spend a set: 2 different gems, Gem Fever (one extra Oh Shiny! this turn); 3 different gems, Confounding Glare (every enemy unit within 2 tiles of the Cockatrice, except shiny holders, is pushed to a random adjacent tile); 3 of the same gem, Transmutation (gain 2 Gold).",
+                        "Gems (12 in the Gem Bag, 3 of each): a unit holding a shiny gets its bonus. Ruby +1 Attack. Emerald +1 HP (losing it never drops the holder below 1 HP). Lapis Lazuli +1 Defense. Topaz: moves 2 tiles with one Move action when it moves alone. A Shiny Token keeps its gem hidden until someone picks it up or the Cockatrice eats it.",
+                        "Dropped shinies: if a shiny holder is removed by anything other than the Cockatrice, the shiny passes to a random other unit on that tile (any faction, never the Cockatrice). If no other units are there, it drops as a Shiny Token.",
+                        "Picking up: another faction's unit that ends a move on a Shiny Token, with no Cockatrice on that tile, picks it up. That player gains 1 Authority.",
+                        "Passing the shiny: once per turn, free, in their Main phase, a player may pass their holder's shiny to another player's unit on the same or an adjacent tile (never the Cockatrice, never back to the player who passed it to them). The giver gains 1 Authority.",
+                        "If the Cockatrice is removed: it doesn't use the shared wiped-out rule. Lay an Egg instead. Relic cards that place basic units do nothing for you."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Removing the Cockatrice: 2 Authority.",
+                        "Removing an Egg: 1 Authority.",
+                        "Picking up a dropped Shiny Token: 1 Authority.",
+                        "Passing a shiny to another player's unit: 1 Authority."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Cockatrice Special Unit", "1 Egg Building", "6 Shiny Tokens", "1 Gem Bag with 12 gems (3 Ruby, 3 Emerald, 3 Lapis Lazuli, 3 Topaz)", "9 Shiny Holder markers"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "cockatrice", Name = "Cockatrice", Faction = FactionId.Cockatrice, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 3, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Starts on the board. Hatches from an Egg at 0/0/3 and grows back +1 Attack and +1 Defense each Draw phase.", AbilitiesText = "Oh Shiny! (Move action, once per turn): charge up to 2 tiles toward the nearest shiny within 3 tiles, pushing enemy units out of the way. Impulsive: after any move, eat a lone Shiny Token or start a free battle for one. The Gizzard: spend sets of eaten gems." }
                     }
                 }
             };

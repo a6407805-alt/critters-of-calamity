@@ -206,6 +206,7 @@ namespace CrittersOfCalamity.Engine
             // Necromouser places its Miasma Tiles last of all, after any Coin Tokens.
             foreach (var necro in Players.Where(pl => pl.Faction.Id == FactionId.Necromouser))
             { SetupOrder.Add(necro.PlayerIndex); SetupKinds.Add(SetupStepKind.Faction); }
+            PlaceStartingShinies();   // the Cockatrice's 6 Shiny Tokens go down before anyone sets up
             SetupCursor = 0;
             SetupPicks.Clear();
             Log($"Setup in reverse turn order: {string.Join(", ", SetupOrder.Select(i => Players[i].DisplayName))}.");
@@ -243,6 +244,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
                 case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for Kaiser Rolls and a tier 1 Fortress.";
+                case FactionId.Cockatrice: return "Click a forest tile at least 3 tiles away from every Shiny Token for the Cockatrice.";
             }
             return "Click a tile.";
         }
@@ -429,6 +431,12 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.BriaredFlower:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitTiles.Any(e => HexCoord.Distance(e, c) <= 4)) { reason = "No enemy units may be within 4 tiles."; return false; }
+                    return true;
+
+                case FactionId.Cockatrice:
+                    if (terrain != TileTerrainType.Forest) { reason = "The Cockatrice sets up on a forest tile."; return false; }
+                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (NearestShinyDistance(c) < 3) { reason = "The Cockatrice starts at least 3 tiles away from every Shiny Token."; return false; }
                     return true;
 
                 case FactionId.Kaiser:

@@ -1,0 +1,473 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using CrittersOfCalamity.Model;
+
+namespace CrittersOfCalamity.Engine
+{
+    public enum GemType { Ruby = 0, Emerald = 1, Lapis = 2, Topaz = 3 }
+
+    /// <summary>A shiny: a gem lying on a tile as a Shiny Token (HolderId null) or carried by a unit.</summary>
+    [Serializable]
+    public class Shiny
+    {
+        public GemType Gem;
+        public string HolderId;      // the carrying unit, or null for a Shiny Token on tile At
+        public HexCoord At;          // the token's tile, or where the holder was last seen
+        public int LastGiverSeat = -1;   // Passing: it can't go back to the player who passed it on
+        public bool Revealed;        // a Shiny Token keeps its gem hidden until someone picks it up
+    }
+
+    /// <summary>
+    /// Faction 13: the Cockatrice. A lone bird that charges after anything that glitters: every shiny it eats is worth
+    /// 2 Authority, goes into its Gizzard, and a new shiny jumps to a random enemy unit. Sets of eaten gems are spent for
+    /// effects. The Cockatrice is its only unit; if it falls it lays an Egg and hatches again.
+    /// </summary>
+    /// <summary>A set of eaten gems the Gizzard can spend (kind 1 Gem Fever, 2 Confounding Glare, 3 Transmutation).</summary>
+    public class GizzardSet { public string label; public int[] gems; public int kind; }
+
+    public partial class CrittersGameEngine
+    {
+        public const int ShinyTokensAtStart = 6, GizzardSize = 4, OhShinyRange = 3;
+        public List<Shiny> Shinies = new List<Shiny>();
+        public List<GemType> GemBag = new List<GemType>();
+
+        public static string GemName(GemType g) => g == GemType.Lapis ? "Lapis Lazuli" : g.ToString();
+        public static string GemBonus(GemType g)
+        {
+            switch (g)
+            {
+                case GemType.Ruby: return "+1 Attack";
+                case GemType.Emerald: return "+1 HP";
+                case GemType.Lapis: return "+1 Defense";
+                default: return "moves 2 tiles when it moves alone";
+            }
+        }
+
+        PlayerState CockatricePlayer => Players.FirstOrDefault(p => p.Faction != null && p.Faction.Id == FactionId.Cockatrice);
+        bool IsCockatrice(PlayerState p) => p != null && p.Faction != null && p.Faction.Id == FactionId.Cockatrice;
+        public UnitInstance CockatriceUnit(PlayerState p) => p == null ? null : AllUnits.FirstOrDefault(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "cockatrice");
+
+        public Shiny ShinyOf(UnitInstance u) => u == null ? null : Shinies.FirstOrDefault(s => s.HolderId == u.InstanceId);
+        public IEnumerable<Shiny> ShinyTokensOn(HexCoord c) => Shinies.Where(s => s.HolderId == null && s.At.Equals(c));
+
+        /// <summary>Where every shiny is right now (token tiles and holders' tiles).</summary>
+        IEnumerable<HexCoord> ShinySpots()
+        {
+            foreach (var s in Shinies)
+            {
+                if (s.HolderId == null) { yield return s.At; continue; }
+                var t = Board.Values.FirstOrDefault(x => x.Units.Any(u => u.InstanceId == s.HolderId));
+                if (t != null) yield return t.Coord;
+            }
+        }
+
+        int NearestShinyDistance(HexCoord c) => ShinySpots().Select(x => HexCoord.Distance(x, c)).DefaultIfEmpty(99).Min();
+
+        GemType DrawGem()
+        {
+            if (GemBag.Count == 0) for (int g = 0; g < 4; g++) for (int i = 0; i < 3; i++) GemBag.Add((GemType)g);
+            int i2 = _rng.Next(GemBag.Count);
+            var gem = GemBag[i2];
+            GemBag.RemoveAt(i2);
+            return gem;
+        }
+
+        // ---------------- setup ----------------
+        /// <summary>Before any faction sets up: 3 Shiny Tokens on random stream tiles and 3 on random ruin tiles.</summary>
+        void PlaceStartingShinies()
+        {
+            if (CockatricePlayer == null || Shinies.Count > 0) return;
+            GemBag.Clear();
+            for (int g = 0; g < 4; g++) for (int i = 0; i < 3; i++) GemBag.Add((GemType)g);
+            foreach (var terrain in new[] { TileTerrainType.Stream, TileTerrainType.Ruin })
+            {
+                var pool = Board.Values.Where(t => t.BaseTerrain == terrain && t.Overlay == FactionOverlayTileType.None).Select(t => t.Coord).ToList();
+                for (int n = 0; n < 3 && pool.Count > 0; n++)
+                {
+                    int k = _rng.Next(pool.Count);
+                    Shinies.Add(new Shiny { Gem = DrawGem(), At = pool[k] });
+                    pool.RemoveAt(k);
+                }
+            }
+            Log("Six Shiny Tokens were placed for the Cockatrice: 3 on streams and 3 on ruins.");
+        }
+
+        /// <summary>After everyone has set up: 1 random unit of each other player gets a shiny.</summary>
+        void GiveStartingShinies()
+        {
+            var ck = CockatricePlayer;
+            if (ck == null) return;
+            foreach (var p in Players.Where(x => x != ck))
+            {
+                var mine = AllUnits.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && ShinyOf(x) == null && x.Definition.Id != "chrysalis").ToList();
+                if (mine.Count == 0) continue;
+                var pick = mine[_rng.Next(mine.Count)];
+                GiveShiny(new Shiny { Gem = DrawGem() }, pick, announce: false);
+            }
+        }
+
+        void GiveShiny(Shiny s, UnitInstance u, bool announce = true)
+        {
+            s.HolderId = u.InstanceId;
+            s.Revealed = true;
+            var t = FindUnitTile(u);
+            if (t != null) s.At = t.Coord;
+            if (!Shinies.Contains(s)) Shinies.Add(s);
+            if (s.Gem == GemType.Emerald) { u.MaxHP += 1; u.CurrentHP += 1; }
+            if (announce) Log($"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} now holds a shiny ({GemName(s.Gem)}: {GemBonus(s.Gem)}).");
+        }
+
+        /// <summary>A holder loses its gem (eaten, passed, dropped). An Emerald never drops it to 0 HP.</summary>
+        void TakeShiny(Shiny s, UnitInstance u)
+        {
+            if (u != null && s.Gem == GemType.Emerald)
+            {
+                u.MaxHP = Mathf.Max(1, u.MaxHP - 1);
+                u.CurrentHP = Mathf.Max(1, Mathf.Min(u.CurrentHP, u.MaxHP));
+            }
+            s.HolderId = null;
+        }
+
+        // ---------------- eating ----------------
+        /// <summary>The Cockatrice eats a shiny: 2 Authority, the gem goes in the Gizzard and back to the bag, and a new shiny
+        /// jumps to a random unit (never the Cockatrice, never the faction that held this one).</summary>
+        void EatShiny(PlayerState ck, Shiny s, int heldBySeat)
+        {
+            var holder = s.HolderId != null ? AllUnits.FirstOrDefault(u => u.InstanceId == s.HolderId) : null;
+            if (holder != null) TakeShiny(s, holder);
+            Shinies.Remove(s);
+            Log($"The Cockatrice ate a shiny: {GemName(s.Gem)}!");
+            AwardAuthority(ck.PlayerIndex, 2, $"Ate a shiny ({GemName(s.Gem)})");
+            GemBag.Add(s.Gem);
+            AddToGizzard(ck, s.Gem);
+
+            var gem = DrawGem();
+            var candidates = AllUnits.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex && u.OwnerPlayerIndex != heldBySeat && ShinyOf(u) == null &&
+                                                 u.Definition.Id != "chrysalis").ToList();
+            if (candidates.Count > 0)
+            {
+                var u = candidates[_rng.Next(candidates.Count)];
+                GiveShiny(new Shiny { Gem = gem }, u);
+                Announce("A new shiny appears", $"The Cockatrice ate a {GemName(s.Gem)}. A new shiny ({GemName(gem)}: {GemBonus(gem)}) jumped to {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name}. It is the Cockatrice's next target.");
+            }
+            else
+            {
+                var streams = Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Stream).Select(t => t.Coord).ToList();
+                if (streams.Count > 0)
+                {
+                    var at = streams[_rng.Next(streams.Count)];
+                    Shinies.Add(new Shiny { Gem = gem, At = at });
+                    Announce("A new shiny appears", $"The Cockatrice ate a {GemName(s.Gem)}. A new Shiny Token appeared on the stream at {at}.");
+                }
+                else GemBag.Add(gem);
+            }
+        }
+
+        void AddToGizzard(PlayerState ck, GemType g)
+        {
+            ck.Gizzard.Add((int)g);
+            if (ck.Gizzard.Count <= GizzardSize) return;
+            var c = NewChoice("gizzard_drop", ck.PlayerIndex, "The Gizzard is full", "The Gizzard holds 4 gems. Choose one to drop.");
+            foreach (var x in ck.Gizzard) AddOption(c, GemName((GemType)x), true);
+            c.CanSkip = false;
+        }
+
+        // ---------------- off-turn rules ----------------
+        /// <summary>After every command: holders that left the board drop or pass their shiny; another faction's unit standing
+        /// on a Shiny Token with no Cockatrice there picks it up (1 Authority).</summary>
+        public void SweepShinies()
+        {
+            var ck = CockatricePlayer;
+            if (ck == null || Shinies.Count == 0) return;
+            foreach (var s in Shinies.ToList())
+            {
+                if (s.HolderId == null) continue;
+                var t = Board.Values.FirstOrDefault(x => x.Units.Any(u => u.InstanceId == s.HolderId));
+                if (t != null) { s.At = t.Coord; continue; }
+                // the holder was removed by something other than the Cockatrice: the shiny passes on, or drops
+                s.HolderId = null;
+                if (Board.TryGetValue(s.At, out var at))
+                {
+                    var others = at.Units.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex && ShinyOf(u) == null && u.Definition.Id != "chrysalis").ToList();
+                    if (others.Count > 0)
+                    {
+                        var u = others[_rng.Next(others.Count)];
+                        GiveShiny(s, u);
+                        Log($"The shiny passed to {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} at {s.At}.");
+                        continue;
+                    }
+                }
+                Log($"A shiny ({GemName(s.Gem)}) dropped as a Shiny Token at {s.At}.");
+            }
+        }
+
+        /// <summary>Picking up: another faction's unit ends a move on a Shiny Token with no Cockatrice on that tile.</summary>
+        void ShinyPickUp(PlayerState p, HexTileState tile, List<UnitInstance> movers)
+        {
+            if (IsCockatrice(p) || CockatricePlayer == null) return;
+            if (tile.Units.Any(u => u.Definition.Id == "cockatrice")) return;
+            foreach (var s in ShinyTokensOn(tile.Coord).ToList())
+            {
+                var u = movers.FirstOrDefault(m => tile.Units.Contains(m) && ShinyOf(m) == null && m.Definition.Id != "chrysalis");
+                if (u == null) return;
+                GiveShiny(s, u);
+                AwardAuthority(p.PlayerIndex, 1, "Picked up a Shiny Token");
+                Reaction(CockatricePlayer, "Shiny picked up", $"{p.DisplayName}'s {u.Definition.Name} picked up the Shiny Token at {tile.Coord}: a {GemName(s.Gem)}.");
+            }
+        }
+
+        // ---------------- Impulsive ----------------
+        private bool _impulsiveNext;
+
+        /// <summary>After any Move action of the Cockatrice: eat a lone Shiny Token, or start a free battle for one.</summary>
+        void CockatriceImpulsive(PlayerState ck)
+        {
+            var bird = CockatriceUnit(ck);
+            var t = bird != null ? FindUnitTile(bird) : null;
+            if (t == null || PendingBattle != null) return;
+            var token = ShinyTokensOn(t.Coord).FirstOrDefault();
+            bool enemies = t.Units.Any(u => u.OwnerPlayerIndex != ck.PlayerIndex);
+            if (token != null && !enemies) { EatShiny(ck, token, -1); return; }
+            int target = -1;
+            var holder = t.Units.FirstOrDefault(u => u.OwnerPlayerIndex != ck.PlayerIndex && ShinyOf(u) != null);
+            if (holder != null) target = holder.OwnerPlayerIndex;
+            else if (token != null) target = t.Units.First(u => u.OwnerPlayerIndex != ck.PlayerIndex).OwnerPlayerIndex;
+            if (target < 0) return;
+            if (PendingChoice != null) return;
+            Log($"Impulsive! The Cockatrice attacks {Players[target].DisplayName} for the shiny at {t.Coord}.");
+            _impulsiveNext = true;
+            TryBattleOnTile(t.Coord, target, consumesMainPhaseAction: false);
+            _impulsiveNext = false;
+        }
+
+        /// <summary>An Impulsive battle ends: if the Cockatrice won, it eats the token or snatches the holder's shiny.</summary>
+        void CockatriceAfterBattle(PendingBattleState pb)
+        {
+            if (!pb.Impulsive || pb.Report.IsTie || !pb.AttackerWon || !IsCockatrice(pb.Attacker)) return;
+            var ids = new HashSet<string>(pb.DefenderUnits.Select(u => u.InstanceId));
+            var held = Shinies.FirstOrDefault(s => s.HolderId != null && ids.Contains(s.HolderId));
+            if (held != null) { EatShiny(pb.Attacker, held, pb.Defender.PlayerIndex); return; }
+            var token = ShinyTokensOn(pb.Tile.Coord).FirstOrDefault();
+            if (token != null) EatShiny(pb.Attacker, token, -1);
+        }
+
+        // ---------------- pushes ----------------
+        /// <summary>Pushes each enemy faction's units on a tile (never shiny holders) to a random adjacent tile they can go to.</summary>
+        void PushEnemiesRandomly(HexTileState t, int ckSeat)
+        {
+            foreach (var seat in t.Units.Where(u => u.OwnerPlayerIndex != ckSeat).Select(u => u.OwnerPlayerIndex).Distinct().ToList())
+            {
+                var movers = t.Units.Where(u => u.OwnerPlayerIndex == seat && ShinyOf(u) == null && CanBeMovedByEnemyEffect(u) && !IsRooted(u)).ToList();
+                if (movers.Count == 0) continue;
+                var dests = Neighbors(t).Where(n => WallBetween(t.Coord, n.Coord) == null && RoomOnTile(n, seat) > 0 &&
+                                                   (!movers.Any(IsPlant) || IsBriarGround(n))).ToList();
+                if (dests.Count == 0) continue;
+                var to = dests[_rng.Next(dests.Count)];
+                movers = movers.Take(RoomOnTile(to, seat)).ToList();
+                RelocateUnits(t, to, movers);
+                Log($"{movers.Count} of {Players[seat].DisplayName}'s unit(s) were pushed from {t.Coord} to {to.Coord}.");
+            }
+        }
+
+        // ---------------- comeback, hatching, growth ----------------
+        void CockatriceDrawPhase(PlayerState p)
+        {
+            if (!IsCockatrice(p)) return;
+            var bird = CockatriceUnit(p);
+            if (bird == null || (bird.BonusAttack >= 0 && bird.BonusDefense >= 0)) return;
+            bird.BonusAttack = Mathf.Min(0, bird.BonusAttack + 1);
+            bird.BonusDefense = Mathf.Min(0, bird.BonusDefense + 1);
+            Log($"Growing back: the Cockatrice is now {bird.EffectiveAttack}/{bird.EffectiveDefense}/{bird.MaxHP}.");
+        }
+
+        bool TryHatch(PlayerState p)
+        {
+            if (CockatriceUnit(p) != null) return Nope("the Cockatrice is already on the board. It has nothing else to Recruit.");
+            var egg = Board.Values.FirstOrDefault(t => t.Building != null && t.Building.Type == BuildingType.CockatriceEgg && t.Building.OwnerPlayerIndex == p.PlayerIndex);
+            if (egg == null) return Nope("you have no Egg to hatch. Lay one in your Excavation phase (1 Wood, 1 Stone).");
+            egg.Building = null;
+            var bird = SpawnUnit(egg.Coord, "cockatrice", p, 1, true).FirstOrDefault();
+            if (bird != null) { bird.BonusAttack = -3; bird.BonusDefense = -3; }
+            MainPhaseActionsRemaining--;
+            Log($"{p.DisplayName}'s Egg hatched at {egg.Coord}: the Cockatrice returns at 0/0/3 and grows back each Draw phase.");
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        bool EggTileLegal(PlayerState p, HexTileState t, out string reason)
+        {
+            reason = null;
+            if (CockatriceUnit(p) != null) { reason = "You lay an Egg only while the Cockatrice is not on the board."; return false; }
+            if (t.EffectiveTerrain != TileTerrainType.Forest) { reason = "The Egg goes on a forest tile."; return false; }
+            if (HasEnemyUnits(t, p.PlayerIndex)) { reason = "The Egg needs a tile with no enemy units."; return false; }
+            if (NearestShinyDistance(t.Coord) < 3) { reason = "The Egg goes at least 3 tiles away from every shiny."; return false; }
+            return true;
+        }
+
+        // ---------------- abilities ----------------
+        void AddCockatrice(List<AbilitySpec> L, PlayerState p, int me)
+        {
+            var bird = CockatriceUnit(p);
+            Func<HexTileState> birdTile = () => { var b = CockatriceUnit(p); return b == null ? null : FindUnitTile(b); };
+
+            // Oh Shiny! (Move action, once per turn; Gem Fever gives one more)
+            Func<HexTileState, HexTileState, HexTileState> middle = (from, to) =>
+                HexCoord.Distance(from.Coord, to.Coord) == 1 ? null
+                : from.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && HexCoord.Distance(n, to.Coord) == 1 &&
+                                                       WallBetween(from.Coord, n) == null && WallBetween(n, to.Coord) == null)
+                       .Select(n => Board[n]).FirstOrDefault();
+            Func<HexTileState, bool> ohShinyLegal = t =>
+            {
+                var from = birdTile();
+                if (from == null || t == from) return false;
+                int d = HexCoord.Distance(from.Coord, t.Coord);
+                if (d > 2 || !CanAddUnitToTile(t, me)) return false;
+                if (d == 1 && WallBetween(from.Coord, t.Coord) != null) return false;
+                if (d == 2 && middle(from, t) == null) return false;
+                return NearestShinyDistance(t.Coord) < NearestShinyDistance(from.Coord);
+            };
+            L.Add(new AbilitySpec
+            {
+                Id = "oh_shiny", Name = "Oh Shiny!", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Move action, once per turn (Gem Fever: twice): within 3 tiles of a shiny, the Cockatrice moves up to 2 tiles and must end closer to the nearest shiny. " +
+                          "Enemy units on a tile it passes through (not where it ends) are pushed to a random adjacent tile; shiny holders are never pushed. Then Impulsive.",
+                Prompt1 = "Click a tile up to 2 away that is closer to the nearest shiny.",
+                Check = pl =>
+                {
+                    if (bird == null) return "The Cockatrice isn't on the board.";
+                    if (MainPhaseActionsRemaining <= 0 && FreeMoveActions <= 0) return "No Main phase actions left.";
+                    if (Uses("oh_shiny") >= 1 + Uses("gem_fever")) return "Already charged this turn.";
+                    if (NearestShinyDistance(birdTile().Coord) > OhShinyRange) return "No shiny within 3 tiles.";
+                    return Board.Values.Any(ohShinyLegal) ? null : "No tile up to 2 away brings it closer to a shiny.";
+                },
+                Legal1 = (pl, t) => ohShinyLegal(t),
+                Run = (pl, a, b, o) =>
+                {
+                    var from = birdTile();
+                    var to = Board[a];
+                    if (from == null || !ohShinyLegal(to)) return false;
+                    var b0 = CockatriceUnit(pl);
+                    var mid = middle(from, to);
+                    MarkUsed("oh_shiny");
+                    if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
+                    if (mid != null)
+                    {
+                        PushEnemiesRandomly(mid, me);
+                        RelocateUnits(from, mid, new List<UnitInstance> { b0 });
+                        RelocateUnits(mid, to, new List<UnitInstance> { b0 });
+                    }
+                    else RelocateUnits(from, to, new List<UnitInstance> { b0 });
+                    b0.HasMovedThisTurn = true;
+                    Log($"Oh Shiny! The Cockatrice charged from {from.Coord} to {a}.");
+                    ApplyFireEntryDamage(to, new List<UnitInstance> { b0 }, me);
+                    CockatriceImpulsive(pl);
+                    return true;
+                }
+            });
+
+            // The Gizzard: spend a set, once per Main phase
+            Func<PlayerState, List<GizzardSet>> sets = pl =>
+            {
+                var l = new List<GizzardSet>();
+                var have = pl.Gizzard.Distinct().OrderBy(x => x).ToList();
+                foreach (var g in have.Where(g => pl.Gizzard.Count(x => x == g) >= 3))
+                    l.Add(new GizzardSet { label = $"Transmutation: spend 3 {GemName((GemType)g)} to gain 2 Gold", gems = new[] { g, g, g }, kind = 3 });
+                for (int i = 0; i < have.Count; i++)
+                    for (int j = i + 1; j < have.Count; j++)
+                        for (int k = j + 1; k < have.Count; k++)
+                            l.Add(new GizzardSet { label = $"Confounding Glare: spend {GemName((GemType)have[i])}, {GemName((GemType)have[j])} and {GemName((GemType)have[k])} to push every enemy unit within 2 tiles (not holders)", gems = new[] { have[i], have[j], have[k] }, kind = 2 });
+                for (int i = 0; i < have.Count; i++)
+                    for (int j = i + 1; j < have.Count; j++)
+                        l.Add(new GizzardSet { label = $"Gem Fever: spend {GemName((GemType)have[i])} and {GemName((GemType)have[j])} for one extra Oh Shiny! this turn", gems = new[] { have[i], have[j] }, kind = 1 });
+                return l;
+            };
+            L.Add(new AbilitySpec
+            {
+                Id = "gizzard", Name = "The Gizzard", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = $"Free, once per Main phase: spend a set of eaten gems. 2 different: Gem Fever (one extra Oh Shiny!). 3 different: Confounding Glare (push every enemy unit within 2 tiles of the Cockatrice, not holders). 3 the same: Transmutation (2 Gold). " +
+                          $"In the Gizzard: {(p.Gizzard.Count == 0 ? "nothing yet" : string.Join(", ", p.Gizzard.Select(x => GemName((GemType)x))))}.",
+                Check = pl => Uses("gizzard") > 0 ? "Already used the Gizzard this turn." : sets(pl).Count == 0 ? "No set in the Gizzard yet (2 different gems, 3 different, or 3 the same)." :
+                              bird == null && sets(pl).All(x => x.kind != 3) ? "The Cockatrice isn't on the board." : null,
+                Choices = (pl, a, b) => sets(pl).Select(x => x.label).ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var all = sets(pl);
+                    if (all.Count == 0) return false;
+                    var pick = all[Mathf.Clamp(o, 0, all.Count - 1)];
+                    if (pick.kind != 3 && CockatriceUnit(pl) == null) return Nope("the Cockatrice isn't on the board.");
+                    foreach (var g in pick.gems) pl.Gizzard.Remove(g);
+                    MarkUsed("gizzard");
+                    if (pick.kind == 1) { MarkUsed("gem_fever"); Log("Gem Fever: the Cockatrice can charge once more this turn."); }
+                    else if (pick.kind == 3) { for (int i = 0; i < 2; i++) GainSpecificResourceFromDeck(pl, ResourceType.Gold); Log("Transmutation: 2 Gold."); }
+                    else
+                    {
+                        var c0 = birdTile();
+                        Log("Confounding Glare!");
+                        foreach (var t in Board.Values.Where(t => HexCoord.Distance(t.Coord, c0.Coord) <= 2).OrderByDescending(t => HexCoord.Distance(t.Coord, c0.Coord)).ToList())
+                            PushEnemiesRandomly(t, me);
+                    }
+                    return true;
+                }
+            });
+
+            // Lay an Egg is the Craft (Excavation); Hatch is the Recruit action. Both live in the shared Craft and Recruit.
+        }
+
+        /// <summary>Passing the shiny: any other player, once per turn, free, in their Main phase: their holder's shiny goes to
+        /// another player's unit on the same or an adjacent tile (never the Cockatrice, never back to who passed it). +1 Authority.</summary>
+        void AddShinyPassing(List<AbilitySpec> L, PlayerState p, int me)
+        {
+            if (CockatricePlayer == null || IsCockatrice(p)) return;
+            Func<UnitInstance, bool> myHolder = u => u.OwnerPlayerIndex == me && ShinyOf(u) != null;
+            Func<UnitInstance, List<UnitInstance>> receivers = h =>
+            {
+                var s = ShinyOf(h);
+                var t = FindUnitTile(h);
+                if (s == null || t == null) return new List<UnitInstance>();
+                return Board.Values.Where(x => HexCoord.Distance(x.Coord, t.Coord) <= 1).SelectMany(x => x.Units)
+                    .Where(u => u.OwnerPlayerIndex != me && u.OwnerPlayerIndex != s.LastGiverSeat && !IsCockatrice(Players[u.OwnerPlayerIndex]) &&
+                                ShinyOf(u) == null && u.Definition.Id != "chrysalis").ToList();
+            };
+            if (!AllUnits.Any(myHolder)) return;
+            L.Add(new AbilitySpec
+            {
+                Id = "pass_shiny", Name = "Pass the shiny", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
+                Summary = "Free, once per turn: your unit holding a shiny passes it to another player's unit on the same or an adjacent tile (not the Cockatrice, and not back to whoever passed it to you). You gain 1 Authority.",
+                Prompt1 = "Click the tile of the unit that takes the shiny.",
+                Check = pl => Uses("pass_shiny") > 0 ? "Already passed a shiny this turn." : AllUnits.Where(myHolder).Any(h => receivers(h).Count > 0) ? null : "No other player's unit is next to your shiny holder.",
+                Legal1 = (pl, t) => AllUnits.Where(myHolder).Any(h => receivers(h).Any(u => t.Units.Contains(u))),
+                Choices = (pl, a, b) =>
+                {
+                    var rs = AllUnits.Where(myHolder).SelectMany(h => receivers(h)).Where(u => Board[a].Units.Contains(u)).Distinct().ToList();
+                    return rs.Count > 1 ? rs.Select(u => $"Give it to {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name}").ToList() : null;
+                },
+                Run = (pl, a, b, o) =>
+                {
+                    var pairs = AllUnits.Where(myHolder).SelectMany(h => receivers(h).Where(u => Board[a].Units.Contains(u)).Select(u => (h: h, u: u))).ToList();
+                    var rs = pairs.Select(x => x.u).Distinct().ToList();
+                    if (rs.Count == 0) return false;
+                    var r = rs[Mathf.Clamp(o, 0, rs.Count - 1)];
+                    var h0 = pairs.First(x => x.u == r).h;
+                    var s = ShinyOf(h0);
+                    TakeShiny(s, h0);
+                    s.LastGiverSeat = me;
+                    GiveShiny(s, r);
+                    MarkUsed("pass_shiny");
+                    AwardAuthority(me, 1, "Passed a shiny");
+                    Reaction(Players[r.OwnerPlayerIndex], "Shiny passed", $"{pl.DisplayName} passed their shiny ({GemName(s.Gem)}) to your {r.Definition.Name}. The Cockatrice will come for it.");
+                    return true;
+                }
+            });
+        }
+
+        bool ResolveCockatriceChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
+        {
+            if (c.Kind != "gizzard_drop") return false;
+            if (option >= 0 && option < p.Gizzard.Count) { var g = p.Gizzard[option]; p.Gizzard.RemoveAt(option); Log($"The Gizzard dropped a {GemName((GemType)g)}."); }
+            else if (p.Gizzard.Count > GizzardSize) p.Gizzard.RemoveAt(0);
+            return true;
+        }
+    }
+}

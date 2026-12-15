@@ -100,6 +100,7 @@ namespace CrittersOfCalamity.Visuals
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
                 // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
+                case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.74f, u)) Boar(body, a, b, true); break;
                 case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
                 case "legionary": if (!SculptedModel(body, "Models/Legionary", a, b, 0.52f, u)) Boar(body, a, b, false); break;
                 case "centurion": if (!SculptedModel(body, "Models/Centurion", a, b, 0.54f, u)) Boar(body, a, b, false); break;

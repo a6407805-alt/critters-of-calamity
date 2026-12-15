@@ -499,6 +499,9 @@ namespace CrittersOfCalamity.UI
                     if (u.Definition.Id == "riverkeeper" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Count > 0)
                         tags.Add("<color=#68B5D6><b>Gear:</b></color> " + string.Join(", ", _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Select(CrittersGameEngine.RiverkeeperGearName)));
                     if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
+                    var heldShiny = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
+                    if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
+                                                    (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) for 1 Authority." : ""));
                     if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
@@ -613,6 +616,8 @@ namespace CrittersOfCalamity.UI
                                       "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (once per turn).\n" +
                                       "• Plague and Spread the Bad News place more Miasma Tiles (9 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
+                    foreach (var sh in _engine.ShinyTokensOn(tile.Coord))
+                        sb.AppendLine("• <color=#E9C46A><b>Shiny Token</b></color>" + (full ? ": a hidden gem. Another faction's unit that ends a move here (with no Cockatrice) picks it up for 1 Authority; the Cockatrice eats it (2 Authority)." : ""));
                     foreach (var road in _engine.Roads.Where(r => r.Touches(tile.Coord)))
                         sb.AppendLine($"• Curly Tail's {(road.IsBridge ? "bridge" : "road")} to {road.Other(tile.Coord)}" +
                                       (full ? ": his units travel the roads, bridges and War Parties in one Move (up to 4 steps)." +
@@ -886,6 +891,8 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
                            "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
+                case BuildingType.CockatriceEgg:
+                    return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
                     return "Fortress: built for 1 Stone with Kaiser Rolls on a ruin with no building (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
                            "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Consul). It is upgraded (2 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +

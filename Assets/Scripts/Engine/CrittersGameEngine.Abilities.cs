@@ -532,9 +532,11 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CarnivorousQueen: AddQueen(L, p, me); break;
                 case FactionId.GlacierKingdom: AddGlacier(L, p, me); break;
                 case FactionId.Kaiser: AddKaiser(L, p, me); break;
+                case FactionId.Cockatrice: AddCockatrice(L, p, me); break;
             }
             AddGeneral(L, p, me);
             AddRoadRemoval(L, p, me);
+            AddShinyPassing(L, p, me);
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;

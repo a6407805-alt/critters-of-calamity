@@ -196,6 +196,7 @@ namespace CrittersOfCalamity.Multiplayer
                 // resources over the limit are allowed during a turn; each player discards down at the end of their own turn
                 bool ok = ApplyUnchecked(engine, cmd);
                 if (ok && engine.Roads.Count > 0) engine.SweepCoveredRoads();   // a faction tile laid over a road or bridge removes it
+                if (ok && engine.Shinies.Count > 0) engine.SweepShinies();      // a removed shiny holder passes on or drops its shiny
                 return ok;
             }
             catch (Exception ex)
@@ -310,6 +311,7 @@ namespace CrittersOfCalamity.Multiplayer
                 foreach (var kv in engine.AbilityUses.OrderBy(k => k.Key, StringComparer.Ordinal)) { Mix(kv.Key.Length); Mix(kv.Value); }
                 Mix(engine.PreGameSeatsToRoll.Count);
                 foreach (var r in engine.Roads) { Mix(r.A.q * 131 + r.A.r); Mix(r.B.q * 131 + r.B.r); Mix(r.IsBridge ? 1 : 0); }
+                foreach (var s in engine.Shinies) { Mix((int)s.Gem); Mix(s.At.q * 131 + s.At.r); Mix(s.HolderId == null ? 0 : s.HolderId.Length); }
                 foreach (var hist in engine.PreGameRollHistory)
                     foreach (var roll in hist) Mix(roll);
                 foreach (var p in engine.Players)

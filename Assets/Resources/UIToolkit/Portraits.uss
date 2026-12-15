@@ -23,3 +23,5 @@
 .faction--glacier .crest__initials { display: none; }
 .faction--kaiser .crest__portrait { background-image: url("Portraits/kaiser.png"); background-color: #150405; }
 .faction--kaiser .crest__initials { display: none; }
+.faction--cockatrice .crest__portrait { background-image: url("Portraits/cockatrice.png"); background-color: #04120D; }
+.faction--cockatrice .crest__initials { display: none; }

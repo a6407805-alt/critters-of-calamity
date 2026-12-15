@@ -29,7 +29,8 @@ namespace CrittersOfCalamity.Model
         GoatCabal = 8,
         CarnivorousQueen = 9,
         GlacierKingdom = 10,
-        Kaiser = 11
+        Kaiser = 11,
+        Cockatrice = 12
     }
 
     public enum FactionDifficultyTier
@@ -101,7 +102,8 @@ namespace CrittersOfCalamity.Model
         Chrysalis,       // Carnivorous Queen (3 pieces; also a 0/2/2 unit on the same tile)
         Igloo,           // Glacier Kingdom (4 pieces)
         FrozenHarbor,    // Glacier Kingdom (1 piece)
-        Fortress         // The Kaiser (4 pieces, tier 1 to 3, ruins only)
+        Fortress,        // The Kaiser (4 pieces, tier 1 to 3, ruins only)
+        CockatriceEgg    // The Cockatrice (1 piece: it lays an Egg to come back)
     }
 
     /// <summary>The names players see for buildings.</summary>
@@ -116,6 +118,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.PricklyThicket: return "Prickly Thicket";
                 case BuildingType.SummoningCircle: return "Summoning Circle";
                 case BuildingType.FrozenHarbor: return "Frozen Harbor";
+                case BuildingType.CockatriceEgg: return "Egg";
                 default: return b.ToString();
             }
         }

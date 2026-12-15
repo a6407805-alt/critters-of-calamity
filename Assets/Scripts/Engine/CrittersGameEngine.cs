@@ -193,6 +193,8 @@ namespace CrittersOfCalamity.Engine
         public int KaiserCreditsTier1, KaiserCreditsTier2;   // Fortress upgrades earned since the last Excavation phase
         public int KaiserVolleyDamage;                       // Volley HP toward the next tier 2 credit
         public int KaiserMartialLawCooldown;                 // 0 ready, 1 used (rests next turn), 2 resting this turn
+        // Faction 13: the Cockatrice
+        public List<int> Gizzard = new List<int>();          // eaten gems (GemType), up to 4
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
         public int SubservienceRestriction;
         public int SubservienceTurnsLeft;
@@ -309,6 +311,8 @@ namespace CrittersOfCalamity.Engine
         public List<UnitInstance> AttackerDamageOrder = new List<UnitInstance>();
         public List<UnitInstance> DefenderDamageOrder = new List<UnitInstance>();
         public int QuickFeetEligiblePlayerIndex = -1;
+        /// <summary>An Impulsive battle (the Cockatrice fights for a shiny).</summary>
+        public bool Impulsive;
         /// <summary>Units that were guests when the battle began (a guest that deals damage to a Capybara becomes a Deceiver).</summary>
         public List<UnitInstance> GuestsAtStart = new List<UnitInstance>();
     }
@@ -589,6 +593,7 @@ namespace CrittersOfCalamity.Engine
         {
             int firstPlayerIndex = FirstPlayerIndex;
             CurrentTurnPlayerIndex = firstPlayerIndex;
+            GiveStartingShinies();
             Log($"{Players[firstPlayerIndex].DisplayName} takes the first turn. Play continues clockwise.");
             BeginTurn(firstPlayerIndex);
         }
@@ -682,6 +687,7 @@ namespace CrittersOfCalamity.Engine
         private void PerformReverseOrderFactionSetups()
         {
             RunCapybaraSpecialSetup();
+            PlaceStartingShinies();
             for (int k = Players.Count - 1; k >= 0; k--)
             {
                 int i = (FirstPlayerIndex + k) % Players.Count; // last player in turn order sets up first
@@ -735,6 +741,13 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Tiles an automatic setup uses for a faction, starting from an anchor tile.</summary>
         private List<HexCoord> AutoSetupPicks(PlayerState p, HexCoord home)
         {
+            if (p.Faction.Id == FactionId.Cockatrice)
+            {
+                // a forest tile at least 3 tiles from every shiny, nearest the anchor
+                var f = Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Forest && t.Units.Count == 0 && t.Building == null && NearestShinyDistance(t.Coord) >= 3)
+                                    .OrderBy(t => HexCoord.Distance(t.Coord, home)).FirstOrDefault();
+                if (f != null) home = f.Coord;
+            }
             if (p.Faction.Id == FactionId.Kaiser)
             {
                 // the Kaiser starts on the free ruin nearest the anchor (farthest from everyone else among equals)
@@ -868,6 +881,10 @@ namespace CrittersOfCalamity.Engine
                     foreach (var q in SpawnUnit(homeCoord, "carnivorous_queen", p, 1, ignoreStackingLimit: true)) ApplyQueenStage(q, p, keepDamage: false);
                     SpawnUnit(homeCoord, "larvae", p, 1, ignoreStackingLimit: true);
                     if (picks.Count > 1) PlaceToken(picks[1], TokenType.Egg, p);
+                    break;
+
+                case FactionId.Cockatrice:
+                    SpawnUnit(homeCoord, "cockatrice", p, 1, ignoreStackingLimit: true);
                     break;
 
                 case FactionId.Kaiser:
@@ -1044,6 +1061,7 @@ namespace CrittersOfCalamity.Engine
             _drawStartRes = new List<ResourceType>(p.ResourcePile);
             Log($"{p.DisplayName} began turn {TurnNumber} (1. Draw Phase).");
             GoatStartOfDrawPhase(p);
+            CockatriceDrawPhase(p);
             if (p.Faction.Id == FactionId.FirestartingSquirrels) MeltGlaciersNearFire(p);
             if (!OfferPropheticVision(p))
                 FinishDrawPhaseDraw(p);
@@ -2124,7 +2142,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Part 8 Comeback Mechanic: no basic units and no buildings on the board (special units, like Curly Tail
         /// or a summoned demon, don't stop it; not the Papacy, which rebuilds its Citadel instead).</summary>
         public bool QualifiesForComeback(PlayerState p) =>
-            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.PrimaryBuilding != BuildingType.None &&
+            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.Id != FactionId.Cockatrice && p.Faction.PrimaryBuilding != BuildingType.None &&
             !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !u.Definition.IsSpecialUnit) ||
                                    (t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex));
 
@@ -2195,6 +2213,8 @@ namespace CrittersOfCalamity.Engine
                     if (!IsGlacier(t)) { reason = "An Igloo goes on one of your Glacier Tiles."; return false; }
                     if (!Has(t, p, "penguin")) { reason = "An Igloo needs a Penguin on the tile."; return false; }
                     return true;
+                case BuildingType.CockatriceEgg:
+                    return EggTileLegal(p, t, out reason);
                 case BuildingType.Fortress:
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
                     if (!Has(t, p, "kaiser_rolls")) { reason = "Kaiser Rolls must be on the ruin to build a Fortress."; return false; }
@@ -2523,6 +2543,9 @@ namespace CrittersOfCalamity.Engine
                 if (!fromTile.Coord.Equals(toTile.Coord) && RoadReach(fromCoord, p.PlayerIndex).Contains(toCoord))
                     maxDist = 99;
             }
+            // A Topaz shiny: its holder moves 2 tiles when it moves alone
+            if (movableUnits.Count == 1 && Shinies.Count > 0 && ShinyOf(movableUnits[0]) is Shiny ts && ts.Gem == GemType.Topaz)
+                maxDist = Math.Max(maxDist, 2);
             // Kaiser Cavalry (Charge): a Move made only with Cavalry goes 2 tiles
             if (p.Faction.Id == FactionId.Kaiser && movableUnits.All(u => u.Definition.Id == "cavalry"))
                 maxDist = Math.Max(maxDist, 2);
@@ -2663,6 +2686,9 @@ namespace CrittersOfCalamity.Engine
             if (FreeMoveActions > 0 && actionCost == 1) FreeMoveActions--;
             else MainPhaseActionsRemaining -= actionCost;
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
+            // The Cockatrice's shinies: another faction picks up a Shiny Token; the Cockatrice turns Impulsive after its moves
+            ShinyPickUp(p, toTile, movableUnits);
+            if (IsCockatrice(p) && movableUnits.Any(u => u.Definition.Id == "cockatrice" && toTile.Units.Contains(u))) CockatriceImpulsive(p);
             OnStateChanged?.Invoke();
             return true;
         }
@@ -2859,6 +2885,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[CurrentTurnPlayerIndex];
             if (p.Faction.Id == FactionId.Necromouser) return Nope("the Necromouser has no buildings, so it can't Recruit. Use Necromancy instead."); // Necro-mouser has no building and cannot recruit
             if (p.Faction.Id == FactionId.Kaiser) return TryKaiserRecruit(p);
+            if (p.Faction.Id == FactionId.Cockatrice) return TryHatch(p);
 
             var myBuildingTiles = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
             if (myBuildingTiles.Count == 0) return Nope("Recruit places units at your buildings, and you have none on the board.");
@@ -3061,6 +3088,7 @@ namespace CrittersOfCalamity.Engine
                 AttackerUnits = attackerUnits,
                 DefenderUnits = defenderUnits,
                 ConsumesMainPhaseAction = consumesMainPhaseAction,
+                Impulsive = _impulsiveNext,
                 Stage = PendingBattleStage.AttackerRollWindow,
                 Report = new BattleReport
                 {
@@ -3755,6 +3783,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             KaiserAfterBattle(pb);
+            CockatriceAfterBattle(pb);
 
             // (Attacking the Horde no longer makes the attacker Forage.)
             if (false)
@@ -3890,6 +3919,8 @@ namespace CrittersOfCalamity.Engine
             if (tile.HasStatueOfGoddessBuff) atk += 1;
             if (u.Frozen) return atk;   // frozen: nothing from its faction's abilities
             if (IsQueen(u)) atk += owner.QueenTempAttack;
+            var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
+            if (heldGem != null && heldGem.Gem == GemType.Ruby) atk += 1;   // a Ruby shiny: +1 Attack
             if (owner.Faction.Id == FactionId.CurlyTail)
             {
                 if (u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 1) atk += 1;
@@ -3941,6 +3972,8 @@ namespace CrittersOfCalamity.Engine
             if (owner.Faction.Id == FactionId.GlacierKingdom && u.Definition.Id == "penguin" &&
                 tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "penguin" && !x.Frozen) >= 3)
                 def += 1;
+            var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
+            if (heldGem != null && heldGem.Gem == GemType.Lapis) def += 1;   // a Lapis Lazuli shiny: +1 Defense
             // Shield Wall: a Legionary with 3 or more Legionaries on its tile
             if (owner.Faction.Id == FactionId.Kaiser && u.Definition.Id == "legionary" &&
                 tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "legionary") >= 3)

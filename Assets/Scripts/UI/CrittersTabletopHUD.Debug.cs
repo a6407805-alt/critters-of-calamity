@@ -22,7 +22,7 @@ namespace CrittersOfCalamity.UI
     public partial class CrittersTabletopHUD
     {
         private static readonly FactionId[] DebugFactionOrder =
-            { FactionId.Kaiser, FactionId.CapybaraCaravan, FactionId.TroubleMakingTanukis, FactionId.HordeOfTheMillions, FactionId.FirestartingSquirrels,
+            { FactionId.Cockatrice, FactionId.Kaiser, FactionId.CapybaraCaravan, FactionId.TroubleMakingTanukis, FactionId.HordeOfTheMillions, FactionId.FirestartingSquirrels,
               FactionId.CurlyTail, FactionId.PlatypusPapacy, FactionId.Necromouser, FactionId.BriaredFlower, FactionId.GoatCabal,
               FactionId.CarnivorousQueen, FactionId.GlacierKingdom };
         private System.Random _debugRng = new System.Random(7);
@@ -108,6 +108,10 @@ namespace CrittersOfCalamity.UI
                 yield return null;
             }
             int offset = (_debugSetups++ & 0x7fffffff) % DebugFactionOrder.Length;  // each F9 game seats a different set of factions
+#if UNITY_EDITOR
+            // Builds/debug-offset.txt (a number) fixes the first faction of the next F9 game (0 = the newest factions)
+            try { if (System.IO.File.Exists("Builds/debug-offset.txt")) { offset = int.Parse(System.IO.File.ReadAllText("Builds/debug-offset.txt").Trim()) % DebugFactionOrder.Length; System.IO.File.Delete("Builds/debug-offset.txt"); } } catch { }
+#endif
             int guard = 0;
             while (_engine != null && _engine.IsPreGame && guard++ < 400)
             {

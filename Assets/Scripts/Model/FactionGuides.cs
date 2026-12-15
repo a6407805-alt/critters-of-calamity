@@ -482,6 +482,37 @@ namespace CrittersOfCalamity.Model
                 },
                 Watch = "Fortresses only go on ruins, and there are only a few. Archers and Bombards are 0/0/1: keep Legionaries in front of them.",
                 BuildWhere = "Fortress: on a ruin with Kaiser Rolls and no building."
+            },
+            [FactionId.Cockatrice] = new Guide
+            {
+                Description = "A lone bird that charges across the board after anything that glitters. It doesn't know the shinies are Ananke gemstones, but it eats them all the same.",
+                Objective = "Every shiny the Cockatrice eats is worth 2 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.",
+                Engine = "Shinies start on streams and ruins. Each time the Cockatrice eats one, a new shiny jumps to a random enemy unit, so there is always a fresh target, and that target can fight back. Oh Shiny! charges toward the nearest shiny; Impulsive fights for it; the Gizzard spends sets of eaten gems.",
+                Draw = new[] { S("Draw", "You draw 1 relic card."), S("Growing back", "A Cockatrice that hatched from an Egg and is below 3/3/3 gains +1 Attack and +1 Defense.") },
+                Excavation = new[]
+                {
+                    S("Lay an Egg (Craft)", "Only while the Cockatrice is off the board: 1 Wood and 1 Stone on a forest tile with no enemy units, at least 3 tiles from every shiny.")
+                },
+                Main = new[]
+                {
+                    S("Oh Shiny!", "Move action, once per turn: within 3 tiles of a shiny, charge up to 2 tiles, ending closer to the nearest shiny. Enemy units on the tile you pass through are pushed to a random adjacent tile (never shiny holders)."),
+                    S("Impulsive", "Free, after any of your moves: eat a Shiny Token with no enemies on it; if enemies are there, or a unit holds a shiny, start a free battle and eat the shiny if you win."),
+                    S("The Gizzard", "Free, once per Main phase: 2 different gems for Gem Fever (one more Oh Shiny!), 3 different for Confounding Glare (push every enemy within 2 tiles, not holders), 3 the same for Transmutation (2 Gold)."),
+                    S("Hatch (Recruit)", "Remove your Egg and place the Cockatrice on its tile at 0/0/3.")
+                },
+                End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
+                Mechanics = new[]
+                {
+                    S("Gems", "Ruby +1 Attack, Emerald +1 HP, Lapis Lazuli +1 Defense, Topaz: moves 2 tiles when it moves alone. A Shiny Token keeps its gem hidden until someone takes it."),
+                    S("A new shiny", "Each eaten gem goes into the Gizzard (4 at most) and back to the Gem Bag. A new one jumps to a random unit, never the Cockatrice and never the faction that just lost one.")
+                },
+                OffTurn = new[]
+                {
+                    S("Dropped shinies", "A holder removed by anyone but the Cockatrice passes its shiny to another unit on its tile, or drops it as a Shiny Token."),
+                    S("Picking up and passing", "Other players pick up Shiny Tokens (1 Authority) and can pass a shiny to another player's unit next to them once per turn (1 Authority).")
+                },
+                Watch = "The Cockatrice is your only unit. If it falls, the remover scores 2 Authority and you spend turns laying, hatching and growing it back.",
+                BuildWhere = "Egg: on a forest tile with no enemy units, 3+ tiles from every shiny, while the Cockatrice is off the board."
             }
         };
 
