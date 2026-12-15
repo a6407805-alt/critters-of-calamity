@@ -187,6 +187,28 @@ namespace CrittersOfCalamity.Visuals
                 case "rk_deluge":     Fx(Drop(c.Caster, water, 18, 1.0f, 0.07f, false)); Fx(Ring(c.Caster, water, 1.3f, 0.9f), 0.4f); Fx(Ring(c.Caster, Palette.SnowWhite, 1.0f, 0.7f), 0.6f); break;
                 case "rk_stomp":      for (int k = 0; k < 2; k++) Fx(Ring(c.Caster, Palette.CharredGround, 1.2f, 0.45f), 0.25f * k); Fx(Burst(c.Caster, stone, 12, 0.7f, 0.4f, 0.6f, 0.07f, cube: true), 0.1f); break;
                 case "rk_retribution": DrownFx(c.Caster, water); break;
+                // ---- Kaiser
+                case "volley":
+                {
+                    var from = NeighbourWith(c.A, c.Seat, "archer");
+                    Vector3 src = from.HasValue ? TileTop(from.Value) + Vector3.up * 0.35f * K : c.Caster;
+                    for (int k = 0; k < 3; k++) Fx(Bolt(src, c.At + new Vector3((k - 1) * 0.12f, 0f, 0f) * K, Palette.WoodPlank, 0.7f, 0.5f, 0.03f, cone: true), 0.08f * k);
+                    Fx(Burst(c.At, Palette.RuinStoneLight, 5, 0.3f, 0.2f, 0.4f, 0.03f), 0.5f);
+                    break;
+                }
+                case "siege":
+                {
+                    var from = NeighbourWith(c.A, c.Seat, "bombard");
+                    Vector3 src = from.HasValue ? TileTop(from.Value) + Vector3.up * 0.25f * K : c.Caster;
+                    Fx(Flash(src, ember, 0.5f, 0.3f));
+                    Fx(Rise(src, Palette.RuinStoneLight, 6, 0.6f, 0.9f, 0.07f), 0.05f);
+                    Fx(Bolt(src, c.At, ink, 1.0f, 0.6f, 0.08f), 0.05f);
+                    Fx(Burst(c.At, fire, 10, 0.6f, 0.5f, 0.6f, 0.06f, cube: true), 0.65f);
+                    Fx(Ring(c.At, Palette.RuinStoneLight, 0.9f, 0.6f), 0.65f);
+                    break;
+                }
+                case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
+                case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;
                 case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
                 default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
             }
@@ -242,6 +264,14 @@ namespace CrittersOfCalamity.Visuals
                 yield return null;
             }
             Destroy(root.gameObject);
+        }
+
+        /// <summary>A tile next to <paramref name="c"/> holding one of the player's units of this kind (an Archer, a Bombard).</summary>
+        private HexCoord? NeighbourWith(HexCoord c, int seat, string unitId)
+        {
+            foreach (var n in c.GetNeighbors())
+                if (_engine.Board.TryGetValue(n, out var t) && t.Units.Any(u => u.OwnerPlayerIndex == seat && u.Definition.Id == unitId)) return n;
+            return null;
         }
 
         /// <summary>Retribution: the water churns, the drowned Deceiver is dragged under and (if it lives) bobs back up.</summary>

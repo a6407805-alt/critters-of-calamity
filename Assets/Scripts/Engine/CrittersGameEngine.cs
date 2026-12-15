@@ -58,6 +58,7 @@ namespace CrittersOfCalamity.Engine
         public BuildingType Type;
         public int OwnerPlayerIndex;
         public FactionId Faction;
+        public int Tier = 1;   // a Kaiser Fortress's tier (1 to 3)
     }
 
     [Serializable]
@@ -188,6 +189,10 @@ namespace CrittersOfCalamity.Engine
         public bool EmperorSummonedOnce;
         public bool BlizzardActive;         // until the Glacier player's next Draw phase
         public bool GlacierMovedEnemy;      // Cold Shoulder: a Glacier piece moved an enemy unit since your last End phase
+        // Faction 12: The Kaiser
+        public int KaiserCreditsTier1, KaiserCreditsTier2;   // Fortress upgrades earned since the last Excavation phase
+        public int KaiserVolleyDamage;                       // Volley HP toward the next tier 2 credit
+        public int KaiserMartialLawCooldown;                 // 0 ready, 1 used (rests next turn), 2 resting this turn
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
         public int SubservienceRestriction;
         public int SubservienceTurnsLeft;
@@ -730,6 +735,13 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Tiles an automatic setup uses for a faction, starting from an anchor tile.</summary>
         private List<HexCoord> AutoSetupPicks(PlayerState p, HexCoord home)
         {
+            if (p.Faction.Id == FactionId.Kaiser)
+            {
+                // the Kaiser starts on the free ruin nearest the anchor (farthest from everyone else among equals)
+                var ruin = Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Ruin && t.Building == null && !t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex))
+                                       .OrderBy(t => HexCoord.Distance(t.Coord, home)).ThenByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex)).FirstOrDefault();
+                if (ruin != null) home = ruin.Coord;
+            }
             var picks = new List<HexCoord> { home };
             switch (p.Faction.Id)
             {
@@ -858,6 +870,14 @@ namespace CrittersOfCalamity.Engine
                     if (picks.Count > 1) PlaceToken(picks[1], TokenType.Egg, p);
                     break;
 
+                case FactionId.Kaiser:
+                    // Kaiser Rolls and a tier 1 Fortress on a ruin (no Authority for it); with no free ruin, Kaiser Rolls and 2 Legionaries
+                    if (Board[homeCoord].EffectiveTerrain == TileTerrainType.Ruin && Board[homeCoord].Building == null)
+                        PlaceBuilding(homeCoord, BuildingType.Fortress, p);
+                    else SpawnUnit(homeCoord, "legionary", p, 2, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "kaiser_rolls", p, 1, ignoreStackingLimit: true);
+                    break;
+
                 case FactionId.GlacierKingdom:
                     // 2 Glacier Tiles next to each other, 2 Penguins on each, and an Igloo on the first
                     PlaceOverlayTile(homeCoord, FactionOverlayTileType.Glacier, p.PlayerIndex);
@@ -979,6 +999,7 @@ namespace CrittersOfCalamity.Engine
             foreach (var qp in Players.Where(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen)) qp.QueenCarapaceUsed = false;
             GlacierStartOfTurn(p);
             QueenStartOfTurn(p);
+            KaiserStartOfTurn(p);
             CurlyTailRetreatReturn(p);
             TidyChrysalides();
             p.CurlyTailWonBattleThisTurn = false;
@@ -1075,6 +1096,7 @@ namespace CrittersOfCalamity.Engine
             }
             else if (CurrentPhase == TurnPhase.ExcavationPhase)
             {
+                KaiserEndOfExcavation(p);
                 CurrentPhase = TurnPhase.MainPhase;
                 MainPhaseActionsRemaining = 3;
                 if (p.LoseMainActionNextTurn)
@@ -1348,6 +1370,10 @@ namespace CrittersOfCalamity.Engine
 
                 case FactionId.GlacierKingdom:
                     GlacierEndPhase(p);
+                    break;
+
+                case FactionId.Kaiser:
+                    KaiserEndPhase(p);
                     break;
 
                 case FactionId.BriaredFlower:
@@ -1747,6 +1773,7 @@ namespace CrittersOfCalamity.Engine
             bool onTile = trader != null && trader.Units.Any(u => u.OwnerPlayerIndex == buyer.PlayerIndex);
             if (!onTile) { reason = "You need a unit on the Capybara Trader's tile."; return false; }
             if (!CanAfford(buyer, TradedGoodsStall[stallIndex].Cost)) { reason = $"Costs {TradedGoodsStall[stallIndex].Cost}."; return false; }
+            if (BoughtFromTraderThisTurn(buyer)) { reason = "You already bought from the Capybara Trader this turn."; return false; }
             return true;
         }
 
@@ -1760,8 +1787,12 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Takes stall slot stallIndex; the buyer picks which resources pay for it, then the Capybara player gains 1 Authority.</summary>
+        /// <summary>Each player buys from the Capybara Trader at most once per turn (whoever's turn it is).</summary>
+        public bool BoughtFromTraderThisTurn(PlayerState p) => AbilityUses.TryGetValue("trader_bought:" + p.PlayerIndex, out var n) && n > 0;
+
         private void BuyTradedGood(PlayerState buyer, int stallIndex)
         {
+            AbilityUses["trader_bought:" + buyer.PlayerIndex] = 1;
             var card = TradedGoodsStall[stallIndex];
             TradedGoodsStall.RemoveAt(stallIndex);
             PayTradedGoodRest(buyer, card, card.Cost.AnyResource);
@@ -1813,10 +1844,17 @@ namespace CrittersOfCalamity.Engine
         {
             if (TradedGoodsStall.Count == 0) return;
             foreach (var seat in tile.Units.Where(u => u.OwnerPlayerIndex != capy.PlayerIndex).Select(u => u.OwnerPlayerIndex).Distinct().OrderBy(x => x).ToList())
+                OfferTraderPurchase(capy, seat, $"{capy.DisplayName}'s Capybara Trader arrived on your tile.");
+        }
+
+        /// <summary>One player may buy one Traded Good from the stall right now (a popup), unless they already bought this turn.</summary>
+        private void OfferTraderPurchase(PlayerState capy, int seat, string why)
+        {
+            if (TradedGoodsStall.Count == 0 || BoughtFromTraderThisTurn(Players[seat])) return;
             {
                 var buyer = Players[seat];
                 var c = NewChoice("trader_visit", seat, "The Capybara Trader is here",
-                    $"{capy.DisplayName}'s Capybara Trader arrived on your tile. You may buy one Traded Good, or not. If you buy, the Capybaras gain 1 Authority, and you place 1 of your basic units at a Wallow, where it has guest status.");
+                    $"{why} You may buy one Traded Good, or not. If you buy, the Capybaras gain 1 Authority, and you place 1 of your basic units at a Wallow, where it has guest status.");
                 foreach (var g in TradedGoodsStall)
                     AddOption(c, $"<b>Buy {g.Title}</b> (cost {g.Cost})\n{g.EffectText}", CanAfford(buyer, g.Cost));
                 c.CanSkip = true;
@@ -2107,6 +2145,7 @@ namespace CrittersOfCalamity.Engine
             bool stream = t.EffectiveTerrain == TileTerrainType.Stream;
             if (stream && type != BuildingType.TheCitadel && type != BuildingType.Wallow && !(type == BuildingType.Igloo && IsGlacier(t))) { reason = "Buildings can't go on stream tiles."; return false; }
 
+            if (p.Faction.Id == FactionId.Kaiser && QualifiesForComeback(p)) return KaiserComebackTile(p, t, out reason);
             if (QualifiesForComeback(p))
             {
                 // Comeback: the building and 2 basic units go on a forest tile with no enemy units
@@ -2156,6 +2195,10 @@ namespace CrittersOfCalamity.Engine
                     if (!IsGlacier(t)) { reason = "An Igloo goes on one of your Glacier Tiles."; return false; }
                     if (!Has(t, p, "penguin")) { reason = "An Igloo needs a Penguin on the tile."; return false; }
                     return true;
+                case BuildingType.Fortress:
+                    if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
+                    if (!Has(t, p, "kaiser_rolls")) { reason = "Kaiser Rolls must be on the ruin to build a Fortress."; return false; }
+                    return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
                     if (!Has(t, p, "thorned_seed") && !Has(t, p, "blooming_briar")) { reason = "A Prickly Thicket needs a Thorned Sapling or the Briar on the tile."; return false; }
@@ -2202,7 +2245,9 @@ namespace CrittersOfCalamity.Engine
             SpendResources(p, cost);
             // Glacier comeback: the Igloo needs ice under it
             if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
+            if (comeback && p.Faction.Id == FactionId.Kaiser) { KaiserComeback(p, tile); OnStateChanged?.Invoke(); return true; }
             PlaceBuilding(targetCoord, p.Faction.PrimaryBuilding, p);
+            if (!comeback && p.Faction.Id == FactionId.Kaiser) AwardAuthority(p.PlayerIndex, 2, "Built a Fortress");
 
             if (comeback)
             {
@@ -2474,9 +2519,13 @@ namespace CrittersOfCalamity.Engine
             {
                 if (p.CurlyTailThirstForGlory >= 2 && movableUnits.Any(u => u.Definition.Id == "curly_tail"))
                     maxDist = 2;
-                if (AreTilesConnectedBySupplyLineNetwork(fromTile, toTile, p.PlayerIndex) && !fromTile.Coord.Equals(toTile.Coord))
+                // Roads, bridges and War Parties: one network, travelled in a single Move (at most 4 road or bridge steps)
+                if (!fromTile.Coord.Equals(toTile.Coord) && RoadReach(fromCoord, p.PlayerIndex).Contains(toCoord))
                     maxDist = 99;
             }
+            // Kaiser Cavalry (Charge): a Move made only with Cavalry goes 2 tiles
+            if (p.Faction.Id == FactionId.Kaiser && movableUnits.All(u => u.Definition.Id == "cavalry"))
+                maxDist = Math.Max(maxDist, 2);
             // Platypus Crusader Lv3+: Move action made only with Crusaders may move up to 2 tiles (Line 575)
             if (p.Faction.Id == FactionId.PlatypusPapacy && p.PlatyPopeLevel >= 3 && movableUnits.All(u => u.Definition.Id == "crusader"))
                 maxDist = 2;
@@ -2599,41 +2648,23 @@ namespace CrittersOfCalamity.Engine
                 movableUnits.Any(u => u.Definition.Id == "capybara_trader" && toTile.Units.Contains(u)))
                 OfferTraderVisit(p, toTile);
 
+            // Roads and Bridges: Curly Tail ended his Move on an empty tile
+            if (p.Faction.Id == FactionId.CurlyTail && movableUnits.Any(u => u.Definition.Id == "curly_tail" && toTile.Units.Contains(u)))
+                OfferRoadLaying(p, toTile);
+
+            // Moving onto the Capybara Trader's tile opens his stall to the mover
+            if (p.Faction.Id != FactionId.CapybaraCaravan && movableUnits.Any(u => toTile.Units.Contains(u)))
+            {
+                var capyP = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
+                if (capyP != null && toTile.Units.Any(u => u.OwnerPlayerIndex == capyP.PlayerIndex && u.Definition.Id == "capybara_trader"))
+                    OfferTraderPurchase(capyP, p.PlayerIndex, $"Your units moved onto the tile with {capyP.DisplayName}'s Capybara Trader.");
+            }
+
             if (FreeMoveActions > 0 && actionCost == 1) FreeMoveActions--;
             else MainPhaseActionsRemaining -= actionCost;
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
             OnStateChanged?.Invoke();
             return true;
-        }
-
-        private bool AreTilesConnectedBySupplyLineNetwork(HexTileState startTile, HexTileState endTile, int curlyPlayerIndex)
-        {
-            // Part 15 Faction 1 Lines 385-386: War Parties and Supply Line Tiles are linked when within 2 tiles of each other.
-            bool IsNode(HexTileState t) =>
-                (t.Building != null && t.Building.Type == BuildingType.WarParty && t.Building.OwnerPlayerIndex == curlyPlayerIndex) ||
-                (t.Overlay == FactionOverlayTileType.SupplyLine && t.OverlayOwnerPlayerIndex == curlyPlayerIndex);
-
-            if (!IsNode(startTile) || !IsNode(endTile)) return false;
-
-            var visited = new HashSet<HexCoord> { startTile.Coord };
-            var queue = new Queue<HexCoord>();
-            queue.Enqueue(startTile.Coord);
-
-            var allNodes = Board.Values.Where(IsNode).Select(t => t.Coord).ToList();
-            while (queue.Count > 0)
-            {
-                var curr = queue.Dequeue();
-                if (curr.Equals(endTile.Coord)) return true;
-                foreach (var node in allNodes)
-                {
-                    if (!visited.Contains(node) && HexCoord.Distance(curr, node) <= 2)
-                    {
-                        visited.Add(node);
-                        queue.Enqueue(node);
-                    }
-                }
-            }
-            return false;
         }
 
         /// <summary>Tanukis carry up to 2 Coin Tokens with them; a tile still holds at most 2 tokens.</summary>
@@ -2827,6 +2858,7 @@ namespace CrittersOfCalamity.Engine
             if (mp != null) return Nope(mp);
             var p = Players[CurrentTurnPlayerIndex];
             if (p.Faction.Id == FactionId.Necromouser) return Nope("the Necromouser has no buildings, so it can't Recruit. Use Necromancy instead."); // Necro-mouser has no building and cannot recruit
+            if (p.Faction.Id == FactionId.Kaiser) return TryKaiserRecruit(p);
 
             var myBuildingTiles = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
             if (myBuildingTiles.Count == 0) return Nope("Recruit places units at your buildings, and you have none on the board.");
@@ -2972,10 +3004,11 @@ namespace CrittersOfCalamity.Engine
                 {
                     Log($"{attacker.DisplayName} removed isolated {tile.Building.Type} at {coord}!");
                     if (tile.Building.Type == BuildingType.Wallow) EndGuestStatus(attackerUnits, "destroyed a Wallow");
+                    int worth = BuildingWorth(tile.Building);
                     tile.Building = null;
                     canRemove--;
                     removedCount++;
-                    AwardAuthority(attacker.PlayerIndex, 1 + bonusCrusadeAuth, "Removed Isolated Enemy Building");
+                    AwardAuthority(attacker.PlayerIndex, worth + bonusCrusadeAuth, "Removed Isolated Enemy Building");
                 }
                 while (canRemove > 0 && tile.Tokens.Any(t => t.OwnerPlayerIndex == defender.PlayerIndex && t.Type != TokenType.Coin))
                 {
@@ -3446,7 +3479,7 @@ namespace CrittersOfCalamity.Engine
                         // Mandatory Loser Damage: loser always deals 1 HP back to winner unless Horde of the Millions (Oblivious to Danger - Line 210)
                         // Pilgrims (Peaceful Travelers) never deal it back either.
                         var loserUnits = pb.AttackerWon ? pb.DefenderUnits : pb.AttackerUnits;
-                        bool onlyPilgrims = loserUnits.Count > 0 && loserUnits.All(u => u.Definition.Id == "pilgrim");
+                        bool onlyPilgrims = loserUnits.Count > 0 && loserUnits.All(u => u.Definition.Id == "pilgrim" || u.Definition.Id == "archer");   // Archers alone deal no loser damage either
                         pb.MandatoryLoserDamage = (loser.Faction.Id == FactionId.HordeOfTheMillions || onlyPilgrims) ? 0 : 1;
 
                         pb.DamageToAttacker = pb.AttackerWon ? pb.MandatoryLoserDamage : pb.FinalWinnerDamage;
@@ -3721,6 +3754,8 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
+            KaiserAfterBattle(pb);
+
             // (Attacking the Horde no longer makes the attacker Forage.)
             if (false)
             {
@@ -3870,6 +3905,19 @@ namespace CrittersOfCalamity.Engine
             {
                 atk += 3; // Withered Blossom (+3 Attack at 0 Thorns)
             }
+            else if (owner.Faction.Id == FactionId.Kaiser)
+            {
+                // Imperial Standard: the Kaiser's other units on his tile get +1 Attack
+                if (u.Definition.Id != "kaiser_rolls" && tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "kaiser_rolls")) atk += 1;
+                // Command: a Centurion on a tile with a Legionary
+                if (u.Definition.Id == "centurion" && tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "legionary")) atk += 1;
+                // Ride Down: Cavalry in a battle against a lone unit
+                if (u.Definition.Id == "cavalry" && PendingBattle != null && PendingBattle.Tile == tile)
+                {
+                    var foes = PendingBattle.AttackerUnits.Contains(u) ? PendingBattle.DefenderUnits : PendingBattle.AttackerUnits;
+                    if (foes.Count == 1) atk += 2;
+                }
+            }
             else if (owner.Faction.Id == FactionId.CapybaraCaravan && u.Definition.Id == "capybara" &&
                      tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "riverkeeper"))
             {
@@ -3892,6 +3940,10 @@ namespace CrittersOfCalamity.Engine
             // Huddle: every Penguin on a tile with 3 or more of its Penguins has +1 Defense, attacking or defending
             if (owner.Faction.Id == FactionId.GlacierKingdom && u.Definition.Id == "penguin" &&
                 tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "penguin" && !x.Frozen) >= 3)
+                def += 1;
+            // Shield Wall: a Legionary with 3 or more Legionaries on its tile
+            if (owner.Faction.Id == FactionId.Kaiser && u.Definition.Id == "legionary" &&
+                tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "legionary") >= 3)
                 def += 1;
             // Anankian Shield on Vanguard buffs all friendly units on the same tile by +1 Defense
             if (owner.Faction.Id == FactionId.Necromouser &&
@@ -4618,6 +4670,7 @@ namespace CrittersOfCalamity.Engine
             }
             tile.Overlay = overlay;
             tile.OverlayOwnerPlayerIndex = ownerPlayerIndex;
+            if (Roads.Count > 0) SweepCoveredRoads();
         }
 
         private void Shuffle<T>(List<T> list)

@@ -81,6 +81,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 case FactionId.CapybaraCaravan: return 2;      // streams, Guests, the Trader
                 case FactionId.GoatCabal: return 3;            // Purgatory, demons and their bindings, Grimoire
                 case FactionId.GlacierKingdom: return 3;       // Glacier Tiles, walls, Snowfall and Avalanches
+                case FactionId.Kaiser: return 2;               // Fortress tiers, many unit types
             }
             return 2;
         }

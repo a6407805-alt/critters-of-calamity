@@ -22,7 +22,7 @@ namespace CrittersOfCalamity.UI
     public partial class CrittersTabletopHUD
     {
         private static readonly FactionId[] DebugFactionOrder =
-            { FactionId.CapybaraCaravan, FactionId.TroubleMakingTanukis, FactionId.HordeOfTheMillions, FactionId.FirestartingSquirrels,
+            { FactionId.Kaiser, FactionId.CapybaraCaravan, FactionId.TroubleMakingTanukis, FactionId.HordeOfTheMillions, FactionId.FirestartingSquirrels,
               FactionId.CurlyTail, FactionId.PlatypusPapacy, FactionId.Necromouser, FactionId.BriaredFlower, FactionId.GoatCabal,
               FactionId.CarnivorousQueen, FactionId.GlacierKingdom };
         private System.Random _debugRng = new System.Random(7);

@@ -17,6 +17,7 @@ namespace CrittersOfCalamity.Model
     /// </summary>
     public enum FactionId
     {
+        // (new factions are appended; the numbers are kept for saved games)
         CurlyTail = 0,
         HordeOfTheMillions = 1,
         PlatypusPapacy = 2,
@@ -27,7 +28,8 @@ namespace CrittersOfCalamity.Model
         BriaredFlower = 7,
         GoatCabal = 8,
         CarnivorousQueen = 9,
-        GlacierKingdom = 10
+        GlacierKingdom = 10,
+        Kaiser = 11
     }
 
     public enum FactionDifficultyTier
@@ -98,7 +100,25 @@ namespace CrittersOfCalamity.Model
         SummoningCircle, // Goat Cabal (3 pieces)
         Chrysalis,       // Carnivorous Queen (3 pieces; also a 0/2/2 unit on the same tile)
         Igloo,           // Glacier Kingdom (4 pieces)
-        FrozenHarbor     // Glacier Kingdom (1 piece)
+        FrozenHarbor,    // Glacier Kingdom (1 piece)
+        Fortress         // The Kaiser (4 pieces, tier 1 to 3, ruins only)
+    }
+
+    /// <summary>The names players see for buildings.</summary>
+    public static class BuildingNames
+    {
+        public static string Of(BuildingType b)
+        {
+            switch (b)
+            {
+                case BuildingType.WarParty: return "War Party";
+                case BuildingType.TheCitadel: return "Citadel";
+                case BuildingType.PricklyThicket: return "Prickly Thicket";
+                case BuildingType.SummoningCircle: return "Summoning Circle";
+                case BuildingType.FrozenHarbor: return "Frozen Harbor";
+                default: return b.ToString();
+            }
+        }
     }
 
     public enum TokenType

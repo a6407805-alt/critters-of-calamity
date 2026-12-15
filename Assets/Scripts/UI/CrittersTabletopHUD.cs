@@ -1114,6 +1114,14 @@ namespace CrittersOfCalamity.UI
                            (p.QueenStage < 4 ? $" (evolve at {next})" : " (fully evolved)") +
                            $"\n<b>Mutations:</b> {muts}";
                 }
+                case FactionId.Kaiser:
+                {
+                    var forts = _engine.Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
+                    string tiers = forts.Count == 0 ? "none on the board" : string.Join(", ", forts.Select(t => $"tier {t.Building.Tier} at {t.Coord}"));
+                    return $"<b>Fortresses ({forts.Count}/4):</b> {tiers}" +
+                           $"\n<b>Upgrades earned:</b> tier 1 x{p.KaiserCreditsTier1}, tier 2 x{p.KaiserCreditsTier2} | <b>Volley HP toward the next:</b> {p.KaiserVolleyDamage}/2" +
+                           $"\n<b>Tribute:</b> {forts.Count(t => t.Building.Tier >= 2)} Authority next End phase | <b>Martial Law:</b> {(p.KaiserMartialLawCooldown == 0 ? "ready" : "resting")}";
+                }
                 case FactionId.GlacierKingdom:
                 {
                     int glaciersLeft = _engine.GlacierTilesLeft(p);

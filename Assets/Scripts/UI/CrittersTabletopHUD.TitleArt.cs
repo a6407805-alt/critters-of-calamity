@@ -41,7 +41,24 @@ namespace CrittersOfCalamity.UI
             float[] v = { 0f, 0f, 6f, 0f, 45f };
             for (int i = 0; i < p.Length && i < v.Length; i++) float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
             float r = _boardRenderer.HexRadius;
-            bool lineup = p.Length > 5 && p[5] == "capy";
+            bool kaiserLine = p.Length > 5 && p[5] == "kaiser";
+            bool lineup = p.Length > 5 && p[5] == "capy" || kaiserLine;
+            if (kaiserLine)
+            {
+                var e = new CrittersGameEngine(7);
+                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.Kaiser, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
+                                new System.Collections.Generic.List<string> { "Kaiser", "Curly Tail", "Queen", "Necromouser" });
+                foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Ruin; }
+                var K = e.Players[0];
+                e.SpawnUnit(new HexCoord(-2, 0), "kaiser_rolls", K, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "legionary", K, 2, true);
+                e.SpawnUnit(new HexCoord(-1, 0), "centurion", K, 1, true); e.SpawnUnit(new HexCoord(-1, 0), "archer", K, 2, true);
+                e.SpawnUnit(new HexCoord(0, 0), "cavalry", K, 1, true); e.SpawnUnit(new HexCoord(0, 0), "bombard", K, 1, true);
+                e.SpawnUnit(new HexCoord(1, 0), "consul", K, 1, true); e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 1, true);
+                for (int i = 0; i < 3; i++) { e.PlaceBuilding(new HexCoord(-1 + i, 1), BuildingType.Fortress, K); e.Board[new HexCoord(-1 + i, 1)].Building.Tier = i + 1; }
+                BindToEngine(e);
+                for (int i = 0; i < 20; i++) yield return null;
+            }
+            else
             if (lineup)
             {
                 // a line-up of the Capybara Caravan next to other factions' units, to compare sizes and heights
@@ -55,6 +72,10 @@ namespace CrittersOfCalamity.UI
                 e.SpawnUnit(new HexCoord(0, 0), "capybara", e.Players[0], 2, true);
                 e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 2, true);
                 e.SpawnUnit(new HexCoord(1, 0), "curly_tail", e.Players[1], 1, true);
+                e.Board[new HexCoord(2, 0)].BaseTerrain = TileTerrainType.Stream;
+                e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(2, 0), IsBridge = true, OwnerPlayerIndex = 1 });
+                e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(1, -1), OwnerPlayerIndex = 1 });
+                e.Roads.Add(new RoadPiece { A = new HexCoord(1, -1), B = new HexCoord(0, -1), OwnerPlayerIndex = 1 });
                 BindToEngine(e);
                 for (int i = 0; i < 20; i++) yield return null;
             }

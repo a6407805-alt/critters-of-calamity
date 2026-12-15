@@ -38,6 +38,7 @@ namespace CrittersOfCalamity.Model
                 case BuildingType.Chrysalis: return 3;
                 case BuildingType.Igloo: return 2;
                 case BuildingType.FrozenHarbor: return 1;
+                case BuildingType.Fortress: return 4;
             }
             return 0;
         }
@@ -361,22 +362,24 @@ namespace CrittersOfCalamity.Model
                     {
                         "Spoils of War: The first time you win a battle each turn, after the battle gain 1 Wood or 1 Stone (your choice) from the resource deck.",
                         "End of Main Phase Meters: (1) Raise Thirst for Glory by 1 -> (2) Pay current Hunger level effect (Level 1: 1 resource, Level 2: 1 resource, Level 3: 2 resources, Level 4: 3 resources; you choose which resources Curly Tail eats; if you can't pay it all, pay what you can, then lose 2 Momentum and 2 Thirst for Glory) -> (3) Raise Hunger by 1.",
+                        "Roads and Bridges (6 roads, 2 bridges): once per turn, after Curly Tail ends a Move on an empty tile (no enemy units, no building), you may pay 1 Wood to lay 2 pieces, each joining his tile, or the end of the first piece, to a neighbouring tile. A piece that touches a stream is a bridge; the others are roads. Curly Tail's units (only his) travel along the joined network of roads, bridges and War Parties (War Parties within 2 tiles of each other are linked) in one Move action, at most 4 road or bridge steps.",
                         "Momentum Meter (Attacker battles only): Attack win -> +1 Momentum. Attack loss -> Momentum and Hunger drop to 0, -2 Thirst for Glory. Level 1+: Pillage, draw 1 random resource after every battle you win (never more than 1, and no relic card).",
                     },
                     EnemyAuthorityScoring = new List<string>
                     {
                         "Removing a War Party: 1 Authority.",
+                        "Covering a road or bridge with a faction tile removes it: 1 Authority. An enemy unit on an end of an isolated road or bridge (no other road, bridge or War Party touching it) may remove it, free, for any 1 resource: 1 Authority.",
                         "Removing Curly Tail (Strategic Retreat): 2 Authority. Curly Tail then sits out until the start of your next Draw phase, and his Hunger, Momentum and Thirst for Glory drop to 0."
                     },
                     MaterialsManifest = new List<string>
                     {
                         "20 Warband units", "1 Curly Tail special unit",
-                        "5 War Party Buildings", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
+                        "5 War Party Buildings", "6 Roads and 2 Bridges", "3 Meter Boards (Thirst for Glory, Hunger, Momentum)",
                         "5 Golden Equipment Cards (Golden Sword, Golden War Axe, Golden Gauntlet, Golden Chest Plate, Tyrant's Crown)"
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "warband", Name = "Warband", Faction = FactionId.CurlyTail, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at War Parties", AbilitiesText = "Supply Line (up to 2x/Main phase): Discard 1 Wood -> place a Supply Line Tile on a forest tile with Curly Tail or a Warband unit, adjacent to a War Party or Supply Line Tile (linked network movement). Forge (free craft, 1x/Excavation): Pay Gold to craft & equip 1 Golden Equipment to Curly Tail. Spoils of War: the first battle your side wins each turn (attacking or defending) gives 1 Wood or 1 Stone. Pillage (Momentum 1+): after every battle your side wins, draw 1 random resource." },
+                        new UnitDef { Id = "warband", Name = "Warband", Faction = FactionId.CurlyTail, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 20, SummoningCondition = "Recruit at War Parties", AbilitiesText = "Roads and Bridges: Curly Tail's units travel along the joined network of roads, bridges and War Parties in one Move (at most 4 road or bridge steps). Forge (free craft, 1x/Excavation): Pay Gold to craft & equip 1 Golden Equipment to Curly Tail. Spoils of War: the first battle your side wins each turn (attacking or defending) gives 1 Wood or 1 Stone. Pillage (Momentum 1+): after every battle your side wins, draw 1 random resource." },
                         new UnitDef { Id = "curly_tail", Name = "Curly Tail, the Tyrannical", Faction = FactionId.CurlyTail, IsSpecialUnit = true, BaseAttack = 3, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on board. Strategic Retreat: when removed he is set aside (returning 2 equipped items to supply, Hunger, Momentum and Thirst for Glory drop to 0) and comes back at 1 HP on a War Party with 1 Warband at the start of your next Draw phase.", AbilitiesText = "Taunt (Glory Lv3+): Pull an enemy basic unit within 2 tiles 1 tile closer; if on Curly Tail's tile, start a free battle. Strategic Retreat (on any turn): if removed, he is set aside instead (you lose 2 resources and up to 2 golden items, all meters drop to 0) and returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase. Spoils of War and Pillage also count his wins." }
                     },
                     Equipment = new List<EquipmentDef>
@@ -851,6 +854,53 @@ namespace CrittersOfCalamity.Model
                     {
                         new UnitDef { Id = "penguin", Name = "Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 18, SummoningCondition = "Recruit at Igloos and the Frozen Harbor", AbilitiesText = "Slip and Slide (choose how many Penguins on a Glacier Tile slide together in a straight line for 1 Move action, shoving enemies 1 tile). Huddle (each Penguin on a tile with 3 or more of your Penguins has +1 Defense). Ice Fishing (only Penguins can loot Glacier Tiles: 1 Stone or 1 Gold, picked at random). Deep Sea Fishing (a Penguin on the Frozen Harbor's tile: 1 Authority). Iceberg Wall (twice per Excavation phase, free: 1 Stone for a wall on a Glacier Tile edge). Cold Shoulder (on any turn): every time a Glacier Kingdom effect moves another faction's units or tokens off a tile, you gain 1 Authority." },
                         new UnitDef { Id = "emperor_penguin", Name = "Emperor Penguin", Faction = FactionId.GlacierKingdom, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 2, BaseMaxHP = 3, SupplyCount = 1, SummoningCondition = "Main phase, while he isn't on the board (he can be summoned again after he is removed): discard 2 Gold to place him on a Glacier Tile with an Igloo or the Frozen Harbor.", AbilitiesText = "Frozen World: Ice Age places 1 more Glacier Tile." }
+                    }
+                },
+                // Faction 12: The Kaiser
+                new FactionDef
+                {
+                    Id = FactionId.Kaiser,
+                    Name = "Kaiser",
+                    Tier = FactionDifficultyTier.RecommendedForNewPlayers,
+                    DifficultyRatingOutOf10 = 5,
+                    ShortSummary = "A pig with imperial ambitions who turns the old ruins into fortresses. The harder a fortress's legions fight, the stronger the troops it trains.",
+                    HowToScoreAuthority = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and collect Tribute each End phase (1 Authority per Fortress at tier 2 or higher). Removing enemy buildings, tokens and special units.",
+                    LoreDescription = "Kaiser Rolls, a pig with imperial ambitions, claims the Ananke ruins as his birthright and turns each one into a fortress. The harder a fortress's legions fight, the stronger the troops it trains.",
+                    SetupInstructions = "Place Kaiser Rolls and 1 tier 1 Fortress on a ruin tile with no enemy units. The setup Fortress does not score Authority.",
+                    PrimaryColor = Palette.FromHex("#8E1B24"),
+                    SecondaryColor = Palette.FromHex("#E2B44C"),
+                    BannerColor = Palette.FromHex("#B0303A"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
+                    PrimaryBuilding = BuildingType.Fortress,
+                    PrimaryBuildingCost = new ResourceCost(stone: 1),
+                    BuildingRules = "Fortress: Craft (1 Stone) with Kaiser Rolls on a ruin tile that has no building; it starts at tier 1 and you gain 2 Authority. Only on ruins, one per ruin. Recruit (Dictator): each Fortress places 1 unit of your choice from its tier or any lower tier (tier 1: Legionary, Centurion; tier 2: also Archer, Cavalry; tier 3: also Bombard, Consul). Upgrade a Fortress: once per Excavation phase (not your Craft action), pay 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. A Fortress on a ruin stops other players from looting it.",
+                    SpeciesTraits = new List<string>
+                    {
+                        "Fortress tiers: a Fortress has earned an upgrade when, since your previous Excavation phase, your side won a battle (attacking or defending), dealt 2 HP or more, and at least 2 of your units in it were of that Fortress's tier; or, for a tier 2 Fortress, your Archers dealt 2 HP or more in total with Volley. Each qualifying battle or Volley total upgrades only one Fortress of that tier.",
+                        "Tribute: in your End phase, gain 1 Authority for each Fortress at tier 2 or higher.",
+                        "Return the Kaiser: in your Excavation phase, if Kaiser Rolls isn't on the board, discard 2 Gold to place him at one of your Fortresses.",
+                        "Volley (Archer, Main action): once per turn per Archer, deal 1 HP to an enemy unit on an adjacent tile (you choose the unit).",
+                        "Siege (Bombard, Main action): once per turn per Bombard, choose an arc (3 tiles next to the Bombard that are also next to each other) and deal 1 HP to one enemy unit on each tile of it; or instead remove 1 enemy building or token on an adjacent tile, even a guarded one (1 Authority).",
+                        "Wiped out: pay 1 Wood and 1 Stone to place a tier 1 Fortress, Kaiser Rolls and 2 Legionaries on a ruin tile with no building and no enemy units. If no ruin qualifies, place Kaiser Rolls and 2 Legionaries on a forest tile with no enemy units, with no Fortress."
+                    },
+                    EnemyAuthorityScoring = new List<string>
+                    {
+                        "Removing a Fortress: Authority equal to its tier (1 to 3). The ruin returns to normal and the Fortress goes back to the Kaiser's supply at tier 1.",
+                        "Removing Kaiser Rolls: 2 Authority."
+                    },
+                    MaterialsManifest = new List<string>
+                    {
+                        "1 Kaiser Rolls Special Unit", "4 Fortress Buildings (tier 1 to 3)", "10 Legionary and 4 Centurion units (tier 1)",
+                        "4 Archer and 4 Cavalry units (tier 2)", "2 Bombard and 2 Consul units (tier 3)"
+                    },
+                    Units = new List<UnitDef>
+                    {
+                        new UnitDef { Id = "legionary", Name = "Legionary", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 10, SummoningCondition = "Recruit at any Fortress (tier 1)", AbilitiesText = "Shield Wall: +1 Defense while 3 or more Legionaries share its tile." },
+                        new UnitDef { Id = "centurion", Name = "Centurion", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 1, BaseMaxHP = 1, SupplyCount = 4, SummoningCondition = "Recruit at any Fortress (tier 1)", AbilitiesText = "Command: +1 Attack while on a tile with a Legionary. Each Centurion gets it." },
+                        new UnitDef { Id = "archer", Name = "Archer", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 4, SummoningCondition = "Recruit at a tier 2 or 3 Fortress", AbilitiesText = "Volley: once per turn per Archer, as a Main action, deal 1 HP to an enemy unit on an adjacent tile (you choose the unit; units only). If every unit on your side of a battle is an Archer, your side deals no loser damage." },
+                        new UnitDef { Id = "cavalry", Name = "Cavalry", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 4, SummoningCondition = "Recruit at a tier 2 or 3 Fortress", AbilitiesText = "Charge: a Move action with only Cavalry goes 2 tiles. Ride Down: +2 Attack in a battle against a lone unit." },
+                        new UnitDef { Id = "bombard", Name = "Bombard", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 2, SummoningCondition = "Recruit at a tier 3 Fortress", AbilitiesText = "Siege: once per turn per Bombard, as a Main action, choose an arc and deal 1 HP to one enemy unit on each tile of it (you choose the units). Or instead, remove 1 enemy building or token on an adjacent tile, even if it is guarded (1 Authority)." },
+                        new UnitDef { Id = "consul", Name = "Consul", Faction = FactionId.Kaiser, IsSpecialUnit = false, BaseAttack = 2, BaseDefense = 1, BaseMaxHP = 2, SupplyCount = 2, SummoningCondition = "Recruit at a tier 3 Fortress", AbilitiesText = "Martial Law: when your side wins a battle the Consul is in, deal 1 extra HP to one enemy unit in that battle, ignoring the damage cap and the 1 HP per unit limit. He can't use it again during your next turn." },
+                        new UnitDef { Id = "kaiser_rolls", Name = "Kaiser Rolls", Faction = FactionId.Kaiser, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 2, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on the board. If removed, discard 2 Gold in your Excavation phase to return him at a Fortress.", AbilitiesText = "Imperial Standard: your other units on his tile get +1 Attack. He builds Fortresses on ruins." }
                     }
                 }
             };

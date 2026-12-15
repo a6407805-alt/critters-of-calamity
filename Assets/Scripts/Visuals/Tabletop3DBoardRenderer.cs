@@ -526,6 +526,66 @@ namespace CrittersOfCalamity.Visuals
             return go.transform;
         }
 
+        /// <summary>Curly Tail's road (packed dirt with cobbles and log edging) or bridge (a plank deck with rails over the
+        /// water), running from one tile's center toward its neighbour's.</summary>
+        private void DrawRoad(RoadPiece r)
+        {
+            Vector3 a = r.A.ToWorldPosition(HexRadius) + Vector3.up * TileThickness;
+            Vector3 b = r.B.ToWorldPosition(HexRadius) + Vector3.up * TileThickness;
+            var root = new GameObject(r.IsBridge ? "Bridge" : "Road").transform;
+            root.SetParent(_piecesRoot, false);
+            Vector3 dir = (b - a).normalized;
+            float len = Vector3.Distance(a, b) - 0.5f * HexRadius;   // stops short of both centers, where the units stand
+            root.localPosition = (a + b) * 0.5f;
+            root.localRotation = Quaternion.LookRotation(dir, Vector3.up);
+            Color wood = Palette.WoodPlank, dark = Color.Lerp(Palette.WoodPlank, Palette.InkAccent, 0.45f);
+            float w = 0.30f * HexRadius;
+            if (!r.IsBridge)
+            {
+                Prop(root, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), new Vector3(w, 0.02f, len), Vector3.zero, Color.Lerp(Palette.TableOak, Palette.ParchmentMap, 0.35f), 0.1f);
+                foreach (var sx in new[] { -1f, 1f })
+                    Prop(root, PrimitiveType.Cylinder, new Vector3(sx * w * 0.55f, 0.03f, 0f), new Vector3(0.05f * HexRadius, len / 2f, 0.05f * HexRadius), new Vector3(90f, 0f, 0f), dark, 0.2f);
+                int n = Mathf.Max(3, Mathf.RoundToInt(len / (0.12f * HexRadius)));
+                for (int i = 0; i < n; i++)
+                {
+                    float z = -len / 2f + (i + 0.5f) * len / n;
+                    float x = ((i * 37) % 5 - 2) * 0.03f * HexRadius;
+                    Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.025f, z), new Vector3(0.09f, 0.03f, 0.08f) * HexRadius, new Vector3(0f, i * 40f, 0f), Palette.RuinStoneLight, 0.2f);
+                }
+            }
+            else
+            {
+                // a gentle arch of planks with a rail on each side and posts at the ends
+                int n = Mathf.Max(5, Mathf.RoundToInt(len / (0.09f * HexRadius)));
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (i + 0.5f) / n, z = -len / 2f + t * len;
+                    float y = 0.04f + Mathf.Sin(t * Mathf.PI) * 0.12f * HexRadius;
+                    float slope = Mathf.Cos(t * Mathf.PI) * 0.12f * HexRadius * Mathf.PI / len;
+                    Prop(root, PrimitiveType.Cube, new Vector3(0f, y, z), new Vector3(w * 1.05f, 0.025f, len / n * 0.85f), new Vector3(-Mathf.Atan(slope) * Mathf.Rad2Deg, 0f, (i % 2) * 2f - 1f), i % 3 == 0 ? dark : wood, 0.25f);
+                }
+                foreach (var sx in new[] { -1f, 1f })
+                {
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        float t = i / 4f, z = -len / 2f + t * len;
+                        float y = 0.04f + Mathf.Sin(t * Mathf.PI) * 0.12f * HexRadius;
+                        Prop(root, PrimitiveType.Cube, new Vector3(sx * w * 0.55f, y + 0.06f * HexRadius, z), new Vector3(0.03f, 0.12f, 0.03f) * HexRadius, Vector3.zero, dark, 0.2f);
+                    }
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float t0 = i / 4f, t1 = (i + 1) / 4f;
+                        Vector3 p0 = new Vector3(sx * w * 0.55f, 0.04f + Mathf.Sin(t0 * Mathf.PI) * 0.12f * HexRadius + 0.12f * HexRadius, -len / 2f + t0 * len);
+                        Vector3 p1 = new Vector3(sx * w * 0.55f, 0.04f + Mathf.Sin(t1 * Mathf.PI) * 0.12f * HexRadius + 0.12f * HexRadius, -len / 2f + t1 * len);
+                        var rail = Prop(root, PrimitiveType.Cube, (p0 + p1) / 2f, new Vector3(0.025f * HexRadius, 0.025f * HexRadius, Vector3.Distance(p0, p1)), Vector3.zero, wood, 0.25f);
+                        rail.localRotation = Quaternion.LookRotation(p1 - p0, Vector3.up);
+                    }
+                }
+            }
+            // a gold Curly Tail marker stake at the middle so ownership reads at a glance
+            Prop(root, PrimitiveType.Cylinder, new Vector3(w * 0.75f, 0.06f, 0f), new Vector3(0.04f, 0.06f, 0.04f) * HexRadius, Vector3.zero, _engine.Players[r.OwnerPlayerIndex].Faction.SecondaryColor, 0.6f);
+        }
+
         private void CreateTerrainDecorations(Transform parent, TileTerrainType terrain)
         {
             float top = TileThickness;
@@ -685,6 +745,7 @@ namespace CrittersOfCalamity.Visuals
             _piecesRoot.SetParent(transform, false);
             CritterModels.Mat = GetMaterial;
             _tableZones?.Rebuild(_engine);
+            foreach (var road in _engine.Roads) DrawRoad(road);
 
             foreach (var kvp in _engine.Board)
             {
@@ -782,7 +843,7 @@ namespace CrittersOfCalamity.Visuals
             var model = new GameObject("Model").transform;
             model.SetParent(t, false);
             model.localPosition = new Vector3(0f, 0.04f, 0f);
-            if (CritterModels.SculptedModel(model, "Models/" + b.Type, a, s, b.Type == BuildingType.TheCitadel ? 0.56f : 0.52f))
+            if (CritterModels.SculptedModel(model, "Models/" + b.Type, a, s, b.Type == BuildingType.TheCitadel ? 0.56f : 0.52f, null, b.Type == BuildingType.Fortress ? b.Tier : 0))
                 return root;
             UnityEngine.Object.Destroy(model.gameObject);
 

@@ -53,6 +53,7 @@
     --faction-goat: #7E1F22;
     --faction-queen: #6E9A3A;
     --faction-glacier: #3D6E9E;
+    --faction-kaiser: #B0303A;
     --faction-none: #6F604A;
 
     /* type scale: display is at least 3x the body size */
@@ -126,6 +127,7 @@
 .faction--goat { --faction: var(--faction-goat); }
 .faction--queen { --faction: var(--faction-queen); }
 .faction--glacier { --faction: var(--faction-glacier); }
+.faction--kaiser { --faction: var(--faction-kaiser); }
 .faction--none { --faction: var(--faction-none); }
 
 /* the Settings button on the top bar is a gear */

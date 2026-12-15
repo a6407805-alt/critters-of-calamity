@@ -298,6 +298,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (p == null || p.Faction == null) return null;
             if (p.Faction.Id == FactionId.CarnivorousQueen) return $"Egg Tokens left: {TokenSupplyLeft(p, TokenType.Egg)} of 8";
+            if (p.Faction.Id == FactionId.Kaiser) return "Each Fortress trains 1 unit of its tier or lower (you choose).";
             var ids = p.Faction.Id == FactionId.PlatypusPapacy ? new[] { "pilgrim", "crusader" }
                     : p.Faction.Units.Where(u => !u.IsSpecialUnit).Take(1).Select(u => u.Id).ToArray();
             var parts = ids.Select(id => { var d = p.Faction.Units.First(u => u.Id == id); return $"{d.Name}: {UnitSupplyLeft(p, id)} of {d.SupplyCount}"; });
@@ -455,8 +456,9 @@ namespace CrittersOfCalamity.Engine
                 Log($"{remover.DisplayName} removed {Players[tile.Building.OwnerPlayerIndex].DisplayName}'s {tile.Building.Type} at {tile.Coord}.");
                 if (tile.Building.Type == BuildingType.Wallow)
                     EndGuestStatus(tile.Units.Where(u => u.OwnerPlayerIndex == remover.PlayerIndex), "destroyed a Wallow");
+                int worth = BuildingWorth(tile.Building);
                 tile.Building = null;
-                AwardAuthority(remover.PlayerIndex, 1 + crusade, "Removed an enemy building");
+                AwardAuthority(remover.PlayerIndex, worth + crusade, "Removed an enemy building");
             }
             else if (token != null && token.Type != TokenType.Coin)   // Coin Tokens are never destroyed
             {
@@ -529,8 +531,10 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.GoatCabal: AddGoat(L, p, me); break;
                 case FactionId.CarnivorousQueen: AddQueen(L, p, me); break;
                 case FactionId.GlacierKingdom: AddGlacier(L, p, me); break;
+                case FactionId.Kaiser: AddKaiser(L, p, me); break;
             }
             AddGeneral(L, p, me);
+            AddRoadRemoval(L, p, me);
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;
@@ -1849,6 +1853,31 @@ namespace CrittersOfCalamity.Engine
         // ---------------- Abilities any player can use ----------------
         private void AddGeneral(List<AbilitySpec> L, PlayerState p, int me)
         {
+            // The Capybara Trader's stall: any other player with a unit on his tile may buy 1 Traded Good per turn
+            var capyOwner = Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CapybaraCaravan);
+            if (capyOwner != null && capyOwner.PlayerIndex != me)
+                L.Add(new AbilitySpec
+                {
+                    Id = "buy_from_trader", Name = "Buy from the Capybara Trader", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
+                    Summary = "Free, once per turn, with one of your units on the Capybara Trader's tile: buy 1 Traded Good from his stall. The Capybaras gain 1 Authority and 1 of your basic units visits a Wallow as a guest.",
+                    Check = pl =>
+                    {
+                        if (BoughtFromTraderThisTurn(pl)) return "You already bought from the Trader this turn.";
+                        var tt = Board.Values.FirstOrDefault(t => t.Units.Any(u => u.OwnerPlayerIndex == capyOwner.PlayerIndex && u.Definition.Id == "capybara_trader"));
+                        if (tt == null) return "The Capybara Trader isn't on the board.";
+                        if (!tt.Units.Any(u => u.OwnerPlayerIndex == me)) return "You need a unit on the Capybara Trader's tile.";
+                        if (TradedGoodsStall.Count == 0) return "The Trader's stall is empty.";
+                        return TradedGoodsStall.Any(g => CanAfford(pl, g.Cost)) ? null : "You can't afford anything in the stall.";
+                    },
+                    Choices = (pl, a, b) => TradedGoodsStall.Select(g => $"Buy {g.Title} (cost {g.Cost})").ToList(),
+                    Run = (pl, a, b, o) =>
+                    {
+                        if (!CanBuyTradedGood(pl, o, out var why)) return Nope(why);
+                        BuyTradedGood(pl, o);
+                        return true;
+                    }
+                });
+
             // War Horn (crafted relic): discard it in your Main phase for 1 free Move action this turn
             if (HasTableRelic(p, "war_horn"))
                 L.Add(new AbilitySpec

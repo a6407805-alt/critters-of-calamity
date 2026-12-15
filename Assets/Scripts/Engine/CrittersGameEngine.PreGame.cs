@@ -242,6 +242,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
+                case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for Kaiser Rolls and a tier 1 Fortress.";
             }
             return "Click a tile.";
         }
@@ -428,6 +429,12 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.BriaredFlower:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitTiles.Any(e => HexCoord.Distance(e, c) <= 4)) { reason = "No enemy units may be within 4 tiles."; return false; }
+                    return true;
+
+                case FactionId.Kaiser:
+                    if (terrain != TileTerrainType.Ruin) { reason = "The Kaiser sets up on a ruin tile."; return false; }
+                    if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
+                    if (tile.Building != null) { reason = "That ruin already has a building."; return false; }
                     return true;
             }
             return true;

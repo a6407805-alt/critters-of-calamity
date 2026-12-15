@@ -535,7 +535,11 @@ namespace CrittersOfCalamity.UI
                     var b = piece.Building;
                     if (b == null) break;
                     var owner = _engine.Players[b.OwnerPlayerIndex];
-                    sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b> (building, {OwnerLabel(b.OwnerPlayerIndex)})");
+                    sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b>" + (b.Type == BuildingType.Fortress ? $" <b>tier {b.Tier}</b>" : "") + $" (building, {OwnerLabel(b.OwnerPlayerIndex)})");
+                    if (b.Type == BuildingType.Fortress)
+                        sb.AppendLine(b.Tier >= 3 ? "Trains any Kaiser unit. Worth 3 Authority to whoever removes it; pays 1 Tribute each Kaiser End phase."
+                                    : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it; pays 1 Tribute each Kaiser End phase."
+                                    : "Trains Legionaries and Centurions. Worth 1 Authority to whoever removes it.");
                     sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building", full));
                     if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
                     break;
@@ -609,8 +613,12 @@ namespace CrittersOfCalamity.UI
                                       "• Arise: the Necromouser spends 1 Dead to summon a Skeleton here (once per turn).\n" +
                                       "• Plague and Spread the Bad News place more Miasma Tiles (9 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
+                    foreach (var road in _engine.Roads.Where(r => r.Touches(tile.Coord)))
+                        sb.AppendLine($"• Curly Tail's {(road.IsBridge ? "bridge" : "road")} to {road.Other(tile.Coord)}" +
+                                      (full ? ": his units travel the roads, bridges and War Parties in one Move (up to 4 steps)." +
+                                              (_engine.IsIsolatedRoad(road) ? " It is isolated: an enemy unit here can tear it up for any 1 resource (1 Authority)." : "") : ""));
                     if (tile.Overlay == FactionOverlayTileType.SupplyLine)
-                        sb.AppendLine(full ? "• Linked War Parties and Supply Line Tiles (within 2 tiles of each other) let Curly Tail's units travel between them in one Move.\n" +
+                        sb.AppendLine(full ? "• Linked War Parties (within 2 tiles of each other), roads and bridges let Curly Tail's units travel between them in one Move.\n" +
                                              "• It stays a forest tile for everything else (looting, building).\n" +
                                              "• Remove it: battle on this tile when no Curly Tail units are here, for 1 Authority."
                                            : "Linked War Parties let Curly Tail's units travel between them in one Move.");
@@ -878,6 +886,10 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
                            "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
+                case BuildingType.Fortress:
+                    return "Fortress: built for 1 Stone with Kaiser Rolls on a ruin with no building (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
+                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Consul). It is upgraded (2 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +
+                           "or, at tier 2, after Archers deal 2 HP with Volley. Tribute: 1 Authority per Fortress at tier 2 or higher each End phase. Other players can't loot its ruin.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
             }

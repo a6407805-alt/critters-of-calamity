@@ -99,6 +99,14 @@ namespace CrittersOfCalamity.Visuals
                 case "squirrel": if (!SculptedModel(body, "Models/Squirrel", a, b, 0.46f, u)) Squirrel(body, a, b); break;
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
+                // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
+                case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
+                case "legionary": if (!SculptedModel(body, "Models/Legionary", a, b, 0.52f, u)) Boar(body, a, b, false); break;
+                case "centurion": if (!SculptedModel(body, "Models/Centurion", a, b, 0.54f, u)) Boar(body, a, b, false); break;
+                case "archer": if (!SculptedModel(body, "Models/Archer", a, b, 0.52f, u)) Boar(body, a, b, false); break;
+                case "cavalry": if (!SculptedModel(body, "Models/Cavalry", a, b, 0.80f, u)) Boar(body, a, b, false); break;
+                case "bombard": if (!SculptedModel(body, "Models/Bombard", a, b, 0.72f, u)) Boar(body, a, b, false); break;
+                case "consul": if (!SculptedModel(body, "Models/Consul", a, b, 0.56f, u)) Boar(body, a, b, false); break;
                 case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 1.1f)) { Capybara(body, a, b); Pack(body, b); } break;
                 case "riverkeeper":
                     // the same brown fur as the other capybaras, a river-blue blanket and a raised stone plinth so he stands out
@@ -273,6 +281,7 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Rope") ? Palette.ParchmentMap
                             : n.StartsWith("Gold") ? Palette.AuthorityGold
                             : n.StartsWith("Silk") ? Palette.SilkWhite
+                            : n.StartsWith("Skin") ? new Color(0.91f, 0.63f, 0.63f)   // pig pink (the Kaiser's legions)
                             : n.StartsWith("Quilt") ? new Color(0.49f, 0.61f, 0.77f)   // the Capybara Trader's blue quilted blanket
                             : n.StartsWith("Stitch") ? new Color(0.93f, 0.95f, 0.96f)
                             : n.StartsWith("Fleece") ? new Color(0.92f, 0.87f, 0.78f)

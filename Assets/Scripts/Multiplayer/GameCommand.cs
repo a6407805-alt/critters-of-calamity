@@ -194,7 +194,9 @@ namespace CrittersOfCalamity.Multiplayer
             try
             {
                 // resources over the limit are allowed during a turn; each player discards down at the end of their own turn
-                return ApplyUnchecked(engine, cmd);
+                bool ok = ApplyUnchecked(engine, cmd);
+                if (ok && engine.Roads.Count > 0) engine.SweepCoveredRoads();   // a faction tile laid over a road or bridge removes it
+                return ok;
             }
             catch (Exception ex)
             {
@@ -307,6 +309,7 @@ namespace CrittersOfCalamity.Multiplayer
                 Mix(engine.IsChoicePending ? 1000 + engine.PendingChoice.PlayerIndex * 37 + engine.PendingChoice.Options.Count * 7 + engine.PendingChoice.Tiles.Count : 0);
                 foreach (var kv in engine.AbilityUses.OrderBy(k => k.Key, StringComparer.Ordinal)) { Mix(kv.Key.Length); Mix(kv.Value); }
                 Mix(engine.PreGameSeatsToRoll.Count);
+                foreach (var r in engine.Roads) { Mix(r.A.q * 131 + r.A.r); Mix(r.B.q * 131 + r.B.r); Mix(r.IsBridge ? 1 : 0); }
                 foreach (var hist in engine.PreGameRollHistory)
                     foreach (var roll in hist) Mix(roll);
                 foreach (var p in engine.Players)

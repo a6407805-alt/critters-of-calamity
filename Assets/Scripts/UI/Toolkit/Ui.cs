@@ -60,6 +60,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 case FactionId.GoatCabal: return "goat";
                 case FactionId.CarnivorousQueen: return "queen";
                 case FactionId.GlacierKingdom: return "glacier";
+                case FactionId.Kaiser: return "kaiser";
             }
             return "none";
         }

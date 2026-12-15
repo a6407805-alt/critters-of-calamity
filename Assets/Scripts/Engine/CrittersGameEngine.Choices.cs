@@ -157,7 +157,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[c.PlayerIndex];
             bool skip = option == ChooseSkip;
 
-            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip))
+            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip) || ResolveRoadChoice(c, p, option, tile, skip) || ResolveKaiserChoice(c, p, option, tile, skip))
             { OpenNextQueuedChoice(); OnStateChanged?.Invoke(); return true; }
 
             switch (c.Kind)
@@ -586,7 +586,7 @@ namespace CrittersOfCalamity.Engine
                 }
 
                 case "trader_visit":
-                    if (!skip && option >= 0 && option < TradedGoodsStall.Count && CanAfford(p, TradedGoodsStall[option].Cost))
+                    if (!skip && option >= 0 && option < TradedGoodsStall.Count && CanAfford(p, TradedGoodsStall[option].Cost) && !BoughtFromTraderThisTurn(p))
                         BuyTradedGood(p, option);
                     else Log($"{p.DisplayName} didn't buy from the Capybara Trader.");
                     break;

@@ -45,7 +45,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "A warband led by a ferocious boar. Strong early, it wins by attacking and by dressing Curly Tail in golden gear.",
                 Objective = "Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Linked War Parties let your army cross the map in one move to reach the next fight.",
+                Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Roads, bridges and linked War Parties let your army cross the map in one move to reach the next fight.",
                 Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.") },
                 Excavation = new[]
                 {
@@ -57,6 +57,7 @@ namespace CrittersOfCalamity.Model
                     S("Move and Battle", "Bring Curly Tail and Warbands next to an enemy and attack. Each win you start raises Momentum; a loss drops Momentum and Hunger to 0."),
                     S("Spoils of War and Pillage", "Your first win each turn gives 1 Wood or Stone. From Momentum Level 1, Pillage draws 1 random resource after every win."),
                     S("Taunt", "At Thirst for Glory 3: pull an enemy basic unit within 2 tiles one tile closer, and start a free battle if it lands on Curly Tail."),
+                    S("Roads and Bridges", "Once per turn, after Curly Tail ends a Move on an empty tile, pay 1 Wood to lay 2 pieces from his tile (6 roads, 2 bridges; a piece touching a stream is a bridge). Your units travel the joined roads, bridges and War Parties in one Move, at most 4 road or bridge steps."),
                     S("Recruit", "1 Warband at every War Party.")
                 },
                 End = new[]
@@ -73,7 +74,8 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Strategic Retreat", "If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase."),
-                    S("Winning on defense", "Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started.")
+                    S("Winning on defense", "Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started."),
+                    S("Roads under attack", "A faction tile placed on an end of a road or bridge removes it (its placer gains 1 Authority). An enemy unit on an end of an isolated piece can tear it up for any 1 resource (1 Authority).")
                 },
                 Watch = "Losing a battle you started resets Momentum and Hunger. Attack when the numbers are on your side.",
                 BuildWhere = "War Party: on a tile with one of your Warbands."
@@ -440,6 +442,46 @@ namespace CrittersOfCalamity.Model
                 },
                 Watch = "Penguins are fragile (0/0/1). Keep them in groups of 3 or more for Huddle.",
                 BuildWhere = "Igloo: on one of your Glacier Tiles with a Penguin."
+            },
+            [FactionId.Kaiser] = new Guide
+            {
+                Description = "Kaiser Rolls, a pig with imperial ambitions, turns the old ruins into fortresses. The harder a fortress's legions fight, the stronger the troops it trains.",
+                Objective = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and collect Tribute each End phase (1 Authority per Fortress at tier 2 or higher). Removing enemy buildings, tokens and special units scores too.",
+                Engine = "March Kaiser Rolls from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.",
+                Draw = new[] { S("Draw", "You draw 1 relic card.") },
+                Excavation = new[]
+                {
+                    S("Build a Fortress", "1 Stone, with Kaiser Rolls on a ruin that has no building. It starts at tier 1 and you gain 2 Authority."),
+                    S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
+                    S("Return the Kaiser", "If Kaiser Rolls isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
+                },
+                Main = new[]
+                {
+                    S("Recruit (Dictator)", "Each Fortress trains 1 unit of your choice from its tier or lower: tier 1 Legionary or Centurion; tier 2 also Archer or Cavalry; tier 3 also Bombard or Consul."),
+                    S("Volley (Archers)", "Main action, once per turn per Archer: 1 HP to an enemy unit on a tile next to it."),
+                    S("Siege (Bombards)", "Main action, once per turn per Bombard: 1 HP to one enemy unit on each tile of a 3-tile arc next to it, or knock down 1 enemy building or token next to it, even a guarded one (1 Authority)."),
+                    S("Move, Battle, Loot", "As normal. Cavalry moving on their own go 2 tiles.")
+                },
+                End = new[]
+                {
+                    S("Tribute", "1 Authority for each Fortress at tier 2 or higher.")
+                },
+                Mechanics = new[]
+                {
+                    S("Earning an upgrade", "Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress."),
+                    S("Imperial Standard", "Your other units on Kaiser Rolls' tile get +1 Attack."),
+                    S("Shield Wall and Command", "A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary."),
+                    S("Ride Down", "Cavalry get +2 Attack in a battle against a lone unit."),
+                    S("Martial Law", "When your side wins a battle a Consul is in, 1 extra HP goes to one enemy unit in it (no cap). Then it rests through your next turn."),
+                    S("Archers alone", "If every unit on your side of a battle is an Archer, your side deals no loser damage.")
+                },
+                OffTurn = new[]
+                {
+                    S("Winning on defense", "A battle another player starts still earns a Fortress its upgrade if your side wins."),
+                    S("Fortress falls", "An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.")
+                },
+                Watch = "Fortresses only go on ruins, and there are only a few. Archers and Bombards are 0/0/1: keep Legionaries in front of them.",
+                BuildWhere = "Fortress: on a ruin with Kaiser Rolls and no building."
             }
         };
 
