@@ -221,7 +221,8 @@ namespace CrittersOfCalamity.Engine
             }
             foreach (var tk in t.Tokens.ToList())
             {
-                if (tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin) RemoveStructureForAuthority(t, tk, false, p);
+                if (tk.Type == TokenType.Coin) continue;   // Coin Tokens can never be destroyed: only a Shrine scores them
+                if (tk.OwnerPlayerIndex != p.PlayerIndex) RemoveStructureForAuthority(t, tk, false, p);
                 else t.Tokens.Remove(tk);
             }
             // every unique faction tile goes (a Fire Tile and whatever it covered); +1 Authority if another faction's went

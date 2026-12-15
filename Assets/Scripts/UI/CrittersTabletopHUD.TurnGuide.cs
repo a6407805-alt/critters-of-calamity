@@ -209,7 +209,7 @@ namespace CrittersOfCalamity.UI
             if (Has(FactionId.FirestartingSquirrels))
                 sb.Append(p.Faction.Id == FactionId.FirestartingSquirrels ? "\n• <b>Fire Tile:</b> 1 Charcoal." : "\n• <b>Fire Tile:</b> only the Squirrels can loot it.");
             if (Has(FactionId.GlacierKingdom))
-                sb.Append(p.Faction.Id == FactionId.GlacierKingdom ? "\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor)." : "\n• <b>Glacier Tile:</b> only the Glacier Kingdom can loot it.");
+                sb.Append(p.Faction.Id == FactionId.GlacierKingdom ? "\n• <b>Glacier Tile:</b> Ice Fishing, 1 Stone or 1 Gold at random (1 Gold at your Frozen Harbor)." : "\n• <b>Glacier Tile:</b> 1 Stone (only the Glacier Kingdom can fish there for Gold).");
             sb.Append($"\nYou can go over {CrittersGameEngine.ResourceCap(p)} resources during your turn; in your End phase you pick which extras go back to the deck.");
             return sb.ToString();
         }

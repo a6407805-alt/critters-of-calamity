@@ -34,6 +34,7 @@ namespace CrittersOfCalamity.Visuals
             yield return null;   // after the board has been redrawn with the ability's result
             float waited = 0f;
             while (HoldRemovals() && waited < 8f) { waited += Time.deltaTime; yield return null; }
+            if (id == "capy_forage") { ForageFx(seat); yield break; }
             var ctx = MakeCtx(seat, id, a, b);
             // the units using it turn toward the target and cast
             int i = 0;
@@ -178,16 +179,84 @@ namespace CrittersOfCalamity.Visuals
                 // Capybara Caravan
                 case "trader_return": Fx(Rise(c.At, water, 8, 0.6f, 0.8f, 0.07f)); Fx(Ring(c.At, water, 0.8f, 0.7f), 0.2f); break;
                 case "dredge":        Fx(Ring(c.Caster, water, 0.8f, 0.6f)); Fx(Rise(c.Caster, Palette.CharredGround, 6, 0.5f, 0.7f, 0.08f), 0.15f); Fx(Burst(c.Caster, gold, 6, 0.4f, 0.6f, 0.6f, 0.05f, cube: true), 0.5f); break;
-                case "capy_forage":   Fx(Ring(c.Caster, water, 0.7f, 0.6f)); Fx(Rise(c.Caster, Palette.ParchmentMap, 4, 0.4f, 0.8f, 0.08f, coin: false), 0.3f); break;
+                case "capy_forage":   ForageFx(c.Seat); break;
                 case "peddling":      Fx(Trail(c.Caster, c.At, Palette.WoodPlank, 0.7f)); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "summon_riverkeeper": Fx(Ring(c.At, water, 1.0f, 0.8f)); Fx(Drop(c.At, water, 12, 0.9f, 0.05f, false), 0.1f); break;
                 case "riverkeeper_rejuvenate": Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); Fx(Flash(c.Caster, water, 0.6f, 0.4f), 0.3f); break;
                 case "riverkeeper_pact": Fx(Spiral(c.Caster, water, 8, 0.35f, 0.8f, 0.9f)); Fx(Sparkle(c.Caster, gold), 0.8f); break;
                 case "rk_deluge":     Fx(Drop(c.Caster, water, 18, 1.0f, 0.07f, false)); Fx(Ring(c.Caster, water, 1.3f, 0.9f), 0.4f); Fx(Ring(c.Caster, Palette.SnowWhite, 1.0f, 0.7f), 0.6f); break;
                 case "rk_stomp":      for (int k = 0; k < 2; k++) Fx(Ring(c.Caster, Palette.CharredGround, 1.2f, 0.45f), 0.25f * k); Fx(Burst(c.Caster, stone, 12, 0.7f, 0.4f, 0.6f, 0.07f, cube: true), 0.1f); break;
-                case "rk_morale":     Fx(Ring(c.Caster, gold, 1.0f, 0.7f)); Fx(Rise(c.Caster, water, 6, 0.6f, 0.9f, 0.06f), 0.2f); break;
+                case "rk_retribution": DrownFx(c.Caster, water); break;
                 case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
                 default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
+            }
+        }
+
+        /// <summary>Forage: a Capybara on a stream tile dips its head into the water and fishes a dripping relic card off
+        /// the stream bed, which rises, turns over and floats up toward the Capybara player's hand.</summary>
+        private void ForageFx(int seat)
+        {
+            var tile = _engine.Board.Values.FirstOrDefault(t => t.EffectiveTerrain == TileTerrainType.Stream &&
+                                                                t.Units.Any(u => u.OwnerPlayerIndex == seat && u.Definition.Id == "capybara"));
+            if (tile == null) return;
+            var capy = UnitMotionsOn(tile.Coord).FirstOrDefault(m => { var r = m.GetComponent<PieceRef>(); return r != null && r.Unit != null && r.Unit.Definition.Id == "capybara" && r.Unit.OwnerPlayerIndex == seat; });
+            Vector3 top = TileTop(tile.Coord);
+            Vector3 front = capy != null ? capy.Home + (top - capy.Home).normalized * 0.32f * K : top;
+            if (capy != null) capy.Cast(top - capy.Home, 0f);   // the dip
+            front.y = top.y;
+            Fx(Ring(front, Palette.RiverTile, 0.45f, 0.6f));
+            Fx(Ring(front, Palette.SnowWhite, 0.3f, 0.5f), 0.35f);
+            Fx(FishCard(front), 0.3f);
+        }
+
+        private IEnumerator FishCard(Vector3 at)
+        {
+            var root = FxNode("ForageCard", at);
+            float w = 0.30f * K, l = 0.42f * K;
+            var card = Prop(root, PrimitiveType.Cube, Vector3.zero, new Vector3(w, 0.012f * K, l), Vector3.zero, new Color(0.36f, 0.24f, 0.13f), 0.6f);
+            var face = Prop(card, PrimitiveType.Cube, new Vector3(0f, 0.6f, 0f), new Vector3(0.86f, 0.4f, 0.88f), Vector3.zero, Palette.ParchmentMap, 0.6f);
+            var drips = new List<Transform>();
+            for (int i = 0; i < 5; i++) drips.Add(Prop(root, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.035f * K, Vector3.zero, Palette.RiverTile, 0.9f));
+            // 1. pulled up out of the water, tilted and dripping
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.9f)
+            {
+                float e = 1f - (1f - t) * (1f - t);
+                card.localPosition = Vector3.up * Mathf.Lerp(-0.12f, 0.45f, e) * K;
+                card.localRotation = Quaternion.Euler(Mathf.Lerp(80f, 15f, e), t * 40f, Mathf.Sin(t * 9f) * 8f);
+                for (int i = 0; i < drips.Count; i++)
+                {
+                    float u = Mathf.Repeat(t * 2.2f + i * 0.2f, 1f);
+                    drips[i].localPosition = card.localPosition + new Vector3((i - 2) * 0.05f * K, -u * card.localPosition.y, 0f);
+                    drips[i].localScale = Vector3.one * 0.035f * K * (1f - u);
+                }
+                yield return null;
+            }
+            foreach (var d in drips) Destroy(d.gameObject);
+            // 2. a little hover and turn to show it, then it floats away up to the hand
+            var start = card.localPosition;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 1.0f)
+            {
+                card.localRotation = Quaternion.Euler(Mathf.Lerp(15f, -70f, t), 40f + t * 180f, 0f);
+                card.localPosition = start + new Vector3(0f, Mathf.Sin(t * Mathf.PI) * 0.1f * K + t * t * 1.4f * K, 0f);
+                root.localScale = Vector3.one * Mathf.Lerp(1f, 0.2f, Mathf.Clamp01((t - 0.6f) / 0.4f));
+                yield return null;
+            }
+            Destroy(root.gameObject);
+        }
+
+        /// <summary>Retribution: the water churns, the drowned Deceiver is dragged under and (if it lives) bobs back up.</summary>
+        private void DrownFx(Vector3 at, Color water)
+        {
+            Fx(Ring(at, water, 0.9f, 0.9f));
+            Fx(Ring(at, Palette.SnowWhite, 0.6f, 0.7f), 0.3f);
+            Fx(Drop(at, water, 10, 0.6f, 0.05f, false), 0.2f);
+            Fx(Rise(at, Palette.SnowWhite, 8, 0.4f, 1.2f, 0.04f), 0.6f);   // bubbles
+            string id = _engine != null ? _engine.LastDrownedUnitId : null;
+            if (_piecesRoot == null || id == null) return;
+            foreach (var m in _piecesRoot.GetComponentsInChildren<PieceMotion>())
+            {
+                var tag = m.GetComponent<PieceRef>();
+                if (tag != null && tag.Unit != null && tag.Unit.InstanceId == id) m.Sink(0.15f);
             }
         }
 

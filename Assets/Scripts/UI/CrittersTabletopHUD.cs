@@ -533,6 +533,29 @@ namespace CrittersOfCalamity.UI
                         RefreshHUD();
                     });
                 SetFontSize(sb.GetComponentInChildren<Text>(), 19);
+                // the card's river art on the left; hovering the button shows the full card
+                var art = RelicArt.Get(tg.Id);
+                if (art != null)
+                {
+                    var thumb = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
+                    thumb.transform.SetParent(sb.transform, false);
+                    var trt = thumb.GetComponent<RectTransform>();
+                    trt.anchorMin = new Vector2(0f, 0f); trt.anchorMax = new Vector2(0f, 1f); trt.pivot = new Vector2(0f, 0.5f);
+                    trt.offsetMin = new Vector2(6f, 6f); trt.offsetMax = new Vector2(6f, -6f);
+                    thumb.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                    thumb.GetComponent<AspectRatioFitter>().aspectRatio = 750f / 1050f;
+                    var ri = thumb.GetComponent<RawImage>(); ri.texture = art; ri.raycastTarget = false;
+                    var lrt = sb.GetComponentInChildren<Text>().rectTransform;
+                    lrt.offsetMin = new Vector2(110f, lrt.offsetMin.y);
+                    var card = TradedGoodAsCrafted(tg);
+                    var trig = sb.gameObject.AddComponent<EventTrigger>();
+                    var en = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                    en.callback.AddListener(_ => ShowCardPreview(card, sb.GetComponent<RectTransform>()));
+                    trig.triggers.Add(en);
+                    var ex = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                    ex.callback.AddListener(_ => HideCardPreview());
+                    trig.triggers.Add(ex);
+                }
             }
         }
 
@@ -549,7 +572,7 @@ namespace CrittersOfCalamity.UI
             _battlePopupText = CreateText(modalRt, "Body", "", 13, TextAnchor.UpperLeft,
                 new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.80f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             CreateButton(modalRt, "BtnDismissBattle", "Close",
-                new Vector2(0.84f, 0.78f), new Vector2(0.985f, 0.97f), Palette.FromHex("#2F7A3E"), () => _battlePopupModal.SetActive(false));
+                new Vector2(0.84f, 0.78f), new Vector2(0.985f, 0.97f), Palette.FromHex("#2F7A3E"), () => { _battlePopupModal.SetActive(false); RefreshChoicePopup(); });
 
             _battlePopupModal.SetActive(false);
         }

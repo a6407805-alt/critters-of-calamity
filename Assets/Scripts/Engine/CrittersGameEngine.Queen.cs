@@ -203,7 +203,9 @@ namespace CrittersOfCalamity.Engine
         void EvolveQueen(PlayerState p, string mutationId)
         {
             p.QueenStage = Mathf.Min(4, p.QueenStage + 1);
-            if (!string.IsNullOrEmpty(mutationId) && !p.QueenMutations.Contains(mutationId)) p.QueenMutations.Add(mutationId);
+            // each Mutation can be drafted only once: a repeat id is ignored (no second bonus)
+            if (!string.IsNullOrEmpty(mutationId) && p.QueenMutations.Contains(mutationId)) mutationId = null;
+            if (!string.IsNullOrEmpty(mutationId)) p.QueenMutations.Add(mutationId);
             var u = QueenUnit(p);
             if (u != null)
             {

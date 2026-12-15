@@ -30,41 +30,42 @@ make_materials({
 cc.parts = []
 
 # ---------------- the capybara (front faces -Y) ----------------
-BC = (0, 0.02, 0.60)
-sphere(BC, (0.37, 0.64, 0.36), "Body")                                            # long barrel body
-sphere((0, -0.02, 0.48), (0.30, 0.52, 0.24), "Belly")
-# the same flat, boxy capybara face as the other capybara miniatures: blunt head, square muzzle, sleepy line eyes
-cube((0, -0.74, 0.80), (0.19, 0.24, 0.20), "Body", rot=(-10, 0, 0), bevel=0.075)
-cube((0, -0.96, 0.71), (0.16, 0.09, 0.125), "Body", rot=(-10, 0, 0), bevel=0.055)
-for s in (-1, 1):
-    sphere((s * 0.06, -1.05, 0.74), (0.022, 0.012, 0.016), "Ink", subd=0)                  # nostrils
-    cube((s * 0.125, -0.93, 0.88), (0.05, 0.012, 0.01), "Ink", rot=(-10, 0, -8 * s), bevel=0, subd=0)   # sleepy eyes
-    sphere((s * 0.14, -0.62, 1.00), (0.055, 0.035, 0.048), "Body")                 # small round ears
-# sturdy short legs, each foot with three dark claws
-for s in (-1, 1):
-    for y in (-0.36, 0.42):
-        cyl((s * 0.22, y, 0.22), 0.12, 0.44, "Body", taper=0.85, subd=1)
-        sphere((s * 0.22, y - 0.04, 0.04), (0.12, 0.14, 0.05), "Body", subd=1)
-        for t in (-1, 0, 1):
-            cone((s * 0.22 + t * 0.05, y - 0.17, 0.03), 0.022, 0.09, "Ink", rot=(-95, 0, 0))
+# exactly the capybara of capybaras.py (same body, flat boxy face, sleepy eyes, short legs), a little larger
+K = 1.12
+def capybara(k=1.0):
+    v = lambda x, y, z: (x * k, y * k, z * k)
+    sphere(v(0, 0.08, 0.40), (0.33 * k, 0.58 * k, 0.29 * k), "Body")
+    sphere(v(0, 0.03, 0.32), (0.26 * k, 0.48 * k, 0.20 * k), "Belly")
+    cube(v(0, -0.55, 0.56), (0.15 * k, 0.19 * k, 0.16 * k), "Body", rot=(-10, 0, 0), bevel=0.06 * k)
+    cube(v(0, -0.72, 0.49), (0.13 * k, 0.07 * k, 0.10 * k), "Body", rot=(-10, 0, 0), bevel=0.045 * k)
+    for s in (-1, 1):
+        sphere(v(s * 0.05, -0.79, 0.52), (0.018 * k, 0.01 * k, 0.013 * k), "Ink", subd=0)
+        cube(v(s * 0.10, -0.74, 0.63), (0.04 * k, 0.01 * k, 0.008 * k), "Ink", rot=(-10, 0, -8 * s), bevel=0, subd=0)
+        sphere(v(s * 0.11, -0.45, 0.72), (0.045 * k, 0.028 * k, 0.038 * k), "Body")
+        for y in (-0.32, 0.46):
+            cyl(v(s * 0.19, y, 0.14), 0.085 * k, 0.28 * k, "Body", taper=0.85, subd=1)
+            sphere(v(s * 0.19, y - 0.03, 0.02), (0.09 * k, 0.11 * k, 0.04 * k), "Ink", subd=0)
+capybara(K)
+BC = (0, 0.08 * K, 0.40 * K)
+BZ = 0.29 * K + 0.035          # the blanket's height radius
 
 # ---------------- the quilted blanket ----------------
 # a shell over the back, a leather border under a fleece roll all the way round, white diamond stitching on top
-_bl = shell(BC, (0.40, 0.50, 0.385), "Quilted", [((0, 0, BC[2] - 0.20), (0, 0, 1))], thick=0.035)
+_bl = shell(BC, (0.33 * K + 0.035, 0.46 * K, BZ), "Quilted", [((0, 0, BC[2] - 0.14), (0, 0, 1))], thick=0.035)
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 _bvh = BVHTree.FromObject(_bl, bpy.context.evaluated_depsgraph_get())   # the stitches sit exactly on the blanket
 def edge_ring(rx, ry, z, lift=0.0):
     # follow the ellipsoid's outline at height z
-    f = math.sqrt(max(0.0, 1 - ((z - BC[2]) / 0.385) ** 2)); rx *= f; ry *= f
+    f = math.sqrt(max(0.0, 1 - ((z - BC[2]) / BZ) ** 2)); rx *= f; ry *= f
     pts = []
     for i in range(49):
         a = 2 * math.pi * i / 48
         pts.append((rx * math.cos(a), BC[1] + ry * math.sin(a), z + lift))
     return pts
-tube(edge_ring(0.455, 0.555, BC[2] - 0.20), 0.045, "Leather")                        # leather border
-tube(edge_ring(0.445, 0.545, BC[2] - 0.15), 0.045, "Fleece")                            # fleece trim
-RX, RY, RZ = 0.435, 0.535, 0.42
+tube(edge_ring(0.33 * K + 0.055, 0.46 * K + 0.03, BC[2] - 0.14), 0.04, "Leather")                        # leather border
+tube(edge_ring(0.33 * K + 0.045, 0.46 * K + 0.02, BC[2] - 0.10), 0.04, "Fleece")                            # fleece trim
+RX, RY, RZ = 0.33 * K + 0.03, 0.46 * K, BZ
 def on_top(x, y):
     hit = _bvh.ray_cast(Vector((x - _bl.location.x, BC[1] + y - _bl.location.y, 3.0 - _bl.location.z)), Vector((0, 0, -1)))
     return hit[0].z + _bl.location.z if hit[0] is not None else None
@@ -76,20 +77,20 @@ for d in (-1, 1):
             x = u * RX * 0.92
             y = (u * d * 0.75 + k * 0.24) * RY
             z = on_top(x, y)
-            if z is not None and z > BC[2] - 0.08 and abs(y) < RY * 0.80:
+            if z is not None and z > BC[2] - 0.06 and abs(y) < RY * 0.80:
                 pts.append((x, BC[1] + y, z + 0.003))
             elif len(pts) > 2:
                 break
         if len(pts) > 2: tube(pts, 0.006, "Stitch")
 # breast strap of the harness
-tube([(-0.37, -0.30, 0.66), (-0.30, -0.44, 0.52), (0, -0.52, 0.46), (0.30, -0.44, 0.52), (0.37, -0.30, 0.66)], 0.035, "Leather")
+tube([(-0.36, -0.36, 0.50), (-0.30, -0.48, 0.40), (0, -0.56, 0.36), (0.30, -0.48, 0.40), (0.36, -0.36, 0.50)], 0.03, "Leather")
 
 # ---------------- yoke bar and shafts ----------------
-cyl((0, -1.00, 0.68), 0.035, 0.66, "Wood", rot=(0, 90, 0))                          # bar held in the teeth
+cyl((0, -0.88, 0.52), 0.035, 0.66, "Wood", rot=(0, 90, 0))                          # bar held in the teeth
 for s in (-1, 1):
-    cyl((s * 0.33, -1.00, 0.68), 0.045, 0.05, "Gold", rot=(0, 90, 0))              # brass caps
-    tube([(s * 0.33, -1.00, 0.68), (s * 0.45, -0.70, 0.64), (s * 0.48, -0.20, 0.60), (s * 0.48, 0.40, 0.56), (s * 0.40, 0.78, 0.52)], 0.022, "Wood")
-    cyl((s * 0.40, 0.78, 0.52), 0.035, 0.05, "Gold", rot=(0, 90, 0))
+    cyl((s * 0.33, -0.88, 0.52), 0.045, 0.05, "Gold", rot=(0, 90, 0))              # brass caps
+    tube([(s * 0.33, -0.88, 0.52), (s * 0.44, -0.60, 0.50), (s * 0.46, -0.10, 0.48), (s * 0.46, 0.50, 0.48), (s * 0.40, 0.84, 0.48)], 0.022, "Wood")
+    cyl((s * 0.40, 0.84, 0.48), 0.035, 0.05, "Gold", rot=(0, 90, 0))
 
 # ---------------- the boat sled ----------------
 SY, SL = 1.42, 0.72                                                                  # center and half length

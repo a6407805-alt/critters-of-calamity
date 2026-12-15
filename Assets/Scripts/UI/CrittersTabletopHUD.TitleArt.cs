@@ -22,6 +22,7 @@ namespace CrittersOfCalamity.UI
         {
             if (Time.unscaledTime < _nextRenderPoll) return;
             _nextRenderPoll = Time.unscaledTime + 2f;
+            if (File.Exists(ShotRequest)) { var sp = File.ReadAllText(ShotRequest).Trim().Split(' '); File.Delete(ShotRequest); StartCoroutine(RenderShot(sp)); return; }
             if (!File.Exists(RenderRequest)) return;
             // optional "yaw pitch distance fov lift" in the request file frames the shot (fov 0 = the board camera's own;
             // lift raises the point the camera looks at, in tile radii)
@@ -30,6 +31,52 @@ namespace CrittersOfCalamity.UI
             float[] v = { 0f, 22f, 7.5f, 26f, 0.25f };
             for (int i = 0; i < parts.Length && i < v.Length; i++) float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
             StartCoroutine(RenderTitleArt(v[0], v[1], v[2], v[3], v[4]));
+        }
+
+        private const string ShotRequest = "Builds/shot-request.txt";
+        /// <summary>Editor only: "x z distance yaw pitch" (x and z in tile radii) photographs the current game at that spot
+        /// into Builds/Shot.png (1920x1080), then puts the camera back. For checking the table and pieces up close.</summary>
+        private IEnumerator RenderShot(string[] p)
+        {
+            float[] v = { 0f, 0f, 6f, 0f, 45f };
+            for (int i = 0; i < p.Length && i < v.Length; i++) float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
+            float r = _boardRenderer.HexRadius;
+            bool lineup = p.Length > 5 && p[5] == "capy";
+            if (lineup)
+            {
+                // a line-up of the Capybara Caravan next to other factions' units, to compare sizes and heights
+                var e = new CrittersGameEngine(7);
+                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.CapybaraCaravan, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
+                                new System.Collections.Generic.List<string> { "Capybaras", "Curly Tail", "Queen", "Necromouser" });
+                foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Ruin; }
+                e.SpawnUnit(new HexCoord(-1, 0), "capybara_trader", e.Players[0], 1, true);
+                e.SpawnUnit(new HexCoord(-1, 0), "capybara", e.Players[0], 1, true);
+                e.SpawnUnit(new HexCoord(0, 0), "riverkeeper", e.Players[0], 1, true);
+                e.SpawnUnit(new HexCoord(0, 0), "capybara", e.Players[0], 2, true);
+                e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 2, true);
+                e.SpawnUnit(new HexCoord(1, 0), "curly_tail", e.Players[1], 1, true);
+                BindToEngine(e);
+                for (int i = 0; i < 20; i++) yield return null;
+            }
+            _boardRenderer.SetCameraView(new Vector3(v[0] * r, 0f, v[1] * r), v[2], v[3], v[4]);
+            for (int i = 0; i < 10; i++) yield return null;
+            if (p.Length > 5 && p[5] == "hold") yield break;   // leave the camera there to look at it live
+            var canvases = GetComponentsInChildren<Canvas>(true).Where(c => c.gameObject.activeSelf).ToList();
+            foreach (var c in canvases) c.gameObject.SetActive(false);
+            const int W = 1920, H = 1080;
+            var cam = Camera.main;
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = 8 };
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+            cam.targetTexture = prev; RenderTexture.active = null;
+            Directory.CreateDirectory("Builds");
+            File.WriteAllBytes("Builds/Shot.png", tex.EncodeToPNG());
+            Destroy(rt); Destroy(tex);
+            foreach (var c in canvases) c.gameObject.SetActive(true);
+            _boardRenderer.ResetCameraToOverview();
+            if (lineup) ShowMainMenu();
         }
 
         private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, float fov, float lift)

@@ -41,7 +41,7 @@ namespace CrittersOfCalamity.Model
                 "A Move picks one tile with your units and moves any of them together to one adjacent tile (some abilities move further).\n\n" +
                 "Stacking: a tile holds at most 6 of one faction's units, 12 units in all, from at most 4 factions, plus 1 building and 2 tokens. " +
                 "If only some of your units fit, only that many move.\n\n" +
-                "Some tiles and tokens slow units down: an Oil Token costs 2 actions to leave, a Gluttony Token stops enemies leaving, and " +
+                "Some tiles and tokens slow units down: an Oil Token costs 2 actions to leave, a Gluttony Token can lure your units in to fight the Horde, and " +
                 "an Iceberg Wall can't be crossed. When something blocks you, the warning above the bottom-left corner says why."),
 
             new Section("Battles",
@@ -59,7 +59,7 @@ namespace CrittersOfCalamity.Model
                 " • <b>Ruin:</b> 50% a relic card, 50% Gold.\n" +
                 " • <b>Fallen Leaves:</b> 1 Wood.\n" +
                 " • <b>Miasma Tile:</b> 1 Wood, 1 Stone or 1 Gold at random. Anyone can loot it.\n" +
-                "Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles)."),
+                "Glacier Tile: 1 Stone for other factions (the Penguins fish there for Stone or Gold). Fire Tiles can only be looted by the Squirrels."),
 
             new Section("Relic cards and resources",
                 "<b>Resources</b> are Wood, Stone and Gold (the Squirrels also use Charcoal). During your turn you can gather more than the cap, but in your End phase you keep at most <b>6 resources</b> (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). You choose which ones go back to the resource deck.\n\n" +
@@ -88,7 +88,7 @@ namespace CrittersOfCalamity.Model
                 " • <b>Remove:</b> take a piece off the board, back to its owner's supply."),
 
             new Section("If you're wiped out",
-                "If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a " +
+                "If you have no basic units and no buildings at the start of your Excavation phase (special units still on the board don't count), you may place your building and 2 basic units on a " +
                 "forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).\n\n" +
                 "When a deck runs out, its discards are shuffled into a new deck.")
         };

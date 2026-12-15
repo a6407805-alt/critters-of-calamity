@@ -30,9 +30,11 @@ namespace CrittersOfCalamity.Visuals
         Transform _root;
         Font _font, _inscription;
         Material _stoneMat;
-        static readonly Color Bronze = new Color(0.79f, 0.66f, 0.36f);
-        static readonly Color StoneSlab = new Color(0.62f, 0.58f, 0.52f);
-        static readonly Color StoneDark = new Color(0.30f, 0.25f, 0.20f);
+        // the HUD's palette: dark forest panels, bronze trim, cream lettering (and the relic cards' gold frame)
+        static readonly Color Bronze = new Color(0.886f, 0.761f, 0.494f);     // RuinTheme.Bronze
+        static readonly Color StoneSlab = new Color(0.118f, 0.141f, 0.094f);  // RuinTheme.Panel
+        static readonly Color StoneDark = new Color(0.165f, 0.196f, 0.133f);  // RuinTheme.PanelRaised
+        static readonly Color CardGold = new Color(0.788f, 0.659f, 0.361f);   // the relic cards' frame line
 
         public TableZones3D(Transform parent, Func<Color, float, Material> mat, float k)
         {
@@ -63,15 +65,14 @@ namespace CrittersOfCalamity.Visuals
             float x0 = -matW / 2f + 0.9f * _k;
             float cx = x0 + matW / 2f;
             float cardZ = RowZ - 0.3f * _k;
-            Slab(new Vector3(cx, 0f, RowZ + 0.2f * _k), new Vector3(matW, 0.05f, CardL + 1.5f * _k), StoneSlab);
-            Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.62f * _k), matW * 0.92f, 0.78f * _k, "Excavation Area", Bronze);
-            Pillar(new Vector3(x0 - 0.25f * _k, 0f, RowZ + 0.75f * _k), 0.55f * _k);
-            Pillar(new Vector3(x0 + matW + 0.25f * _k, 0f, RowZ + 0.75f * _k), 0.35f * _k);
+            Frame(new Vector3(cx, 0f, RowZ + 0.2f * _k), matW, CardL + 1.5f * _k);
+            Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.62f * _k), matW * 0.6f, 0.70f * _k, "Excavation Area", new Color(0.953f, 0.902f, 0.769f));
             for (int i = 0; i < slots; i++)
             {
                 var pos = new Vector3(x0 + gap + CardW / 2f + i * (CardW + gap), 0.06f, cardZ);
                 if (i < e.ExcavationArea.Count) Card(pos, e.ExcavationArea[i], TableZoneKind.ExcavationCard, i);
-                else Slab(pos, new Vector3(CardW, 0.01f, CardL), StoneDark);   // empty place
+                else Slot(pos);   // empty place
+                if (i < e.ExcavationArea.Count) Outline(pos + new Vector3(0f, -0.03f, 0f), CardW + 0.08f * _k, CardL + 0.08f * _k, 0.035f * _k, CardGold);
             }
 
             // RELIC DECK: a stack of facedown cards, taller the more cards are left
@@ -89,7 +90,7 @@ namespace CrittersOfCalamity.Visuals
                 c.GetComponent<Renderer>().sharedMaterial = _mat(l == layers - 1 ? new Color(0.36f, 0.24f, 0.13f) : new Color(0.25f, 0.17f, 0.10f), 0.3f);
             }
             float top = 0.03f + layers * 0.025f;
-            Face(deck, new Vector3(deckX, top, cardZ), $"Relic\nDeck\n<size=40>{e.RelicDeck.Count} cards</size>", 56, CardW, CardL, new Color(0.95f, 0.85f, 0.6f), TextAnchor.MiddleCenter, _inscription);
+            CardBack(deck, new Vector3(deckX, top, cardZ), $"Relic\nDeck\n<size=40>{e.RelicDeck.Count} cards</size>");
             Collide(deck.gameObject, new Vector3(deckX, top / 2f, cardZ), new Vector3(CardW, top, CardL), TableZoneKind.RelicDeck, -1);
 
             // DISCARDED RELICS: faceup, the last one discarded on top; click it for the full list (to count cards)
@@ -115,7 +116,7 @@ namespace CrittersOfCalamity.Visuals
                 if (art != null) ArtQuad(disc, new Vector3(discX, dTop, cardZ), art);
                 else Face(disc, new Vector3(discX, dTop, cardZ), last.Name, 44, CardW, CardL, new Color(0.2f, 0.12f, 0.06f));
             }
-            else Face(disc, new Vector3(discX, dTop, cardZ), "No discarded\nrelics yet", 40, CardW, CardL, new Color(0.9f, 0.82f, 0.62f));
+            else CardBack(disc, new Vector3(discX, dTop, cardZ), "<size=40>No discarded\nrelics yet</size>");
             Plaque(new Vector3(discX, 0.06f, cardZ + CardL / 2f + 0.45f * _k), CardW * 1.5f, 0.55f * _k, $"Discarded ({e.RelicDiscardPile.Count})", Bronze);
             Collide(disc.gameObject, new Vector3(discX, dTop / 2f, cardZ), new Vector3(CardW, Mathf.Max(0.2f, dTop), CardL), TableZoneKind.DiscardPile, -1);
 
@@ -126,6 +127,7 @@ namespace CrittersOfCalamity.Visuals
                 var area = new GameObject("BurnedArea").transform;
                 area.SetParent(_root, false);
                 Slab(new Vector3(bx, 0f, RowZ + 0.2f * _k), new Vector3(2f * CardW + 0.6f * _k, 0.05f, CardL + 1.5f * _k), new Color(0.36f, 0.20f, 0.14f), area);
+                Outline(new Vector3(bx, 0.03f, RowZ + 0.2f * _k), 2f * CardW + 0.66f * _k, CardL + 1.56f * _k, 0.08f * _k, Bronze, area, 0.03f);
                 Plaque(new Vector3(bx, 0.06f, cardZ + CardL / 2f + 0.62f * _k), 2f * CardW + 0.4f * _k, 0.62f * _k, "Burned Area", new Color(1f, 0.6f, 0.35f), area);
                 Pile(area, new Vector3(bx - CardW / 2f - 0.1f * _k, 0.04f, cardZ), e.BurnedResources.Count, new Color(0.45f, 0.30f, 0.18f),
                      $"Burned\nresources\n<size=48>{e.BurnedResources.Count}</size>");
@@ -133,6 +135,69 @@ namespace CrittersOfCalamity.Visuals
                      $"Burned\nrelics\n<size=48>{e.BurnedRelics.Count}</size>");
                 Collide(area.gameObject, new Vector3(bx, 0.2f, RowZ), new Vector3(2f * CardW + 0.6f * _k, 0.4f, CardL + 0.9f * _k), TableZoneKind.BurnedArea, -1);
             }
+        }
+
+        /// <summary>The Excavation Area's panel: a dark HUD-style slab with a bronze frame and an inner gold line.</summary>
+        void Frame(Vector3 c, float w, float l, Transform parent = null)
+        {
+            Slab(c, new Vector3(w, 0.05f, l), StoneSlab, parent);
+            Outline(c + new Vector3(0f, 0.03f, 0f), w + 0.06f * _k, l + 0.06f * _k, 0.10f * _k, Bronze, parent, 0.04f);
+            Outline(c + new Vector3(0f, 0.03f, 0f), w - 0.30f * _k, l - 0.30f * _k, 0.03f * _k, CardGold, parent, 0.008f);
+            foreach (var sx in new[] { -1f, 1f })
+                foreach (var sz in new[] { -1f, 1f })
+                {
+                    var d = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    UnityEngine.Object.Destroy(d.GetComponent<Collider>());
+                    d.transform.SetParent(parent ?? _root, false);
+                    d.transform.localPosition = c + new Vector3(sx * w / 2f, 0.06f, sz * l / 2f);
+                    d.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+                    d.transform.localScale = new Vector3(0.26f * _k, 0.03f, 0.26f * _k);
+                    d.GetComponent<Renderer>().sharedMaterial = _mat(Bronze, 0.75f);
+                }
+        }
+
+        /// <summary>A thin rectangular frame (4 bars) of the given color lying on the table.</summary>
+        void Outline(Vector3 c, float w, float l, float bar, Color col, Transform parent = null, float h = 0.012f)
+        {
+            var m = _mat(col, 0.7f);
+            for (int i = 0; i < 4; i++)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                UnityEngine.Object.Destroy(b.GetComponent<Collider>());
+                b.transform.SetParent(parent ?? _root, false);
+                bool side = i >= 2; float sg = i % 2 == 0 ? -1f : 1f;
+                b.transform.localPosition = c + (side ? new Vector3(sg * (w - bar) / 2f, h / 2f, 0f) : new Vector3(0f, h / 2f, sg * (l - bar) / 2f));
+                b.transform.localScale = side ? new Vector3(bar, h, l) : new Vector3(w, h, bar);
+                b.GetComponent<Renderer>().sharedMaterial = m;
+            }
+        }
+
+        /// <summary>An empty card place: a recessed darker slot with a faint gold line.</summary>
+        void Slot(Vector3 pos)
+        {
+            Slab(pos + new Vector3(0f, -0.02f, 0f), new Vector3(CardW, 0.01f, CardL), StoneDark);
+            Outline(pos + new Vector3(0f, -0.015f, 0f), CardW, CardL, 0.025f * _k, new Color(CardGold.r, CardGold.g, CardGold.b) * 0.7f);
+        }
+
+        /// <summary>The top of a pile: the relic cards' dark frame with a gold line and a darker plate behind cream
+        /// lettering, so the label stays readable against the table and the cards beside it.</summary>
+        void CardBack(Transform parent, Vector3 pos, string text, float k = 1f)
+        {
+            float w = CardW * k, l = CardL * k;
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(b.GetComponent<Collider>());
+            b.transform.SetParent(parent, false);
+            b.transform.localPosition = pos;
+            b.transform.localScale = new Vector3(w, 0.004f, l);
+            b.GetComponent<Renderer>().sharedMaterial = _mat(new Color(0.231f, 0.165f, 0.102f), 0.3f);   // #3B2A1A
+            Outline(pos + new Vector3(0f, 0.002f, 0f), w * 0.92f, l * 0.94f, 0.03f * _k, CardGold, parent, 0.004f);
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(plate.GetComponent<Collider>());
+            plate.transform.SetParent(parent, false);
+            plate.transform.localPosition = pos + new Vector3(0f, 0.003f, 0f);
+            plate.transform.localScale = new Vector3(w * 0.78f, 0.004f, l * 0.56f);
+            plate.GetComponent<Renderer>().sharedMaterial = _mat(new Color(0.118f, 0.141f, 0.094f), 0.3f);    // HUD panel
+            Face(parent, pos + new Vector3(0f, 0.008f, 0f), text, 56, w * 0.78f, l * 0.56f, new Color(0.953f, 0.902f, 0.769f), TextAnchor.MiddleCenter, _inscription);
         }
 
         /// <summary>A stone slab with the ruin texture, tinted.</summary>
@@ -165,7 +230,8 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>A carved plaque: a dark stone strip with inscription lettering, readable from the overview camera.</summary>
         void Plaque(Vector3 pos, float w, float l, string text, Color color, Transform parent = null)
         {
-            Slab(pos, new Vector3(w, 0.04f, l), StoneDark, parent);
+            Slab(pos, new Vector3(w, 0.04f, l), new Color(0.29f, 0.196f, 0.125f), parent);   // the relic cards' banner brown
+            Outline(pos + new Vector3(0f, 0.02f, 0f), w, l, 0.035f * _k, CardGold, parent, 0.01f);
             Face(parent ?? _root, pos + new Vector3(0f, 0.025f, 0f), text, 120, w, l, color, TextAnchor.MiddleCenter, _inscription);
         }
 
@@ -177,7 +243,7 @@ namespace CrittersOfCalamity.Visuals
             c.transform.SetParent(_root, false);
             c.transform.localPosition = pos + new Vector3(0f, height / 2f, 0f);
             c.transform.localScale = new Vector3(0.42f * _k, height / 2f, 0.42f * _k);
-            c.GetComponent<Renderer>().sharedMaterial = StoneMaterial(new Color(0.72f, 0.70f, 0.64f));
+            c.GetComponent<Renderer>().sharedMaterial = StoneMaterial(new Color(0.69f, 0.54f, 0.32f));
             var moss = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             UnityEngine.Object.Destroy(moss.GetComponent<Collider>());
             moss.transform.SetParent(_root, false);
@@ -210,7 +276,7 @@ namespace CrittersOfCalamity.Visuals
                 g.transform.localScale = new Vector3(CardW * 0.9f, 0.022f, CardL * 0.9f);
                 g.GetComponent<Renderer>().sharedMaterial = _mat(count == 0 ? new Color(0.15f, 0.12f, 0.1f) : c, 0.2f);
             }
-            Face(parent, at + new Vector3(0f, 0.03f + layers * 0.025f, 0f), text, 44, CardW * 0.9f, CardL * 0.9f, new Color(1f, 0.85f, 0.7f));
+            CardBack(parent, at + new Vector3(0f, 0.03f + layers * 0.025f, 0f), text, 0.9f);
         }
 
         void Card(Vector3 pos, RelicCardDef card, TableZoneKind kind, int index)

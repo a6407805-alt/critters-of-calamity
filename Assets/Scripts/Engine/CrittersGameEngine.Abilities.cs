@@ -130,9 +130,9 @@ namespace CrittersOfCalamity.Engine
             }
             if (s.Choices != null)
             {
-                var opts = s.Choices(p, t1, t2);
-                if (opts == null || opts.Count == 0) return Nope($"{s.Name}: there's nothing it can be used on right now.");
-                if (option < 0 || option >= opts.Count) option = 0;
+                var opts = s.Choices(p, t1, t2);   // null = no choice needed here (one Bloat on the tile, say)
+                if (opts != null && opts.Count == 0) return Nope($"{s.Name}: there's nothing it can be used on right now.");
+                if (opts != null && (option < 0 || option >= opts.Count)) option = 0;
             }
 
             bool ok = s.Run(p, t1, t2, option);
@@ -458,7 +458,7 @@ namespace CrittersOfCalamity.Engine
                 tile.Building = null;
                 AwardAuthority(remover.PlayerIndex, 1 + crusade, "Removed an enemy building");
             }
-            else if (token != null)
+            else if (token != null && token.Type != TokenType.Coin)   // Coin Tokens are never destroyed
             {
                 tile.Tokens.Remove(token);
                 AwardAuthority(remover.PlayerIndex, 1 + crusade, $"Removed an enemy {TokenNames.Of(token.Type)} Token");
@@ -677,7 +677,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "gluttony", Name = "Other People's Gluttony", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free craft during your Main phase: discard 1 Gold to place a Gluttony Token on a tile with a Millions unit. Enemy units there can't use a Move action to leave while a Millions unit is on it.",
+                Summary = "Free craft during your Main phase: discard 1 Gold to place a Gluttony Token on a tile with a Millions unit. Once per turn in your End phase, a Gluttony Token lures 1 enemy unit from an adjacent tile onto it, and that unit fights your Millions there in a free battle.",
                 Prompt1 = "Click a tile with your Millions units.",
                 Check = pl => Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." :
                               TokenSupplyLeft(pl, TokenType.Gluttony) <= 0 ? "No Gluttony Tokens left in your supply." : null,
@@ -930,10 +930,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "necrosis", Name = "Necrosis (explode a Bloat)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Draw phase: explode a Bloat. It deals 2 HP to every enemy unit on its tile (past the 1 HP cap). Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there." +
+                Summary = "Draw phase only: explode a Bloat. It deals 1 HP to every enemy unit on its tile. Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there." +
                           BloatGearNote(p),
                 Prompt1 = "Click a tile with your Bloat. Red tiles show where its explosion hits.",
-                Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." : null,
+                Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." :
+                              !Board.Values.Any(t => Has(t, pl, "the_bloat")) ? "Your Bloat is frozen in Glacier ice, so it can't explode until it thaws." : null,
                 Legal1 = (pl, t) => Has(t, pl, "the_bloat"),
                 // more than one Bloat on the tile: the Necromouser player picks which one explodes
                 Choices = (pl, a, b) => Board.TryGetValue(a, out var bt) && bt.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat") > 1
@@ -953,7 +954,7 @@ namespace CrittersOfCalamity.Engine
                     foreach (var at in area)
                         foreach (var enemy in at.Units.Where(u => u.OwnerPlayerIndex != me).ToList())
                         {
-                            enemy.CurrentHP -= 2;
+                            enemy.CurrentHP -= 1;
                             hits++;
                             if (enemy.CurrentHP <= 0) RemoveUnitFromBoard(at, enemy, me);
                         }
@@ -963,7 +964,7 @@ namespace CrittersOfCalamity.Engine
                         if (t.Overlay == FactionOverlayTileType.None && MiasmaTilesLeft(pl) > 0)
                             PlaceOverlayTile(a, FactionOverlayTileType.Miasma_Revealed, me);
                     }
-                    Log($"Bloat exploded at {a}, hitting {hits} enemy unit(s) for 2 HP.");
+                    Log($"Bloat exploded at {a}, hitting {hits} enemy unit(s) for 1 HP.");
                     return true;
                 }
             });
@@ -1368,7 +1369,7 @@ namespace CrittersOfCalamity.Engine
         {
             ("deluge", "Deluge", new ResourceCost(stone: 1), "Free action, once per Main phase: turn the Riverkeeper's tile into a river tile (any tile, even one with another faction's unique tile)."),
             ("stomp", "Stomp", new ResourceCost(wood: 1), "Free action, once per Main phase: destroy 1 building or token on the Riverkeeper's tile, even a protected one (scores like any removal)."),
-            ("morale", "Morale", new ResourceCost(gold: 1), "Once per turn: choose 1 guest on the Riverkeeper's tile. In your next battle there this turn it fights for you (its Attack and Defense join yours)."),
+            ("retribution", "Retribution", new ResourceCost(gold: 1), "Free, once per turn: drown 1 basic Deceiver on the Riverkeeper's tile (it loses 1 HP). If the tile is a stream, you gain 1 Authority."),
         };
         public static string RiverkeeperGearName(string id) => RiverkeeperGearCards.FirstOrDefault(g => g.Id == id).Name ?? id;
 
@@ -1380,7 +1381,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "riverkeeper_pact", Name = "The Riverkeeper's Pact", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn while the Riverkeeper is on the board: buy 1 of his 3 gear cards (Deluge 1 Stone, Stomp 1 Wood, Morale 1 Gold). Only the Riverkeeper can wear them, and he loses them if he leaves the board.",
+                Summary = "Once per turn while the Riverkeeper is on the board: buy 1 of his 3 gear cards (Deluge 1 Stone, Stomp 1 Wood, Retribution 1 Gold). Only the Riverkeeper can wear them, and he loses them if he leaves the board.",
                 Check = pl =>
                 {
                     if (rkTile() == null) return "The Riverkeeper isn't on the board.";
@@ -1445,20 +1446,25 @@ namespace CrittersOfCalamity.Engine
 
             L.Add(new AbilitySpec
             {
-                Id = "rk_morale", Name = "Morale (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn: choose 1 guest on the Riverkeeper's tile. In your next battle on that tile this turn it fights for you: its Attack and Defense join your side (it can't be picked if its owner is the one you fight).",
-                Check = pl => !hasGear("morale") ? "The Riverkeeper isn't wearing Morale." : Uses("rk_morale") > 0 ? "Already used this turn." :
-                              !rkTile().Units.Any(u => u.IsGuest && u.OwnerPlayerIndex != me) ? "No guest on the Riverkeeper's tile." : null,
-                Choices = (pl, a, b) => rkTile().Units.Where(u => u.IsGuest && u.OwnerPlayerIndex != me)
-                                                .Select(u => $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.Definition.BaseAttack}/{u.Definition.BaseDefense}/{u.CurrentHP} HP)").ToList(),
+                Id = "rk_retribution", Name = "Retribution (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free, once per turn: drown 1 basic Deceiver on the Riverkeeper's tile. It loses 1 HP, and if the tile is a stream you gain 1 Authority.",
+                Check = pl => !hasGear("retribution") ? "The Riverkeeper isn't wearing Retribution." : Uses("rk_retribution") > 0 ? "Already used this turn." :
+                              !rkTile().Units.Any(u => u.IsDeceiver && !u.Definition.IsSpecialUnit && u.OwnerPlayerIndex != me) ? "No basic Deceiver on the Riverkeeper's tile." : null,
+                Choices = (pl, a, b) => rkTile().Units.Where(u => u.IsDeceiver && !u.Definition.IsSpecialUnit && u.OwnerPlayerIndex != me)
+                                                .Select(u => $"Drown {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)").ToList(),
                 Run = (pl, a, b, o) =>
                 {
-                    var guests = rkTile().Units.Where(u => u.IsGuest && u.OwnerPlayerIndex != me).ToList();
-                    if (guests.Count == 0) return false;
-                    var g = guests[Mathf.Clamp(o, 0, guests.Count - 1)];
-                    pl.MoraleGuestId = g.InstanceId;
-                    MarkUsed("rk_morale");
-                    Log($"Morale: {Players[g.OwnerPlayerIndex].DisplayName}'s {g.Definition.Name} will fight for {pl.DisplayName} in their next battle on the Riverkeeper's tile this turn.");
+                    var t = rkTile();
+                    var ds = t.Units.Where(u => u.IsDeceiver && !u.Definition.IsSpecialUnit && u.OwnerPlayerIndex != me).ToList();
+                    if (ds.Count == 0) return false;
+                    var d = ds[Mathf.Clamp(o, 0, ds.Count - 1)];
+                    MarkUsed("rk_retribution");
+                    LastDrownedUnitId = d.InstanceId;
+                    d.CurrentHP -= 1;
+                    Log($"Retribution: the Riverkeeper dragged {Players[d.OwnerPlayerIndex].DisplayName}'s {d.Definition.Name} under the water at {t.Coord} (1 HP).");
+                    Reaction(Players[d.OwnerPlayerIndex], "Retribution", $"The Riverkeeper drowned your Deceiver {d.Definition.Name} at {t.Coord} for 1 HP.");
+                    if (t.EffectiveTerrain == TileTerrainType.Stream) AwardAuthority(me, 1, "Retribution on a stream");
+                    if (d.CurrentHP <= 0) RemoveUnitFromBoard(t, d, me);
                     return true;
                 }
             });

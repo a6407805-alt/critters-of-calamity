@@ -31,7 +31,7 @@ A Move picks one tile with your units and moves any of them together to one adja
 
 Stacking: a tile holds at most 6 of one faction's units, 12 units in all, from at most 4 factions, plus 1 building and 2 tokens. If only some of your units fit, only that many move.
 
-Some tiles and tokens slow units down: an Oil Token costs 2 actions to leave, a Gluttony Token stops enemies leaving, and an Iceberg Wall can't be crossed. When something blocks you, the warning above the bottom-left corner says why.
+Some tiles and tokens slow units down: an Oil Token costs 2 actions to leave, a Gluttony Token can lure your units in to fight the Horde, and an Iceberg Wall can't be crossed. When something blocks you, the warning above the bottom-left corner says why.
 
 Battles
 A Battle is a fight with one other faction's units on a tile you share. It uses 1 Main phase action. You attack; they defend.
@@ -49,7 +49,7 @@ Loot a tile that has your units and no enemy pieces, once per tile per turn:
  • Ruin: 50% a relic card, 50% Gold.
  • Fallen Leaves: 1 Wood.
  • Miasma Tile: 1 Wood, 1 Stone or 1 Gold at random. Anyone can loot it.
-Some faction tiles can only be looted by their owners (Fire Tiles, Glacier Tiles).
+Glacier Tile: 1 Stone for other factions (the Penguins fish there for Stone or Gold). Fire Tiles can only be looted by the Squirrels.
 
 Relic cards and resources
 Resources are Wood, Stone and Gold (the Squirrels also use Charcoal). During your turn you can gather more than the cap, but in your End phase you keep at most 6 resources (the Necromouser keeps 8; the Goat Cabal keeps 10 Gold and 6 others). You choose which ones go back to the resource deck.
@@ -80,7 +80,7 @@ Pieces and words
  • Remove: take a piece off the board, back to its owner's supply.
 
 If you're wiped out
-If you have no units and no buildings at the start of your Excavation phase, you may place your building and 2 basic units on a forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).
+If you have no basic units and no buildings at the start of your Excavation phase (special units still on the board don't count), you may place your building and 2 basic units on a forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).
 
 When a deck runs out, its discards are shuffled into a new deck.
 
@@ -152,7 +152,7 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Recruit: 1 Millions at every Burrow.
  • Move: Send groups of 3 or more onto tiles with enemy pieces.
- • Other People's Gluttony: Discard 1 Gold to put a Gluttony Token on a Millions tile: enemy units there can't Move away while a Millions unit is on it.
+ • Other People's Gluttony: Discard 1 Gold to put a Gluttony Token on a Millions tile. Once per turn in your End phase, a Gluttony Token lures 1 enemy unit from next door onto it, and that unit must fight your Millions there.
  • Summon the King: 1 Gold, 1 Stone, 1 Wood: the King appears at a Burrow and every other player draws a Forage card. With the King on the board, Multiply places 1 Millions anywhere once per turn.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -287,7 +287,7 @@ Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldro
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
- • Necrosis: Explode a Bloat: 2 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).
+ • Necrosis: Draw phase only: explode a Bloat for 1 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • No building: You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).
@@ -322,7 +322,7 @@ Units (Attack / Defense / HP)
  • Vanguard 0/2/2, special
  • Brute 2/0/2, special
 How other players score against them
- • Removing a Necromouser special unit: Authority equal to its summoning cost (1/3/3) + free loot 1 equipment material (adds 1 Skeleton to Cauldron).
+ • Removing a Necromouser special unit: 1 Authority for the Bloat, 2 for the Vanguard or the Brute + free loot 1 equipment material (adds 1 Skeleton to Cauldron).
  • Reducing the Necromouser to 0 HP (Cowardice triggers): 2 Authority.
  • Removing an isolated Miasma Tile: Attacker gains 1 Authority, Necromouser adds 1 Skeleton from supply to Cauldron.
 
@@ -394,7 +394,8 @@ A turn, phase by phase
  • Mellow: When the Trader is attacked, he deals no damage back.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
- • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Morale (1 Gold, a guest on his tile fights for you).
+ • Deceivers: A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver: never a guest again, and the Riverkeeper can drown it.
+ • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Retribution (1 Gold, the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority on a stream).
  • Recruit: 1 Capybara at every Wallow.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -499,7 +500,7 @@ A turn, phase by phase
  • Bindings: Each demon's Binding is checked. Pay it, or the demon is Unbound and its penalty hits you. You can keep 10 Gold.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Greed (Lord of War): Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold.
+ • Greed (Lord of War): Every battle the Lord of War wins, on anyone's turn, you take 1 Authority or 1 Gold.
  • Fear (Lord of War): Enemy units on his tile have -1 Defense.
  • Subservience (Horned Beast): A player under a Subservience restriction pays it in their own Draw phase.
 
@@ -610,7 +611,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 
 Words to know
- • Glacier Tiles: Enemies can't loot, build or place faction tiles on them, and can't remove them.
+ • Glacier Tiles: Enemies can loot them only for 1 Stone, and can't build or place faction tiles on them or remove them.
  • Huddle: Each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending.
  • Frozen: Units pushed into walls or melting ice are frozen for a turn.
 

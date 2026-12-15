@@ -333,6 +333,39 @@ namespace CrittersOfCalamity.Visuals
             _anim.Sample();
         }
 
+        /// <summary>Retribution: dragged down into the water, held under, then bobs back up (if it survived).</summary>
+        public void Sink(float delay = 0f)
+        {
+            if (Dying) return;
+            if (_act != null) StopCoroutine(_act);
+            _act = StartCoroutine(SinkRoutine(delay));
+        }
+        private IEnumerator SinkRoutine(float delay)
+        {
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            HoldStill(true);
+            var start = transform.localPosition;
+            float depth = 0.55f * transform.lossyScale.y;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.7f)
+            {
+                float k = t * t;
+                transform.localPosition = start + Vector3.down * depth * k + new Vector3(Mathf.Sin(t * 30f) * 0.02f, 0f, 0f);
+                transform.localRotation = Quaternion.Euler(Mathf.Sin(t * 20f) * 12f, 0f, Mathf.Cos(t * 17f) * 10f);
+                yield return null;
+            }
+            for (float w = 0f; w < 0.5f; w += BoardAnim.Dt) yield return null;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.6f)
+            {
+                transform.localPosition = start + Vector3.down * depth * (1f - t) * (1f - t);
+                transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 12f) * 6f * (1f - t));
+                yield return null;
+            }
+            transform.localPosition = start;
+            transform.localRotation = Quaternion.identity;
+            HoldStill(false);
+            _act = null;
+        }
+
         /// <summary>Winners cheer, losers flinch (after the battle dice).</summary>
         public void React(bool won) => PlayClip(won ? "Cheer" : "Hit", false);
 

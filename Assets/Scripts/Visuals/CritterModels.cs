@@ -99,7 +99,7 @@ namespace CrittersOfCalamity.Visuals
                 case "squirrel": if (!SculptedModel(body, "Models/Squirrel", a, b, 0.46f, u)) Squirrel(body, a, b); break;
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
-                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 0.68f)) { Capybara(body, a, b); Pack(body, b); } break;
+                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 1.1f)) { Capybara(body, a, b); Pack(body, b); } break;
                 case "riverkeeper":
                     // the same brown fur as the other capybaras, a river-blue blanket and a raised stone plinth so he stands out
                     b = Palette.FromHex("#68B5D6");
@@ -163,6 +163,26 @@ namespace CrittersOfCalamity.Visuals
         /// Its materials are named by role and recolored here, so the model still wears the owner's faction colors
         /// and the Palette accents. Returns false if the model isn't in the project.
         /// </summary>
+        static Mesh _bake;
+        /// <summary>World bounds of a renderer; a skinned mesh is baked in its current pose so the bounds are exact.</summary>
+        static Bounds TrueBounds(Renderer r)
+        {
+            if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+            {
+                if (_bake == null) _bake = new Mesh();
+                smr.BakeMesh(_bake, true);
+                var vs = _bake.vertices;
+                if (vs.Length > 0)
+                {
+                    var m = smr.transform.localToWorldMatrix;
+                    var b = new Bounds(m.MultiplyPoint3x4(vs[0]), Vector3.zero);
+                    for (int i = 1; i < vs.Length; i++) b.Encapsulate(m.MultiplyPoint3x4(vs[i]));
+                    return b;
+                }
+            }
+            return r.bounds;
+        }
+
         internal static bool SculptedModel(Transform parent, string resource, Color a, Color b, float scale, UnitInstance unit = null, int count = 0)
         {
             // Units have a rigged copy with animation clips (Tools/Blender/rig_units.py); everything else uses the sculpt
@@ -201,14 +221,16 @@ namespace CrittersOfCalamity.Visuals
             var rs = Array.FindAll(go.GetComponentsInChildren<Renderer>(true), r => !r.name.StartsWith("Gear_") && !r.name.StartsWith("Count_"));
             if (rs.Length > 0)
             {
-                var bounds = rs[0].bounds;
-                foreach (var r in rs) bounds.Encapsulate(r.bounds);
+                // skinned meshes report loose, root-bone-relative bounds before their first animated frame (the Trader's sled
+                // put his lowest point well below the real one, so he floated), so measure the posed mesh itself
+                var bounds = TrueBounds(rs[0]);
+                foreach (var r in rs) bounds.Encapsulate(TrueBounds(r));
                 float parentScale = Mathf.Max(0.0001f, parent.lossyScale.x);
                 float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z)) / parentScale;
                 if (longest > 0.0001f) holder.transform.localScale = Vector3.one * (scale / longest);
                 // stand it on the base: lowest point of the bare model at the holder's floor
                 float minY = float.MaxValue;
-                foreach (var r in rs) minY = Mathf.Min(minY, r.bounds.min.y);
+                foreach (var r in rs) minY = Mathf.Min(minY, TrueBounds(r).min.y);
                 float floor = parent.position.y;
                 holder.transform.position += Vector3.up * (floor - minY);
             }
@@ -251,6 +273,9 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Rope") ? Palette.ParchmentMap
                             : n.StartsWith("Gold") ? Palette.AuthorityGold
                             : n.StartsWith("Silk") ? Palette.SilkWhite
+                            : n.StartsWith("Quilt") ? new Color(0.49f, 0.61f, 0.77f)   // the Capybara Trader's blue quilted blanket
+                            : n.StartsWith("Stitch") ? new Color(0.93f, 0.95f, 0.96f)
+                            : n.StartsWith("Fleece") ? new Color(0.92f, 0.87f, 0.78f)
                             : n.StartsWith("Ice") ? Palette.IceBlue
                             : n.StartsWith("Snow") ? Palette.SnowWhite
                             : Palette.InkAccent;                   // Quilt, Ink

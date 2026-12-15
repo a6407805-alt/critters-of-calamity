@@ -31,7 +31,12 @@ namespace CrittersOfCalamity.Engine
         public int Thorns;              // the Blooming Briar's own Thorns (0-6)
         public int BonusAttack;
         public int BonusDefense;
-        public bool IsGuest;
+        private bool _isGuest;
+        /// <summary>A Capybara guest. A Deceiver can never be a guest again.</summary>
+        public bool IsGuest { get => _isGuest && !IsDeceiver; set => _isGuest = value && !IsDeceiver; }
+        /// <summary>Deceiver (Capybara Caravan): a guest that destroyed a Wallow, attacked a Capybara unit or dealt damage to one.
+        /// It loses guest status for good, and the Riverkeeper can drown it (Retribution).</summary>
+        public bool IsDeceiver;
         public bool CannotMoveThisTurn;
         public bool HasMovedThisTurn;
         public int TrapLeafTurnsRemaining; // Trap Leaf immobilizes for rest of turn + next turn (Part 15 Faction 4)
@@ -113,10 +118,9 @@ namespace CrittersOfCalamity.Engine
         public List<RelicCardDef> RelicHand = new List<RelicCardDef>();
         public List<RelicCardDef> TableRelics = new List<RelicCardDef>();
         public List<FactionSubDeckCardDef> PurchasedTradedGoods = new List<FactionSubDeckCardDef>();
-        /// <summary>The Riverkeeper's Pact gear the Capybaras have bought ("deluge", "stomp", "morale"); lost if he leaves the board.</summary>
+        /// <summary>The Riverkeeper's Pact gear the Capybaras have bought ("deluge", "stomp", "retribution"); lost if he leaves the board.</summary>
         public List<string> RiverkeeperGear = new List<string>();
-        /// <summary>Morale: the guest chosen to fight for the Capybaras in their next battle on the Riverkeeper's tile this turn.</summary>
-        public string MoraleGuestId;
+
         public bool HorseHairBrushReady;   // Traded Good discarded in an Excavation phase: the next unearth or assemble costs 1 less
 
         // Faction 1: Curly Tail's Warband Meters & State
@@ -300,9 +304,8 @@ namespace CrittersOfCalamity.Engine
         public List<UnitInstance> AttackerDamageOrder = new List<UnitInstance>();
         public List<UnitInstance> DefenderDamageOrder = new List<UnitInstance>();
         public int QuickFeetEligiblePlayerIndex = -1;
-        /// <summary>Morale (Riverkeeper): a guest fighting for the Capybaras in this battle, and on which side.</summary>
-        public UnitInstance MoraleGuest;
-        public bool MoraleForAttacker;
+        /// <summary>Units that were guests when the battle began (a guest that deals damage to a Capybara becomes a Deceiver).</summary>
+        public List<UnitInstance> GuestsAtStart = new List<UnitInstance>();
     }
 
     /// <summary>
@@ -962,7 +965,6 @@ namespace CrittersOfCalamity.Engine
 
             CurrentTurnPlayerIndex = playerIndex;
             var p = Players[CurrentTurnPlayerIndex];
-            foreach (var pl in Players) pl.MoraleGuestId = null;   // Morale lasts only for the turn it was used
 
             // Reset per-turn flags
             UsedUnearthThisTurn = false;
@@ -1183,6 +1185,7 @@ namespace CrittersOfCalamity.Engine
             _endPhaseIgniteAsked = false;
             _endPhaseFiresResolved = false;
             _hordeUpkeepLeft = -1;
+            _gluttonyLureAsked = false;
             _endPhaseEffectsDone = false;
             _bindingsHandled.Clear();
             ContinueEndPhase();
@@ -1241,6 +1244,24 @@ namespace CrittersOfCalamity.Engine
                                 burrowTiles.RemoveAt(0);
                             }
                             Log($"{p.DisplayName} could not pay 1 Wood or 1 Stone Burrow Upkeep -> Removed 2 Burrows.");
+                        }
+                    }
+                    // Gluttony's Lure: once per turn, a Gluttony Token pulls 1 enemy unit in from next door; it must fight
+                    if (!_gluttonyLureAsked)
+                    {
+                        _gluttonyLureAsked = true;
+                        _lureOptions = GluttonyLureOptions(p);
+                        if (_lureOptions.Count > 0)
+                        {
+                            _endPhaseIgniteAsked = true;   // on resuming, don't pay out the Burrow Effect a second time
+                            var lc = NewChoice("gluttony_lure", p.PlayerIndex, "Gluttony's Lure",
+                                "Once per turn: a Gluttony Token lures 1 enemy unit from an adjacent tile onto its tile. That unit then fights your Millions there in a free battle (only that unit attacks).");
+                            foreach (var o in _lureOptions)
+                                AddOption(lc, $"Lure {Players[o.Unit.OwnerPlayerIndex].DisplayName}'s {o.Unit.Definition.Name} from {o.From.Coord} to {o.To.Coord}");
+                            AddOption(lc, "Don't lure anyone this turn");
+                            lc.CanSkip = false;
+                            OnStateChanged?.Invoke();
+                            return;
                         }
                     }
                     // Out of Hibernation: at each Burrow tile with < 3 Millions, place 1 Millions (Line 483)
@@ -1853,8 +1874,8 @@ namespace CrittersOfCalamity.Engine
             if ((tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                 tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin))
                 return $"an enemy building or token is on {coord}. Remove it before you loot.";
-            if (IsGlacier(tile))
-                return p.Faction.Id != FactionId.GlacierKingdom ? "enemies can't loot a Glacier Tile." : "a Penguin has to be on the Glacier Tile to loot it (Ice Fishing).";
+            if (IsGlacier(tile) && p.Faction.Id == FactionId.GlacierKingdom && !Has(tile, p, "penguin"))
+                return "a Penguin has to be on the Glacier Tile to loot it (Ice Fishing).";
             if (tile.Overlay == FactionOverlayTileType.Fire)
             {
                 if (p.Faction.Id != FactionId.FirestartingSquirrels) return "only the Squirrels can loot a Fire Tile.";
@@ -2062,10 +2083,11 @@ namespace CrittersOfCalamity.Engine
             Log($"Looted Vault: {p.DisplayName} disassembled '{card.Name}' for {DisassembleLabel(card)}.");
         }
 
-        /// <summary>Part 8 Comeback Mechanic: no units and no buildings on the board (not the Papacy).</summary>
+        /// <summary>Part 8 Comeback Mechanic: no basic units and no buildings on the board (special units, like Curly Tail
+        /// or a summoned demon, don't stop it; not the Papacy, which rebuilds its Citadel instead).</summary>
         public bool QualifiesForComeback(PlayerState p) =>
             p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.PrimaryBuilding != BuildingType.None &&
-            !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex) ||
+            !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !u.Definition.IsSpecialUnit) ||
                                    (t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex));
 
         /// <summary>Whether the player's recruitment building can be crafted on this tile now (Part 4 and Part 15 "Building").</summary>
@@ -2435,15 +2457,7 @@ namespace CrittersOfCalamity.Engine
 
 
 
-            // Gluttony Token check (Part 15 Faction 2 Line 491): blocks normal and Supply Line movement while a Millions unit is on tile
-            if (!unrestricted && fromTile.Tokens.Any(t => t.Type == TokenType.Gluttony) &&
-                fromTile.Units.Any(u => u.Faction == FactionId.HordeOfTheMillions) &&
-                p.Faction.Id != FactionId.HordeOfTheMillions &&
-                !movableUnits.All(u => u.CleansedThisTurn))
-            {
-                if (log) Nope("Gluttony Token debuff: Cannot use a Move action to leave this tile while a Millions unit is present!");
-                return false;
-            }
+            // (Gluttony Tokens no longer hold units in place: they lure them in during the Horde's End phase.)
 
             int dist = HexCoord.Distance(fromCoord, toCoord);
             int maxDist = 1;
@@ -2650,9 +2664,9 @@ namespace CrittersOfCalamity.Engine
                                   (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
                                   tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin);
             if (!hasMyUnits || hasEnemyPieces) return false;
-            // Glacier Tiles: enemies can't loot them; Penguins loot them with Ice Fishing
+            // Glacier Tiles: Penguins loot them with Ice Fishing; anyone else chips off 1 Stone
             if (IsGlacier(tile))
-                return p.Faction.Id == FactionId.GlacierKingdom && Has(tile, p, "penguin");
+                return p.Faction.Id != FactionId.GlacierKingdom || Has(tile, p, "penguin");
             // Fire Tiles: only the Squirrels can loot them, and only for Charcoal.
             if (tile.Overlay == FactionOverlayTileType.Fire)
                 return p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac")) &&
@@ -2706,7 +2720,12 @@ namespace CrittersOfCalamity.Engine
             // Glacier Kingdom: the Frozen Harbor gives a Penguin 1 Gold; Ice Fishing is a random 50/50 between Stone and Gold
             if (IsGlacier(tile))
             {
-                if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
+                if (p.Faction.Id != FactionId.GlacierKingdom)
+                {
+                    GainSpecificResourceFromDeck(p, ResourceType.Stone);   // other factions only chip off Stone
+                    Log($"{p.DisplayName} chipped 1 Stone off the Glacier Tile at {coord}.");
+                }
+                else if (tile.Building != null && tile.Building.Type == BuildingType.FrozenHarbor && tile.Building.OwnerPlayerIndex == p.PlayerIndex)
                 {
                     GainSpecificResourceFromDeck(p, ResourceType.Gold);
                     Log($"{p.DisplayName}'s Penguins fished at the Frozen Harbor ({coord}) -> Gained 1 Gold.");
@@ -2938,9 +2957,9 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
-            // Watering Hole: a unit that attacks the Capybara Trader or the Riverkeeper stops being a guest
-            if (defenderUnits.Any(u => u.Definition.Id == "capybara_trader" || u.Definition.Id == "riverkeeper"))
-                EndGuestStatus(attackerUnits, "attacked the Capybara Caravan's host");
+            // Deceivers: guests that attack a Capybara unit (the Trader, the Riverkeeper or any capybara)
+            if (defender.Faction.Id == FactionId.CapybaraCaravan && defenderUnits.Count > 0)
+                EndGuestStatus(attackerUnits, "attacked the Capybara Caravan");
 
             // Part 13: Removing Isolated Enemy Buildings, Tokens, and Removable Tiles (no dice rolled!)
             if (defenderUnits.Count == 0)
@@ -3017,23 +3036,8 @@ namespace CrittersOfCalamity.Engine
                     DefenderPlayerIndex = defender.PlayerIndex
                 }
             };
+            PendingBattle.GuestsAtStart = attackerUnits.Concat(defenderUnits).Where(u => u.IsGuest).ToList();
             Log($"{attacker.DisplayName} declared an attack on {defender.DisplayName} at {coord}.");
-            // Morale: the guest the Capybaras chose fights for them here (never against its own owner)
-            foreach (var side in new[] { attacker, defender })
-            {
-                if (string.IsNullOrEmpty(side.MoraleGuestId)) continue;
-                var other = side == attacker ? defender : attacker;
-                var g = tile.Units.FirstOrDefault(u => u.InstanceId == side.MoraleGuestId);
-                if (g != null && g.IsGuest && g.OwnerPlayerIndex != other.PlayerIndex &&
-                    tile.Units.Any(u => u.OwnerPlayerIndex == side.PlayerIndex && u.Definition.Id == "riverkeeper"))
-                {
-                    PendingBattle.MoraleGuest = g;
-                    PendingBattle.MoraleForAttacker = side == attacker;
-                    side.MoraleGuestId = null;
-                    Log($"Morale: {Players[g.OwnerPlayerIndex].DisplayName}'s {g.Definition.Name} fights for {side.DisplayName}.");
-                }
-            }
-
             ContinuePendingBattle();
             return PendingBattle == null ? LastBattleReport : null;
         }
@@ -3279,13 +3283,6 @@ namespace CrittersOfCalamity.Engine
             pb.AttackerDefensePoints = pb.AttackerUnits.Sum(u => GetUnitBattleDefense(pb.Attacker, pb.Tile, u));
             pb.DefenderAttackPoints = pb.DefenderUnits.Sum(u => GetUnitBattleAttack(pb.Defender, pb.Tile, u));
             pb.DefenderDefensePoints = pb.DefenderUnits.Sum(u => GetUnitBattleDefense(pb.Defender, pb.Tile, u));
-            if (pb.MoraleGuest != null && pb.Tile.Units.Contains(pb.MoraleGuest))
-            {
-                var gOwner = Players[pb.MoraleGuest.OwnerPlayerIndex];
-                int ga = GetUnitBattleAttack(gOwner, pb.Tile, pb.MoraleGuest), gd = GetUnitBattleDefense(gOwner, pb.Tile, pb.MoraleGuest);
-                if (pb.MoraleForAttacker) { pb.AttackerAttackPoints += ga; pb.AttackerDefensePoints += gd; }
-                else { pb.DefenderAttackPoints += ga; pb.DefenderDefensePoints += gd; }
-            }
             pb.Report.AttackerUnitAttackSum = pb.AttackerAttackPoints;
             pb.Report.DefenderUnitDefenseSum = pb.DefenderDefensePoints;
         }
@@ -3359,17 +3356,6 @@ namespace CrittersOfCalamity.Engine
                         pb.AttackerRoll = report.AttackerDice1 = RollD3();
                         pb.DefenderRoll = report.DefenderDice1 = RollD3();
                         report.AttackerDice2 = report.DefenderDice2 = 0;
-                        // Lord of War's Greed: roll a die for each battle it is in
-                        foreach (var side in new[] { pb.AttackerUnits, pb.DefenderUnits })
-                        {
-                            var low = side.FirstOrDefault(u => u.Definition.Id == "lord_of_war");
-                            if (low == null) continue;
-                            var goatP = Players[low.OwnerPlayerIndex];
-                            int g = EffectRoll(goatP.PlayerIndex, "Greed (Lord of War): even = 1 Authority, odd = lose 1 Gold");
-                            if (g % 2 == 0) AwardAuthority(goatP.PlayerIndex, 1, $"Greed (rolled {g})");
-                            else { RemoveResources(goatP, ResourceType.Gold, 1); Log($"Greed rolled {g}: {goatP.DisplayName} lost 1 Gold."); }
-                            Reaction(goatP, "Greed (Lord of War)", $"Lord of War is in this battle, so the Goat player rolled a {g}: " + (g % 2 == 0 ? "even, 1 Authority." : "odd, they lose 1 Gold."));
-                        }
                         RecomputeBattlePoints(pb);
                         OnDiceRolled?.Invoke(report);   // the HUD tumbles both dice for 3 seconds
                         pb.Stage = PendingBattleStage.FigurineAttackerWindow;
@@ -3721,6 +3707,14 @@ namespace CrittersOfCalamity.Engine
                         Log($"{winner.DisplayName} triggered Spoils of War (first win this turn).");
                     }
                 }
+                // Lord of War's Greed: a battle he wins gives 1 Authority or 1 Gold (the Goat player picks)
+                if (winner.Faction.Id == FactionId.GoatCabal &&
+                    (report.WinnerPlayerIndex == report.AttackerPlayerIndex ? pb.AttackerUnits : pb.DefenderUnits).Any(u => u.Definition.Id == "lord_of_war"))
+                {
+                    var greed = NewChoice("greed", winner.PlayerIndex, "Greed (Lord of War)", "The Lord of War won the battle. Take 1 Authority or 1 Gold.");
+                    AddOption(greed, "Gain 1 Authority");
+                    AddOption(greed, "Gain 1 Gold");
+                }
                 if (winner.Faction.Id == FactionId.PlatypusPapacy && winner.CrusadeActive)
                 {
                     winner.PlatypusFaith = Mathf.Min(5, winner.PlatypusFaith + 1);
@@ -3739,6 +3733,20 @@ namespace CrittersOfCalamity.Engine
             if (defender.Faction.Id == FactionId.CarnivorousQueen && pb.DefenderUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(defender);
             TidyChrysalides();
 
+            // Deceivers: a guest whose side dealt damage to the Capybaras in this battle
+            if (pb.GuestsAtStart.Count > 0)
+            {
+                var capySide = attacker.Faction.Id == FactionId.CapybaraCaravan ? attacker : defender.Faction.Id == FactionId.CapybaraCaravan ? defender : null;
+                if (capySide != null)
+                {
+                    bool capyAttacked = capySide == attacker;
+                    int dealtToCapy = report.IsTie ? 1
+                                    : report.WinnerPlayerIndex == capySide.PlayerIndex ? report.MandatoryLoserDamageDealt : report.WinnerDamageDealt;
+                    var otherUnits = capyAttacked ? pb.DefenderUnits : pb.AttackerUnits;
+                    if (dealtToCapy > 0)
+                        EndGuestStatus(pb.GuestsAtStart.Where(u => otherUnits.Contains(u)).Select(u => { u.IsGuest = true; return u; }).ToList(), "dealt damage to the Capybara Caravan");
+                }
+            }
             if (pb.ConsumesMainPhaseAction) SpendBattleAction();
             report.SummaryLog = $"Battle at {report.TileCoord}: {attacker.DisplayName} ({report.AttackerTotal}) vs {defender.DisplayName} ({report.DefenderTotal}) -> " +
                                 (report.IsTie ? "Tie (1HP each)" : $"{Players[report.WinnerPlayerIndex].DisplayName} wins ({report.WinnerDamageDealt}HP dealt)!");
@@ -3748,7 +3756,63 @@ namespace CrittersOfCalamity.Engine
             LastBattleReport = report;
             OpenNextQueuedChoice();
             OnBattleResolved?.Invoke(report);
+            // a lured unit's battle happens in the Horde's End phase, which carries on once it is over
+            if (_lureBattleResumesEndPhase && CurrentPhase == TurnPhase.EndPhase && PendingChoice == null)
+            {
+                _lureBattleResumesEndPhase = false;
+                ContinueEndPhase();
+                return;
+            }
             OnStateChanged?.Invoke();
+        }
+
+        /// <summary>Retribution: the last unit the Riverkeeper drowned (for the sinking animation; not game state).</summary>
+        public string LastDrownedUnitId;
+
+        private class LureOption { public UnitInstance Unit; public HexTileState From, To; }
+        private bool _gluttonyLureAsked;
+        private List<LureOption> _lureOptions = new List<LureOption>();
+        private bool _lureBattleResumesEndPhase;
+
+        /// <summary>Every enemy unit next to a Gluttony Token (with a Millions unit on it) that could be lured onto it.</summary>
+        private List<LureOption> GluttonyLureOptions(PlayerState horde)
+        {
+            var l = new List<LureOption>();
+            foreach (var t in Board.Values.Where(t => t.Tokens.Any(k => k.Type == TokenType.Gluttony && k.OwnerPlayerIndex == horde.PlayerIndex) &&
+                                                      t.Units.Any(u => u.OwnerPlayerIndex == horde.PlayerIndex)))
+                foreach (var n in t.Coord.GetNeighbors())
+                {
+                    if (!Board.TryGetValue(n, out var from)) continue;
+                    foreach (var u in from.Units.Where(u => u.OwnerPlayerIndex != horde.PlayerIndex && !IsRooted(u) && !u.Frozen))
+                        if (RoomOnTile(t, u.OwnerPlayerIndex) > 0 && !l.Any(x => x.Unit == u && x.To == t))
+                            l.Add(new LureOption { Unit = u, From = from, To = t });
+                }
+            return l;
+        }
+
+        /// <summary>The gluttony_lure choice: pull the unit in and start its free battle against the Horde there.</summary>
+        private void ResolveGluttonyLure(PlayerState horde, int option)
+        {
+            if (option < 0 || option >= _lureOptions.Count) { Log($"{horde.DisplayName} lured no one this turn."); ContinueEndPhase(); return; }
+            var o = _lureOptions[option];
+            if (!o.From.Units.Contains(o.Unit)) { ContinueEndPhase(); return; }
+            RelocateUnits(o.From, o.To, new List<UnitInstance> { o.Unit });
+            var victim = Players[o.Unit.OwnerPlayerIndex];
+            Log($"Gluttony's Lure: {victim.DisplayName}'s {o.Unit.Definition.Name} was lured from {o.From.Coord} onto the Gluttony Token at {o.To.Coord}.");
+            Reaction(victim, "Gluttony's Lure", $"Your {o.Unit.Definition.Name} was lured onto the Horde's Gluttony Token at {o.To.Coord}. It fights the Millions there in a free battle.");
+            var defenders = o.To.Units.Where(u => u.OwnerPlayerIndex == horde.PlayerIndex).ToList();
+            if (defenders.Count == 0) { ContinueEndPhase(); return; }
+            _lureBattleResumesEndPhase = true;
+            PendingBattle = new PendingBattleState
+            {
+                Tile = o.To, Attacker = victim, Defender = horde,
+                AttackerUnits = new List<UnitInstance> { o.Unit }, DefenderUnits = defenders,
+                ConsumesMainPhaseAction = false, Stage = PendingBattleStage.AttackerRollWindow,
+                Report = new BattleReport { TileCoord = o.To.Coord, AttackerPlayerIndex = victim.PlayerIndex, DefenderPlayerIndex = horde.PlayerIndex }
+            };
+            Log($"{victim.DisplayName}'s lured {o.Unit.Definition.Name} attacks {horde.DisplayName} at {o.To.Coord} (free battle).");
+            ContinuePendingBattle();
+            if (PendingBattle == null && _lureBattleResumesEndPhase) { _lureBattleResumesEndPhase = false; ContinueEndPhase(); }
         }
 
         /// <summary>The tile a unit is standing on (null if it isn't on the board).</summary>
@@ -4137,8 +4201,8 @@ namespace CrittersOfCalamity.Engine
                         authGain = 1;
                         Players[removerPlayerIndex].ResourcePile.Add(DrawRandomResourceCard());
                     }
-                    else if (u.Definition.Id == "the_vanguard") authGain = 3;
-                    else if (u.Definition.Id == "the_brute") authGain = 3;
+                    else if (u.Definition.Id == "the_vanguard") authGain = 2;
+                    else if (u.Definition.Id == "the_brute") authGain = 2;
                 }
                 else if (u.Definition.Id == "capybara_trader")
                 {
@@ -4441,8 +4505,14 @@ namespace CrittersOfCalamity.Engine
         internal void EndGuestStatus(IEnumerable<UnitInstance> units, string why)
         {
             var ended = units.Where(u => u.IsGuest).ToList();
-            foreach (var u in ended) u.IsGuest = false;
-            if (ended.Count > 0) Log($"{Players[ended[0].OwnerPlayerIndex].DisplayName}'s units are no longer guests: they {why}.");
+            foreach (var u in ended) { u.IsGuest = false; u.IsDeceiver = true; }
+            if (ended.Count > 0)
+            {
+                Log($"{Players[ended[0].OwnerPlayerIndex].DisplayName}'s guests {why}: they are Deceivers now.");
+                var capy = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
+                if (capy != null)
+                    Reaction(capy, "Deceivers", $"{Players[ended[0].OwnerPlayerIndex].DisplayName}'s guests {why}. They are Deceivers now: they can never be guests again, and your Riverkeeper can drown them (Retribution).");
+            }
         }
 
         public void PlaceBuilding(HexCoord coord, BuildingType type, PlayerState owner)

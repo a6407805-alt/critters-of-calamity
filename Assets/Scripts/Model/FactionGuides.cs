@@ -93,7 +93,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Recruit", "1 Millions at every Burrow."),
                     S("Move", "Send groups of 3 or more onto tiles with enemy pieces."),
-                    S("Other People's Gluttony", "Discard 1 Gold to put a Gluttony Token on a Millions tile: enemy units there can't Move away while a Millions unit is on it."),
+                    S("Other People's Gluttony", "Discard 1 Gold to put a Gluttony Token on a Millions tile. Once per turn in your End phase, a Gluttony Token lures 1 enemy unit from next door onto it, and that unit must fight your Millions there."),
                     S("Summon the King", "1 Gold, 1 Stone, 1 Wood: the King appears at a Burrow and every other player draws a Forage card. With the King on the board, Multiply places 1 Millions anywhere once per turn.")
                 },
                 End = new[]
@@ -190,7 +190,7 @@ namespace CrittersOfCalamity.Model
                 Description = "A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.",
                 Objective = "Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1 or 3 Authority when summoned.",
                 Engine = "Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).",
-                Draw = new[] { S("Necrosis", "Explode a Bloat: 2 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).") },
+                Draw = new[] { S("Necrosis", "Draw phase only: explode a Bloat for 1 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).") },
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
                 Main = new[]
                 {
@@ -272,7 +272,8 @@ namespace CrittersOfCalamity.Model
                     S("Mellow", "When the Trader is attacked, he deals no damage back."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
                     S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack."),
-                    S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Morale (1 Gold, a guest on his tile fights for you)."),
+                    S("Deceivers", "A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver: never a guest again, and the Riverkeeper can drown it."),
+                    S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Retribution (1 Gold, the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority on a stream)."),
                     S("Recruit", "1 Capybara at every Wallow.")
                 },
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
@@ -356,7 +357,7 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("Greed (Lord of War)", "Every battle the Lord of War is in, on anyone's turn, you roll a die: even gives 1 Authority, odd costs 1 Gold."),
+                    S("Greed (Lord of War)", "Every battle the Lord of War wins, on anyone's turn, you take 1 Authority or 1 Gold."),
                     S("Fear (Lord of War)", "Enemy units on his tile have -1 Defense."),
                     S("Subservience (Horned Beast)", "A player under a Subservience restriction pays it in their own Draw phase.")
                 },
@@ -427,7 +428,7 @@ namespace CrittersOfCalamity.Model
                 End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
                 Mechanics = new[]
                 {
-                    S("Glacier Tiles", "Enemies can't loot, build or place faction tiles on them, and can't remove them."),
+                    S("Glacier Tiles", "Enemies can loot them only for 1 Stone, and can't build or place faction tiles on them or remove them."),
                     S("Huddle", "Each Penguin on a tile with 3 or more of your Penguins has +1 Defense, attacking or defending."),
                     S("Frozen", "Units pushed into walls or melting ice are frozen for a turn.")
                 },

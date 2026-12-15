@@ -77,6 +77,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             IsOpen = false;
             Ui.Hide(_root, true);
+            _ui.Hud.RefreshChoicesAfterBattle();   // popups that waited (Spoils of War, Pillage) can open now
         }
     }
 

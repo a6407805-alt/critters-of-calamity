@@ -139,6 +139,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         }
 
         public void MarkDirty() => _dirty = true;
+        /// <summary>A battle result is on screen or about to be (choices that follow a battle wait for it).</summary>
+        public bool BattleResultPending => Combat != null && (Combat.IsOpen || _battles.Count > 0);
         void QueueBattle(BattleReport r) { if (r != null) _battles.Enqueue(r); }
 
         public void OpenLobby() { _lobbyOpen = true; Lobby.Open(); _dirty = true; }

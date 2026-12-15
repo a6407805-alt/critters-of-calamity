@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using CrittersOfCalamity.Model;
 using CrittersOfCalamity.Engine;
+using CrittersOfCalamity.UI;
 
 namespace CrittersOfCalamity.Visuals
 {
@@ -339,6 +340,92 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>How much bigger tiles are than the original 1.15 board (environment and camera scale with it).</summary>
         private float K => HexRadius / 1.15f;
 
+        readonly Dictionary<string, Material> _texMats = new Dictionary<string, Material>();
+        /// <summary>A lit material tinted <paramref name="tint"/> with a HUD texture tiled over it (the rings match the HUD).</summary>
+        private Material TexturedMaterial(Color tint, string tex, float tiling, float smooth)
+        {
+            string key = tex + ColorUtility.ToHtmlStringRGB(tint) + tiling;
+            if (_texMats.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(GetMaterial(tint, smooth));
+            var t = Resources.Load<Texture2D>(tex);
+            if (t != null)
+            {
+                t.wrapMode = TextureWrapMode.Repeat;
+                m.mainTexture = t;
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
+                m.mainTextureScale = new Vector2(tiling, tiling);
+                if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(tiling, tiling));
+            }
+            _texMats[key] = m;
+            return m;
+        }
+
+        /// <summary>A flat ring (an annulus with a little height) lying on the table.</summary>
+        private GameObject Annulus(string name, float rIn, float rOut, float y, float h, Material mat, int seg = 160)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_boardRoot, false);
+            go.transform.localPosition = new Vector3(0f, y, 0f);
+            var v = new List<Vector3>(); var tr = new List<int>(); var uv = new List<Vector2>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                v.Add(new Vector3(c * rIn, h, sn * rIn)); v.Add(new Vector3(c * rOut, h, sn * rOut));     // top
+                v.Add(new Vector3(c * rOut, 0f, sn * rOut)); v.Add(new Vector3(c * rIn, 0f, sn * rIn));   // outer and inner bottom edges
+                float u = i / (float)seg * 8f;
+                uv.Add(new Vector2(u, 0f)); uv.Add(new Vector2(u, 1f)); uv.Add(new Vector2(u, 1.1f)); uv.Add(new Vector2(u, -0.1f));
+                if (i == seg) break;
+                int b = i * 4, n = b + 4;
+                tr.AddRange(new[] { b, n, b + 1, b + 1, n, n + 1 });          // top
+                tr.AddRange(new[] { b + 1, n + 1, b + 2, b + 2, n + 1, n + 2 });  // outer wall
+                tr.AddRange(new[] { b + 3, n + 3, b, b, n + 3, n });          // inner wall
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetTriangles(tr, 0); mesh.SetUVs(0, uv); mesh.RecalculateNormals();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        /// <summary>The trim on the two rings: bronze inlay lines, a dark carved band with bronze studs on the sandstone
+        /// border, and a bronze edge round the walnut table, like the frames of the HUD panels and the relic cards.</summary>
+        private void BuildTableTrim(float border, float table)
+        {
+            var bronze = GetMaterial(RuinTheme.Bronze, 0.75f);
+            var gold = GetMaterial(Palette.FromHex("#C9A85C"), 0.7f);
+            var band = TexturedMaterial(RuinTheme.Panel, "UI/ui_stone", 10f, 0.3f);
+            float top = -0.10f + 0.06f;   // the border cylinder's top surface
+            // sandstone border: a dark carved band between two bronze lines, studded at every 15 degrees
+            float r0 = 13.1f * K;   // the water's edge
+            Annulus("BorderInnerLine", r0 + 0.05f * K, r0 + 0.16f * K, top, 0.012f, bronze);
+            Annulus("BorderBand", border - 0.95f * K, border - 0.45f * K, top, 0.008f, band);
+            Annulus("BorderBandLineIn", border - 1.0f * K, border - 0.92f * K, top, 0.014f, gold);
+            Annulus("BorderBandLineOut", border - 0.48f * K, border - 0.40f * K, top, 0.014f, gold);
+            Annulus("BorderOuterLip", border - 0.08f * K, border + 0.04f * K, top - 0.02f, 0.03f, bronze);
+            float mid = border - 0.70f * K;
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i * 15f * Mathf.Deg2Rad;
+                var stud = GameObject.CreatePrimitive(i % 6 == 0 ? PrimitiveType.Cube : PrimitiveType.Cylinder);
+                Destroy(stud.GetComponent<Collider>());
+                stud.name = "BorderStud";
+                stud.transform.SetParent(_boardRoot, false);
+                stud.transform.localPosition = new Vector3(Mathf.Cos(a) * mid, top + 0.012f, Mathf.Sin(a) * mid);
+                if (i % 6 == 0)
+                {
+                    // a bronze diamond at the four compass points
+                    stud.transform.localRotation = Quaternion.Euler(0f, 45f - i * 15f, 0f);
+                    stud.transform.localScale = new Vector3(0.34f * K, 0.02f, 0.34f * K);
+                }
+                else stud.transform.localScale = new Vector3(0.16f * K, 0.01f, 0.16f * K);
+                stud.GetComponent<Renderer>().sharedMaterial = bronze;
+            }
+            // walnut table: a bronze edge and an inlay line just inside it
+            float ttop = -0.38f + 0.25f;
+            Annulus("TableEdge", table - 0.12f * K, table + 0.02f * K, ttop - 0.01f, 0.03f, bronze);
+            Annulus("TableInlay", table - 0.55f * K, table - 0.47f * K, ttop, 0.006f, gold);
+        }
+
         private void BuildStaticTableAndHexGrid()
         {
             if (_boardRoot != null)
@@ -365,7 +452,9 @@ namespace CrittersOfCalamity.Visuals
             rim.transform.SetParent(_boardRoot, false);
             rim.transform.localPosition = new Vector3(0f, -0.10f, 0f);
             rim.transform.localScale = new Vector3(28.5f * K, 0.06f, 28.5f * K);
-            rim.GetComponent<Renderer>().sharedMaterial = GetMaterial(Palette.ParchmentMap, 0.3f);
+            rim.GetComponent<Renderer>().sharedMaterial = TexturedMaterial(RuinTheme.Sandstone, "UI/ui_parchment", 6f, 0.25f);
+            table.GetComponent<Renderer>().sharedMaterial = TexturedMaterial(Palette.FromHex("#4A3320"), "UI/ui_stone", 5f, 0.35f);
+            BuildTableTrim(28.5f * K / 2f, 36f * K / 2f);
 
             var oceanWater = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(oceanWater.GetComponent<Collider>());

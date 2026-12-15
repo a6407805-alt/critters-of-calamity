@@ -499,6 +499,7 @@ namespace CrittersOfCalamity.UI
                     if (u.Definition.Id == "riverkeeper" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Count > 0)
                         tags.Add("<color=#68B5D6><b>Gear:</b></color> " + string.Join(", ", _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Select(CrittersGameEngine.RiverkeeperGearName)));
                     if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
+                    if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
                     if (tags.Count > 0) sb.AppendLine(string.Join(" · ", tags));
@@ -545,7 +546,7 @@ namespace CrittersOfCalamity.UI
                     if (t == null) break;
                     sb.AppendLine($"<b>{TokenNames.Of(t.Type)}{(t.Type == TokenType.Snowfall3 ? "" : " Token")}</b> ({OwnerLabel(t.OwnerPlayerIndex)})");
                     if (t.Type == TokenType.Catapult) sb.AppendLine($"Uses left: {t.RemainingUses}");
-                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can never be removed or destroyed. Tanukis pick them up and carry them to a Shrine for 3 Authority each.");
+                    if (t.Type == TokenType.Coin) sb.AppendLine("Coin Tokens can never be removed or destroyed. Tanukis pick them up and carry up to 2 Coins at a time (a tile still holds at most 2 tokens) to a Shrine for 3 Authority each.");
                     sb.AppendLine(TokenRulesText(t.Type));
                     if (t.Type != TokenType.Coin && t.OwnerPlayerIndex >= 0)
                         sb.AppendLine(ProtectionText(piece.Coord, t.OwnerPlayerIndex, TokenNames.Of(t.Type) + (t.Type == TokenType.Snowfall3 ? "" : " Token"), "token", full));
@@ -612,14 +613,14 @@ namespace CrittersOfCalamity.UI
                         sb.AppendLine(full ? "• Linked War Parties and Supply Line Tiles (within 2 tiles of each other) let Curly Tail's units travel between them in one Move.\n" +
                                              "• It stays a forest tile for everything else (looting, building).\n" +
                                              "• Remove it: battle on this tile when no Curly Tail units are here, for 1 Authority."
-                                           : "Linked War Parties and Supply Line Tiles let Curly Tail's units travel between them in one Move.");
+                                           : "Linked War Parties let Curly Tail's units travel between them in one Move.");
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
-                        sb.AppendLine("Only the Glacier Kingdom can loot or use it.");
+                        sb.AppendLine("Other factions loot it only for 1 Stone. Only the Glacier Kingdom can use it.");
                     else if (tile.Overlay == FactionOverlayTileType.Fire && !full)
                         sb.AppendLine("Burns in the Squirrels' End phase. Moving onto it costs 1 HP.");
                     else if (tile.Overlay == FactionOverlayTileType.Glacier)
-                        sb.AppendLine("• Only the Glacier Kingdom can loot it: Ice Fishing gives a Penguin here 1 Stone or 1 Gold, picked at random.\n" +
-                                      "• Other factions can't build, loot or place faction tiles here, and can't remove it.\n" +
+                        sb.AppendLine("• Ice Fishing: a Penguin here loots 1 Stone or 1 Gold, picked at random.\n" +
+                                      "• Other factions can loot it, but only for 1 Stone. They can't build or place faction tiles here, and can't remove it.\n" +
                                       "• Slip and Slide: any number of your Penguins slide any number of Glacier Tiles in a straight line for 1 Move action, stopping at enemy units and bumping them 1 tile on.\n" +
                                       "• Iceberg Walls stand on its edges; nothing moves across a wall.\n" +
                                       "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
@@ -849,11 +850,11 @@ namespace CrittersOfCalamity.UI
         {
             switch (type)
             {
-                case TokenType.Gluttony: return "While a Millions unit is here, enemy units can't use a Move action to leave this tile.";
+                case TokenType.Gluttony: return "Once per turn in the Horde's End phase, it can lure 1 enemy unit from an adjacent tile onto this tile, and that unit fights the Millions here in a free battle.";
                 case TokenType.Catapult: return "Its owner can launch 1 to 3 Millions (or the King), their choice how many, up to 3 tiles in a straight line, twice in total.";
                 case TokenType.HolyRelic: return "During the Papacy's End phase, each Holy Relic Token gives 1 Faith.";
                 case TokenType.SupplyLine: return "Linked War Parties and Supply Line Tiles let Curly Tail's units travel between them in one Move.";
-                case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move.";
+                case TokenType.Coin: return "Tanukis on this tile hold the coin and carry it when they move (up to 2 Coins at a time).";
                 case TokenType.Oil: return "This tile can become a Fire Tile whatever it is (stream, ruin or a faction's unique tile too): Flameweaver, an Acorn Firestarter or a spreading fire can light it. Placed by the Pyromaniac's Oil Spill (1 Charcoal, on a tile next to him).";
                 case TokenType.InitiationRite: return "Canto Inferno removes it to summon a demon here.";
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";

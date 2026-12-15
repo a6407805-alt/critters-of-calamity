@@ -33,6 +33,8 @@ namespace CrittersOfCalamity.UI
             _choicePopup.SetActive(false);
         }
 
+        internal void RefreshChoicesAfterBattle() => RefreshChoicePopup();
+
         private void RefreshChoicePopup()
         {
             if (_choicePopup == null) return;
@@ -41,6 +43,8 @@ namespace CrittersOfCalamity.UI
 
             // A choice (Prophetic Vision and others) waits until the table-wide popups (End phase summary etc.) are closed.
             if ((_announcePopup != null && _announcePopup.activeSelf) || _diceRolling || InTutorial) { _choicePopup.SetActive(false); return; }
+            // the Spoils of War / Pillage popups after a battle wait until its result popup has been closed
+            if ((ToolkitOn && _toolkit.BattleResultPending) || (_battlePopupModal != null && _battlePopupModal.activeSelf)) { _choicePopup.SetActive(false); return; }
 
             bool mine = ControlsSeat(c.PlayerIndex);
             string key = $"{c.Kind}|{c.PlayerIndex}|{c.Options.Count}|{c.Tiles.Count}|{mine}|{_engine.TurnNumber}";

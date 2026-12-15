@@ -139,6 +139,12 @@ namespace CrittersOfCalamity.Engine
         public bool ResolveChoice(int seat, int option, HexCoord tile)
         {
             bool ok = ResolveChoiceCore(seat, option, tile);
+            // the Horde's End phase carries on once a lured unit's battle and everything after it is done
+            if (ok && _lureBattleResumesEndPhase && PendingBattle == null && PendingChoice == null && CurrentPhase == TurnPhase.EndPhase)
+            {
+                _lureBattleResumesEndPhase = false;
+                ContinueEndPhase();
+            }
             if (ok && _deferredAbilityAnim != null) { FlushDeferredAbilityAnim(); if (_deferredAbilityAnim == null) OnStateChanged?.Invoke(); }
             return ok;
         }
@@ -363,6 +369,10 @@ namespace CrittersOfCalamity.Engine
                     break;
                 }
 
+                case "gluttony_lure":
+                    ResolveGluttonyLure(p, option);
+                    break;
+
                 case "horde_upkeep":
                 {
                     var pay = option == 1 ? ResourceType.Stone : ResourceType.Wood;
@@ -463,6 +473,11 @@ namespace CrittersOfCalamity.Engine
                     BloomHit(bt2, hit ?? mine.OrderBy(u => u.CurrentHP).First(), c.OtherPlayer);
                     break;
                 }
+
+                case "greed":
+                    if (option == 1) { GainSpecificResourceFromDeck(p, ResourceType.Gold); Log($"Greed: {p.DisplayName} took 1 Gold."); }
+                    else AwardAuthority(p.PlayerIndex, 1, "Greed (Lord of War won a battle)");
+                    break;
 
                 case "spoils":
                     GainSpecificResourceFromDeck(p, option == 1 ? ResourceType.Stone : ResourceType.Wood);
