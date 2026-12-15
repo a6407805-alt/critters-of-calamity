@@ -222,25 +222,30 @@ def mole(ox=0.0, oy=0.0, s=1.0, bag=True):
     """A big round furry brown mole in brass goggles and a leather harness, smiling, with huge pale digging claws."""
     X = lambda x, y, z: (ox + x * s, oy + y * s, z * s)
     R = lambda *v: tuple(a * s for a in v)
-    sphere(X(0, 0.04, 0.34), R(0.36, 0.32, 0.36), "Brown")                 # one round furry lump
-    sphere(X(0, -0.12, 0.52), R(0.26, 0.22, 0.20), "Brown")                # face
-    sphere(X(0, -0.33, 0.50), R(0.07, 0.07, 0.06), "Nose")                 # nose
-    sphere(X(0, -0.29, 0.43), R(0.08, 0.03, 0.035), "Ink", subd=0)          # open smile
-    sphere(X(0, -0.30, 0.425), R(0.045, 0.02, 0.018), "Nose", subd=0)
+    sphere(X(0, 0.04, 0.30), R(0.38, 0.33, 0.30), "Brown")                 # round, bottom-heavy furry body
+    sphere(X(0, -0.08, 0.58), R(0.28, 0.25, 0.23), "Brown")                # head: the highest point, no hump behind it
+    for (x, y, z) in [(0, 0.02, 0.80), (0.09, -0.04, 0.79), (-0.08, 0.06, 0.79)]:
+        cone(X(x, y, z), 0.03 * s, 0.06 * s, "Brown")                       # a few fuzzy tufts on the crown
+    # the long pink-tipped mole snout poking forward from under the goggles
+    limb(X(0, -0.25, 0.56), X(0, -0.43, 0.52), 0.075 * s, 0.035 * s, "Brown")
+    sphere(X(0, -0.44, 0.52), R(0.042, 0.04, 0.036), "Nose")
+    sphere(X(0, -0.28, 0.465), R(0.05, 0.025, 0.022), "Ink", subd=0)        # a small happy open mouth under it
+    sphere(X(0, -0.285, 0.46), R(0.03, 0.015, 0.012), "Nose", subd=0)
     for sd in (-1, 1):
-        cyl(X(sd * 0.10, -0.27, 0.60), 0.075 * s, 0.05 * s, "Gold", rot=(80, 0, 0))   # goggle rims
-        cyl(X(sd * 0.10, -0.30, 0.605), 0.058 * s, 0.02 * s, "Ink", rot=(80, 0, 0))
-        sphere(X(sd * 0.12, -0.31, 0.63), R(0.015, 0.005, 0.015), "Glass", subd=0)
-        # spade claws resting in front
-        sphere(X(sd * 0.22, -0.24, 0.10), R(0.11, 0.08, 0.07), "Brown")
+        cyl(X(sd * 0.10, -0.29, 0.66), 0.075 * s, 0.05 * s, "Gold", rot=(75, 0, 0))   # goggle rims
+        cyl(X(sd * 0.10, -0.315, 0.666), 0.058 * s, 0.02 * s, "Ink", rot=(75, 0, 0))
+        sphere(X(sd * 0.12, -0.325, 0.685), R(0.015, 0.005, 0.015), "Glass", subd=0)
+        # the strap runs from each rim back round the head, sitting on the fur
+        tube([X(sd * 0.175, -0.27, 0.66), X(sd * 0.26, -0.15, 0.67), X(sd * 0.28, 0.0, 0.67), X(sd * 0.20, 0.13, 0.68), X(0, 0.18, 0.69)], 0.016 * s, "Leather")
+        # arms come out of the sides and the big pink digging hands rest flat on the ground in front, claws forward
+        limb(X(sd * 0.30, -0.06, 0.24), X(sd * 0.27, -0.22, 0.06), 0.08 * s, 0.065 * s, "Brown")
+        sphere(X(sd * 0.27, -0.26, 0.04), R(0.11, 0.10, 0.04), "Nose")
         for k in range(4):
-            cone(X(sd * (0.15 + 0.045 * k), -0.33, 0.06), 0.022 * s, 0.11 * s, "Nose", rot=(-100, 0, 0))
-        sphere(X(sd * 0.20, 0.02, 0.04), R(0.10, 0.12, 0.04), "Brown")      # feet
-    cyl(X(0, -0.26, 0.60), 0.015 * s, 0.03 * s, "Gold", rot=(0, 90, 0))     # goggle bridge
-    torus(X(0, -0.08, 0.60), 0.245 * s, 0.02 * s, "Leather", rot=(-8, 0, 0))   # goggle strap
-    torus(X(0, 0.02, 0.36), 0.355 * s, 0.014 * s, "Leather", rot=(0, 0, 0))     # harness round the belly
-    tube([X(-0.30, -0.12, 0.38), X(-0.10, -0.30, 0.55), X(0.18, -0.24, 0.66), X(0.30, 0.0, 0.62)], 0.022 * s, "Leather")
-    for p in (X(0, -0.345, 0.36), X(-0.10, -0.30, 0.55)):
+            cone(X(sd * (0.20 + 0.045 * k), -0.38, 0.03), 0.022 * s, 0.13 * s, "Bone", rot=(92, 0, sd * (6 - 4 * k)))
+    cyl(X(0, -0.305, 0.66), 0.015 * s, 0.03 * s, "Gold", rot=(0, 90, 0))   # goggle bridge
+    torus(X(0, 0.04, 0.32), 0.375 * s, 0.014 * s, "Leather", scale=(1, 0.87, 1))                  # harness round the belly
+    tube([X(-0.33, -0.06, 0.32), X(-0.18, -0.24, 0.40), X(0.05, -0.27, 0.44), X(0.24, -0.20, 0.47), X(0.30, 0.02, 0.50)], 0.02 * s, "Leather")
+    for p in (X(0, -0.33, 0.30), X(-0.18, -0.25, 0.40)):
         cube(p, R(0.035, 0.012, 0.03), "Gold", bevel=0.005)
     if bag:
         cube(X(-0.36, 0.06, 0.40), R(0.10, 0.14, 0.12), "Leather", bevel=0.03)
@@ -277,7 +282,7 @@ for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 cc.parts = []; shrew(s=1.2)
 export_groups({"Shrew": cc.parts}, os.path.join(OUT_DIR, "Shrew.fbx"), decimate_over=250, ratio=0.4)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-cc.parts = []; mole(); shrew(0.0, 0.02, 0.62, 0.85, yaw=-15)
+cc.parts = []; mole(); shrew(0.0, 0.0, 0.71, 0.85, yaw=-15)
 export_groups({"MoleAndShrew": cc.parts}, os.path.join(OUT_DIR, "MoleAndShrew.fbx"), decimate_over=250, ratio=0.4)
 render_preview(os.path.join(PREV, "duo.png"), (1.2, -2.4, 1.4), (0, 0, 0.55), size=(600, 600), lens=45)
 print("done")

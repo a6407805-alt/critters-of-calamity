@@ -100,7 +100,7 @@ namespace CrittersOfCalamity.Visuals
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
                 // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
-                case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.74f, u)) Boar(body, a, b, true); break;
+                case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.95f, u)) Boar(body, a, b, true); break;
                 // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
                 case "frog": if (!SculptedModel(body, "Models/Frog", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 // The Shrewd Negotiators: the Mole and Shrew and their hooded rat Snatchlings

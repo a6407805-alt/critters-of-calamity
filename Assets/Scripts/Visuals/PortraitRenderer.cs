@@ -46,6 +46,7 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>Call every frame; does nothing unless the request file is there.</summary>
         public static void Poll()
         {
+            if (_nextPoll - Time.unscaledTime > 5f) _nextPoll = 0f;   // a new Play session restarts the clock (statics survive with domain reload off)
             if (Time.unscaledTime < _nextPoll) return;
             _nextPoll = Time.unscaledTime + 2f;
             if (!File.Exists(RequestFile)) return;
