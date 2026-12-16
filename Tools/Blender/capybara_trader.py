@@ -72,16 +72,17 @@ def on_top(x, y):
 # the diamonds wrap round the blanket's sides all the way down to the fleece trim: each stitch line is laid out
 # around the barrel (angle from the top) rather than dropped from above, so it follows the steep sides too
 SRX, SRY, SRZ = 0.33 * K + 0.035 + 0.038, 0.46 * K + 0.038, BZ + 0.038      # just outside the quilt's outer surface
-TH = math.acos(-0.075 / SRZ)                                                  # down to the top of the fleece roll
 for d in (-1, 1):
     for k in range(-4, 5):
         pts = []
         for i in range(64):
             u = -1 + 2 * i / 63
-            th = u * TH
             y = (u * d * 0.75 + k * 0.24) * RY
             if abs(y) < RY * 0.80:
                 f = math.sqrt(max(0.0, 1 - (y / SRY) ** 2))
+                # each slice of the barrel is narrower toward the ends, so go round it further there: every line
+                # reaches the same height, just inside the top of the fleece roll, all along the blanket
+                th = u * math.acos(max(-1.0, min(1.0, -0.085 / (SRZ * f))))
                 pts.append((SRX * f * math.sin(th), BC[1] + y, BC[2] + SRZ * f * math.cos(th)))
             elif len(pts) > 2:
                 break
@@ -145,4 +146,5 @@ for i in range(7):
 
 export_groups({"CapybaraTrader": cc.parts}, OUT_FBX, decimate_over=900, ratio=0.4)
 render_preview(OUT_PNG, (2.4, -3.2, 1.6), (0.0, 0.3, 0.6))
+if os.environ.get("SIDE"): render_preview(OUT_PNG.replace(".png", "_side.png"), (3.4, 0.2, 0.9), (0.0, 0.2, 0.6))
 print("done")

@@ -27,5 +27,5 @@
 .faction--cockatrice .crest__initials { display: none; }
 .faction--toadstool .crest__portrait { background-image: url("Portraits/toadstool.png"); background-color: #401E0A; }
 .faction--toadstool .crest__initials { display: none; }
-.faction--shrewd .crest__portrait { background-image: url("Portraits/shrewd.png"); background-color: #1E234A; }
+.faction--shrewd .crest__portrait { background-image: url("Portraits/shrewd.png"); background-color: #070811; }
 .faction--shrewd .crest__initials { display: none; }

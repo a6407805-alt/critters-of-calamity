@@ -1,3 +1,4 @@
+# NOTE: Mole, Shrew, MoleAndShrew, Thug, Bodyguard and Sapper now come from negotiators_units.py.
 # NOTE: the unit models here were superseded by ref_units.py (run it after this script).
 # Scripted Shrewd Negotiators miniatures (Blender 5.x, headless bpy): the Mole, the Shrew, the Mole and Shrew duo, the
 # three Snatchlings (Thug, Bodyguard, Sapper: abducted rats in burlap hoods), the Black Market and the Tunnel Token.

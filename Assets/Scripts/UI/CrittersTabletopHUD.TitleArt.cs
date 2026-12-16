@@ -106,8 +106,8 @@ namespace CrittersOfCalamity.UI
             {
                 // a line-up of the Capybara Caravan next to other factions' units, to compare sizes and heights
                 var e = new CrittersGameEngine(7);
-                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.CapybaraCaravan, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
-                                new System.Collections.Generic.List<string> { "Capybaras", "Curly Tail", "Queen", "Necromouser" });
+                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.CapybaraCaravan, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.BriaredFlower },
+                                new System.Collections.Generic.List<string> { "Capybaras", "Curly Tail", "Queen", "Briared Flower" });
                 foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Ruin; }
                 e.SpawnUnit(new HexCoord(-1, 0), "capybara_trader", e.Players[0], 1, true);
                 e.SpawnUnit(new HexCoord(-1, 0), "capybara", e.Players[0], 1, true);
@@ -115,6 +115,7 @@ namespace CrittersOfCalamity.UI
                 e.SpawnUnit(new HexCoord(0, 0), "capybara", e.Players[0], 2, true);
                 e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 2, true);
                 e.SpawnUnit(new HexCoord(1, 0), "curly_tail", e.Players[1], 1, true);
+                e.SpawnUnit(new HexCoord(-2, 0), "blooming_briar", e.Players[3], 1, true);
                 e.Board[new HexCoord(2, 0)].BaseTerrain = TileTerrainType.Stream;
                 e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(2, 0), IsBridge = true, OwnerPlayerIndex = 1 });
                 e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(1, -1), OwnerPlayerIndex = 1 });

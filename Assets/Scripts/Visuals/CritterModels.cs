@@ -104,12 +104,12 @@ namespace CrittersOfCalamity.Visuals
                 // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
                 case "frog": if (!SculptedModel(body, "Models/Frog", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 // The Shrewd Negotiators: the Mole and Shrew and their hooded rat Snatchlings
-                case "mole_and_shrew": if (!SculptedModel(body, "Models/MoleAndShrew", a, b, 0.50f, u)) Capybara(body, a, b); break;
-                case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.30f, u)) Capybara(body, a, b); break;
-                case "shrew": if (!SculptedModel(body, "Models/Shrew", a, b, 0.56f, u)) Capybara(body, a, b); break;
-                case "thug": if (!SculptedModel(body, "Models/Thug", a, b, 0.50f, u)) Capybara(body, a, b); break;
-                case "bodyguard": if (!SculptedModel(body, "Models/Bodyguard", a, b, 0.50f, u)) Capybara(body, a, b); break;
-                case "sapper": if (!SculptedModel(body, "Models/Sapper", a, b, 0.50f, u)) Capybara(body, a, b); break;
+                case "mole_and_shrew": if (!SculptedModel(body, "Models/MoleAndShrew", a, b, 0.48f, u)) Capybara(body, a, b); break;
+                case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.46f, u)) Capybara(body, a, b); break;
+                case "shrew": if (!SculptedModel(body, "Models/Shrew", a, b, 0.36f, u)) Capybara(body, a, b); break;
+                case "thug": if (!SculptedModel(body, "Models/Thug", a, b, 0.42f, u)) Capybara(body, a, b); break;
+                case "bodyguard": if (!SculptedModel(body, "Models/Bodyguard", a, b, 0.40f, u)) Capybara(body, a, b); break;
+                case "sapper": if (!SculptedModel(body, "Models/Sapper", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 case "toad_alchemist": if (!SculptedModel(body, "Models/ToadAlchemist", a, b, 0.66f, u)) Capybara(body, a, b); break;
                 case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
                 case "legionary": if (!SculptedModel(body, "Models/Legionary", a, b, 0.52f, u)) Boar(body, a, b, false); break;
@@ -307,7 +307,8 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Scale") ? new Color(0.55f, 0.57f, 0.59f)
                             : n.StartsWith("Beak") ? new Color(0.89f, 0.72f, 0.29f)      // rooster-yellow
                             : n.StartsWith("Wing") ? new Color(0.50f, 0.42f, 0.40f)      // the Cockatrice's leathery dragon wings
-                            : n.StartsWith("Brown") ? new Color(0.42f, 0.29f, 0.20f)     // the Mole's fur
+                            : n.StartsWith("Brown") ? new Color(0.42f, 0.29f, 0.20f)
+                            : n.StartsWith("Velvet") ? new Color(0.31f, 0.27f, 0.28f)    // the Mole's velvet fur
                             : n.StartsWith("Mouse") ? new Color(0.55f, 0.48f, 0.42f)     // the Shrew's fur
                             : n.StartsWith("Ice") ? Palette.IceBlue
                             : n.StartsWith("Snow") ? Palette.SnowWhite
