@@ -501,6 +501,55 @@ namespace CrittersOfCalamity.Visuals
                 _tileDecos[coord] = deco.gameObject;
                 _tileDecoTerrain[coord] = tileState.BaseTerrain;
             }
+            BuildShoreline();
+        }
+
+        /// <summary>A sandy beach skirt under every tile on the edge of the Continent: it slopes from the tiles' top edge
+        /// down into the sea, so the board meets the water in a shoreline instead of a cliff of tile sides and gaps.</summary>
+        private void BuildShoreline()
+        {
+            var centers = new List<Vector3>();
+            foreach (var c in _engine.Board.Keys) centers.Add(c.ToWorldPosition(HexRadius));
+            float step = Mathf.Sqrt(3f) * HexRadius;
+            var verts = new List<Vector3>(); var tris = new List<int>(); var uvs = new List<Vector2>();
+            float rIn = HexRadius * 0.96f, rOut = HexRadius + 0.85f * K, yIn = TileThickness - 0.004f, yOut = -0.07f;
+            foreach (var c in centers)
+            {
+                bool edge = false;
+                for (int i = 0; i < 6 && !edge; i++)
+                {
+                    float ang = Mathf.Deg2Rad * (60f * i);
+                    var n = c + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * step;
+                    if (!centers.Exists(o => (o - n).sqrMagnitude < 0.25f)) edge = true;
+                }
+                if (!edge) continue;
+                // a full six-sided frustum: the sides that face inland stay hidden under the neighbours and fill the
+                // gaps between them, the sides that face the sea become the beach
+                for (int i = 0; i < 6; i++)
+                {
+                    float a0 = Mathf.Deg2Rad * (60f * i - 30f), a1 = Mathf.Deg2Rad * (60f * (i + 1) - 30f);
+                    var d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)); var d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
+                    int b = verts.Count;
+                    verts.Add(c + d0 * rIn + Vector3.up * yIn); verts.Add(c + d1 * rIn + Vector3.up * yIn);
+                    verts.Add(c + d0 * rOut + Vector3.up * yOut); verts.Add(c + d1 * rOut + Vector3.up * yOut);
+                    for (int k = 0; k < 4; k++) uvs.Add(new Vector2(verts[b + k].x, verts[b + k].z) * 0.25f);
+                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                }
+            }
+            if (verts.Count == 0) return;
+            var mesh = new Mesh { name = "Shoreline", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.SetUVs(0, uvs);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            // which way the triangles face depends on the winding: make sure the beach faces up
+            if (mesh.normals.Length > 0 && mesh.normals[0].y < 0f)
+            {
+                for (int t = 0; t < tris.Count; t += 3) { int x = tris[t + 1]; tris[t + 1] = tris[t + 2]; tris[t + 2] = x; }
+                mesh.SetTriangles(tris, 0); mesh.RecalculateNormals();
+            }
+            var go = new GameObject("Shoreline");
+            go.transform.SetParent(_boardRoot, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = TexturedMaterial(Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f), "UI/ui_parchment", 1f, 0.15f);
         }
 
         // Tile layout (pointy-top hex, tips toward +Z/back and -Z/front, camera looks from the front):
@@ -803,12 +852,12 @@ namespace CrittersOfCalamity.Visuals
                         var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                         if (held != null) GemMarker(uGo.transform, held.Gem, true);
                         if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
-                        if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
+                        if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade || u.CockatriceTargeted) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
                     }
                 }
             }
 
-            // 4b. Shiny Tokens: a glittering gem on a little heap (its gem stays hidden until it is taken)
+            // 4b. Shiny Tokens: a cut gemstone on a little heap, its color showing which gem it is
             foreach (var sh in _engine.Shinies.Where(x => x.HolderId == null))
             {
                 var root = new GameObject("ShinyToken").transform;
@@ -816,7 +865,7 @@ namespace CrittersOfCalamity.Visuals
                 root.localPosition = sh.At.ToWorldPosition(HexRadius) + new Vector3(0.42f * K, TileThickness, -0.34f * K);
                 root.localScale = Vector3.one * K;
                 Prop(root, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0f), new Vector3(0.28f, 0.06f, 0.28f), Vector3.zero, Palette.RuinStoneLight, 0.2f);
-                GemMarker(root, null, false);
+                GemMarker(root, sh.Gem, false);   // every gem is face up: the Cockatrice can pick its targets
             }
 
             // 5. Iceberg Walls stand on the edge between two tiles (Glacier Kingdom)
@@ -824,20 +873,60 @@ namespace CrittersOfCalamity.Visuals
             AnimAfterRebuild();
         }
 
-        /// <summary>A cut gem: floating over a holder's head (its color shows the gem), or sitting on a Shiny Token (hidden: white).</summary>
+        /// <summary>A cut gem in its gem's color: floating over a holder's head, or standing on a Shiny Token.</summary>
         private void GemMarker(Transform parent, GemType? gem, bool overHead)
         {
             Color c = !gem.HasValue ? new Color(0.95f, 0.97f, 1f)
-                    : gem.Value == GemType.Ruby ? new Color(0.86f, 0.12f, 0.20f)
-                    : gem.Value == GemType.Emerald ? new Color(0.12f, 0.75f, 0.40f)
-                    : gem.Value == GemType.Lapis ? new Color(0.16f, 0.32f, 0.85f) : new Color(1f, 0.78f, 0.16f);
+                    : gem.Value == GemType.Ruby ? new Color(0.86f, 0.10f, 0.20f)
+                    : gem.Value == GemType.Emerald ? new Color(0.10f, 0.72f, 0.38f)
+                    : gem.Value == GemType.Lapis ? new Color(0.14f, 0.30f, 0.86f) : new Color(1f, 0.74f, 0.12f);
             var g = new GameObject("Gem").transform;
             g.SetParent(parent, false);
-            g.localPosition = overHead ? new Vector3(0f, 0.85f, 0f) : new Vector3(0f, 0.14f, 0f);
-            float k = overHead ? 0.16f : 0.13f;
-            Prop(g, PrimitiveType.Cube, Vector3.zero, new Vector3(k, k, k), new Vector3(45f, 0f, 45f), c, 0.95f);
-            Prop(g, PrimitiveType.Cube, new Vector3(0f, k * 0.35f, 0f), new Vector3(k * 0.8f, k * 0.3f, k * 0.8f), new Vector3(0f, 45f, 0f), Color.Lerp(c, Color.white, 0.5f), 0.95f);
+            g.localPosition = overHead ? new Vector3(0f, 0.90f, 0f) : new Vector3(0f, 0.24f, 0f);
+            const float k = 0.13f;
+            // a cut crystal standing on end, flat-shaded so its facets catch the light
+            var go = new GameObject("Stone");
+            go.transform.SetParent(g, false);
+            go.transform.localScale = new Vector3(k, k * 1.15f, k);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, 14f);   // stood slightly askew, like a gem set down
+            go.AddComponent<MeshFilter>().sharedMesh = GemMesh();
+            go.AddComponent<MeshRenderer>().sharedMaterial = GetMaterial(c, 0.97f);
             g.gameObject.AddComponent<GemSpin>();
+        }
+
+        private static Mesh _gemMesh;
+        /// <summary>A cut gem crystal standing on end: a six-sided bipyramid with a short girdle, flat facets that catch
+        /// the light, taller than it is wide so it never reads as a cap or a coin.</summary>
+        private static Mesh GemMesh()
+        {
+            if (_gemMesh != null) return _gemMesh;
+            const int n = 6;
+            float topY = 1.15f, ringHi = 0.38f, ringLo = -0.12f, botY = -0.95f, r = 0.55f, tableR = 0.22f, tableY = 0.98f;
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            // each facet is added with both windings so it shows whichever way it faces (flat normals per facet)
+            System.Action<Vector3, Vector3, Vector3> tri = (a, b, cc) =>
+            {
+                int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(cc); tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                i = verts.Count; verts.Add(a); verts.Add(cc); verts.Add(b); tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            };
+            System.Func<float, float, float, Vector3> ring = (rad, y, ang) => new Vector3(rad * Mathf.Cos(ang), y, rad * Mathf.Sin(ang));
+            var top = new Vector3(0f, tableY, 0f); var bot = new Vector3(0f, botY, 0f);
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                Vector3 t0 = ring(tableR, tableY, a0), t1 = ring(tableR, tableY, a1);
+                Vector3 h0 = ring(r, ringHi, a0), h1 = ring(r, ringHi, a1), l0 = ring(r, ringLo, a0), l1 = ring(r, ringLo, a1);
+                tri(top, t1, t0);                            // small flat table at the tip
+                tri(t0, t1, h1); tri(t0, h1, h0);            // crown facets
+                tri(h0, h1, l1); tri(h0, l1, l0);            // girdle
+                tri(l0, l1, bot);                            // pavilion down to the point
+            }
+            _gemMesh = new Mesh { name = "Gem" };
+            _gemMesh.SetVertices(verts);
+            _gemMesh.SetTriangles(tris, 0);
+            _gemMesh.RecalculateNormals();
+            _gemMesh.RecalculateBounds();
+            return _gemMesh;
         }
 
         /// <summary>Toadstool Apothecaries poison counters: up to 3 sickly green drops over the unit (3 hurt in its Draw phase).</summary>
@@ -868,9 +957,27 @@ namespace CrittersOfCalamity.Visuals
             }
             if (u.WeakPoint)
             {
-                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0f, 0f), new Vector3(0.16f, 0.01f, 0.16f), new Vector3(90f, 0f, 0f), new Color(0.85f, 0.15f, 0.15f), 0.6f);
-                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0f, -0.01f), new Vector3(0.08f, 0.012f, 0.08f), new Vector3(90f, 0f, 0f), Color.white, 0.6f);
-                x += 0.22f;
+                // the Weak Point status icon: a big red bullseye with crosshair ticks and a crack through it
+                var red = new Color(0.86f, 0.13f, 0.13f);
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0.04f, 0f), new Vector3(0.30f, 0.01f, 0.30f), new Vector3(90f, 0f, 0f), red, 0.6f);
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0.04f, -0.012f), new Vector3(0.20f, 0.01f, 0.20f), new Vector3(90f, 0f, 0f), Color.white, 0.6f);
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0.04f, -0.024f), new Vector3(0.09f, 0.01f, 0.09f), new Vector3(90f, 0f, 0f), red, 0.6f);
+                for (int k = 0; k < 4; k++)
+                {
+                    float a = k * Mathf.PI / 2f;
+                    Prop(g, PrimitiveType.Cube, new Vector3(x + Mathf.Cos(a) * 0.19f, 0.04f + Mathf.Sin(a) * 0.19f, -0.03f),
+                         k % 2 == 0 ? new Vector3(0.10f, 0.025f, 0.01f) : new Vector3(0.025f, 0.10f, 0.01f), Vector3.zero, Palette.InkAccent, 0.4f);
+                }
+                Prop(g, PrimitiveType.Cube, new Vector3(x + 0.02f, 0.06f, -0.036f), new Vector3(0.015f, 0.16f, 0.005f), new Vector3(0f, 0f, -24f), Palette.InkAccent, 0.4f);   // the crack
+                x += 0.36f;
+            }
+            if (u.CockatriceTargeted)
+            {
+                // Targeted by the Cockatrice: an amber eye with a slit pupil
+                var amber = new Color(0.98f, 0.70f, 0.10f);
+                Prop(g, PrimitiveType.Sphere, new Vector3(x, 0.04f, 0f), new Vector3(0.28f, 0.16f, 0.04f), Vector3.zero, amber, 0.7f);
+                Prop(g, PrimitiveType.Cube, new Vector3(x, 0.04f, -0.025f), new Vector3(0.035f, 0.14f, 0.01f), Vector3.zero, Palette.InkAccent, 0.4f);
+                x += 0.34f;
             }
             if (u.KnockoffBlade)
                 Prop(g, PrimitiveType.Cube, new Vector3(x, 0f, 0f), new Vector3(0.03f, 0.2f, 0.02f), new Vector3(0f, 0f, 25f), Palette.RuinStoneLight, 0.9f);

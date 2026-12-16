@@ -129,32 +129,50 @@ namespace CrittersOfCalamity.UI
             CreateText(win, "Sub", "Authority is the score. Every faction earns it its own way, and the game ends the moment anyone reaches 30.", 17, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.715f), new Vector2(0.94f, 0.765f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
 
-            // How each faction scores: one row per player, with their faction color
-            var rows = new List<(string head, string plan, Color col)>();
-            if (_mpManager.IsOnline)
+            // How each faction scores: one row per player, led by the faction's crest portrait in its color
+            var rows = new List<(string head, string plan, Color col, FactionId id)>();
+            int mySeat = _mpManager.IsOnline ? Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1) : -1;
+            foreach (int idx in _engine.TurnOrder)
             {
-                int seat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);
-                var me = _engine.Players[seat];
-                var guide = FactionGuides.For(me.Faction.Id);
-                rows.Add(($"Your faction: {me.Faction.Name}", guide != null ? guide.Plan : "", me.Faction.UiColor));
+                var pl = _engine.Players[idx];
+                var guide = FactionGuides.For(pl.Faction.Id);
+                string head = idx == mySeat ? $"You: {pl.Faction.Name}" : $"{pl.DisplayName}: {pl.Faction.Name}";
+                rows.Add((head, guide != null ? guide.Plan : "", pl.Faction.UiColor, pl.Faction.Id));
             }
-            else
-                foreach (int idx in _engine.TurnOrder)
-                {
-                    var pl = _engine.Players[idx];
-                    var guide = FactionGuides.For(pl.Faction.Id);
-                    rows.Add(($"{pl.DisplayName}: {pl.Faction.Name}", guide != null ? guide.Plan : "", pl.Faction.UiColor));
-                }
-            CreateText(win, "ScoresTitle", _mpManager.IsOnline ? "How you score" : "How each faction scores", 20, TextAnchor.MiddleLeft,
+            CreateText(win, "ScoresTitle", "How each faction scores", 20, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.665f), new Vector2(0.95f, 0.71f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            float top = 0.66f, bottom = 0.33f, h = (top - bottom) / Mathf.Max(1, rows.Count);
+            float top = 0.66f, bottom = 0.33f, gapY = 0.008f, h = (top - bottom) / Mathf.Max(1, rows.Count);
             for (int i = 0; i < rows.Count; i++)
             {
-                float y1 = top - i * h, y0 = y1 - h + 0.006f;
+                float y1 = top - i * h, y0 = y1 - h + gapY;
                 var row = CreatePanel(win, "ScoreRow" + i, new Vector2(0.05f, y0), new Vector2(0.95f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
-                CreatePanel(row, "Stripe", new Vector2(0f, 0f), new Vector2(0.012f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, rows[i].col);
-                var rt = CreateText(row, "Text", $"<b><color=#{ColorUtility.ToHtmlStringRGB(rows[i].col * 0.55f + Color.white * 0.45f)}>{rows[i].head}</color></b>\n{rows[i].plan}", 15, TextAnchor.MiddleLeft,
-                    new Vector2(0.03f, 0.05f), new Vector2(0.98f, 0.95f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                // the crest: a square in a dark shade of the faction's color with its portrait, a thin faction-colored edge
+                var crest = new GameObject("Crest", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+                crest.transform.SetParent(row, false);
+                var crt = crest.GetComponent<RectTransform>();
+                crt.anchorMin = new Vector2(0f, 0f); crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 0.5f);
+                crt.offsetMin = new Vector2(6f, 5f); crt.offsetMax = new Vector2(6f, -5f);
+                var cfit = crest.GetComponent<AspectRatioFitter>(); cfit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; cfit.aspectRatio = 1f;
+                var cimg = crest.GetComponent<Image>(); cimg.color = Color.Lerp(rows[i].col, Color.black, 0.45f); cimg.raycastTarget = false;
+                var edge = crest.AddComponent<Outline>(); edge.effectColor = rows[i].col; edge.effectDistance = new Vector2(2f, -2f);
+                var tex = Resources.Load<Texture2D>("UIToolkit/Portraits/" + CrittersOfCalamity.UI.Toolkit.Ui.FactionSlug(rows[i].id));
+                if (tex != null)
+                {
+                    var pic = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
+                    pic.transform.SetParent(crest.transform, false);
+                    var prt = pic.GetComponent<RectTransform>();
+                    prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+                    var raw = pic.GetComponent<RawImage>(); raw.texture = tex; raw.raycastTarget = false;
+                }
+                // the text sits right of the crest (the crest is as wide as the row is tall)
+                var body = new GameObject("TextBox", typeof(RectTransform));
+                body.transform.SetParent(row, false);
+                var brt = body.GetComponent<RectTransform>();
+                brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+                float rowPx = Mathf.Max(30f, (win.rect.height > 1f ? win.rect.height : 800f) * (h - gapY));
+                brt.offsetMin = new Vector2(rowPx + 14f, 4f); brt.offsetMax = new Vector2(-10f, -4f);
+                var rt = CreateText(body.transform, "Text", $"<b><color=#{ColorUtility.ToHtmlStringRGB(rows[i].col * 0.55f + Color.white * 0.45f)}>{rows[i].head}</color></b>\n{rows[i].plan}", 15, TextAnchor.MiddleLeft,
+                    Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
                 rt.resizeTextMinSize = 11;
             }
 
@@ -427,20 +445,26 @@ namespace CrittersOfCalamity.UI
             float textLeft = 0.06f;
             if (art != null)
             {
-                // the illustrated card on the left, at its true shape; the explanation sits to its right
+                // the illustrated card on the left, at its true shape, fitted inside its own box so it can never run under
+                // the explanation on the right (on any screen shape)
+                var box = new GameObject("ArtBox", typeof(RectTransform));
+                box.transform.SetParent(win, false);
+                var brt = box.GetComponent<RectTransform>();
+                brt.anchorMin = new Vector2(0.03f, 0.03f); brt.anchorMax = new Vector2(0.44f, 0.89f);
+                brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
                 var holder = new GameObject("Art", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
-                holder.transform.SetParent(win, false);
+                holder.transform.SetParent(box.transform, false);
                 var hrt = holder.GetComponent<RectTransform>();
-                hrt.anchorMin = new Vector2(0.03f, 0.03f); hrt.anchorMax = new Vector2(0.03f, 0.89f); hrt.pivot = new Vector2(0f, 0.5f);
+                hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.pivot = new Vector2(0.5f, 0.5f);
                 hrt.offsetMin = Vector2.zero; hrt.offsetMax = Vector2.zero;
                 var fit = holder.GetComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = RelicArt.Aspect;
+                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = RelicArt.Aspect;
                 var img = holder.GetComponent<RawImage>(); img.texture = art; img.raycastTarget = false;
-                textLeft = 0.50f;
+                textLeft = 0.47f;
             }
             var t = CreateText(win, "Body", body, 18, TextAnchor.UpperLeft, new Vector2(textLeft, 0.16f), new Vector2(0.96f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.15f, 0.10f, 0.06f));
             t.resizeTextMinSize = 12;
-            float bl = art != null ? 0.50f : 0.06f, bw = 0.96f - bl;
+            float bl = art != null ? 0.47f : 0.06f, bw = 0.96f - bl;
             if (actionLabel != null)
             {
                 CreateButton(win, "BtnAction", actionLabel, new Vector2(bl, 0.03f), new Vector2(bl + bw * 0.56f, 0.12f), Palette.FromHex("#2F7A3E"),

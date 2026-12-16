@@ -162,9 +162,6 @@ for j in range(3):                                                              
         a = t * 4.0 + j * 2.09
         pts.append((0.09 * math.cos(a) * (1 - 0.3 * t), 0.09 * math.sin(a) * (1 - 0.3 * t), 0.14 + 1.0 * t))
     tube(smooth(pts, 3), 0.075, "Blanket")
-for s in (-1, 1):                                                                    # two vine arms hanging down, ending in a leaf
-    tube(smooth([(s * 0.06, -0.02, 1.0), (s * 0.26, -0.05, 0.92), (s * 0.38, -0.06, 0.70), (s * 0.40, -0.06, 0.52)], 4), 0.045, "Blanket")
-    leaf((s * 0.44, -0.10, 0.44), 0.20, 90, 60)
 leaf((0.15, 0.05, 0.55), 0.15, -60, -30)                                            # a couple of trunk leaves
 leaf((-0.15, 0.05, 0.75), 0.15, 60, -30)
 C = (0, -0.06, 1.24)

@@ -174,14 +174,15 @@ namespace CrittersOfCalamity.Visuals
                     foreach (var r in rs) bounds.Encapsulate(r.bounds);
 
                     // head-and-shoulders: aim at the upper part of the piece, from the front and a little above.
-                    // Close up for everyone but the Capybara Trader, whose wide framing already reads well, and the Band of
-                    // Troublemakers, whose whole float of three tanukis has to show.
+                    // Close up for everyone but the Capybara Trader and the Band of Troublemakers, whose whole float of three tanukis
+                    // has to show: those two are framed on their whole width, filling the crest edge to edge.
                     float h = bounds.size.y, w = bounds.size.x;   // width across the camera only (long bodies run away from it)
                     bool wide = f.Id == FactionId.CapybaraCaravan || f.Id == FactionId.TroubleMakingTanukis;
                     // tall hats, wings and a shrew on top push the face down: these aim lower and frame by height only
                     float aim = f.Id == FactionId.Cockatrice ? 0.62f : f.Id == FactionId.ToadstoolApothecaries ? 0.40f : f.Id == FactionId.ShrewdNegotiators ? 0.50f : -1f;
-                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.62f : aim > 0f ? aim : 0.72f), bounds.center.z);
-                    float frame = wide ? Mathf.Max(h * 0.78f, w * 0.95f) : aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
+                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.58f : aim > 0f ? aim : 0.72f), bounds.center.z);
+                    float frame = wide ? Mathf.Max(h * 0.60f, w * 0.72f) :   // filling the crest: about a quarter closer than before
+                                  aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                     var dir = new Vector3(0f, 0.22f, -1f).normalized;
                     cam.transform.position = target + dir * dist;

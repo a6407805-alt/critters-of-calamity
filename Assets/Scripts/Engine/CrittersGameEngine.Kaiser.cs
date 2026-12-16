@@ -119,8 +119,8 @@ namespace CrittersOfCalamity.Engine
                     var v = victims[0];
                     v.CurrentHP -= 1;
                     winner.KaiserMartialLawCooldown = 1;
-                    Log($"Martial Law: the Consul dealt 1 extra HP to {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
-                    Reaction(winner, "Martial Law", $"The Consul dealt 1 extra HP to {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name}.");
+                    Log($"Martial Law: the Praetor dealt 1 extra HP to {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
+                    Reaction(winner, "Martial Law", $"The Praetor dealt 1 extra HP to {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name}.");
                     if (v.CurrentHP <= 0) RemoveUnitFromBoard(pb.Tile, v, winner.PlayerIndex);
                 }
             }
@@ -183,7 +183,7 @@ namespace CrittersOfCalamity.Engine
             if (!AllUnits.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "kaiser_rolls"))
                 SpawnUnit(t.Coord, "kaiser_rolls", p, 1);
             SpawnUnit(t.Coord, "legionary", p, 2);
-            Log($"{p.DisplayName} made a comeback at {t.Coord}: " + (t.EffectiveTerrain == TileTerrainType.Ruin ? "a tier 1 Fortress, " : "") + "Kaiser Rolls and 2 Legionaries.");
+            Log($"{p.DisplayName} made a comeback at {t.Coord}: " + (t.EffectiveTerrain == TileTerrainType.Ruin ? "a tier 1 Fortress, " : "") + "the Consul and 2 Legionaries.");
         }
 
         // ---------------- abilities ----------------
@@ -222,8 +222,8 @@ namespace CrittersOfCalamity.Engine
             if (!AllUnits.Any(u => mine(u) && u.Definition.Id == "kaiser_rolls"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "return_kaiser", Name = "Return the Kaiser", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
-                    Summary = "Kaiser Rolls isn't on the board: discard 2 Gold to place him at one of your Fortresses.",
+                    Id = "return_kaiser", Name = "Return the Consul", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                    Summary = "The Consul isn't on the board: discard 2 Gold to place him at one of your Fortresses.",
                     Prompt1 = "Click one of your Fortresses.",
                     Check = pl => Count(pl, ResourceType.Gold) < 2 ? "Needs 2 Gold." : FortressesOf(me).Any(t => CanAddUnitToTile(t, me)) ? null : "You need a Fortress with room.",
                     Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == me && CanAddUnitToTile(t, me),
@@ -232,7 +232,7 @@ namespace CrittersOfCalamity.Engine
                         if (!CanAfford(pl, new ResourceCost(gold: 2))) return false;
                         SpendResources(pl, new ResourceCost(gold: 2));
                         SpawnUnit(a, "kaiser_rolls", pl, 1);
-                        Log($"{pl.DisplayName} paid 2 Gold: Kaiser Rolls returns at the Fortress at {a}.");
+                        Log($"{pl.DisplayName} paid 2 Gold: the Consul returns at the Fortress at {a}.");
                         return true;
                     }
                 });
@@ -266,7 +266,7 @@ namespace CrittersOfCalamity.Engine
                     BeginRemovalEvent();
                     v.CurrentHP -= 1;
                     Log($"Volley: an Archer hit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} at {a} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
-                    Reaction(Players[v.OwnerPlayerIndex], "Volley", $"The Kaiser's Archers shot your {v.Definition.Name} at {a} for 1 HP.");
+                    Reaction(Players[v.OwnerPlayerIndex], "Volley", $"The Consul's Archers shot your {v.Definition.Name} at {a} for 1 HP.");
                     KaiserVolleyDamage(pl, 1);
                     if (v.CurrentHP <= 0) RemoveUnitFromBoard(t, v, me);
                     return true;
@@ -325,7 +325,7 @@ namespace CrittersOfCalamity.Engine
                         if (t.Building.Type == BuildingType.Wallow) EndGuestStatus(t.Units.Where(u => u.OwnerPlayerIndex == me), "destroyed a Wallow");
                         t.Building = null;
                         AwardAuthority(me, 1, "Siege removed an enemy building");
-                        Reaction(owner, "Siege", $"The Kaiser's Bombard knocked down your building at {a}.");
+                        Reaction(owner, "Siege", $"The Consul's Bombard knocked down your building at {a}.");
                         return true;
                     }
                     var tok = t.Tokens.Where(k => k.OwnerPlayerIndex != me && k.Type != TokenType.Coin).ToList();
@@ -334,7 +334,7 @@ namespace CrittersOfCalamity.Engine
                     t.Tokens.Remove(tok[ti]);
                     Log($"Siege: the Bombard smashed {Players[tok[ti].OwnerPlayerIndex].DisplayName}'s {TokenNames.Of(tok[ti].Type)} Token at {a}.");
                     AwardAuthority(me, 1, "Siege removed an enemy token");
-                    Reaction(Players[tok[ti].OwnerPlayerIndex], "Siege", $"The Kaiser's Bombard smashed your {TokenNames.Of(tok[ti].Type)} Token at {a}.");
+                    Reaction(Players[tok[ti].OwnerPlayerIndex], "Siege", $"The Consul's Bombard smashed your {TokenNames.Of(tok[ti].Type)} Token at {a}.");
                     return true;
                 }
             });
@@ -383,7 +383,7 @@ namespace CrittersOfCalamity.Engine
         {
             v.CurrentHP -= 1;
             Log($"Siege hit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} at {t.Coord} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
-            Reaction(Players[v.OwnerPlayerIndex], "Siege", $"The Kaiser's Bombard hit your {v.Definition.Name} at {t.Coord} for 1 HP.");
+            Reaction(Players[v.OwnerPlayerIndex], "Siege", $"The Consul's Bombard hit your {v.Definition.Name} at {t.Coord} for 1 HP.");
             if (v.CurrentHP <= 0) RemoveUnitFromBoard(t, v, p.PlayerIndex);
         }
 

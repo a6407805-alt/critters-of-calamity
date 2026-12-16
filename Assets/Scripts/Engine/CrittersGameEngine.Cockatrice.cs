@@ -33,6 +33,30 @@ namespace CrittersOfCalamity.Engine
         public List<Shiny> Shinies = new List<Shiny>();
         public List<GemType> GemBag = new List<GemType>();
 
+        /// <summary>The Gizzard's gems feed the Cockatrice: Ruby +1 Attack, Lapis +1 Defense, Emerald +1 HP, Topaz +1 move
+        /// (each gem counts). Spending gems on a combination loses their bonuses.</summary>
+        public int GizzardCount(PlayerState ck, GemType g) => ck == null ? 0 : ck.Gizzard.Count(x => x == (int)g);
+        public int GizzardAttack(UnitInstance u) => u.Definition.Id == "cockatrice" ? GizzardCount(Players[u.OwnerPlayerIndex], GemType.Ruby) : 0;
+        int GizzardDefense(UnitInstance u) => u.Definition.Id == "cockatrice" ? GizzardCount(Players[u.OwnerPlayerIndex], GemType.Lapis) : 0;
+
+        /// <summary>Keeps the Cockatrice's HP in step with the Emeralds in its Gizzard.</summary>
+        public void SyncGizzardHp(PlayerState ck)
+        {
+            var bird = CockatriceUnit(ck);
+            if (bird == null) return;
+            int want = bird.Definition.BaseMaxHP + GizzardCount(ck, GemType.Emerald);
+            if (want == bird.MaxHP) return;
+            int delta = want - bird.MaxHP;
+            bird.MaxHP = want;
+            bird.CurrentHP = Mathf.Clamp(bird.CurrentHP + Mathf.Max(0, delta), 1, want);
+        }
+
+        /// <summary>The end of the Cockatrice's turn: nobody is Targeted any more.</summary>
+        void ClearCockatriceTargets()
+        {
+            foreach (var u in AllUnits) u.CockatriceTargeted = false;
+        }
+
         public static string GemName(GemType g) => g == GemType.Lapis ? "Lapis Lazuli" : g.ToString();
         public static string GemBonus(GemType g)
         {
@@ -87,7 +111,7 @@ namespace CrittersOfCalamity.Engine
                 for (int n = 0; n < 3 && pool.Count > 0; n++)
                 {
                     int k = _rng.Next(pool.Count);
-                    Shinies.Add(new Shiny { Gem = DrawGem(), At = pool[k] });
+                    Shinies.Add(new Shiny { Gem = DrawGem(), At = pool[k], Revealed = true });
                     pool.RemoveAt(k);
                 }
             }
@@ -116,6 +140,8 @@ namespace CrittersOfCalamity.Engine
             if (t != null) s.At = t.Coord;
             if (!Shinies.Contains(s)) Shinies.Add(s);
             if (s.Gem == GemType.Emerald) { u.MaxHP += 1; u.CurrentHP += 1; }
+            // Targeted: whoever is handed a shiny is the Cockatrice's mark until the end of the Cockatrice's turn
+            if (CockatricePlayer != null && u.OwnerPlayerIndex != CockatricePlayer.PlayerIndex) u.CockatriceTargeted = true;
             if (announce) Log($"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} now holds a shiny ({GemName(s.Gem)}: {GemBonus(s.Gem)}).");
         }
 
@@ -158,7 +184,7 @@ namespace CrittersOfCalamity.Engine
                 if (streams.Count > 0)
                 {
                     var at = streams[_rng.Next(streams.Count)];
-                    Shinies.Add(new Shiny { Gem = gem, At = at });
+                    Shinies.Add(new Shiny { Gem = gem, At = at, Revealed = true });
                     Announce("A new shiny appears", $"The Cockatrice ate a {GemName(s.Gem)}. A new Shiny Token appeared on the stream at {at}.");
                 }
                 else GemBag.Add(gem);
@@ -168,6 +194,7 @@ namespace CrittersOfCalamity.Engine
         void AddToGizzard(PlayerState ck, GemType g)
         {
             ck.Gizzard.Add((int)g);
+            SyncGizzardHp(ck);
             if (ck.Gizzard.Count <= GizzardSize) return;
             var c = NewChoice("gizzard_drop", ck.PlayerIndex, "The Gizzard is full", "The Gizzard holds 4 gems. Choose one to drop.");
             foreach (var x in ck.Gizzard) AddOption(c, GemName((GemType)x), true);
@@ -201,6 +228,12 @@ namespace CrittersOfCalamity.Engine
                 }
                 Log($"A shiny ({GemName(s.Gem)}) dropped as a Shiny Token at {s.At}.");
             }
+            // a Shiny Token lying under the Cockatrice with no enemy beside it is eaten at once (for example one dropped
+            // when the Cockatrice knocked out its holder in a battle)
+            var bird = CockatriceUnit(ck);
+            var bt = bird != null ? FindUnitTile(bird) : null;
+            if (bt != null && PendingBattle == null && PendingChoice == null && !bt.Units.Any(u => u.OwnerPlayerIndex != ck.PlayerIndex))
+                foreach (var tok in ShinyTokensOn(bt.Coord).ToList()) EatShiny(ck, tok, -1);
         }
 
         /// <summary>Picking up: another faction's unit ends a move on a Shiny Token with no Cockatrice on that tile.</summary>
@@ -245,12 +278,18 @@ namespace CrittersOfCalamity.Engine
         /// <summary>An Impulsive battle ends: if the Cockatrice won, it eats the token or snatches the holder's shiny.</summary>
         void CockatriceAfterBattle(PendingBattleState pb)
         {
-            if (!pb.Impulsive || pb.Report.IsTie || !pb.AttackerWon || !IsCockatrice(pb.Attacker)) return;
-            var ids = new HashSet<string>(pb.DefenderUnits.Select(u => u.InstanceId));
+            if (pb.Report.IsTie) return;
+            var ck = pb.AttackerWon ? pb.Attacker : pb.Defender;
+            if (!IsCockatrice(ck)) return;
+            var losers = pb.AttackerWon ? pb.DefenderUnits : pb.AttackerUnits;
+            var loserSeat = pb.AttackerWon ? pb.Defender.PlayerIndex : pb.Attacker.PlayerIndex;
+            // any battle the Cockatrice wins: it snatches a loser's shiny, or the token on the tile
+            var ids = new HashSet<string>(losers.Select(u => u.InstanceId));
             var held = Shinies.FirstOrDefault(s => s.HolderId != null && ids.Contains(s.HolderId));
-            if (held != null) { EatShiny(pb.Attacker, held, pb.Defender.PlayerIndex); return; }
+            if (held != null) { EatShiny(ck, held, loserSeat); return; }
+            if (!pb.Impulsive) return;
             var token = ShinyTokensOn(pb.Tile.Coord).FirstOrDefault();
-            if (token != null) EatShiny(pb.Attacker, token, -1);
+            if (token != null) EatShiny(ck, token, -1);
         }
 
         // ---------------- pushes ----------------
@@ -289,7 +328,7 @@ namespace CrittersOfCalamity.Engine
             if (egg == null) return Nope("you have no Egg to hatch. Lay one in your Excavation phase (1 Wood, 1 Stone).");
             egg.Building = null;
             var bird = SpawnUnit(egg.Coord, "cockatrice", p, 1, true).FirstOrDefault();
-            if (bird != null) { bird.BonusAttack = -3; bird.BonusDefense = -3; }
+            if (bird != null) { bird.BonusAttack = -3; bird.BonusDefense = -3; SyncGizzardHp(p); }
             MainPhaseActionsRemaining--;
             Log($"{p.DisplayName}'s Egg hatched at {egg.Coord}: the Cockatrice returns at 0/0/3 and grows back each Draw phase.");
             OnStateChanged?.Invoke();
@@ -313,34 +352,30 @@ namespace CrittersOfCalamity.Engine
             Func<HexTileState> birdTile = () => { var b = CockatriceUnit(p); return b == null ? null : FindUnitTile(b); };
 
             // Oh Shiny! (Move action, once per turn; Gem Fever gives one more)
-            Func<HexTileState, HexTileState, HexTileState> middle = (from, to) =>
-                HexCoord.Distance(from.Coord, to.Coord) == 1 ? null
-                : from.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && HexCoord.Distance(n, to.Coord) == 1 &&
-                                                       WallBetween(from.Coord, n) == null && WallBetween(n, to.Coord) == null)
-                       .Select(n => Board[n]).FirstOrDefault();
             Func<HexTileState, bool> ohShinyLegal = t =>
             {
                 var from = birdTile();
-                if (from == null || t == from) return false;
-                int d = HexCoord.Distance(from.Coord, t.Coord);
-                if (d > 2 || !CanAddUnitToTile(t, me)) return false;
-                if (d == 1 && WallBetween(from.Coord, t.Coord) != null) return false;
-                if (d == 2 && middle(from, t) == null) return false;
-                return NearestShinyDistance(t.Coord) < NearestShinyDistance(from.Coord);
+                if (from == null || t == from || !CanAddUnitToTile(t, me)) return false;
+                var path = ChargePath(from.Coord, t.Coord, OhShinyMaxReach(p));
+                if (path == null) return false;
+                int d = path.Count + 1;
+                if (d <= 2 && NearestShinyDistance(t.Coord) < NearestShinyDistance(from.Coord)) return true;
+                // Targeted: charging at a marked unit goes 1 tile further
+                return d <= 3 && NearestTargetDistance(me, t.Coord) < NearestTargetDistance(me, from.Coord);
             };
             L.Add(new AbilitySpec
             {
                 Id = "oh_shiny", Name = "Oh Shiny!", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Move action, once per turn (Gem Fever: twice): within 3 tiles of a shiny, the Cockatrice moves up to 2 tiles and must end closer to the nearest shiny. " +
-                          "Enemy units on a tile it passes through (not where it ends) are pushed to a random adjacent tile; shiny holders are never pushed. Then Impulsive.",
-                Prompt1 = "Click a tile up to 2 away that is closer to the nearest shiny.",
+                Summary = "Move action, once per turn (Gem Fever: twice): within 3 tiles of a shiny, the Cockatrice moves up to 2 tiles and must end closer to the nearest shiny (3 tiles when it charges closer to a Targeted unit). " +
+                          "Enemy units on the tiles it passes through and where it ends are pushed to a random adjacent tile; shiny holders are never pushed. Then Impulsive.",
+                Prompt1 = "Click a tile up to 2 away that is closer to the nearest shiny (3 toward a Targeted unit).",
                 Check = pl =>
                 {
                     if (bird == null) return "The Cockatrice isn't on the board.";
                     if (MainPhaseActionsRemaining <= 0 && FreeMoveActions <= 0) return "No Main phase actions left.";
                     if (Uses("oh_shiny") >= 1 + Uses("gem_fever")) return "Already charged this turn.";
                     if (NearestShinyDistance(birdTile().Coord) > OhShinyRange) return "No shiny within 3 tiles.";
-                    return Board.Values.Any(ohShinyLegal) ? null : "No tile up to 2 away brings it closer to a shiny.";
+                    return Board.Values.Any(ohShinyLegal) ? null : "No tile in reach brings it closer to a shiny.";
                 },
                 Legal1 = (pl, t) => ohShinyLegal(t),
                 Run = (pl, a, b, o) =>
@@ -349,16 +384,19 @@ namespace CrittersOfCalamity.Engine
                     var to = Board[a];
                     if (from == null || !ohShinyLegal(to)) return false;
                     var b0 = CockatriceUnit(pl);
-                    var mid = middle(from, to);
+                    var path = ChargePath(from.Coord, to.Coord, OhShinyMaxReach(pl));
                     MarkUsed("oh_shiny");
                     if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
-                    if (mid != null)
+                    var at = from;
+                    foreach (var c in path)
                     {
+                        var mid = Board[c];
                         PushEnemiesRandomly(mid, me);
-                        RelocateUnits(from, mid, new List<UnitInstance> { b0 });
-                        RelocateUnits(mid, to, new List<UnitInstance> { b0 });
+                        RelocateUnits(at, mid, new List<UnitInstance> { b0 });
+                        at = mid;
                     }
-                    else RelocateUnits(from, to, new List<UnitInstance> { b0 });
+                    PushEnemiesRandomly(to, me);   // where it lands, too: everyone without a shiny scatters
+                    RelocateUnits(at, to, new List<UnitInstance> { b0 });
                     b0.HasMovedThisTurn = true;
                     Log($"Oh Shiny! The Cockatrice charged from {from.Coord} to {a}.");
                     ApplyFireEntryDamage(to, new List<UnitInstance> { b0 }, me);
@@ -367,47 +405,21 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // The Gizzard: spend a set, once per Main phase
-            Func<PlayerState, List<GizzardSet>> sets = pl =>
-            {
-                var l = new List<GizzardSet>();
-                var have = pl.Gizzard.Distinct().OrderBy(x => x).ToList();
-                foreach (var g in have.Where(g => pl.Gizzard.Count(x => x == g) >= 3))
-                    l.Add(new GizzardSet { label = $"Transmutation: spend 3 {GemName((GemType)g)} to gain 2 Gold", gems = new[] { g, g, g }, kind = 3 });
-                for (int i = 0; i < have.Count; i++)
-                    for (int j = i + 1; j < have.Count; j++)
-                        for (int k = j + 1; k < have.Count; k++)
-                            l.Add(new GizzardSet { label = $"Confounding Glare: spend {GemName((GemType)have[i])}, {GemName((GemType)have[j])} and {GemName((GemType)have[k])} to push every enemy unit within 2 tiles (not holders)", gems = new[] { have[i], have[j], have[k] }, kind = 2 });
-                for (int i = 0; i < have.Count; i++)
-                    for (int j = i + 1; j < have.Count; j++)
-                        l.Add(new GizzardSet { label = $"Gem Fever: spend {GemName((GemType)have[i])} and {GemName((GemType)have[j])} for one extra Oh Shiny! this turn", gems = new[] { have[i], have[j] }, kind = 1 });
-                return l;
-            };
+            // The Gizzard: spend a set, once per Main phase (opens the Gizzard window)
             L.Add(new AbilitySpec
             {
                 Id = "gizzard", Name = "The Gizzard", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Free, once per Main phase: spend a set of eaten gems. 2 different: Gem Fever (one extra Oh Shiny!). 3 different: Confounding Glare (push every enemy unit within 2 tiles of the Cockatrice, not holders). 3 the same: Transmutation (2 Gold). " +
+                Summary = $"Free, once per Main phase: open the Gizzard and spend a set of eaten gems (their bonuses are lost). 2 different: Gem Fever (one extra Oh Shiny!). 3 different: Confounding Glare (push every enemy unit within 2 tiles of the Cockatrice, not holders). 3 the same: Transmutation (2 Gold). " +
                           $"In the Gizzard: {(p.Gizzard.Count == 0 ? "nothing yet" : string.Join(", ", p.Gizzard.Select(x => GemName((GemType)x))))}.",
-                Check = pl => Uses("gizzard") > 0 ? "Already used the Gizzard this turn." : sets(pl).Count == 0 ? "No set in the Gizzard yet (2 different gems, 3 different, or 3 the same)." :
-                              bird == null && sets(pl).All(x => x.kind != 3) ? "The Cockatrice isn't on the board." : null,
-                Choices = (pl, a, b) => sets(pl).Select(x => x.label).ToList(),
+                Check = pl => Uses("gizzard") > 0 ? "Already used the Gizzard this turn." : GizzardSets(pl).Count == 0 ? "No set in the Gizzard yet (2 different gems, 3 different, or 3 the same)." :
+                              bird == null && GizzardSets(pl).All(x => x.kind != 3) ? "The Cockatrice isn't on the board." : null,
                 Run = (pl, a, b, o) =>
                 {
-                    var all = sets(pl);
+                    var all = GizzardSets(pl);
                     if (all.Count == 0) return false;
-                    var pick = all[Mathf.Clamp(o, 0, all.Count - 1)];
-                    if (pick.kind != 3 && CockatriceUnit(pl) == null) return Nope("the Cockatrice isn't on the board.");
-                    foreach (var g in pick.gems) pl.Gizzard.Remove(g);
-                    MarkUsed("gizzard");
-                    if (pick.kind == 1) { MarkUsed("gem_fever"); Log("Gem Fever: the Cockatrice can charge once more this turn."); }
-                    else if (pick.kind == 3) { for (int i = 0; i < 2; i++) GainSpecificResourceFromDeck(pl, ResourceType.Gold); Log("Transmutation: 2 Gold."); }
-                    else
-                    {
-                        var c0 = birdTile();
-                        Log("Confounding Glare!");
-                        foreach (var t in Board.Values.Where(t => HexCoord.Distance(t.Coord, c0.Coord) <= 2).OrderByDescending(t => HexCoord.Distance(t.Coord, c0.Coord)).ToList())
-                            PushEnemiesRandomly(t, me);
-                    }
+                    var c = NewChoice("gizzard_combine", me, "The Gizzard", "Choose a combination to spend. The gems you spend lose their bonuses.");
+                    foreach (var x in all) { AddOption(c, x.label, x.kind == 3 || CockatriceUnit(pl) != null); c.UnitIds.Add(string.Join(",", x.gems)); }
+                    c.CanSkip = true;
                     return true;
                 }
             });
@@ -462,11 +474,94 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
+        /// <summary>Every set the Gizzard can spend right now.</summary>
+        public List<GizzardSet> GizzardSets(PlayerState pl)
+        {
+            var l = new List<GizzardSet>();
+            var have = pl.Gizzard.Distinct().OrderBy(x => x).ToList();
+            foreach (var g in have.Where(g => pl.Gizzard.Count(x => x == g) >= 3))
+                l.Add(new GizzardSet { label = $"Transmutation: 3 {GemName((GemType)g)} for 2 Gold", gems = new[] { g, g, g }, kind = 3 });
+            for (int i = 0; i < have.Count; i++)
+                for (int j = i + 1; j < have.Count; j++)
+                    for (int k = j + 1; k < have.Count; k++)
+                        l.Add(new GizzardSet { label = $"Confounding Glare: {GemName((GemType)have[i])}, {GemName((GemType)have[j])} and {GemName((GemType)have[k])} to push every enemy unit within 2 tiles (not holders)", gems = new[] { have[i], have[j], have[k] }, kind = 2 });
+            for (int i = 0; i < have.Count; i++)
+                for (int j = i + 1; j < have.Count; j++)
+                    l.Add(new GizzardSet { label = $"Gem Fever: {GemName((GemType)have[i])} and {GemName((GemType)have[j])} for one extra Oh Shiny! this turn", gems = new[] { have[i], have[j] }, kind = 1 });
+            return l;
+        }
+
+        /// <summary>How far Oh Shiny! can reach (3 while anyone is Targeted).</summary>
+        int OhShinyMaxReach(PlayerState ck) => AllUnits.Any(u => u.CockatriceTargeted && u.OwnerPlayerIndex != ck.PlayerIndex) ? 3 : 2;
+
+        int NearestTargetDistance(int ckSeat, HexCoord c)
+        {
+            int best = 99;
+            foreach (var u in AllUnits.Where(u => u.CockatriceTargeted && u.OwnerPlayerIndex != ckSeat))
+            {
+                var t = FindUnitTile(u);
+                if (t != null) best = Mathf.Min(best, HexCoord.Distance(t.Coord, c));
+            }
+            return best;
+        }
+
+        /// <summary>The tiles a charge passes through on the way (shortest path, no Iceberg Walls), or null if out of reach.</summary>
+        List<HexCoord> ChargePath(HexCoord from, HexCoord to, int maxSteps)
+        {
+            int d = HexCoord.Distance(from, to);
+            if (d == 0 || d > maxSteps) return null;
+            var prev = new Dictionary<HexCoord, HexCoord>();
+            var frontier = new List<HexCoord> { from };
+            var seen = new HashSet<HexCoord> { from };
+            for (int step = 0; step < d && frontier.Count > 0; step++)
+            {
+                var next = new List<HexCoord>();
+                foreach (var c in frontier)
+                    foreach (var n in c.GetNeighbors())
+                    {
+                        if (!Board.ContainsKey(n) || seen.Contains(n) || WallBetween(c, n) != null) continue;
+                        if (HexCoord.Distance(n, to) != d - step - 1) continue;   // stay on a shortest path
+                        seen.Add(n); prev[n] = c; next.Add(n);
+                    }
+                frontier = next;
+            }
+            if (!prev.ContainsKey(to)) return null;
+            var path = new List<HexCoord>();
+            for (var c = prev[to]; !c.Equals(from); c = prev[c]) path.Insert(0, c);
+            return path;
+        }
+
+        void SpendGizzardSet(PlayerState pl, GizzardSet pick)
+        {
+            foreach (var g in pick.gems) pl.Gizzard.Remove(g);
+            SyncGizzardHp(pl);
+            MarkUsed("gizzard");
+            if (pick.kind == 1) { MarkUsed("gem_fever"); Log("Gem Fever: the Cockatrice can charge once more this turn."); }
+            else if (pick.kind == 3) { for (int i = 0; i < 2; i++) GainSpecificResourceFromDeck(pl, ResourceType.Gold); Log("Transmutation: 2 Gold."); }
+            else
+            {
+                var c0 = FindUnitTile(CockatriceUnit(pl));
+                Log("Confounding Glare!");
+                if (c0 != null)
+                    foreach (var t in Board.Values.Where(t => HexCoord.Distance(t.Coord, c0.Coord) <= 2).OrderByDescending(t => HexCoord.Distance(t.Coord, c0.Coord)).ToList())
+                        PushEnemiesRandomly(t, pl.PlayerIndex);
+            }
+        }
+
         bool ResolveCockatriceChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
         {
+            if (c.Kind == "gizzard_combine")
+            {
+                if (skip || option < 0 || option >= c.UnitIds.Count) return true;
+                var gems = c.UnitIds[option].Split(',').Select(int.Parse).ToArray();
+                var pick = GizzardSets(p).FirstOrDefault(x => x.gems.SequenceEqual(gems));
+                if (pick != null) SpendGizzardSet(p, pick);
+                return true;
+            }
             if (c.Kind != "gizzard_drop") return false;
             if (option >= 0 && option < p.Gizzard.Count) { var g = p.Gizzard[option]; p.Gizzard.RemoveAt(option); Log($"The Gizzard dropped a {GemName((GemType)g)}."); }
             else if (p.Gizzard.Count > GizzardSize) p.Gizzard.RemoveAt(0);
+            SyncGizzardHp(p);
             return true;
         }
     }

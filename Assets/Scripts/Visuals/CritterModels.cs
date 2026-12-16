@@ -100,12 +100,12 @@ namespace CrittersOfCalamity.Visuals
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
                 case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
                 // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
-                case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 0.95f, u)) Boar(body, a, b, true); break;
+                case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 1.14f, u)) Boar(body, a, b, true); break;
                 // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
                 case "frog": if (!SculptedModel(body, "Models/Frog", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 // The Shrewd Negotiators: the Mole and Shrew and their hooded rat Snatchlings
-                case "mole_and_shrew": if (!SculptedModel(body, "Models/MoleAndShrew", a, b, 0.80f, u)) Capybara(body, a, b); break;
-                case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.56f, u)) Capybara(body, a, b); break;
+                case "mole_and_shrew": if (!SculptedModel(body, "Models/MoleAndShrew", a, b, 0.50f, u)) Capybara(body, a, b); break;
+                case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.30f, u)) Capybara(body, a, b); break;
                 case "shrew": if (!SculptedModel(body, "Models/Shrew", a, b, 0.56f, u)) Capybara(body, a, b); break;
                 case "thug": if (!SculptedModel(body, "Models/Thug", a, b, 0.50f, u)) Capybara(body, a, b); break;
                 case "bodyguard": if (!SculptedModel(body, "Models/Bodyguard", a, b, 0.50f, u)) Capybara(body, a, b); break;
@@ -231,7 +231,7 @@ namespace CrittersOfCalamity.Visuals
                 if (child.name.StartsWith("Gear_"))
                 {
                     string id = child.name.Substring(5);
-                    child.gameObject.SetActive(unit != null && (unit.EquippedItems.Exists(e => e.Id == id) || (id == "mushroom_hat" && unit.MushroomHat)));
+                    child.gameObject.SetActive(id == "mushroom_hat" || (unit != null && unit.EquippedItems.Exists(e => e.Id == id)));   // every Frog wears its Mushroom Hat
                 }
                 else if (child.name.StartsWith("Count_") && int.TryParse(child.name.Substring(6), out int n))
                     child.gameObject.SetActive(n <= count);   // e.g. one thorn per Thorn the Blooming Briar carries
@@ -292,7 +292,9 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Rope") ? Palette.ParchmentMap
                             : n.StartsWith("Gold") ? Palette.AuthorityGold
                             : n.StartsWith("Silk") ? Palette.SilkWhite
-                            : n.StartsWith("Skin") ? new Color(0.91f, 0.63f, 0.63f)   // pig pink (the Kaiser's legions)
+                            : n.StartsWith("Skin") ? new Color(0.91f, 0.63f, 0.63f)
+                            : n.StartsWith("Hen") ? new Color(0.93f, 0.89f, 0.81f)      // the Consul's cream-white hens and roosters
+                            : n.StartsWith("Terra") ? new Color(0.69f, 0.35f, 0.23f)    // terracotta roof tiles
                             : n.StartsWith("Quilt") ? new Color(0.49f, 0.61f, 0.77f)   // the Capybara Trader's blue quilted blanket
                             : n.StartsWith("Stitch") ? new Color(0.93f, 0.95f, 0.96f)
                             : n.StartsWith("Fleece") ? new Color(0.92f, 0.87f, 0.78f)

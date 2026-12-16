@@ -940,12 +940,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "necrosis", Name = "Necrosis (explode a Bloat)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Draw phase only: explode a Bloat. It deals 1 HP to every enemy unit on its tile. Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there." +
+                Summary = "Draw phase only: explode a Bloat. It deals 1 HP to every enemy unit on its tile. Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there, replacing any tile already there. A Bloat on a Glacier Tile can still explode." +
                           BloatGearNote(p),
                 Prompt1 = "Click a tile with your Bloat. Red tiles show where its explosion hits.",
-                Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." :
-                              !Board.Values.Any(t => Has(t, pl, "the_bloat")) ? "Your Bloat is frozen in Glacier ice, so it can't explode until it thaws." : null,
-                Legal1 = (pl, t) => Has(t, pl, "the_bloat"),
+                // a Bloat frozen on a Glacier Tile can still explode (Necrosis works on Glacier Tiles)
+                Check = pl => !OnBoard(pl, "the_bloat") ? "You don't control a Bloat right now. Summon the Bloat with Necromancy before you can explode it." : null,
+                Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat"),
                 // more than one Bloat on the tile: the Necromouser player picks which one explodes
                 Choices = (pl, a, b) => Board.TryGetValue(a, out var bt) && bt.Units.Count(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat") > 1
                     ? bt.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "the_bloat").Select(u => "Explode the Bloat " + BloatGearLabel(u)).ToList()
@@ -971,8 +971,17 @@ namespace CrittersOfCalamity.Engine
                     if (ring)
                     {
                         AwardAuthority(me, 2, "Ring of Favor explosion");
-                        if (t.Overlay == FactionOverlayTileType.None && MiasmaTilesLeft(pl) > 0)
+                        // the Miasma Tile replaces whatever tile is there, even another faction's unique tile
+                        if (!IsMiasma(t) && MiasmaTilesLeft(pl) > 0)
+                        {
+                            if (t.Overlay != FactionOverlayTileType.None)
+                            {
+                                Log($"The Miasma swallowed the {t.Overlay} tile at {a}.");
+                                t.Overlay = FactionOverlayTileType.None;
+                                t.OverlayOwnerPlayerIndex = -1;
+                            }
                             PlaceOverlayTile(a, FactionOverlayTileType.Miasma_Revealed, me);
+                        }
                     }
                     Log($"Bloat exploded at {a}, hitting {hits} enemy unit(s) for 1 HP.");
                     return true;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CrittersOfCalamity.Model;
@@ -88,7 +89,7 @@ namespace CrittersOfCalamity.Engine
             CurrentPhase == TurnPhase.PreGame_ReverseFactionSetup && SetupCursor < SetupOrder.Count ? SetupOrder[SetupCursor] : -1;
 
         public int CurrentFactionPicker =>
-            CurrentPhase == TurnPhase.PreGame_FactionPick && FactionPickCursor < FactionPickOrder.Count
+            CurrentPhase == TurnPhase.PreGame_FactionPick && !IsBanVoting && FactionPickCursor < FactionPickOrder.Count
                 ? FactionPickOrder[FactionPickCursor] : -1;
 
         /// <summary>
@@ -108,6 +109,7 @@ namespace CrittersOfCalamity.Engine
             FactionPickCursor = 0;
             CurrentPhase = TurnPhase.PreGame_FactionPick;
             Log($"Turn order: {string.Join(", ", TurnOrder.Select((sx, i) => $"{Ordinal(i + 1)} {Players[sx].DisplayName}"))}. Factions are picked in reverse order, so {Players[FactionPickOrder[0]].DisplayName} picks first.");
+            if (DraftMode && Players.Count == 4) StartDraft();
             OnStateChanged?.Invoke();
         }
 
@@ -137,10 +139,81 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
+        // ------------------------------------------------------------------
+        // DRAFT MODE (4 players): 6 random factions, one ban vote each, then a reverse draft of the 5 left
+        // ------------------------------------------------------------------
+        public const int DraftPoolSize = 6, DraftTieRevotes = 5;
+        /// <summary>Set before StartPreGame: play the 4-player draft (6 random factions, ban one, then draft).</summary>
+        public bool DraftMode;
+        /// <summary>The factions in the draft (the 6 drawn, minus the banned one once the vote is over).</summary>
+        public List<FactionId> DraftPool = new List<FactionId>();
+        /// <summary>What the ban vote is between right now (all 6 at first, then only the tied ones). Empty when the vote is over.</summary>
+        public List<FactionId> BanCandidates = new List<FactionId>();
+        /// <summary>Each seat's ban vote this round (-1 = not voted yet).</summary>
+        public List<int> BanVotes = new List<int>();
+        public int BanRound;
+        public FactionId? BannedFaction;
+        public bool IsBanVoting => CurrentPhase == TurnPhase.PreGame_FactionPick && BanCandidates.Count > 0;
+
+        void StartDraft()
+        {
+            var all = RulebookDatabase.GetAllFactions().Select(f => f.Id).ToList();
+            DraftPool.Clear();
+            for (int i = 0; i < DraftPoolSize && all.Count > 0; i++) { int k = _rng.Next(all.Count); DraftPool.Add(all[k]); all.RemoveAt(k); }
+            BanCandidates = DraftPool.ToList();
+            BanVotes = Enumerable.Repeat(-1, Players.Count).ToList();
+            BanRound = 0; BannedFaction = null;
+            Log($"Draft: the factions in play are {string.Join(", ", DraftPool.Select(FactionName))}. Everyone votes to ban one.");
+        }
+
+        static string FactionName(FactionId f) => RulebookDatabase.GetAllFactions().First(x => x.Id == f).Name;
+
+        /// <summary>Seats that still have to vote in this round of the ban vote.</summary>
+        public List<int> SeatsToBanVote => IsBanVoting ? Enumerable.Range(0, Players.Count).Where(i => BanVotes[i] < 0).ToList() : new List<int>();
+
+        public bool CanBanVote(int seat, FactionId f) =>
+            IsBanVoting && seat >= 0 && seat < BanVotes.Count && BanVotes[seat] < 0 && BanCandidates.Contains(f);
+
+        public bool BanVote(int seat, FactionId f)
+        {
+            if (!CanBanVote(seat, f)) return false;
+            BanVotes[seat] = (int)f;
+            Log($"{Players[seat].DisplayName} cast a ban vote.");
+            if (BanVotes.All(v => v >= 0)) TallyBanVotes();
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        void TallyBanVotes()
+        {
+            var counts = BanCandidates.ToDictionary(f => f, f => BanVotes.Count(v => v == (int)f));
+            int top = counts.Values.Max();
+            var tied = BanCandidates.Where(f => counts[f] == top).ToList();
+            string tally = string.Join(", ", BanCandidates.Where(f => counts[f] > 0).Select(f => $"{FactionName(f)} {counts[f]}"));
+            if (tied.Count > 1 && BanRound + 1 < DraftTieRevotes)
+            {
+                // a tie: the options with fewer votes drop out and everyone votes again between the tied ones
+                BanRound++;
+                BanCandidates = tied;
+                BanVotes = Enumerable.Repeat(-1, Players.Count).ToList();
+                Log($"Ban vote tied ({tally}). Vote again between {string.Join(" and ", tied.Select(FactionName))}.");
+                Announce("Ban vote tied", $"The votes were {tally}. The others drop out: vote again between {string.Join(" and ", tied.Select(FactionName))}.");
+                return;
+            }
+            var banned = tied.Count == 1 ? tied[0] : tied[_rng.Next(tied.Count)];   // still tied after 5 votes: chance decides
+            BannedFaction = banned;
+            DraftPool.Remove(banned);
+            BanCandidates.Clear();
+            Log($"Ban vote: {tally}. {FactionName(banned)} is banned" + (tied.Count > 1 ? " (still tied after 5 votes, so it was drawn at random)." : ".") +
+                $" Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first from {string.Join(", ", DraftPool.Select(FactionName))}.");
+            Announce("Faction banned", $"{FactionName(banned)} is banned ({tally}). Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first.");
+        }
+
         public bool CanPickFaction(int seat, FactionId faction)
         {
             if (CurrentPhase != TurnPhase.PreGame_FactionPick) return false;
             if (seat != CurrentFactionPicker) return false;
+            if (DraftMode && DraftPool.Count > 0 && !DraftPool.Contains(faction)) return false;   // the draft: only the factions drawn (not the banned one)
             return Players.All(p => p.Faction == null || p.Faction.Id != faction);
         }
 
@@ -243,10 +316,10 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
-                case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for Kaiser Rolls and a tier 1 Fortress.";
+                case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for the Consul, a Legionary, a Centurion and a tier 1 Fortress.";
                 case FactionId.Cockatrice: return "Click a forest tile at least 3 tiles away from every Shiny Token for the Cockatrice.";
-                case FactionId.ToadstoolApothecaries: return "Click a forest tile with no enemy units for a Garden and 3 Frogs.";
-                case FactionId.ShrewdNegotiators: return "Click a forest tile with no enemy units for the Mole and Shrew, a Black Market and 2 Thugs.";
+                case FactionId.ToadstoolApothecaries: return "Click a forest tile at least 2 tiles from every other player's pieces for a Garden, 3 Frogs and the Toad Herbalist. No one else may set up within 1 tile of your pieces.";
+                case FactionId.ShrewdNegotiators: return "Click a forest tile at least 3 tiles from every other player's pieces for the Mole and Shrew, a Black Market and 2 Thugs. No one else may set up within 2 tiles of your pieces.";
             }
             return "Click a tile.";
         }
@@ -318,6 +391,22 @@ namespace CrittersOfCalamity.Engine
             }
             else if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= SquirrelSetupRing && t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)))
             { reason = "The Squirrels must set up at least 4 tiles away from every other player's units."; return false; }
+
+            // Keep-away rings, both ways: the Toadstool Apothecaries set up 2+ tiles from other factions' pieces, the Shrewd
+            // Negotiators 3+ tiles (nobody else may set up that close to them either).
+            foreach (var kv in new[] { new KeyValuePair<FactionId, int>(FactionId.ToadstoolApothecaries, 1), new KeyValuePair<FactionId, int>(FactionId.ShrewdNegotiators, 2) })
+            {
+                string who = kv.Key == FactionId.ToadstoolApothecaries ? "Toadstool Apothecaries" : "Shrewd Negotiators";
+                Func<HexTileState, int, bool> owns = (t, seat) => t.Units.Any(u => u.OwnerPlayerIndex == seat) || (t.Building != null && t.Building.OwnerPlayerIndex == seat);
+                if (p.Faction.Id == kv.Key)
+                {
+                    if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= kv.Value && Players.Any(o => o.PlayerIndex != p.PlayerIndex && owns(t, o.PlayerIndex))))
+                    { reason = $"The {who} set up at least {kv.Value + 1} tiles away from every other player's pieces."; return false; }
+                }
+                else foreach (var o in Players.Where(o => o.PlayerIndex != p.PlayerIndex && o.Faction != null && o.Faction.Id == kv.Key))
+                    if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= kv.Value && owns(t, o.PlayerIndex)))
+                    { reason = $"Too close to the {who} (everyone sets up at least {kv.Value + 1} tiles away from them)."; return false; }
+            }
 
             // Nobody else may place within 2 tiles of a Goat unit during setup.
             if (p.Faction.Id != FactionId.GoatCabal && NearGoatUnit(p.PlayerIndex, c))
@@ -454,7 +543,7 @@ namespace CrittersOfCalamity.Engine
                     return true;
 
                 case FactionId.Kaiser:
-                    if (terrain != TileTerrainType.Ruin) { reason = "The Kaiser sets up on a ruin tile."; return false; }
+                    if (terrain != TileTerrainType.Ruin) { reason = "The Consul sets up on a ruin tile."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
                     if (tile.Building != null) { reason = "That ruin already has a building."; return false; }
                     return true;

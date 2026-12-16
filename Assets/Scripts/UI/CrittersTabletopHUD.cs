@@ -1141,10 +1141,10 @@ namespace CrittersOfCalamity.UI
                     int gardens = _engine.Board.Values.Count(t => t.Building != null && t.Building.Type == BuildingType.Garden && t.Building.OwnerPlayerIndex == p.PlayerIndex);
                     int poisoned = _engine.AllUnits.Count(u => u.Poison > 0);
                     string pots = p.Potions.Count == 0 ? "none" : string.Join(", ", p.Potions.GroupBy(x => x).Select(g => $"{CrittersGameEngine.PotionName(g.Key)} x{g.Count()}"));
-                    return $"<b>Foraging Bag:</b> {p.ForagingBag} mushroom(s) | <b>Gardens:</b> {gardens}/3 | <b>Toad Alchemist:</b> " +
+                    return $"<b>Foraging Bag:</b> {p.ForagingBag} mushroom(s) | <b>Gardens:</b> {gardens}/3 | <b>Toad Herbalist:</b> " +
                            (toad == null ? "not summoned (3 mushrooms and 1 Gold)" : $"{_engine.DisplayAttack(toad)}/{_engine.DisplayDefense(toad)}/{toad.CurrentHP} of {toad.MaxHP} HP") +
                            $"\n<b>Potions:</b> {pots}" +
-                           $"\n<b>Seeds and Mushrooms:</b> {_engine.SeedTokensOut}/8 | <b>Hats:</b> {_engine.HatsOut}/6 | <b>Rotten cards out:</b> {_engine.RottenRelicsOut} relics, {_engine.RottenResourcesOut} resources | <b>Poisoned units:</b> {poisoned}";
+                           $"\n<b>Seeds and Mushrooms:</b> {_engine.SeedTokensOut}/8 | <b>Rotten cards out:</b> {_engine.RottenRelicsOut} relics, {_engine.RottenResourcesOut} resources | <b>Poisoned units:</b> {poisoned}";
                 }
                 case FactionId.Kaiser:
                 {

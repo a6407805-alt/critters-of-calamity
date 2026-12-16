@@ -69,16 +69,20 @@ RX, RY, RZ = 0.33 * K + 0.03, 0.46 * K, BZ
 def on_top(x, y):
     hit = _bvh.ray_cast(Vector((x - _bl.location.x, BC[1] + y - _bl.location.y, 3.0 - _bl.location.z)), Vector((0, 0, -1)))
     return hit[0].z + _bl.location.z if hit[0] is not None else None
+# the diamonds wrap round the blanket's sides all the way down to the fleece trim: each stitch line is laid out
+# around the barrel (angle from the top) rather than dropped from above, so it follows the steep sides too
+SRX, SRY, SRZ = 0.33 * K + 0.035 + 0.038, 0.46 * K + 0.038, BZ + 0.038      # just outside the quilt's outer surface
+TH = math.acos(-0.075 / SRZ)                                                  # down to the top of the fleece roll
 for d in (-1, 1):
     for k in range(-4, 5):
         pts = []
-        for i in range(48):
-            u = -1 + 2 * i / 47
-            x = u * RX * 0.92
+        for i in range(64):
+            u = -1 + 2 * i / 63
+            th = u * TH
             y = (u * d * 0.75 + k * 0.24) * RY
-            z = on_top(x, y)
-            if z is not None and z > BC[2] - 0.06 and abs(y) < RY * 0.80:
-                pts.append((x, BC[1] + y, z + 0.003))
+            if abs(y) < RY * 0.80:
+                f = math.sqrt(max(0.0, 1 - (y / SRY) ** 2))
+                pts.append((SRX * f * math.sin(th), BC[1] + y, BC[2] + SRZ * f * math.cos(th)))
             elif len(pts) > 2:
                 break
         if len(pts) > 2: tube(pts, 0.006, "Stitch")

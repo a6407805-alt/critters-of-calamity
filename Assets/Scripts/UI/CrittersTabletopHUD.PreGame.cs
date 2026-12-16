@@ -163,6 +163,11 @@ namespace CrittersOfCalamity.UI
                 _preGameTitle.text = "ROLL FOR FACTION PICK ORDER";
                 _preGameSubtitle.text = "Everyone rolls a six-sided die (1 to 6). The highest roll picks a faction first. Ties roll again.";
             }
+            else if (picking && _engine.IsBanVoting)
+            {
+                _preGameTitle.text = "BAN VOTE";
+                _preGameSubtitle.text = $"Draft: everyone votes to ban one of {string.Join(", ", _engine.BanCandidates.Select(f => RulebookDatabase.GetAllFactions().First(x => x.Id == f).Name))}.";
+            }
             else if (picking)
             {
                 int picker = _engine.CurrentFactionPicker;
@@ -182,7 +187,7 @@ namespace CrittersOfCalamity.UI
 
             if (picking) BuildTurnOrderCards(); else BuildDiceCards(showDice: true);
             _factionPickArea.SetActive(picking);
-            if (picking) RefreshFactionPick();
+            if (picking && !_engine.IsBanVoting) RefreshFactionPick();
         }
 
         /// <summary>Refreshes the screen while the turn-order cards flip over one by one.</summary>

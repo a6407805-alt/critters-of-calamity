@@ -115,11 +115,18 @@ namespace CrittersOfCalamity.UI
             int guard = 0;
             while (_engine != null && _engine.IsPreGame && guard++ < 400)
             {
-                if (_engine.CurrentPhase == TurnPhase.PreGame_FactionPick)
+                if (_engine.IsBanVoting)
+                {
+                    int voter = _engine.SeatsToBanVote[0];
+                    var c = _engine.BanCandidates;
+                    _mpManager.Submit(GameCommand.BanVote(c[_debugRng.Next(c.Count)]), voter);
+                }
+                else if (_engine.CurrentPhase == TurnPhase.PreGame_FactionPick)
                 {
                     int seat = _engine.CurrentFactionPicker;
                     var pick = Enumerable.Range(0, DebugFactionOrder.Length)
                         .Select(i => DebugFactionOrder[(i + offset) % DebugFactionOrder.Length])
+                        .Concat(RulebookDatabase.GetAllFactions().Select(x => x.Id))
                         .First(f => _engine.CanPickFaction(seat, f));
                     _mpManager.Submit(GameCommand.PickFaction(pick), seat);
                 }

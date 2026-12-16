@@ -445,19 +445,19 @@ namespace CrittersOfCalamity.Model
             },
             [FactionId.Kaiser] = new Guide
             {
-                Description = "Kaiser Rolls, a pig with imperial ambitions, turns the old ruins into fortresses. The harder a fortress's legions fight, the stronger the troops it trains.",
+                Description = "The Consul, a rooster of the Republic, turns the old ruins into legion forts. The harder a fortress's legions fight, the stronger the troops it trains.",
                 Objective = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and collect Tribute each End phase (1 Authority per Fortress at tier 2 or higher). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "March Kaiser Rolls from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.",
+                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "1 Stone, with Kaiser Rolls on a ruin that has no building. It starts at tier 1 and you gain 2 Authority."),
+                    S("Build a Fortress", "1 Stone, with the Consul on a ruin that has no building. It starts at tier 1 and you gain 2 Authority."),
                     S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
-                    S("Return the Kaiser", "If Kaiser Rolls isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
+                    S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
                 Main = new[]
                 {
-                    S("Recruit (Dictator)", "Each Fortress trains 1 unit of your choice from its tier or lower: tier 1 Legionary or Centurion; tier 2 also Archer or Cavalry; tier 3 also Bombard or Consul."),
+                    S("Recruit (Dictator)", "Each Fortress trains 1 unit of your choice from its tier or lower: tier 1 Legionary or Centurion; tier 2 also Archer or Cavalry; tier 3 also Bombard or Praetor."),
                     S("Volley (Archers)", "Main action, once per turn per Archer: 1 HP to an enemy unit on a tile next to it."),
                     S("Siege (Bombards)", "Main action, once per turn per Bombard: 1 HP to one enemy unit on each tile of a 3-tile arc next to it, or knock down 1 enemy building or token next to it, even a guarded one (1 Authority)."),
                     S("Move, Battle, Loot", "As normal. Cavalry moving on their own go 2 tiles.")
@@ -469,10 +469,10 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Earning an upgrade", "Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress."),
-                    S("Imperial Standard", "Your other units on Kaiser Rolls' tile get +1 Attack."),
+                    S("Eagle Standard", "Your other units on the Consul's tile get +1 Attack."),
                     S("Shield Wall and Command", "A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary."),
                     S("Ride Down", "Cavalry get +2 Attack in a battle against a lone unit."),
-                    S("Martial Law", "When your side wins a battle a Consul is in, 1 extra HP goes to one enemy unit in it (no cap). Then it rests through your next turn."),
+                    S("Martial Law", "When your side wins a battle a Praetor is in, 1 extra HP goes to one enemy unit in it (no cap). Then it rests through your next turn."),
                     S("Archers alone", "If every unit on your side of a battle is an Archer, your side deals no loser damage.")
                 },
                 OffTurn = new[]
@@ -481,7 +481,7 @@ namespace CrittersOfCalamity.Model
                     S("Fortress falls", "An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.")
                 },
                 Watch = "Fortresses only go on ruins, and there are only a few. Archers and Bombards are 0/0/1: keep Legionaries in front of them.",
-                BuildWhere = "Fortress: on a ruin with Kaiser Rolls and no building."
+                BuildWhere = "Fortress: on a ruin with the Consul and no building."
             },
             [FactionId.Cockatrice] = new Guide
             {
@@ -495,15 +495,16 @@ namespace CrittersOfCalamity.Model
                 },
                 Main = new[]
                 {
-                    S("Oh Shiny!", "Move action, once per turn: within 3 tiles of a shiny, charge up to 2 tiles, ending closer to the nearest shiny. Enemy units on the tile you pass through are pushed to a random adjacent tile (never shiny holders)."),
+                    S("Oh Shiny!", "Move action, once per turn: within 3 tiles of a shiny, charge up to 2 tiles, ending closer to the nearest shiny (3 tiles toward a Targeted unit). Enemy units on the tiles you pass through and where you land are pushed to a random adjacent tile (never shiny holders)."),
                     S("Impulsive", "Free, after any of your moves: eat a Shiny Token with no enemies on it; if enemies are there, or a unit holds a shiny, start a free battle and eat the shiny if you win."),
-                    S("The Gizzard", "Free, once per Main phase: 2 different gems for Gem Fever (one more Oh Shiny!), 3 different for Confounding Glare (push every enemy within 2 tiles, not holders), 3 the same for Transmutation (2 Gold)."),
+                    S("The Gizzard", "Each gem in it feeds you: Ruby +1 Attack, Lapis +1 Defense, Emerald +1 HP, Topaz +1 move. Free, once per Main phase, spend a set (losing those bonuses): 2 different gems for Gem Fever (one more Oh Shiny!), 3 different for Confounding Glare (push every enemy within 2 tiles, not holders), 3 the same for Transmutation (2 Gold)."),
                     S("Hatch (Recruit)", "Remove your Egg and place the Cockatrice on its tile at 0/0/3.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
                 Mechanics = new[]
                 {
-                    S("Gems", "Ruby +1 Attack, Emerald +1 HP, Lapis Lazuli +1 Defense, Topaz: moves 2 tiles when it moves alone. A Shiny Token keeps its gem hidden until someone takes it."),
+                    S("Gems", "Ruby +1 Attack, Emerald +1 HP, Lapis Lazuli +1 Defense, Topaz: moves 2 tiles when it moves alone. Every gem is face up."),
+                    S("Targeted", "A unit handed a shiny is Targeted until the end of your turn: Oh Shiny! goes 1 tile further when it charges closer to it."),
                     S("A new shiny", "Each eaten gem goes into the Gizzard (4 at most) and back to the Gem Bag. A new one jumps to a random unit, never the Cockatrice and never the faction that just lost one.")
                 },
                 OffTurn = new[]
@@ -516,38 +517,38 @@ namespace CrittersOfCalamity.Model
             },
             [FactionId.ToadstoolApothecaries] = new Guide
             {
-                Description = "Poison dart frogs in mushroom hats. They grow strange gardens, brew potions, and leave the forest sick wherever they're stepped on.",
-                Objective = "Every enemy unit removed by poison is worth 2 Authority. Every Rotten card an enemy draws is worth 1, and every Antidote you give another player is worth 1. Removing enemy buildings, tokens and special units scores too.",
-                Engine = "Frogs are living traps: any enemy that moves onto their tile kills them, and each frog that dies leaves poison behind. The Toad Alchemist can send Frogs leaping onto enemies. Gardens grow mushrooms, worn as hats (spreading Rotten cards when Frogs die) or harvested into potions. Rotten cards poison whoever draws them. Poison builds up slowly, then pays out big.",
+                Description = "Poison dart frogs in mushroom hats. They grow strange gardens, brew potions, and leave the forest sick wherever they're attacked.",
+                Objective = "Every enemy unit removed by poison is worth 2 Authority. Every Rotten card an enemy draws is worth 1, and so is every Rotten Relic that turns up in the Excavation Area. Removing enemy buildings, tokens and special units scores too.",
+                Engine = "Frogs are living traps: attack them and 3 burst at once, poisoning the attacker and ending the battle. The Toad Herbalist sends Frogs leaping at enemies and brews potions from the mushrooms your Gardens grow. Rotten cards poison whoever draws them. Poison builds up slowly, then pays out big.",
                 Draw = new[] { S("Draw", "You draw 1 relic card."), S("Sprouting", "Every Seed Token on your Gardens becomes a Mushroom Token.") },
                 Excavation = new[]
                 {
                     S("Craft a Garden", "1 Wood and 1 Stone on a forest tile with a Frog and no enemy units."),
-                    S("Brew", "Free, once per Excavation phase: spend mushrooms from your Foraging Bag on a potion. Tonic (1) heals 1 HP; Antidote (1) cures another player's unit for 1 Authority; Vigor Draught (2) gives +1/+1 this turn; Venom Flask (2) puts 2 poison counters on an enemy within 2 tiles of a Frog. Potions count toward your 6-card limit.")
+                    S("Brew", "Free, once per Excavation phase: spend mushrooms from your Foraging Bag on a potion. Toxic Ooze (2): 2 poison counters on an enemy unit up to 2 tiles from the Herbalist. Tonic (1): heal 1 HP on the Herbalist. Fungi Rot (1): 2 Rotten Resources into the resource deck. White Rot (1): 2 Rotten Relics into the relic deck. Potions count toward your 6-card limit.")
                 },
                 Main = new[]
                 {
                     S("Plant", "Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most)."),
-                    S("Don a Mushroom Hat", "Free: a Frog on a Garden takes a Mushroom Token from that tile and wears it."),
                     S("Harvest", "Main action: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks."),
-                    S("Summon the Toad", "While the Toad Alchemist is off the board: 3 mushrooms and 1 Gold, at a Garden."),
-                    S("Croak", "Main action, once per turn: up to 2 Frogs on the Toad's tile leap onto an adjacent tile with enemy units and burst there (Fragile)."),
-                    S("Field Kit", "Free, once per turn while the Toad is on the board: Brew in your Main phase too."),
+                    S("Summon the Herbalist", "While the Toad Herbalist is off the board: 3 mushrooms and 1 Gold, at a Garden."),
+                    S("Croak", "Main action, once per turn: up to 2 Frogs on the Herbalist's tile leap to an adjacent tile. Landing among enemies, each bursts and poisons a random enemy unit there."),
+                    S("Field Kit", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
                     S("Use a potion", "Free: flip it faceup and resolve it."),
                     S("Recruit", "1 Frog at every Garden.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards (crafted cards and potions count) and 6 resources.") },
                 Mechanics = new[]
                 {
-                    S("Poison counters", "At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Toad are immune."),
-                    S("Rotten cards", "8 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be crafted, disassembled or spent and count toward the limits. If you draw one, discard it and draw again.")
+                    S("Poison counters", "At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Herbalist are immune."),
+                    S("Rotten cards", "8 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be crafted, disassembled or spent and count toward the limits. If you draw one, discard it and draw again."),
+                    S("Rotten Relics in the Excavation Area", "Each one that turns up there is worth 1 Authority to you. Any player may clear it away for free in their Excavation phase.")
                 },
                 OffTurn = new[]
                 {
-                    S("Fragile", "An enemy unit moving or pushed onto your Frogs removes every Frog there; each leaves 1 poison counter on a unit of that faction on the tile. For every 2 hat-wearing Frogs removed at once, a Rotten pair goes into the decks."),
-                    S("Toxic Hide", "Each time the Toad Alchemist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.")
+                    S("Fragile", "When a battle is declared on a tile with your Frogs, 3 of them (never the Herbalist) burst at once and the battle ends. Each puts 1 poison counter on a random attacking unit there."),
+                    S("Toxic Hide", "Each time the Toad Herbalist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.")
                 },
-                Watch = "Frogs can't hold ground. Without the Toad they only work as traps on tiles enemies want to cross. An unguarded Garden is free Authority for enemies.",
+                Watch = "Frogs can't hold ground: attacking them always costs you 3 of them. An unguarded Garden is free Authority for enemies, and the Herbalist is fragile at 0/0/2.",
                 BuildWhere = "Garden: on a forest tile with one of your Frogs and no enemy units."
             },
             [FactionId.ShrewdNegotiators] = new Guide
@@ -564,9 +565,9 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market."),
-                    S("Dumpster Diving", "The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most)."),
+                    S("Dumpster Diving", "The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most). The Fence starts the game with 3 random relic cards."),
                     S("Tunnel Network", "Move action: your units on a Tunnel tile move to any other Tunnel tile."),
-                    S("Sapper", "Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one."),
+                    S("Sapper", "Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one. A building blown up on a Tunnel tile caves it in, and your units there escape to another Tunnel."),
                     S("Recruit", "Once per turn: 1 Snatchling of your choice at one Black Market.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
@@ -578,7 +579,7 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("One deal per turn", "Each other player may make one deal with you on their turn while you have a Black Market: hire Snatchlings (needs the Mole, 1 resource each, up to 2) or buy one Ledger service (needs the Shrew). Payments go to you, and each deal is 1 Authority."),
+                    S("One deal per turn", "Each other player may make one deal with you in their Excavation phase while you have a Black Market: hire Snatchlings (needs the Mole, 1 resource each, up to 2) or buy one Ledger service (needs the Shrew). Payments go to you, and each deal is 1 Authority."),
                     S("Contracts", "Hired Snatchlings act as the buyer's units, take damage after the buyer's own units, and go home after 2 of the buyer's turns (Fine Print): 1 Authority each (Debt Collected)."),
                     S("The Split", "When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). It flees to an adjacent tile with 2 Snatchlings, and hired Snatchlings within 2 tiles break their contracts to join it.")
                 },

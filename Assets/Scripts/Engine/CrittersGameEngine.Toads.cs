@@ -9,30 +9,30 @@ namespace CrittersOfCalamity.Engine
     /// <summary>
     /// Faction 14: the Toadstool Apothecaries. Poison dart frogs in mushroom hats. Frogs are living traps (Fragile: an enemy
     /// moving onto them removes them and leaves poison), Gardens grow Seeds into Mushrooms, mushrooms become hats (spreading
-    /// Rotten cards) or potions, and the Toad Alchemist sends Frogs leaping onto enemies. Poison builds up, then pays out:
+    /// Rotten cards) or potions, and the Toad Herbalist sends Frogs leaping onto enemies. Poison builds up, then pays out:
     /// 3 counters deal 1 HP in their owner's Draw phase, and a unit removed by poison is worth 2 Authority.
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int SeedTokenSupply = 8, MushroomHatSupply = 6, RottenSupply = 8, PotionsPerType = 4, PoisonThreshold = 3;
-        public static readonly string[] PotionKinds = { "tonic", "antidote", "vigor", "venom" };
-        public static string PotionName(string k) => k == "tonic" ? "Tonic" : k == "antidote" ? "Antidote" : k == "vigor" ? "Vigor Draught" : "Venom Flask";
-        public static int PotionCost(string k) => k == "vigor" || k == "venom" ? 2 : 1;
+        public const int SeedTokenSupply = 8, RottenSupply = 8, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
+        public static readonly string[] PotionKinds = { "ooze", "tonic", "fungi_rot", "white_rot" };
+        public static string PotionName(string k) => k == "ooze" ? "Toxic Ooze" : k == "tonic" ? "Tonic" : k == "fungi_rot" ? "Fungi Rot" : "White Rot";
+        public static int PotionCost(string k) => k == "ooze" ? 2 : 1;
         public static string PotionText(string k)
         {
             switch (k)
             {
-                case "tonic": return "Heal 1 HP on one of your units.";
-                case "antidote": return "Remove all poison counters from another player's unit. You gain 1 Authority.";
-                case "vigor": return "One of your units gets +1 Attack and +1 Defense until the end of the turn.";
-                default: return "Put 2 poison counters on an enemy unit within 2 tiles of one of your Frogs.";
+                case "ooze": return "Put 2 poison counters on an enemy unit up to 2 tiles from the Toad Herbalist.";
+                case "tonic": return "Heal 1 HP on the Toad Herbalist.";
+                case "fungi_rot": return "Shuffle 2 Rotten Resources into the resource deck.";
+                default: return "Shuffle 2 Rotten Relics into the relic deck.";
             }
         }
 
         public static RelicCardDef RottenRelicCard => new RelicCardDef
         {
             Id = "rotten_relic", Name = "Rotten Relic", CopiesInDeck = 0, Cost = new ResourceCost(), DisassembleGain = new ResourceCost(),
-            EffectText = "Rotten (Toadstool Apothecaries): when drawn, 1 random unit of yours gains 1 poison counter and the Apothecaries gain 1 Authority. It can't be crafted or disassembled; it stays in your hand and counts toward your 6-card limit."
+            EffectText = "Rotten (Toadstool Apothecaries): when drawn, 1 random unit of yours gains 1 poison counter and the Apothecaries gain 1 Authority. It can't be crafted or disassembled; it stays in your hand and counts toward your 6-card limit. In the Excavation Area it gives the Apothecaries 1 Authority, and anyone may clear it away for free in their Excavation phase."
         };
         static bool IsRotten(RelicCardDef c) => c != null && c.Id == "rotten_relic";
 
@@ -41,11 +41,10 @@ namespace CrittersOfCalamity.Engine
         static bool PoisonImmune(UnitInstance u) => u.Definition.Id == "frog" || u.Definition.Id == "toad_alchemist";
         static bool IsFrog(UnitInstance u) => u.Definition.Id == "frog";
 
-        public int RottenRelicsOut => RelicDeck.Count(IsRotten) + Players.Sum(p => p.RelicHand.Count(IsRotten));
+        public int RottenRelicsOut => RelicDeck.Count(IsRotten) + ExcavationArea.Count(IsRotten) + Players.Sum(p => p.RelicHand.Count(IsRotten));
         public int RottenResourcesOut => ResourceDeck.Count(r => r == ResourceType.Rotten) + Players.Sum(p => p.ResourcePile.Count(r => r == ResourceType.Rotten));
         public int SeedTokensOut => Board.Values.Sum(t => t.Tokens.Count(k => k.Type == TokenType.Seed || k.Type == TokenType.Mushroom)) +
                                     Players.Where(IsApothecary).Sum(p => p.ForagingBag);
-        public int HatsOut => AllUnits.Count(u => u.MushroomHat);
 
         List<HexTileState> GardensOf(int seat) =>
             Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Garden && t.Building.OwnerPlayerIndex == seat).ToList();
@@ -90,57 +89,36 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- Fragile ----------------
-        /// <summary>An enemy (or a Croak landing) on a tile with Frogs: every Frog there is removed; each leaves 1 poison counter
-        /// on a random unit of the enemy faction(s) there. Hat-wearing Frogs spread Rotten cards (1 pair each per 2 hats).</summary>
-        void Fragile(HexTileState t, int intruderSeat, PlayerState ap)
+        /// <summary>Fragile: when a battle is declared on a tile with the Apothecaries' Frogs, 3 Frogs there (never the Herbalist)
+        /// burst at once, each leaving 1 poison counter on a random attacking unit on the tile, and the battle ends before it
+        /// starts. Returns true when that happened (the caller cancels the battle).</summary>
+        public bool FragileOnBattle(HexTileState t, PlayerState attacker, PlayerState defender)
         {
-            var frogs = t.Units.Where(u => u.OwnerPlayerIndex == ap.PlayerIndex && IsFrog(u)).ToList();
-            if (frogs.Count == 0) return;
-            int hats = frogs.Count(f => f.MushroomHat);
-            foreach (var f in frogs) { t.Units.Remove(f); f.MushroomHat = false; }
-            Log($"Fragile! {frogs.Count} Frog(s) at {t.Coord} burst into poison.");
-            for (int i = 0; i < frogs.Count; i++)
+            if (!IsApothecary(defender) || attacker == defender) return false;
+            var frogs = t.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex && IsFrog(u)).Take(FragileFrogs).ToList();
+            if (frogs.Count == 0) return false;
+            foreach (var f in frogs) t.Units.Remove(f);
+            for (int i = 0; i < frogs.Count; i++) PoisonRandomUnit(attacker.PlayerIndex, "Fragile", t);
+            Log($"Fragile! {frogs.Count} Frog(s) at {t.Coord} burst into poison and the battle is over before it began.");
+            Announce("Fragile!", $"{attacker.DisplayName} attacked the Frogs at {t.Coord}: {frogs.Count} of them burst at once, poisoning {attacker.DisplayName}'s units there, and the battle ends.");
+            return true;
+        }
+
+        /// <summary>Croak landing: each Frog that lands on a tile with enemy units bursts, leaving 1 poison counter on a random enemy unit there.</summary>
+        int BurstOnLanding(HexTileState t, List<UnitInstance> frogs, PlayerState ap)
+        {
+            var enemies = t.Units.Where(u => u.OwnerPlayerIndex != ap.PlayerIndex && !PoisonImmune(u)).ToList();
+            if (!t.Units.Any(u => u.OwnerPlayerIndex != ap.PlayerIndex)) return 0;
+            foreach (var f in frogs)
             {
-                if (intruderSeat >= 0) PoisonRandomUnit(intruderSeat, "Fragile", t);
-                else
-                {
-                    var enemies = t.Units.Where(u => u.OwnerPlayerIndex != ap.PlayerIndex && !PoisonImmune(u)).ToList();
-                    if (enemies.Count > 0) AddPoison(enemies[_rng.Next(enemies.Count)], 1, "Fragile (Croak)");
-                }
+                t.Units.Remove(f);
+                if (enemies.Count > 0) AddPoison(enemies[_rng.Next(enemies.Count)], 1, "a Frog burst (Croak)");
             }
-            for (int pair = 0; pair < hats / 2; pair++) ShuffleRottenPair(ap, "Mushroom Hats");
-            Reaction(ap, "Fragile", $"{frogs.Count} Frog(s) at {t.Coord} were removed and left poison behind.");
+            return frogs.Count;
         }
 
-        /// <summary>Called whenever units arrive on a tile (moves and pushes): enemies landing on Frogs set off Fragile.</summary>
-        void CheckFragileArrival(HexTileState t, IEnumerable<UnitInstance> arrivals)
-        {
-            var ap = ApothecaryPlayer;
-            if (ap == null) return;
-            var intruders = arrivals.Where(u => u.OwnerPlayerIndex != ap.PlayerIndex && t.Units.Contains(u)).Select(u => u.OwnerPlayerIndex).Distinct().ToList();
-            if (intruders.Count == 0 || !t.Units.Any(u => u.OwnerPlayerIndex == ap.PlayerIndex && IsFrog(u))) return;
-            Fragile(t, intruders[0], ap);
-        }
-
-        /// <summary>Who stood on each Frog tile after the last command: an enemy found there now that wasn't before was
-        /// pushed or placed in, and sets off Fragile (moves are handled as they happen).</summary>
-        readonly Dictionary<HexCoord, HashSet<string>> _frogWatch = new Dictionary<HexCoord, HashSet<string>>();
-
-        void SweepFragile(PlayerState ap)
-        {
-            foreach (var t in Board.Values.ToList())
-            {
-                if (!t.Units.Any(u => u.OwnerPlayerIndex == ap.PlayerIndex && IsFrog(u))) continue;
-                HashSet<string> before;
-                if (!_frogWatch.TryGetValue(t.Coord, out before)) continue;
-                var newcomer = t.Units.FirstOrDefault(u => u.OwnerPlayerIndex != ap.PlayerIndex && !before.Contains(u.InstanceId));
-                if (newcomer != null) Fragile(t, newcomer.OwnerPlayerIndex, ap);
-            }
-            _frogWatch.Clear();
-            foreach (var t in Board.Values)
-                if (t.Units.Any(u => u.OwnerPlayerIndex == ap.PlayerIndex && IsFrog(u)))
-                    _frogWatch[t.Coord] = new HashSet<string>(t.Units.Select(u => u.InstanceId));
-        }
+        // rotten relics already scored while sitting in the Excavation Area
+        readonly HashSet<RelicCardDef> _rottenScoredInExcavation = new HashSet<RelicCardDef>();
 
         // ---------------- Rotten cards ----------------
         void ShuffleRottenPair(PlayerState ap, string why)
@@ -157,17 +135,16 @@ namespace CrittersOfCalamity.Engine
         {
             var ap = ApothecaryPlayer;
             if (ap == null) return;
-            if (PendingBattle == null) SweepFragile(ap);
-            for (int i = ExcavationArea.Count - 1; i >= 0; i--)
-                if (IsRotten(ExcavationArea[i]))
-                {
-                    var r = ExcavationArea[i];
-                    ExcavationArea.RemoveAt(i);
-                    RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), r);
-                    var fresh = DrawRelicCard();
-                    if (fresh != null && !IsRotten(fresh)) ExcavationArea.Insert(i, fresh);
-                    else if (fresh != null) RelicDeck.Insert(0, fresh);
-                }
+            // a Rotten Relic turned up in the Excavation Area: 1 Authority to the Apothecaries (once per card)
+            int fresh = 0;
+            foreach (var r in ExcavationArea.Where(IsRotten))
+                if (_rottenScoredInExcavation.Add(r)) fresh++;
+            _rottenScoredInExcavation.RemoveWhere(r => !ExcavationArea.Contains(r));
+            if (fresh > 0)
+            {
+                AwardAuthority(ap.PlayerIndex, fresh, "a Rotten Relic in the Excavation Area");
+                Announce("Rotten Relic", $"{fresh} Rotten Relic{(fresh == 1 ? "" : "s")} turned up in the Excavation Area: the Toadstool Apothecaries gain {fresh} Authority. It blocks that slot until someone clears it away: in your Excavation phase you can take it for free (it goes back to the Apothecaries' supply, it isn't drawn, and it doesn't use your unearth).");
+            }
             RelicDiscardPile.RemoveAll(IsRotten);   // a discarded Rotten card goes back to the Apothecaries' supply
             foreach (var p in Players)
             {
@@ -219,11 +196,7 @@ namespace CrittersOfCalamity.Engine
 
         void ToadStartOfTurn(PlayerState p)
         {
-            // Vigor Draught lasts until the end of the turn it was drunk
-            foreach (var u in AllUnits.Where(u => u.VigorTurn >= 0 && u.VigorTurn != TurnNumber).ToList())
-            {
-                u.BonusAttack -= 1; u.BonusDefense -= 1; u.VigorTurn = -1;
-            }
+            // (nothing at the start of the turn: the old Vigor Draught is gone)
         }
 
         // ---------------- potions ----------------
@@ -253,8 +226,8 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = field ? "field_kit" : "brew", Name = field ? "Field Kit (Brew)" : "Brew a potion", Phase = phase, Target = AbilityTarget.None,
-                    Summary = (field ? "Free, once per turn while the Toad is on the board: brew in your Main phase too. " : "Free, once per Excavation phase: ") +
-                              $"spend mushrooms from your Foraging Bag ({p.ForagingBag}) on a potion: Tonic or Antidote 1, Vigor Draught or Venom Flask 2. Potions count toward your 6-card limit.",
+                    Summary = (field ? "Free, once per turn while the Herbalist is on the board: brew in your Main phase too. " : "Free, once per Excavation phase: ") +
+                              $"spend mushrooms from your Foraging Bag ({p.ForagingBag}) on a potion: Toxic Ooze 2; Tonic, Fungi Rot or White Rot 1. Potions count toward your 6-card limit.",
                     Check = pl => Uses(field ? "field_kit" : "brew") > 0 ? "Already brewed." : brewable(pl).Count == 0 ? "Not enough mushrooms in your Foraging Bag." : null,
                     Choices = (pl, a, b) => brewable(pl).Select(k => $"Brew a {PotionName(k)} ({PotionCost(k)}): {PotionText(k)}").ToList(),
                     Run = (pl, a, b, o) =>
@@ -287,28 +260,6 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // Don a Mushroom Hat (free): a Frog on a Garden takes a Mushroom Token from it and wears it
-            L.Add(new AbilitySpec
-            {
-                Id = "mushroom_hat", Name = "Don a Mushroom Hat", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = $"Free: a Frog on a Garden takes a Mushroom Token from that tile and wears it. When 2 hat-wearing Frogs are removed by Fragile at once, a Rotten Relic and a Rotten Resource are shuffled into their decks. Hats: {HatsOut} of {MushroomHatSupply}.",
-                Prompt1 = "Click one of your Gardens with a Mushroom Token and a bare-headed Frog.",
-                Check = pl => HatsOut >= MushroomHatSupply ? "All 6 Mushroom Hats are worn." :
-                              GardensOf(me).Any(t => t.Tokens.Any(k => k.Type == TokenType.Mushroom) && t.Units.Any(u => mine(u) && IsFrog(u) && !u.MushroomHat)) ? null : "No Garden has both a Mushroom Token and a Frog without a hat.",
-                Legal1 = (pl, t) => myGarden(t) && t.Tokens.Any(k => k.Type == TokenType.Mushroom) && t.Units.Any(u => mine(u) && IsFrog(u) && !u.MushroomHat),
-                Run = (pl, a, b, o) =>
-                {
-                    var t = Board[a];
-                    var tok = t.Tokens.FirstOrDefault(k => k.Type == TokenType.Mushroom);
-                    var f = t.Units.FirstOrDefault(u => mine(u) && IsFrog(u) && !u.MushroomHat);
-                    if (tok == null || f == null) return false;
-                    t.Tokens.Remove(tok);
-                    f.MushroomHat = true;
-                    Log($"A Frog at {a} put on a Mushroom Hat.");
-                    return true;
-                }
-            });
-
             // Harvest (Main action): all Mushroom Tokens on one Garden into the Foraging Bag, then 1 Rotten pair into the decks
             L.Add(new AbilitySpec
             {
@@ -334,8 +285,8 @@ namespace CrittersOfCalamity.Engine
             if (toad == null)
                 L.Add(new AbilitySpec
                 {
-                    Id = "summon_toad", Name = "Summon the Toad Alchemist", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "While the Toad Alchemist isn't on the board: spend 3 mushrooms from your Foraging Bag and discard 1 Gold to place him at one of your Gardens.",
+                    Id = "summon_toad", Name = "Summon the Toad Herbalist", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Summary = "While the Toad Herbalist isn't on the board: spend 3 mushrooms from your Foraging Bag and discard 1 Gold to place them at one of your Gardens.",
                     Prompt1 = "Click one of your Gardens.",
                     Check = pl => pl.ForagingBag < 3 ? $"Needs 3 mushrooms in your Foraging Bag (you have {pl.ForagingBag})." : Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." :
                                   GardensOf(me).Any(t => CanAddUnitToTile(t, me)) ? null : "You need a Garden with room.",
@@ -345,26 +296,27 @@ namespace CrittersOfCalamity.Engine
                         pl.ForagingBag -= 3;
                         SpendResources(pl, new ResourceCost(gold: 1));
                         SpawnUnit(a, "toad_alchemist", pl, 1);
-                        Log($"{pl.DisplayName} summoned the Toad Alchemist at {a}.");
+                        Log($"{pl.DisplayName} summoned the Toad Herbalist at {a}.");
                         return true;
                     }
                 });
 
-            // Croak (Main action, once per turn): up to 2 Frogs on the Toad's tile leap onto an adjacent enemy tile and burst
+            // Croak (Main action, once per turn): up to 2 Frogs on the Herbalist's tile leap to an adjacent tile; landing among enemies, they burst
             Func<HexTileState, bool> croakTarget = t =>
             {
                 var tt = toadTile();
-                return tt != null && HexCoord.Distance(t.Coord, tt.Coord) == 1 && WallBetween(t.Coord, tt.Coord) == null && t.Units.Any(u => !mine(u));
+                return tt != null && HexCoord.Distance(t.Coord, tt.Coord) == 1 && WallBetween(t.Coord, tt.Coord) == null &&
+                       (t.Units.Any(u => !mine(u)) || CanAddUnitToTile(t, me));
             };
             if (toad != null)
                 L.Add(new AbilitySpec
                 {
                     Id = "croak", Name = "Croak", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Main action, once per turn: up to 2 Frogs on the Toad's tile leap onto an adjacent tile with enemy units and burst there (Fragile): each leaves 1 poison counter on a random enemy unit.",
-                    Prompt1 = "Click a tile next to the Toad with enemy units.",
+                    Summary = "Main action, once per turn: up to 2 Frogs on the Herbalist's tile leap onto an adjacent tile. If enemy units are there, each Frog bursts on landing and puts 1 poison counter on a random enemy unit.",
+                    Prompt1 = "Click a tile next to the Herbalist.",
                     Check = pl => Uses("croak") > 0 ? "Already croaked this turn." : MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
-                                  toadTile() == null || !toadTile().Units.Any(u => mine(u) && IsFrog(u)) ? "No Frog on the Toad's tile." :
-                                  Board.Values.Any(croakTarget) ? null : "No enemy units next to the Toad.",
+                                  toadTile() == null || !toadTile().Units.Any(u => mine(u) && IsFrog(u)) ? "No Frog on the Herbalist's tile." :
+                                  Board.Values.Any(croakTarget) ? null : "No tile next to the Herbalist to leap to.",
                     Legal1 = (pl, t) => croakTarget(t),
                     Choices = (pl, a, b) => toadTile() != null && toadTile().Units.Count(u => mine(u) && IsFrog(u)) >= 2 ? new List<string> { "Send 2 Frogs", "Send 1 Frog" } : null,
                     Run = (pl, a, b, o) =>
@@ -375,9 +327,9 @@ namespace CrittersOfCalamity.Engine
                         if (frogs.Count == 0) return false;
                         MarkUsed("croak");
                         MainPhaseActionsRemaining--;
-                        foreach (var f in frogs) { from.Units.Remove(f); to.Units.Add(f); }
-                        Log($"Croak! {frogs.Count} Frog(s) leapt from {from.Coord} onto {a}.");
-                        Fragile(to, -1, pl);
+                        foreach (var f in frogs) { from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true; }
+                        int burst = BurstOnLanding(to, frogs, pl);
+                        Log(burst > 0 ? $"Croak! {burst} Frog(s) leapt onto {a} and burst among the enemy." : $"Croak! {frogs.Count} Frog(s) leapt to {a}.");
                         return true;
                     }
                 });
@@ -386,50 +338,73 @@ namespace CrittersOfCalamity.Engine
             foreach (var kind in PotionKinds.Where(k => p.Potions.Contains(k)))
             {
                 string k = kind;
-                Func<HexTileState, List<UnitInstance>> targets = t =>
+                bool targeted = k == "ooze";
+                Func<HexTileState, List<UnitInstance>> victims = t =>
                 {
-                    switch (k)
-                    {
-                        case "tonic": return t.Units.Where(u => mine(u) && u.CurrentHP < u.MaxHP).ToList();
-                        case "antidote": return t.Units.Where(u => !mine(u) && u.Poison > 0).ToList();
-                        case "vigor": return t.Units.Where(u => mine(u) && u.VigorTurn < 0).ToList();
-                        default:
-                            return Board.Values.Any(x => HexCoord.Distance(x.Coord, t.Coord) <= 2 && x.Units.Any(u => mine(u) && IsFrog(u)))
-                                ? t.Units.Where(u => !mine(u) && !PoisonImmune(u)).ToList() : new List<UnitInstance>();
-                    }
+                    var tt = toadTile();
+                    return tt != null && HexCoord.Distance(t.Coord, tt.Coord) <= 2 ? t.Units.Where(u => !mine(u) && !PoisonImmune(u)).ToList() : new List<UnitInstance>();
                 };
                 L.Add(new AbilitySpec
                 {
-                    Id = "potion:" + k, Name = $"Drink or throw: {PotionName(k)}", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Id = "potion:" + k, Name = $"Use a potion: {PotionName(k)}", Phase = TurnPhase.MainPhase, Target = targeted ? AbilityTarget.Tile : AbilityTarget.None,
                     Summary = $"Free: use a {PotionName(k)} ({p.Potions.Count(x => x == k)} held). {PotionText(k)}",
-                    Prompt1 = "Click the tile of the unit to use it on.",
-                    Check = pl => Board.Values.Any(t => targets(t).Count > 0) ? null : "No unit to use it on.",
-                    Legal1 = (pl, t) => targets(t).Count > 0,
-                    Choices = (pl, a, b) => targets(Board[a]).Count > 1 ? targets(Board[a]).Select(u => $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP, {u.Poison} poison)").ToList() : null,
-                    Run = (pl, a, b, o) =>
+                    Prompt1 = "Click the tile of an enemy unit up to 2 tiles from the Herbalist.",
+                    Check = pl =>
                     {
-                        var ts = targets(Board[a]);
-                        if (ts.Count == 0 || !pl.Potions.Remove(k)) return false;
-                        var u = ts[Mathf.Clamp(o, 0, ts.Count - 1)];
                         switch (k)
                         {
-                            case "tonic": u.CurrentHP = Mathf.Min(u.MaxHP, u.CurrentHP + 1); Log($"Tonic: {u.Definition.Name} heals 1 HP."); break;
-                            case "antidote":
-                                u.Poison = 0;
-                                Log($"Antidote: {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} is cured of poison.");
-                                AwardAuthority(me, 1, "Gave an Antidote");
-                                Reaction(Players[u.OwnerPlayerIndex], "Antidote", $"The Apothecaries cured your {u.Definition.Name} of poison.");
-                                break;
-                            case "vigor": u.BonusAttack += 1; u.BonusDefense += 1; u.VigorTurn = TurnNumber; Log($"Vigor Draught: {u.Definition.Name} gets +1 Attack and +1 Defense this turn."); break;
-                            default: AddPoison(u, 2, "Venom Flask"); Reaction(Players[u.OwnerPlayerIndex], "Venom Flask", $"The Apothecaries threw a Venom Flask at your {u.Definition.Name}: 2 poison counters."); break;
+                            case "ooze": return toadTile() == null ? "The Herbalist isn't on the board." : Board.Values.Any(t => victims(t).Count > 0) ? null : "No enemy unit within 2 tiles of the Herbalist.";
+                            case "tonic": { var h = AllUnits.FirstOrDefault(u => mine(u) && u.Definition.Id == "toad_alchemist"); return h == null ? "The Herbalist isn't on the board." : h.CurrentHP >= h.MaxHP ? "The Herbalist isn't hurt." : null; }
+                            case "fungi_rot": return RottenResourcesOut >= RottenSupply ? "All 8 Rotten Resources are already out." : null;
+                            default: return RottenRelicsOut >= RottenSupply ? "All 8 Rotten Relics are already out." : null;
                         }
-                        return true;
+                    },
+                    Legal1 = (pl, t) => victims(t).Count > 0,
+                    Choices = (pl, a, b) => targeted && victims(Board[a]).Count > 1 ? victims(Board[a]).Select(u => $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP, {u.Poison} poison)").ToList() : null,
+                    Run = (pl, a, b, o) =>
+                    {
+                        switch (k)
+                        {
+                            case "ooze":
+                            {
+                                var ts = victims(Board[a]);
+                                if (ts.Count == 0 || !pl.Potions.Remove(k)) return false;
+                                var u = ts[Mathf.Clamp(o, 0, ts.Count - 1)];
+                                AddPoison(u, 2, "Toxic Ooze");
+                                Reaction(Players[u.OwnerPlayerIndex], "Toxic Ooze", $"The Herbalist splashed Toxic Ooze on your {u.Definition.Name}: 2 poison counters.");
+                                return true;
+                            }
+                            case "tonic":
+                            {
+                                var h = AllUnits.FirstOrDefault(u => mine(u) && u.Definition.Id == "toad_alchemist");
+                                if (h == null || !pl.Potions.Remove(k)) return false;
+                                h.CurrentHP = Mathf.Min(h.MaxHP, h.CurrentHP + 1);
+                                Log("Tonic: the Toad Herbalist heals 1 HP.");
+                                return true;
+                            }
+                            case "fungi_rot":
+                            {
+                                if (!pl.Potions.Remove(k)) return false;
+                                int n = 0;
+                                for (int i = 0; i < 2 && RottenResourcesOut < RottenSupply; i++) { ResourceDeck.Insert(_rng.Next(ResourceDeck.Count + 1), ResourceType.Rotten); n++; }
+                                Log($"Fungi Rot: {n} Rotten Resource(s) shuffled into the resource deck.");
+                                return true;
+                            }
+                            default:
+                            {
+                                if (!pl.Potions.Remove(k)) return false;
+                                int n = 0;
+                                for (int i = 0; i < 2 && RottenRelicsOut < RottenSupply; i++) { RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), RottenRelicCard); n++; }
+                                Log($"White Rot: {n} Rotten Relic(s) shuffled into the relic deck.");
+                                return true;
+                            }
+                        }
                     }
                 });
             }
         }
 
-        /// <summary>Toxic Hide: each time the Toad Alchemist takes HP damage in a battle, 1 poison counter on a random unit of the faction that dealt it.</summary>
+        /// <summary>Toxic Hide: each time the Toad Herbalist takes HP damage in a battle, 1 poison counter on a random unit of the faction that dealt it.</summary>
         void ToxicHide(PendingBattleState pb, Dictionary<UnitInstance, int> hpBefore)
         {
             foreach (var kv in hpBefore)

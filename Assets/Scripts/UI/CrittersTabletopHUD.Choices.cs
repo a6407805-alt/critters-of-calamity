@@ -39,7 +39,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_choicePopup == null) return;
             var c = _engine != null && _engine.Players.Count > 0 ? _engine.PendingChoice : null;
-            if (c == null) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
+            if (c == null) { _choicePopup.SetActive(false); _choiceShownKey = null; RefreshGizzardWindow(null, false); return; }
 
             // A choice (Prophetic Vision and others) waits until the table-wide popups (End phase summary etc.) are closed.
             if ((_announcePopup != null && _announcePopup.activeSelf) || _diceRolling || InTutorial) { _choicePopup.SetActive(false); return; }
@@ -47,6 +47,8 @@ namespace CrittersOfCalamity.UI
             if ((ToolkitOn && _toolkit.BattleResultPending) || (_battlePopupModal != null && _battlePopupModal.activeSelf)) { _choicePopup.SetActive(false); return; }
 
             bool mine = ControlsSeat(c.PlayerIndex);
+            // the Cockatrice's Gizzard has its own window (gems on one side, combinations on the other)
+            if (RefreshGizzardWindow(c, mine)) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
             string key = $"{c.Kind}|{c.PlayerIndex}|{c.Options.Count}|{c.Tiles.Count}|{mine}|{_engine.TurnNumber}";
             _choicePopup.SetActive(true);
             _choicePopup.transform.SetAsLastSibling();

@@ -18,6 +18,7 @@ namespace CrittersOfCalamity.Multiplayer
         public string Summary;                       // e.g. "Round 4: Ana (Horde 12), Ben (Tanukis 9)"
         public bool Online;
         public int Seed;
+        public bool Draft;                           // started in draft mode (the ban vote and draft replay from the commands)
         public List<string> Names = new List<string>();
         public List<string> Lines = new List<string>();   // "sequence;checksum;command"
     }
@@ -58,6 +59,7 @@ namespace CrittersOfCalamity.Multiplayer
                     SavedAtUtc = DateTime.UtcNow.ToString("o"),
                     Online = Mode == SessionMode.Host,
                     Seed = _matchInfo != null ? _matchInfo.Seed : 0,
+                    Draft = _matchInfo != null && _matchInfo.Draft,
                     Names = _matchInfo != null ? _matchInfo.Names.ToList() : Engine.Players.Select(p => p.DisplayName).ToList(),
                     Lines = _commandLog.ToList(),
                     Summary = $"Round {Engine.RoundNumber}: " + string.Join(", ", Engine.Players.Select(p => $"{p.DisplayName} ({(p.Faction != null ? p.Faction.Name : "?")}, {p.Authority})"))
@@ -109,7 +111,7 @@ namespace CrittersOfCalamity.Multiplayer
             Lobby = new LobbySnapshot { Code = "", MaxSeats = g.Names.Count, Started = true };
             for (int i = 0; i < g.Names.Count; i++) Lobby.Seats.Add(new LobbySeat { Seat = i, Name = g.Names[i] });
             LocalSeat = -1;
-            var info = new MatchStartInfo { Seed = g.Seed };
+            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft };
             info.Names.AddRange(g.Names);
             BeginMatch(info, g.Lines);
         }
@@ -146,7 +148,7 @@ namespace CrittersOfCalamity.Multiplayer
         {
             var g = _resume;
             _resume = null;
-            var info = new MatchStartInfo { Seed = g.Seed };
+            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft };
             info.Names.AddRange(g.Names);
             Lobby.Started = true;
             BroadcastLobby();

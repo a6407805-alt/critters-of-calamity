@@ -18,7 +18,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly VisualElement _root, _create, _room, _seats, _grid;
         readonly TextField _name, _code;
         readonly Label _roomTitle, _roomCode, _roomHint, _status;
-        readonly Button _start, _ready;
+        readonly Button _start, _ready, _draft;
         bool _gridBuilt;
 
         public bool IsOpen { get; private set; }
@@ -40,6 +40,11 @@ namespace CrittersOfCalamity.UI.Toolkit
             _start = root.Q<Button>("room-start");
             _ready = root.Q<Button>("room-ready");
             _ready.clicked += () => _ui.Session.SetLocalReady(!_ui.Session.LocalReady);
+            // 4 players only: draft mode (6 random factions, everyone votes to ban one, then a reverse draft)
+            _draft = new Button(() => _ui.Session.SetDraftMode(!_ui.Session.Lobby.Draft)) { name = "room-draft" };
+            _draft.AddToClassList("btn");
+            _draft.AddToClassList("btn--stone");
+            _start.parent.Insert(_start.parent.IndexOf(_start), _draft);
 
             for (int n = 2; n <= 4; n++)
             {
@@ -129,6 +134,13 @@ namespace CrittersOfCalamity.UI.Toolkit
                 _seats.Add(row);
             }
 
+            Ui.Hide(_draft, lobby.MaxSeats != 4 || s.Mode == SessionMode.Client || lobby.Started);
+            _draft.text = lobby.Draft ? "Draft mode: on" : "Draft mode: off";
+            _draft.EnableInClassList("btn--moss", lobby.Draft);
+            _draft.EnableInClassList("btn--stone", !lobby.Draft);
+            string draftNote = lobby.Draft && lobby.MaxSeats == 4
+                ? " Draft mode: 6 random factions are drawn, everyone votes to ban one, then factions are drafted last player first."
+                : "";
             Ui.Hide(_ready, !online || lobby.Started);
             _ready.text = s.LocalReady ? "Not ready yet" : "I'm ready";
             _ready.EnableInClassList("btn--moss", !s.LocalReady);
@@ -137,13 +149,13 @@ namespace CrittersOfCalamity.UI.Toolkit
             Ui.Hide(_start, s.Mode == SessionMode.Client);
             _start.SetEnabled(canStart);
             if (!online)
-                _roomHint.text = "Everyone's here. When the game starts, turn order is rolled and the last player picks a faction first.";
+                _roomHint.text = "Everyone's here. When the game starts, turn order is rolled and the last player picks a faction first." + draftNote;
             else if (s.Mode == SessionMode.Host)
                 _roomHint.text = (canStart ? "Everyone is ready. Start the game." : reason) +
-                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first.";
+                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first." + draftNote;
             else
                 _roomHint.text = (s.LocalReady ? "You're ready. Waiting for the host to start." : "Press I'm ready when you're set.") +
-                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first.";
+                                 " Once it starts, turn order is rolled and everyone picks a faction, last player first." + draftNote;
         }
     }
 
@@ -191,12 +203,57 @@ namespace CrittersOfCalamity.UI.Toolkit
         }
 
         int Picker(CrittersGameEngine e) =>
+            e.IsBanVoting ? BanVoter(e) :
             e.FactionPickCursor >= 0 && e.FactionPickCursor < e.FactionPickOrder.Count ? e.FactionPickOrder[e.FactionPickCursor] : -1;
+
+        /// <summary>During the ban vote: the seat this screen votes for (online: yours, until you've voted; one computer:
+        /// the next player who hasn't voted). -1 when this screen has nobody left to vote for.</summary>
+        int BanVoter(CrittersGameEngine e)
+        {
+            var left = e.SeatsToBanVote;
+            if (_ui.Session.IsOnline) return left.Contains(_ui.Session.LocalSeat) ? _ui.Session.LocalSeat : -1;
+            return left.Count > 0 ? left[0] : -1;
+        }
+
+        void RefreshBanVote(CrittersGameEngine e)
+        {
+            int voter = BanVoter(e);
+            int voted = e.Players.Count - e.SeatsToBanVote.Count;
+            bool mine = voter >= 0;
+            string round = e.BanRound > 0 ? $" (revote {e.BanRound}: only the tied factions are left)" : "";
+            _title.text = mine ? $"{e.Players[voter].DisplayName}, vote to ban a faction" : "Waiting for the ban vote";
+            _sub.text = $"Draft: these 6 factions were drawn. Everyone has 1 secret ban vote; the most votes is banned{round}. " +
+                        $"Then the reverse draft: {string.Join(", ", e.FactionPickOrder.Select(x => e.Players[x].DisplayName))}. {voted} of {e.Players.Count} have voted.";
+            if (voter != _selectedFor) { _selected = null; _selectedFor = voter; }
+            if (_selected.HasValue && !e.CanBanVote(voter, _selected.Value)) _selected = null;
+            foreach (var kv in _tiles)
+            {
+                bool inDraft = e.DraftPool.Contains(kv.Key);
+                Ui.Hide(kv.Value, !inDraft);
+                bool can = mine && e.CanBanVote(voter, kv.Key);
+                bool sel = _selected.HasValue && _selected.Value == kv.Key;
+                bool out_ = inDraft && !e.BanCandidates.Contains(kv.Key);
+                kv.Value.SetState(out_ ? "Out of the vote" : sel ? "Your ban vote" : can ? "Click to vote to ban" : null, can, out_);
+                kv.Value.EnableInClassList("is-selected", sel);
+            }
+            if (_selectedLabel != null)
+                _selectedLabel.text = !mine ? "Your vote is in. Waiting for the others." :
+                                      _selected.HasValue ? $"Ban vote: {RulebookDatabase.GetAllFactions().First(f => f.Id == _selected.Value).Name}. Lock it in to cast it." :
+                                      "Click the faction you want banned, then lock in your vote.";
+            if (_lock != null)
+            {
+                Ui.Hide(_lock, !mine);
+                _lock.SetEnabled(mine && _selected.HasValue);
+                _lock.text = "Cast ban vote";
+            }
+        }
 
         bool Controls(int seat) => seat >= 0 && (!_ui.Session.IsOnline || _ui.Session.LocalSeat == seat);
 
         public void Refresh(CrittersGameEngine e)
         {
+            if (e.IsBanVoting) { RefreshBanVote(e); return; }
+            if (_lock != null) _lock.text = "Lock in";
             int picker = Picker(e);
             if (picker < 0) return;
             var who = e.Players[picker];
@@ -206,8 +263,11 @@ namespace CrittersOfCalamity.UI.Toolkit
             _sub.text = $"Pick order (reverse turn order): {string.Join(", ", order)}. Each faction can be picked once.";
             if (picker != _selectedFor) { _selected = null; _selectedFor = picker; }   // a new player is picking
             if (_selected.HasValue && !e.CanPickFaction(picker, _selected.Value)) _selected = null;
+            if (e.DraftMode && e.DraftPool.Count > 0)
+                _sub.text = $"Reverse draft from the factions left ({(e.BannedFaction.HasValue ? RulebookDatabase.GetAllFactions().First(f => f.Id == e.BannedFaction.Value).Name + " was banned" : "")}). Pick order: {string.Join(", ", order)}.";
             foreach (var kv in _tiles)
             {
+                Ui.Hide(kv.Value, e.DraftMode && e.DraftPool.Count > 0 && !e.DraftPool.Contains(kv.Key));
                 var owner = e.Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == kv.Key);
                 bool can = mine && e.CanPickFaction(picker, kv.Key);
                 bool sel = _selected.HasValue && _selected.Value == kv.Key;
@@ -230,6 +290,13 @@ namespace CrittersOfCalamity.UI.Toolkit
             var e = _ui.Engine;
             if (e == null || tile.Faction == null) return;
             int picker = Picker(e);
+            if (e.IsBanVoting)
+            {
+                if (picker < 0 || !e.CanBanVote(picker, tile.Faction.Id)) return;
+                _selected = tile.Faction.Id; _selectedFor = picker;
+                Refresh(e);
+                return;
+            }
             if (!Controls(picker) || !e.CanPickFaction(picker, tile.Faction.Id)) return;
             _selected = tile.Faction.Id;   // selecting only: Lock in confirms
             _selectedFor = picker;
@@ -241,6 +308,14 @@ namespace CrittersOfCalamity.UI.Toolkit
             var e = _ui.Engine;
             if (e == null || !_selected.HasValue) return;
             int picker = Picker(e);
+            if (e.IsBanVoting)
+            {
+                if (picker < 0 || !e.CanBanVote(picker, _selected.Value)) return;
+                var b = _selected.Value;
+                _selected = null;
+                _ui.Session.Submit(GameCommand.BanVote(b), picker);
+                return;
+            }
             if (!Controls(picker) || !e.CanPickFaction(picker, _selected.Value)) return;
             var f = _selected.Value;
             _selected = null;

@@ -48,7 +48,7 @@ namespace CrittersOfCalamity.Visuals
         // Card size on the table (world units, lying flat)
         float CardW => 1.4f * _k;
         float CardL => 1.95f * _k;
-        float RowZ => 15.4f * _k;
+        float RowZ => 15.65f * _k;   // far enough out that the cards and their slab clear the sandstone border (it ends at 14.29)
 
         public void Rebuild(CrittersGameEngine e)
         {
@@ -65,8 +65,11 @@ namespace CrittersOfCalamity.Visuals
             float x0 = -matW / 2f + 0.9f * _k;
             float cx = x0 + matW / 2f;
             float cardZ = RowZ - 0.3f * _k;
-            Frame(new Vector3(cx, 0f, RowZ + 0.2f * _k), matW, CardL + 1.5f * _k);
-            Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.62f * _k), matW * 0.6f, 0.70f * _k, "Excavation Area", new Color(0.953f, 0.902f, 0.769f));
+            // the slab starts just outside the border's bronze lip, so no part of it sinks under the sandstone ring,
+            // and stops short of the table's edge at its far corners
+            float slabIn = 14.36f * _k, slabOut = 17.25f * _k;
+            Frame(new Vector3(cx, 0f, (slabIn + slabOut) / 2f), matW, slabOut - slabIn);
+            Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.50f * _k), matW * 0.6f, 0.60f * _k, "Excavation Area", new Color(0.953f, 0.902f, 0.769f));
             for (int i = 0; i < slots; i++)
             {
                 var pos = new Vector3(x0 + gap + CardW / 2f + i * (CardW + gap), 0.06f, cardZ);
@@ -124,16 +127,17 @@ namespace CrittersOfCalamity.Visuals
             if (e.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels))
             {
                 float bx = deckX - CardW - 1.25f * _k;
+                float bRow = 15.4f * _k, bCard = bRow - 0.3f * _k;   // the Burned Area keeps its old place
                 var area = new GameObject("BurnedArea").transform;
                 area.SetParent(_root, false);
-                Slab(new Vector3(bx, 0f, RowZ + 0.2f * _k), new Vector3(2f * CardW + 0.6f * _k, 0.05f, CardL + 1.5f * _k), new Color(0.36f, 0.20f, 0.14f), area);
-                Outline(new Vector3(bx, 0.03f, RowZ + 0.2f * _k), 2f * CardW + 0.66f * _k, CardL + 1.56f * _k, 0.08f * _k, Bronze, area, 0.03f);
-                Plaque(new Vector3(bx, 0.06f, cardZ + CardL / 2f + 0.62f * _k), 2f * CardW + 0.4f * _k, 0.62f * _k, "Burned Area", new Color(1f, 0.6f, 0.35f), area);
-                Pile(area, new Vector3(bx - CardW / 2f - 0.1f * _k, 0.04f, cardZ), e.BurnedResources.Count, new Color(0.45f, 0.30f, 0.18f),
+                Slab(new Vector3(bx, 0f, bRow + 0.2f * _k), new Vector3(2f * CardW + 0.6f * _k, 0.05f, CardL + 1.5f * _k), new Color(0.36f, 0.20f, 0.14f), area);
+                Outline(new Vector3(bx, 0.03f, bRow + 0.2f * _k), 2f * CardW + 0.66f * _k, CardL + 1.56f * _k, 0.08f * _k, Bronze, area, 0.03f);
+                Plaque(new Vector3(bx, 0.06f, bCard + CardL / 2f + 0.62f * _k), 2f * CardW + 0.4f * _k, 0.62f * _k, "Burned Area", new Color(1f, 0.6f, 0.35f), area);
+                Pile(area, new Vector3(bx - CardW / 2f - 0.1f * _k, 0.04f, bCard), e.BurnedResources.Count, new Color(0.45f, 0.30f, 0.18f),
                      $"Burned\nresources\n<size=48>{e.BurnedResources.Count}</size>");
-                Pile(area, new Vector3(bx + CardW / 2f + 0.1f * _k, 0.04f, cardZ), e.BurnedRelics.Count, new Color(0.30f, 0.12f, 0.10f),
+                Pile(area, new Vector3(bx + CardW / 2f + 0.1f * _k, 0.04f, bCard), e.BurnedRelics.Count, new Color(0.30f, 0.12f, 0.10f),
                      $"Burned\nrelics\n<size=48>{e.BurnedRelics.Count}</size>");
-                Collide(area.gameObject, new Vector3(bx, 0.2f, RowZ), new Vector3(2f * CardW + 0.6f * _k, 0.4f, CardL + 0.9f * _k), TableZoneKind.BurnedArea, -1);
+                Collide(area.gameObject, new Vector3(bx, 0.2f, bRow), new Vector3(2f * CardW + 0.6f * _k, 0.4f, CardL + 0.9f * _k), TableZoneKind.BurnedArea, -1);
             }
         }
 

@@ -81,17 +81,27 @@ for sd in (-1, 1):
     cube((sd * 0.05, -0.35, 0.31), (0.035, 0.012, 0.075), "Body", rot=(10, sd * 25, 0), bevel=0.01)
 frog = list(cc.parts)
 cc.parts = []
-# the red toadstool sits where the Alchemist's hat sits: on the crown, eyes peeking out under the brim
-cyl((0, -0.02, 0.70), 0.10, 0.08, "Fleece")
-mushroom_cap((0, -0.02, 0.73), 0.50, 0.34, spots=12)
+# the red toadstool is worn like a cap: a hollow dome pulled down over the crown (no flat underside, so nothing floats),
+# a ring of cream gills round the inside of the rim, tipped back so the eyes peek out under the front edge
+HC, HR, HH = (0, -0.02, 0.585), 0.50, 0.36
+shell(HC, (HR, HR, HH), "Royal", keep=[(HC, (0, 0, 1))], thick=0.025)
+torus((HC[0], HC[1], HC[2] + 0.012), HR * 0.86, HR * 0.11, "Fleece", scale=(1, 1, 0.22))
+for i in range(12):
+    a = i * 2.39996
+    rr = HR * (0.0 if i == 0 else (0.45 if i < 5 else 0.78))
+    z = HC[2] + HH * math.sqrt(max(0.0, 1 - (rr / HR) ** 2))
+    sphere((HC[0] + rr * math.cos(a), HC[1] + rr * math.sin(a), z + 0.004), (HR * 0.15, HR * 0.15, HR * 0.06), "Fleece", subd=0)
 hat = list(cc.parts)
 from mathutils import Matrix                                   # tipped back on the head, front edge raised
 bpy.context.view_layer.update()
-pivot = Matrix.Translation((0, 0.12, 0.66))
+pivot = Matrix.Translation((0, HC[1], HC[2] + 0.12))
 for o in hat:
-    o.matrix_world = Matrix.Translation((0, 0.04, -0.07)) @ pivot @ Matrix.Rotation(math.radians(-20), 4, 'X') @ pivot.inverted() @ o.matrix_world
+    o.matrix_world = pivot @ Matrix.Rotation(math.radians(-22), 4, 'X') @ pivot.inverted() @ o.matrix_world
 export_groups({"Frog": frog, "Gear_mushroom_hat": hat}, os.path.join(OUT_DIR, "Frog.fbx"), decimate_over=250, ratio=0.4)
 render_preview(os.path.join(PREV, "frog.png"), (1.6, -2.2, 0.9), (0, 0, 0.45), size=(600, 600), lens=45)
+bpy.context.scene.camera.location = (2.7, 0.0, 0.6)
+bpy.context.scene.camera.rotation_euler = (Vector((0, 0, 0.5)) - bpy.context.scene.camera.location).to_track_quat('-Z', 'Y').to_euler()
+bpy.context.scene.render.filepath = os.path.join(PREV, "frog_side.png"); bpy.ops.render.render(write_still=True)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 
 # ======================= Toad Alchemist =======================
@@ -209,8 +219,11 @@ for sd in (-1, 1):
         return tuple(m[i] + (wr[i] - m[i]) * k for i in range(3))
     base = (sd * 0.22, 0.38, 0.42)
     membrane(wr, [el, sh, base, dip(tips[2], base, 0.2), tips[2], dip(tips[1], tips[2]), tips[1], dip(tips[0], tips[1]), tips[0]], "Cloth")
-for i, (y, h) in enumerate([(-0.32, 0.16), (-0.24, 0.24), (-0.15, 0.27), (-0.06, 0.23), (0.02, 0.17)]):
-    cone((0, y, 1.0 + h * 0.4), 0.055, h, "Royal", rot=(-15 + i * 12, 0, 0))
+# the comb: one solid flat blade sunk into the crown, with rounded lobes along its top that overlap at their
+# roots, so from the side it reads as a single fleshy serrated crest with no gaps
+sphere((0, -0.15, 1.00), (0.034, 0.21, 0.075), "Royal")
+for i, (y, h) in enumerate([(-0.33, 0.07), (-0.245, 0.10), (-0.155, 0.115), (-0.065, 0.10), (0.02, 0.075)]):
+    sphere((0, y, 1.03 + h * 0.55), (0.03, 0.058, h), "Royal", rot=(-12 + i * 6, 0, 0))
 for sd in (-1, 1):
     sphere((sd * 0.04, -0.37, 0.70), (0.045, 0.035, 0.13), "Royal")         # long wattles
 export_groups({"Cockatrice": cc.parts}, os.path.join(OUT_DIR, "Cockatrice.fbx"), decimate_over=250, ratio=0.4)

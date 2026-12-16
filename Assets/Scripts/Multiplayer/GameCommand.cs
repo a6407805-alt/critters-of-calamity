@@ -28,7 +28,8 @@ namespace CrittersOfCalamity.Multiplayer
         SetupPlace = 15,     // A,B = tile (q,r) for your starting pieces (click again to un-pick)
         UseTableRelic = 16,  // S = relic id, A = target player, B = target Table card index
         ResolveChoice = 17,  // A = option (-1 tile, -2 skip), B,C = tile (q,r)
-        EndTurn = 18         // ends every phase left this turn (stops early for a choice or battle)
+        EndTurn = 18,        // ends every phase left this turn (stops early for a choice or battle)
+        BanVote = 19         // draft mode: A = FactionId this seat votes to ban
     }
 
     /// <summary>
@@ -64,6 +65,7 @@ namespace CrittersOfCalamity.Multiplayer
         public static GameCommand BattleOption(int i) => Make(GameCommandType.BattleDecision, i + 2);
         public static GameCommand RollDice() => Make(GameCommandType.RollDice);
         public static GameCommand PickFaction(FactionId faction) => Make(GameCommandType.PickFaction, (int)faction);
+        public static GameCommand BanVote(FactionId faction) => Make(GameCommandType.BanVote, (int)faction);
         public static GameCommand SetupPlace(HexCoord at) => Make(GameCommandType.SetupPlace, at.q, at.r);
         public static GameCommand UseTableRelic(string relicId, int targetPlayer = -1, int targetIndex = -1) =>
             Make(GameCommandType.UseTableRelic, targetPlayer, targetIndex, s: relicId);
@@ -112,6 +114,8 @@ namespace CrittersOfCalamity.Multiplayer
                 return engine.PendingChoice != null ? engine.PendingChoice.PlayerIndex : -1;
             if (cmd.Type == GameCommandType.PickFaction)
                 return engine.CurrentFactionPicker;
+            if (cmd.Type == GameCommandType.BanVote)
+                return engine.SeatsToBanVote.Count > 0 ? engine.SeatsToBanVote[0] : -1;   // any seat that still has to vote may
             if (cmd.Type == GameCommandType.SetupPlace)
                 return engine.CurrentSetupPlayer;
             if (cmd.Type == GameCommandType.RollDice)
@@ -141,6 +145,13 @@ namespace CrittersOfCalamity.Multiplayer
                     if (!engine.CanPickFaction(cmd.Seat, (FactionId)cmd.A)) { reason = "That faction is already taken."; return false; }
                     return true;
                 }
+                if (cmd.Type == GameCommandType.BanVote)
+                {
+                    if (!engine.IsBanVoting) { reason = "There's no ban vote right now."; return false; }
+                    if (engine.CanBanVote(cmd.Seat, (FactionId)cmd.A)) return true;
+                    reason = engine.SeatsToBanVote.Contains(cmd.Seat) ? "That faction isn't on the ban ballot." : "You already voted this round.";
+                    return false;
+                }
                 if (cmd.Type == GameCommandType.SetupPlace)
                 {
                     int setter = engine.CurrentSetupPlayer;
@@ -152,7 +163,7 @@ namespace CrittersOfCalamity.Multiplayer
                 reason = "The game hasn't started yet.";
                 return false;
             }
-            if (cmd.Type == GameCommandType.RollDice || cmd.Type == GameCommandType.PickFaction || cmd.Type == GameCommandType.SetupPlace)
+            if (cmd.Type == GameCommandType.RollDice || cmd.Type == GameCommandType.PickFaction || cmd.Type == GameCommandType.SetupPlace || cmd.Type == GameCommandType.BanVote)
             {
                 reason = "Setup is already finished.";
                 return false;
@@ -275,6 +286,8 @@ namespace CrittersOfCalamity.Multiplayer
                     return engine.RollPreGameDice(cmd.Seat);
                 case GameCommandType.PickFaction:
                     return engine.PickFaction(cmd.Seat, (FactionId)cmd.A);
+                case GameCommandType.BanVote:
+                    return engine.BanVote(cmd.Seat, (FactionId)cmd.A);
                 case GameCommandType.SetupPlace:
                     return engine.PlaceSetupTile(cmd.Seat, new HexCoord(cmd.A, cmd.B));
                 case GameCommandType.UseTableRelic:
@@ -312,9 +325,11 @@ namespace CrittersOfCalamity.Multiplayer
                 Mix(engine.IsChoicePending ? 1000 + engine.PendingChoice.PlayerIndex * 37 + engine.PendingChoice.Options.Count * 7 + engine.PendingChoice.Tiles.Count : 0);
                 foreach (var kv in engine.AbilityUses.OrderBy(k => k.Key, StringComparer.Ordinal)) { Mix(kv.Key.Length); Mix(kv.Value); }
                 Mix(engine.PreGameSeatsToRoll.Count);
+                foreach (var v in engine.BanVotes) Mix(v + 2);
+                foreach (var f in engine.DraftPool) Mix((int)f);
                 foreach (var r in engine.Roads) { Mix(r.A.q * 131 + r.A.r); Mix(r.B.q * 131 + r.B.r); Mix(r.IsBridge ? 1 : 0); }
                 foreach (var pl in engine.Players) { Mix(pl.ForagingBag); Mix(pl.Potions.Count); }
-                foreach (var u in engine.AllUnits) { Mix(u.Poison); Mix(u.MushroomHat ? 7 : 0); Mix(u.HiredFromSeat + 3); Mix(u.WeakPoint ? 5 : 0); }
+                foreach (var u in engine.AllUnits) { Mix(u.Poison); Mix(u.MushroomHat ? 7 : 0); Mix(u.HiredFromSeat + 3); Mix(u.WeakPoint ? 5 : 0); Mix(u.CockatriceTargeted ? 11 : 0); }
                 foreach (var s in engine.Shinies) { Mix((int)s.Gem); Mix(s.At.q * 131 + s.At.r); Mix(s.HolderId == null ? 0 : s.HolderId.Length); }
                 foreach (var hist in engine.PreGameRollHistory)
                     foreach (var roll in hist) Mix(roll);

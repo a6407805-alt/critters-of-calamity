@@ -37,6 +37,7 @@ namespace CrittersOfCalamity.Multiplayer
         public string Code;
         public int MaxSeats;
         public bool Started;
+        public bool Draft;         // 4 players: draft mode (6 random factions, a ban vote, then a reverse draft)
         public List<LobbySeat> Seats = new List<LobbySeat>();
     }
 
@@ -44,6 +45,7 @@ namespace CrittersOfCalamity.Multiplayer
     public class MatchStartInfo
     {
         public int Seed;
+        public bool Draft;
         public List<string> Names = new List<string>();
     }
 
@@ -244,6 +246,14 @@ namespace CrittersOfCalamity.Multiplayer
             else { SendToHost("READY", ready ? "1" : "0"); Changed(); }
         }
 
+        /// <summary>Host (or a game on this computer): turn draft mode on or off. Only for 4 players.</summary>
+        public void SetDraftMode(bool on)
+        {
+            if (InMatch || Lobby.Started || Mode == SessionMode.Client || Mode == SessionMode.Menu) return;
+            Lobby.Draft = on && Lobby.MaxSeats == 4;
+            if (Mode == SessionMode.Host) BroadcastLobby(); else Changed();
+        }
+
         public bool CanStartMatch(out string reason)
         {
             reason = null;
@@ -263,7 +273,7 @@ namespace CrittersOfCalamity.Multiplayer
         {
             if (!CanStartMatch(out var why)) { SetStatus(why); return; }
             if (_resume != null) { StartResumedMatch(); return; }
-            var info = new MatchStartInfo { Seed = NewSeed() };
+            var info = new MatchStartInfo { Seed = NewSeed(), Draft = Lobby.Draft && Lobby.MaxSeats == 4 && Lobby.Seats.Count == 4 };
             foreach (var s in Lobby.Seats.OrderBy(x => x.Seat))
             {
                 // Two players with the same name would be impossible to tell apart in prompts and the log
@@ -379,6 +389,7 @@ namespace CrittersOfCalamity.Multiplayer
             _commandLog.Clear();
             _lineUndoable.Clear();
             Engine = new CrittersGameEngine(info.Seed);
+            Engine.DraftMode = info.Draft;
             Engine.StartPreGame(info.Names.ToList());
             OutOfSync = false;
             _commandSequence = 0;

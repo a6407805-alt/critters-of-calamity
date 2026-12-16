@@ -24,6 +24,12 @@ namespace CrittersOfCalamity.Model
                 "players' pieces: 1 Authority for a building or token, and more for special units (each faction page lists them).\n\n" +
                 "If two players reach 30 at once, the player whose turn it is wins, or else the next in turn order."),
 
+            new Section("Choosing factions",
+                "The turn order is dealt at random, then factions are picked in reverse turn order: whoever goes last picks first. Each faction can be picked once.\n\n" +
+                "<b>Draft mode</b> (4 players, chosen in the lobby): 6 factions are drawn at random. Everyone has 1 secret ban vote, and the faction with the most votes is banned. " +
+                "On a tie, the factions with fewer votes drop out and everyone votes again between the tied ones (after 5 tied votes, chance decides). " +
+                "Then the 5 factions left are drafted in reverse turn order."),
+
             new Section("Your turn",
                 "Every turn has four phases, always in this order. The tracker at the top shows where you are, and the Turn Guide on the left lists what you can do right now.\n\n" +
                 "<b>1. Draw.</b> Draw 1 relic card. Some factions have Draw phase abilities too.\n\n" +

@@ -623,6 +623,7 @@ namespace CrittersOfCalamity.UI
         {
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             var choices = _engine.AbilityChoices(p, _ability.Id, _abilityFirst, _abilitySecond);
+            if (_ability.Id == "shrewd_deal") { ShowShrewShop(); return; }   // the Shrew's shop window
             if (choices.Count > 1)
             {
                 _abilityChoiceList = choices;
@@ -934,6 +935,7 @@ namespace CrittersOfCalamity.UI
                         : "rolled the dice";
                 }
                 case GameCommandType.PickFaction: return $"picked {_engine.Players[cmd.Seat].Faction?.Name}";
+                case GameCommandType.BanVote: return "cast a ban vote";
                 case GameCommandType.AdvancePhase: return $"ended the {PhaseName(_lastSeenPhase)}";
                 case GameCommandType.Move: return $"moved units from ({cmd.A}, {cmd.B}) to ({cmd.C}, {cmd.D})";
                 case GameCommandType.Battle: return $"started a battle at ({cmd.A}, {cmd.B})";

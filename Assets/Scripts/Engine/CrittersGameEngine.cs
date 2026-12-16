@@ -50,6 +50,7 @@ namespace CrittersOfCalamity.Engine
         public int Poison;                 // Toadstool Apothecaries poison counters (3 deal 1 HP in the owner's Draw phase)
         public bool MushroomHat;           // a Frog wearing a Mushroom Hat
         public int VigorTurn = -1;         // the turn a Vigor Draught was drunk (+1/+1 until it ends)
+        public bool CockatriceTargeted;    // handed a shiny: the Cockatrice charges 1 tile further toward it until its turn ends
         public int HiredFromSeat = -1;     // a Shrewd Negotiators Snatchling under contract: the Negotiators' seat (owner is the buyer)
         public int HireTurnsLeft;          // Fine Print: buyer's turns left on the contract
         public bool SapperUsed;            // a Sapper's blast this turn (hired: this contract)
@@ -906,20 +907,23 @@ namespace CrittersOfCalamity.Engine
                     PlaceBuilding(homeCoord, BuildingType.BlackMarket, p);
                     SpawnUnit(homeCoord, "mole_and_shrew", p, 1, ignoreStackingLimit: true);
                     SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);
+                    StockStartingFence(p);
                     break;
 
                 case FactionId.ToadstoolApothecaries:
                     // 1 Garden and 3 Frogs on a forest tile with no enemy units
                     PlaceBuilding(homeCoord, BuildingType.Garden, p);
                     SpawnUnit(homeCoord, "frog", p, 3, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "toad_alchemist", p, 1, ignoreStackingLimit: true);   // the Toad Herbalist
                     break;
 
                 case FactionId.Kaiser:
-                    // Kaiser Rolls and a tier 1 Fortress on a ruin (no Authority for it); with no free ruin, Kaiser Rolls and 2 Legionaries
+                    // the Consul, a Legionary and a Centurion, with a tier 1 Fortress if it is a free ruin (no Authority for it)
                     if (Board[homeCoord].EffectiveTerrain == TileTerrainType.Ruin && Board[homeCoord].Building == null)
                         PlaceBuilding(homeCoord, BuildingType.Fortress, p);
-                    else SpawnUnit(homeCoord, "legionary", p, 2, ignoreStackingLimit: true);
-                    SpawnUnit(homeCoord, "kaiser_rolls", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "kaiser_rolls", p, 1, ignoreStackingLimit: true);   // the Consul
+                    SpawnUnit(homeCoord, "legionary", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "centurion", p, 1, ignoreStackingLimit: true);
                     break;
 
                 case FactionId.GlacierKingdom:
@@ -1421,6 +1425,9 @@ namespace CrittersOfCalamity.Engine
                     GlacierEndPhase(p);
                     break;
 
+                case FactionId.Cockatrice:
+                    ClearCockatriceTargets();
+                    break;
                 case FactionId.Kaiser:
                     KaiserEndPhase(p);
                     break;
@@ -2073,6 +2080,14 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null) return Nope("finish the current choice first.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
+            if (excavationIndex >= 0 && excavationIndex < ExcavationArea.Count && IsRotten(ExcavationArea[excavationIndex]))
+            {
+                // a Rotten Relic: anyone may clear it away for free; it goes back to the Apothecaries' supply and doesn't use the unearth
+                ExcavationArea.RemoveAt(excavationIndex);
+                Log($"{Players[CurrentTurnPlayerIndex].DisplayName} cleared a Rotten Relic out of the Excavation Area (a new card fills the slot at the end of the turn).");
+                OnStateChanged?.Invoke();
+                return true;
+            }
             if (UsedUnearthThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already unearthed a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) return Nope("Subservience: no unearthing this turn.");
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
@@ -2264,7 +2279,7 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.Fortress:
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
-                    if (!Has(t, p, "kaiser_rolls")) { reason = "Kaiser Rolls must be on the ruin to build a Fortress."; return false; }
+                    if (!Has(t, p, "kaiser_rolls")) { reason = "The Consul must be on the ruin to build a Fortress."; return false; }
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
@@ -2593,6 +2608,9 @@ namespace CrittersOfCalamity.Engine
             // A Topaz shiny: its holder moves 2 tiles when it moves alone
             if (movableUnits.Count == 1 && Shinies.Count > 0 && ShinyOf(movableUnits[0]) is Shiny ts && ts.Gem == GemType.Topaz)
                 maxDist = Math.Max(maxDist, 2);
+            // the Cockatrice: +1 move for each Topaz in its Gizzard
+            if (movableUnits.Count == 1 && movableUnits[0].Definition.Id == "cockatrice")
+                maxDist += GizzardCount(p, GemType.Topaz);
             // Kaiser Cavalry (Charge): a Move made only with Cavalry goes 2 tiles
             if (p.Faction.Id == FactionId.Kaiser && movableUnits.All(u => u.Definition.Id == "cavalry"))
                 maxDist = Math.Max(maxDist, 2);
@@ -2735,7 +2753,6 @@ namespace CrittersOfCalamity.Engine
             Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
             // The Cockatrice's shinies: another faction picks up a Shiny Token; the Cockatrice turns Impulsive after its moves
             ShinyPickUp(p, toTile, movableUnits);
-            CheckFragileArrival(toTile, movableUnits);
             if (IsCockatrice(p) && movableUnits.Any(u => u.Definition.Id == "cockatrice" && toTile.Units.Contains(u))) CockatriceImpulsive(p);
             OnStateChanged?.Invoke();
             return true;
@@ -3125,6 +3142,14 @@ namespace CrittersOfCalamity.Engine
                     if (consumesMainPhaseAction) SpendBattleAction();
                     OnStateChanged?.Invoke();
                 }
+                return null;
+            }
+
+            // Toadstool Apothecaries, Fragile: attacking their Frogs pops 3 of them and the battle ends before it starts
+            if (FragileOnBattle(tile, attacker, defender))
+            {
+                if (consumesMainPhaseAction) SpendBattleAction();
+                OnStateChanged?.Invoke();
                 return null;
             }
 
@@ -3975,6 +4000,7 @@ namespace CrittersOfCalamity.Engine
             if (IsQueen(u)) atk += owner.QueenTempAttack;
             var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
             if (heldGem != null && heldGem.Gem == GemType.Ruby) atk += 1;   // a Ruby shiny: +1 Attack
+            atk += GizzardAttack(u);   // the Cockatrice: +1 Attack per Ruby in its Gizzard
             if (u.KnockoffBlade) atk += 1;   // a Knockoff Blade from the Shrew
             if (owner.Faction.Id == FactionId.CurlyTail)
             {
@@ -4029,6 +4055,7 @@ namespace CrittersOfCalamity.Engine
                 def += 1;
             var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
             if (heldGem != null && heldGem.Gem == GemType.Lapis) def += 1;   // a Lapis Lazuli shiny: +1 Defense
+            def += GizzardDefense(u);   // the Cockatrice: +1 Defense per Lapis Lazuli in its Gizzard
             // Shield Wall: a Legionary with 3 or more Legionaries on its tile
             if (owner.Faction.Id == FactionId.Kaiser && u.Definition.Id == "legionary" &&
                 tile.Units.Count(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "legionary") >= 3)

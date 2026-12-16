@@ -368,7 +368,6 @@ namespace CrittersOfCalamity.Engine
                     if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
                     foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); u.HasMovedThisTurn = true; }
                     Log($"Tunnel Network: {go.Count} unit(s) went underground at {a} and came up at {b}.");
-                    CheckFragileArrival(to, go);
                     return true;
                 }
             });
@@ -403,7 +402,11 @@ namespace CrittersOfCalamity.Engine
                     if (sp == null) return false;
                     bool hasB = t.Building != null && t.Building.OwnerPlayerIndex != me;
                     var toks = t.Tokens.Where(k => k.OwnerPlayerIndex != me && k.Type != TokenType.Coin).ToList();
-                    if (hasB && o <= 0) RemoveStructureForAuthority(t, null, true, pl);
+                    if (hasB && o <= 0)
+                    {
+                        RemoveStructureForAuthority(t, null, true, pl);
+                        SapperCaveIn(t);
+                    }
                     else { int ti = Mathf.Clamp(o - (hasB ? 1 : 0), 0, toks.Count - 1); if (toks.Count == 0) return false; RemoveStructureForAuthority(t, toks[ti], false, pl); }
                     sp.SapperUsed = true;
                     return true;
@@ -411,10 +414,47 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
+        /// <summary>A Sapper blew up a building on a Tunnel tile: the blast caves the tunnel in, and every Negotiators unit on
+        /// that tile has to escape through the network to another Tunnel tile (the Negotiators choose which).</summary>
+        void SapperCaveIn(HexTileState t)
+        {
+            var neg = NegotiatorPlayer;
+            if (neg == null || !t.Tokens.Any(k => k.Type == TokenType.Tunnel && k.OwnerPlayerIndex == neg.PlayerIndex)) return;
+            var mine = t.Units.Where(u => u.OwnerPlayerIndex == neg.PlayerIndex).ToList();
+            if (mine.Count == 0) return;
+            var exits = Board.Values.Where(x => x != t && x.Tokens.Any(k => k.Type == TokenType.Tunnel && k.OwnerPlayerIndex == neg.PlayerIndex) && CanAddUnitToTile(x, neg.PlayerIndex))
+                                    .Select(x => x.Coord).ToList();
+            if (exits.Count == 0) { Log($"The blast shook the tunnel at {t.Coord}, but there was no other Tunnel to escape to."); return; }
+            if (exits.Count == 1) { TunnelEscape(neg, t.Coord, exits[0]); return; }
+            var c = NewChoice("sapper_tunnel", neg.PlayerIndex, "Cave-in!", $"A Sapper blew up a building on your Tunnel at {t.Coord}. Your units there have to escape underground: click the Tunnel tile they come out at.");
+            c.Tiles = exits; c.Coord = t.Coord; c.CanSkip = false;
+        }
+
+        void TunnelEscape(PlayerState neg, HexCoord from, HexCoord to)
+        {
+            var a = Board[from]; var b = Board[to];
+            var go = a.Units.Where(u => u.OwnerPlayerIndex == neg.PlayerIndex).Take(Mathf.Max(0, RoomOnTile(b, neg.PlayerIndex))).ToList();
+            foreach (var u in go) { a.Units.Remove(u); b.Units.Add(u); }
+            Log($"Cave-in: {go.Count} Shrewd Negotiators unit(s) fled through the tunnels from {from} to {to}.");
+            Reaction(neg, "Cave-in", $"A Sapper's blast at {from} forced {go.Count} of your units through the tunnels to {to}.");
+        }
+
+        /// <summary>At the start of the game the Shrew's Fence holds 3 random cards from the relic deck.</summary>
+        void StockStartingFence(PlayerState neg)
+        {
+            for (int i = 0; i < FenceSize && RelicDeck.Count > 0; i++)
+            {
+                var card = RelicDeck[_rng.Next(RelicDeck.Count)];
+                RelicDeck.Remove(card);
+                neg.Fence.Add(card);
+            }
+            Log($"The Shrew's Fence opens with {string.Join(", ", neg.Fence.Select(c => c.Name))}.");
+        }
+
         // ---------------- deals: other players hire and buy ----------------
         public static readonly string[] DealNames = { "Hire 1 Snatchling", "Hire 2 Snatchlings", "Whispers", "Weak Point", "Switcheroo", "Knockoff Blade" };
 
-        string DealProblem(PlayerState buyer, int o)
+        public string DealProblem(PlayerState buyer, int o)
         {
             var neg = NegotiatorPlayer;
             int me = buyer.PlayerIndex;
@@ -468,8 +508,8 @@ namespace CrittersOfCalamity.Engine
             };
             L.Add(new AbilitySpec
             {
-                Id = "shrewd_deal", Name = "Deal with the Shrewd Negotiators", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
-                Summary = "Free, once per turn: hire Snatchlings through the Mole's tunnels (1 resource each, up to 2; they fight for you for 2 of your turns) or buy a service from the Shrew's Ledger. The Negotiators gain 1 Authority per deal, and your payment goes to them.",
+                Id = "shrewd_deal", Name = "Deal with the Shrewd Negotiators", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None, General = true,
+                Summary = "Free, once per turn in your Excavation phase: hire Snatchlings through the Mole's tunnels (1 resource each, up to 2; they fight for you for 2 of your turns) or buy a service from the Shrew's Ledger. The Negotiators gain 1 Authority per deal, and your payment goes to them.",
                 Check = pl => Uses("shrewd_deal") > 0 ? "You already made a deal this turn." :
                               Enumerable.Range(0, DealNames.Length + neg.Fence.Count).Any(i => DealProblem(pl, i) == null) ? null : "No deal you can afford right now.",
                 Choices = (pl, a, b) => labels(pl),
@@ -670,6 +710,9 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
                 case "deal_whisper_show":
+                    return true;
+                case "sapper_tunnel":
+                    TunnelEscape(p, c.Coord, c.Tiles.Contains(tile) ? tile : c.Tiles[0]);
                     return true;
                 case "deal_weak":
                 {

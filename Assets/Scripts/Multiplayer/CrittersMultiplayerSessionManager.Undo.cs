@@ -128,6 +128,7 @@ namespace CrittersOfCalamity.Multiplayer
             var lines = _commandLog.Take(_commandLog.Count - 1).ToList();
             var flags = _lineUndoable.Take(Math.Max(0, Math.Min(_lineUndoable.Count, lines.Count))).ToList();
             var rebuilt = new CrittersGameEngine(_matchInfo.Seed);
+            rebuilt.DraftMode = _matchInfo.Draft;
             rebuilt.StartPreGame(_matchInfo.Names.ToList());
             if (!GameCommandExecutor.Replay(rebuilt, lines, out int last, out var problem))
             {

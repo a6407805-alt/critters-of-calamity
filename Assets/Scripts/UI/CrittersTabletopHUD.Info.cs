@@ -97,7 +97,8 @@ namespace CrittersOfCalamity.UI
         private bool _clickUsedByAction;
 
         private GameObject _setupBanner;
-        private Text _setupBannerText;
+        private Text _setupBannerText, _setupBannerTitle, _setupBannerFoot;
+        private Image _setupCrest; private Outline _setupCrestEdge; private RawImage _setupPortrait;
         private bool _setupHighlightsShown;
 
         // ------------------------------------------------------------------
@@ -207,11 +208,38 @@ namespace CrittersOfCalamity.UI
             _pieceModal.SetActive(false);
 
             // Setup banner (top of the board, so the board stays clickable)
-            var banner = CreatePanel(canvasParent, "SetupBanner", new Vector2(0.20f, 0.78f), new Vector2(0.80f, 0.915f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.95f));
+            // in the HUD's look: a dark forest panel with a bronze frame and an inner gold line, the faction's crest on
+            // the left, a Fraunces headline, cream instructions, a row of placement pips and the setup order in muted text
+            var banner = CreatePanel(canvasParent, "SetupBanner", new Vector2(0.21f, 0.775f), new Vector2(0.79f, 0.92f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.Panel);
+            var sb_bol = banner.gameObject.AddComponent<Outline>(); sb_bol.effectColor = RuinTheme.Bronze; sb_bol.effectDistance = new Vector2(3f, -3f);
+            var sb_inner = CreatePanel(banner, "GoldLine", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-12f, -12f), new Color(0f, 0f, 0f, 0f));
+            var sb_innerImg = sb_inner.GetComponent<Image>(); sb_innerImg.sprite = null; sb_innerImg.color = new Color(0f, 0f, 0f, 0f); sb_innerImg.raycastTarget = false;
+            var sb_iol = sb_inner.gameObject.AddComponent<Outline>(); sb_iol.effectColor = new Color(0.788f, 0.659f, 0.361f, 0.7f); sb_iol.effectDistance = new Vector2(1f, -1f);
             _setupBanner = banner.gameObject;
-            _setupBannerText = CreateText(banner, "Text", "", 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one,
-                new Vector2(12f, 4f), new Vector2(-12f, -4f), Color.white);
+            // the crest
+            var sb_crest = new GameObject("Crest", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+            sb_crest.transform.SetParent(banner, false);
+            var sb_crt = sb_crest.GetComponent<RectTransform>();
+            sb_crt.anchorMin = new Vector2(0f, 0f); sb_crt.anchorMax = new Vector2(0f, 1f); sb_crt.pivot = new Vector2(0f, 0.5f);
+            sb_crt.offsetMin = new Vector2(14f, 12f); sb_crt.offsetMax = new Vector2(14f, -12f);
+            var sb_cfit = sb_crest.GetComponent<AspectRatioFitter>(); sb_cfit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; sb_cfit.aspectRatio = 1f;
+            _setupCrest = sb_crest.GetComponent<Image>(); _setupCrest.raycastTarget = false;
+            _setupCrestEdge = sb_crest.AddComponent<Outline>(); _setupCrestEdge.effectDistance = new Vector2(2f, -2f);
+            var sb_pic = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
+            sb_pic.transform.SetParent(sb_crest.transform, false);
+            var sb_prt = sb_pic.GetComponent<RectTransform>(); sb_prt.anchorMin = Vector2.zero; sb_prt.anchorMax = Vector2.one; sb_prt.offsetMin = Vector2.zero; sb_prt.offsetMax = Vector2.zero;
+            _setupPortrait = sb_pic.GetComponent<RawImage>(); _setupPortrait.raycastTarget = false;
+            // the words, right of the sb_crest
+            _setupBannerTitle = CreateText(banner, "Title", "", 22, TextAnchor.UpperLeft, new Vector2(0f, 0.66f), new Vector2(1f, 1f),
+                new Vector2(120f, 0f), new Vector2(-16f, -10f), RuinTheme.Cream);
+            _setupBannerTitle.font = RuinTheme.Display;
+            _setupBannerText = CreateText(banner, "Text", "", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.20f), new Vector2(1f, 0.68f),
+                new Vector2(120f, 0f), new Vector2(-16f, 0f), RuinTheme.Cream);
+            _setupBannerText.resizeTextMinSize = 11;
+            _setupBannerFoot = CreateText(banner, "Foot", "", 13, TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(1f, 0.22f),
+                new Vector2(120f, 8f), new Vector2(-16f, 0f), RuinTheme.Muted);
+            _setupBannerFoot.resizeTextMinSize = 10;
             _setupBanner.SetActive(false);
         }
 
@@ -219,6 +247,7 @@ namespace CrittersOfCalamity.UI
         private void CloseTopWindow()
         {
             if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return; }
+            if (_specialWindow != null && _specialKey == null) { CloseSpecialWindow(); ClearTileState(); return; }
             if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
             if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
             if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
@@ -503,10 +532,16 @@ namespace CrittersOfCalamity.UI
                     if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
                                                     (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) for 1 Authority." : ""));
                     if (u.HiredFromSeat >= 0) tags.Add($"<color=#D9B26A><b>hired from {_engine.Players[u.HiredFromSeat].DisplayName}</b></color> ({u.HireTurnsLeft} turn(s) left)" + (full ? ". It fights for its hirer, taking damage after their own units (a Bodyguard still goes first), then goes home (Fine Print) and the Negotiators score Debt Collected." : ""));
-                    if (u.WeakPoint) tags.Add("<color=#D93A3A><b>Weak Point</b></color>" + (full ? " (takes 1 extra HP in its next battle, 2 if the Negotiators' own Snatchlings are fighting it)" : ""));
+                    if (u.WeakPoint) tags.Add("<color=#D93A3A><b>Status: Weak Point</b></color> (red bullseye)" + (full ? ": takes 1 extra HP in its next battle, 2 if the Negotiators' own Snatchlings are fighting it" : ""));
+                    if (def.Id == "cockatrice" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].Gizzard.Count > 0)
+                    {
+                        var gz = _engine.Players[u.OwnerPlayerIndex].Gizzard.Select(x => (GemType)x).ToList();
+                        string bonus(GemType g) => g == GemType.Ruby ? "+1 Attack" : g == GemType.Lapis ? "+1 Defense" : g == GemType.Emerald ? "+1 HP" : "+1 move";
+                        tags.Add($"<color=#E9C46A><b>Gizzard:</b></color> {string.Join(", ", gz.Select(g => CrittersGameEngine.GemName(g) + " (" + bonus(g) + ")"))}");
+                    }
+                    if (u.CockatriceTargeted) tags.Add("<color=#F5B21A><b>Status: Targeted</b></color> (amber eye)" + (full ? ": handed a shiny, so until the end of the Cockatrice's turn Oh Shiny! goes 1 tile further when it charges closer to this unit" : ""));
                     if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (+1 Attack in its next battle; if that battle's die rolls a 1, it snaps and the unit takes 1 HP)" : ""));
                     if (u.Poison > 0) tags.Add($"<color=#9CD43A><b>{u.Poison} poison counter{(u.Poison == 1 ? "" : "s")}</b></color>" + (full ? " (every 3 deal 1 HP at the start of its owner's Draw phase; a unit removed by poison is worth 2 Authority to the Toadstool Apothecaries)" : ""));
-                    if (u.MushroomHat) tags.Add("<color=#C1272D><b>Mushroom Hat</b></color>" + (full ? " (when 2 hat-wearing Frogs burst at once, a Rotten Relic and a Rotten Resource go into the decks)" : ""));
                     if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
@@ -545,8 +580,8 @@ namespace CrittersOfCalamity.UI
                     var owner = _engine.Players[b.OwnerPlayerIndex];
                     sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b>" + (b.Type == BuildingType.Fortress ? $" <b>tier {b.Tier}</b>" : "") + $" (building, {OwnerLabel(b.OwnerPlayerIndex)})");
                     if (b.Type == BuildingType.Fortress)
-                        sb.AppendLine(b.Tier >= 3 ? "Trains any Kaiser unit. Worth 3 Authority to whoever removes it; pays 1 Tribute each Kaiser End phase."
-                                    : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it; pays 1 Tribute each Kaiser End phase."
+                        sb.AppendLine(b.Tier >= 3 ? "Trains any Consul unit. Worth 3 Authority to whoever removes it; pays 1 Tribute each Consul End phase."
+                                    : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it; pays 1 Tribute each Consul End phase."
                                     : "Trains Legionaries and Centurions. Worth 1 Authority to whoever removes it.");
                     sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building", full));
                     if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
@@ -878,7 +913,7 @@ namespace CrittersOfCalamity.UI
                 case TokenType.Effigy: return "In the Goat player's Excavation phase: Purge 1 Goat on this tile to gain 1 Gold or 1 Authority (Effigy Offering, once per turn).";
                 case TokenType.Tunnel: return "Tunnel (Shrewd Negotiators): dug by Abduction and hiring. Their units move between any two Tunnels in one Move action. Worth 1 Authority to whoever removes it.";
                 case TokenType.Seed: return "Seed Token (Toadstool Apothecaries): planted on a Garden. It sprouts into a Mushroom Token in the Apothecaries' next Draw phase. Worth 1 Authority to whoever removes it.";
-                case TokenType.Mushroom: return "Mushroom Token (Toadstool Apothecaries): Harvest moves it into their Foraging Bag (for potions and the Toad Alchemist), or a Frog on the Garden wears it as a Mushroom Hat. Worth 1 Authority to whoever removes it.";
+                case TokenType.Mushroom: return "Mushroom Token (Toadstool Apothecaries): Harvest moves it into their Foraging Bag, for potions and to summon the Toad Herbalist. Worth 1 Authority to whoever removes it.";
                 case TokenType.ThornSeed: return "Briared Flower planted this with Propagation. Bloom Forth removes 2 Thorn Seed Tokens on one forest tile in the Briar player's Excavation phase to summon a Blooming Briar there with 3 Thorns.";
                 case TokenType.Snowfall1: return "Snowfall Level 1 (the smallest drift). In a Draw phase the Glacier player can use Snowfall to raise it to Level 2, then into a Snowman. Only a Snowman can bring an Avalanche.";
                 case TokenType.Snowfall2: return "Snowfall Level 2 (a two-tier drift). One more Snowfall builds it into a Snowman (1 Authority: No, Snow Day!), and a Snowman can bring an Avalanche.";
@@ -906,8 +941,8 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.CockatriceEgg:
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
-                    return "Fortress: built for 1 Stone with Kaiser Rolls on a ruin with no building (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
-                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Consul). It is upgraded (2 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +
+                    return "Fortress: built for 1 Stone with the Consul on a ruin with no building (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
+                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (2 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +
                            "or, at tier 2, after Archers deal 2 HP with Volley. Tribute: 1 Authority per Fortress at tier 2 or higher each End phase. Other players can't loot its ruin.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
@@ -1007,20 +1042,33 @@ namespace CrittersOfCalamity.UI
             string order = string.Join("  >  ", _engine.SetupOrder.Select((s, i) =>
                 i < _engine.SetupCursor ? $"{_engine.Players[s].DisplayName} (done)" : i == _engine.SetupCursor ? $"<b>{_engine.Players[s].DisplayName}</b>" : _engine.Players[s].DisplayName));
 
+            // the crest of whoever is setting up, and the text column pushed right of it
+            var fc = p.Faction.UiColor;
+            _setupCrest.color = Color.Lerp(fc, Color.black, 0.45f);
+            _setupCrestEdge.effectColor = fc;
+            _setupPortrait.texture = Resources.Load<Texture2D>("UIToolkit/Portraits/" + CrittersOfCalamity.UI.Toolkit.Ui.FactionSlug(p.Faction.Id));
+            _setupPortrait.enabled = _setupPortrait.texture != null;
+            var bannerRt = (RectTransform)_setupBanner.transform;
+            float crestW = Mathf.Max(60f, bannerRt.rect.height - 24f) + 30f;
+            foreach (var tx in new[] { _setupBannerTitle, _setupBannerText, _setupBannerFoot })
+                tx.rectTransform.offsetMin = new Vector2(crestW, tx.rectTransform.offsetMin.y);
+            string fcHex = ColorUtility.ToHtmlStringRGB(Color.Lerp(fc, Color.white, 0.45f));
+            string pips = "";
+            for (int i = 0; i < need; i++) pips += i < _engine.SetupPicks.Count ? "<color=#F2B83B>\u25C6</color> " : "<color=#6B6250>\u25C7</color> ";
             if (ControlsSeat(seat))
             {
+                _setupBannerTitle.text = $"{p.DisplayName}, place your <color=#{fcHex}>{what}</color>";
                 _setupBannerText.text =
-                    $"<size=20><b>{p.DisplayName}, place your {what}</b></size>\n" +
                     $"{_engine.CurrentSetupInstructions}\n" +
-                    $"Placed: <b>{_engine.SetupPicks.Count} of {need}</b>. {pickNote}\n" +
-                    $"<size=14>Setup order: {order}</size>";
+                    $"{pips} <b>{_engine.SetupPicks.Count} of {need}</b> placed.  <color=#B9AE92>{pickNote}</color>";
+                _setupBannerFoot.text = $"Setup order: {order}";
                 _boardRenderer.SetHighlights(_engine.LegalSetupTiles(), new Color(0.30f, 0.85f, 0.35f, 1f), _engine.SetupPicks, Palette.AuthorityGold);
             }
             else
             {
-                _setupBannerText.text =
-                    $"<size=20><b>{p.DisplayName} is placing their {what}</b></size>\n" +
-                    $"{_engine.CurrentSetupInstructions}\n<size=14>Setup order (reverse turn order): {order}</size>";
+                _setupBannerTitle.text = $"{p.DisplayName} is placing their <color=#{fcHex}>{what}</color>";
+                _setupBannerText.text = $"{_engine.CurrentSetupInstructions}\n{pips} <b>{_engine.SetupPicks.Count} of {need}</b> placed.";
+                _setupBannerFoot.text = $"Setup order (reverse turn order): {order}";
                 _boardRenderer.SetHighlights(null, Color.clear, _engine.SetupPicks, Palette.AuthorityGold);
             }
             _setupHighlightsShown = true;

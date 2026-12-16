@@ -47,8 +47,8 @@ namespace CrittersOfCalamity.UI
             if (shrewLine)
             {
                 var e = new CrittersGameEngine(7);
-                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.ShrewdNegotiators, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
-                                new System.Collections.Generic.List<string> { "Negotiators", "Curly Tail", "Queen", "Necromouser" });
+                e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.ShrewdNegotiators, FactionId.CurlyTail, FactionId.ToadstoolApothecaries, FactionId.Cockatrice },
+                                new System.Collections.Generic.List<string> { "Negotiators", "Curly Tail", "Apothecaries", "Cockatrice" });
                 foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Forest; }
                 var S = e.Players[0];
                 e.SpawnUnit(new HexCoord(-2, 0), "mole_and_shrew", S, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "thug", S, 1, true);
@@ -56,7 +56,14 @@ namespace CrittersOfCalamity.UI
                 e.PlaceBuilding(new HexCoord(0, 0), BuildingType.BlackMarket, S);
                 e.SpawnUnit(new HexCoord(0, 0), "bodyguard", S, 1, true); e.SpawnUnit(new HexCoord(0, 0), "sapper", S, 1, true);
                 e.Board[new HexCoord(0, 0)].Tokens.Add(new TokenInstance { Type = TokenType.Tunnel, OwnerPlayerIndex = 0, Faction = S.Faction.Id });
-                var w = e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 1, true); w[0].WeakPoint = true;
+                var w = e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 1, true); w[0].WeakPoint = true; w[0].CockatriceTargeted = true;
+                // sizes side by side: the Mole next to Frogs and the Herbalist, the Cockatrice by a Shiny Token
+                e.SpawnUnit(new HexCoord(-1, 0), "frog", e.Players[2], 2, true);
+                e.SpawnUnit(new HexCoord(-1, 1), "toad_alchemist", e.Players[2], 1, true);
+                e.SpawnUnit(new HexCoord(2, 0), "cockatrice", e.Players[3], 1, true);
+                e.Shinies.Clear();
+                e.Shinies.Add(new Shiny { Gem = GemType.Ruby, At = new HexCoord(2, 0), Revealed = true });
+                e.Shinies.Add(new Shiny { Gem = GemType.Emerald, At = new HexCoord(2, -1), Revealed = true });
                 var h = e.SpawnUnit(new HexCoord(1, 0), "thug", S, 1, true)[0]; e.Board[new HexCoord(1, 0)].Units.Remove(h); h.OwnerPlayerIndex = 1; h.HiredFromSeat = 0; h.HireTurnsLeft = 2; e.Board[new HexCoord(1, 0)].Units.Add(h);
                 BindToEngine(e);
                 for (int i = 0; i < 20; i++) yield return null;
@@ -70,7 +77,7 @@ namespace CrittersOfCalamity.UI
                 foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Forest; }
                 var A = e.Players[0];
                 e.SpawnUnit(new HexCoord(-2, 0), "toad_alchemist", A, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "frog", A, 2, true);
-                var hatted = e.SpawnUnit(new HexCoord(-1, 0), "frog", A, 3, true); hatted[0].MushroomHat = true; hatted[1].MushroomHat = true;
+                var hatted = e.SpawnUnit(new HexCoord(-1, 0), "frog", A, 3, true); 
                 e.PlaceBuilding(new HexCoord(0, 0), BuildingType.Garden, A);
                 e.Board[new HexCoord(0, 0)].Tokens.Add(new TokenInstance { Type = TokenType.Seed, OwnerPlayerIndex = 0, Faction = A.Faction.Id });
                 e.Board[new HexCoord(0, 0)].Tokens.Add(new TokenInstance { Type = TokenType.Mushroom, OwnerPlayerIndex = 0, Faction = A.Faction.Id });
@@ -83,7 +90,7 @@ namespace CrittersOfCalamity.UI
             {
                 var e = new CrittersGameEngine(7);
                 e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.Kaiser, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.Necromouser },
-                                new System.Collections.Generic.List<string> { "Kaiser", "Curly Tail", "Queen", "Necromouser" });
+                                new System.Collections.Generic.List<string> { "Consul", "Curly Tail", "Queen", "Necromouser" });
                 foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; t.BaseTerrain = TileTerrainType.Ruin; }
                 var K = e.Players[0];
                 e.SpawnUnit(new HexCoord(-2, 0), "kaiser_rolls", K, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "legionary", K, 2, true);
