@@ -102,7 +102,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 if (p.Faction != null)
                 {
                     // the faction's own color: a solid stripe down the left and a faint wash behind the text
-                    var fc = p.Faction.UiColor;
+                    var fc = p.Faction.AccentColor;
                     row.style.borderLeftWidth = 5f;
                     row.style.borderLeftColor = fc;
                     row.style.backgroundColor = new Color(fc.r * 0.35f, fc.g * 0.35f, fc.b * 0.35f, a.Available ? 0.85f : 0.45f);

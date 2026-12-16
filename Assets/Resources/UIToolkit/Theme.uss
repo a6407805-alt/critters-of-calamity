@@ -56,7 +56,7 @@
     --faction-kaiser: #B0303A;
     --faction-cockatrice: #2A9D6F;
     --faction-toadstool: #E0702A;
-    --faction-shrewd: #4A5BD0;
+    --faction-shrewd: #26262B;
     --faction-none: #6F604A;
 
     /* type scale: display is at least 3x the body size */
@@ -135,6 +135,8 @@
 .faction--cockatrice { --faction: var(--faction-cockatrice); }
 .faction--toadstool { --faction: var(--faction-toadstool); }
 .faction--shrewd { --faction: var(--faction-shrewd); }
+/* the Shrewd Negotiators are black: their names are written in their brass trim so they read on the dark panels */
+.faction--shrewd .player-tag, .faction--shrewd .score-row__faction, .faction--shrewd.player-tag, .faction--shrewd.score-row__faction { color: #D9B26A; }
 .faction--none { --faction: var(--faction-none); }
 
 /* the Settings button on the top bar is a gear */

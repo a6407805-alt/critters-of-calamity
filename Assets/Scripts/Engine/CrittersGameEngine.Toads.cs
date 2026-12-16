@@ -225,8 +225,8 @@ namespace CrittersOfCalamity.Engine
                 if (field && toad == null) continue;
                 L.Add(new AbilitySpec
                 {
-                    Id = field ? "field_kit" : "brew", Name = field ? "Field Kit (Brew)" : "Brew a potion", Phase = phase, Target = AbilityTarget.None,
-                    Summary = (field ? "Free, once per turn while the Herbalist is on the board: brew in your Main phase too. " : "Free, once per Excavation phase: ") +
+                    Id = field ? "field_kit" : "brew", Name = field ? "Brew" : "Brew a potion", Phase = phase, Target = AbilityTarget.None,
+                    Summary = (field ? "Free (no action), once per turn while the Herbalist is on the board: brew in your Main phase too. " : "Free, once per Excavation phase: ") +
                               $"spend mushrooms from your Foraging Bag ({p.ForagingBag}) on a potion: Toxic Ooze 2; Tonic, Fungi Rot or White Rot 1. Potions count toward your 6-card limit.",
                     Check = pl => Uses(field ? "field_kit" : "brew") > 0 ? "Already brewed." : brewable(pl).Count == 0 ? "Not enough mushrooms in your Foraging Bag." : null,
                     Choices = (pl, a, b) => brewable(pl).Select(k => $"Brew a {PotionName(k)} ({PotionCost(k)}): {PotionText(k)}").ToList(),
@@ -245,7 +245,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "plant", Name = "Plant a Seed", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = $"Free, once per Garden each turn: place a Seed Token on a Garden tile with one of your Frogs (2 tokens per tile at most). It sprouts into a Mushroom in your next Draw phase. Tokens left: {Mathf.Max(0, SeedTokenSupply - SeedTokensOut)} of {SeedTokenSupply}.",
+                Summary = $"Free (no action), once per Garden each turn: place a Seed Token on a Garden tile with one of your Frogs (2 tokens per tile at most). It sprouts into a Mushroom in your next Draw phase. Tokens left: {Mathf.Max(0, SeedTokenSupply - SeedTokensOut)} of {SeedTokenSupply}.",
                 Prompt1 = "Click one of your Gardens with a Frog.",
                 Check = pl => SeedTokensOut >= SeedTokenSupply ? "All 8 Seed and Mushroom Tokens are in use." :
                               GardensOf(me).Any(t => t.Units.Any(u => mine(u) && IsFrog(u)) && t.Tokens.Count < 2 && Uses("plant:" + t.Coord) == 0) ? null : "No Garden with a Frog has room (or each was planted this turn).",
@@ -260,21 +260,21 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // Harvest (Main action): all Mushroom Tokens on one Garden into the Foraging Bag, then 1 Rotten pair into the decks
+            // Harvest (free, once per Garden each turn): all Mushroom Tokens on one Garden into the Foraging Bag, then 1 Rotten pair into the decks
             L.Add(new AbilitySpec
             {
                 Id = "harvest", Name = "Harvest", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main action: move every Mushroom Token on one of your Gardens into your Foraging Bag. Then shuffle 1 Rotten Relic into the relic deck and 1 Rotten Resource into the resource deck.",
+                Summary = "Free (no action), once per Garden each turn: move every Mushroom Token on one of your Gardens into your Foraging Bag. Then shuffle 1 Rotten Relic into the relic deck and 1 Rotten Resource into the resource deck.",
                 Prompt1 = "Click one of your Gardens with Mushroom Tokens.",
-                Check = pl => MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." : GardensOf(me).Any(t => t.Tokens.Any(k => k.Type == TokenType.Mushroom)) ? null : "No Mushroom Tokens on your Gardens yet (Seeds sprout in your Draw phase).",
-                Legal1 = (pl, t) => myGarden(t) && t.Tokens.Any(k => k.Type == TokenType.Mushroom),
+                Check = pl => GardensOf(me).Any(t => t.Tokens.Any(k => k.Type == TokenType.Mushroom) && Uses("harvest:" + t.Coord) == 0) ? null : "No Mushroom Tokens on your Gardens yet (Seeds sprout in your Draw phase), or each was harvested this turn.",
+                Legal1 = (pl, t) => myGarden(t) && t.Tokens.Any(k => k.Type == TokenType.Mushroom) && Uses("harvest:" + t.Coord) == 0,
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
                     int n = t.Tokens.RemoveAll(k => k.Type == TokenType.Mushroom);
                     if (n == 0) return false;
                     pl.ForagingBag += n;
-                    MainPhaseActionsRemaining--;
+                    MarkUsed("harvest:" + a);
                     Log($"{pl.DisplayName} harvested {n} Mushroom(s) at {a} (Foraging Bag: {pl.ForagingBag}).");
                     ShuffleRottenPair(pl, "Harvest");
                     return true;
@@ -301,7 +301,8 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
-            // Croak (Main action, once per turn): up to 2 Frogs on the Herbalist's tile leap to an adjacent tile; landing among enemies, they burst
+            // Croak (free, once per turn): up to 2 Frogs on the Herbalist's tile leap onto adjacent tiles (one tile each, or
+            // both onto the same one); a Frog that lands among enemies bursts and poisons one of them
             Func<HexTileState, bool> croakTarget = t =>
             {
                 var tt = toadTile();
@@ -311,25 +312,37 @@ namespace CrittersOfCalamity.Engine
             if (toad != null)
                 L.Add(new AbilitySpec
                 {
-                    Id = "croak", Name = "Croak", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Main action, once per turn: up to 2 Frogs on the Herbalist's tile leap onto an adjacent tile. If enemy units are there, each Frog bursts on landing and puts 1 poison counter on a random enemy unit.",
-                    Prompt1 = "Click a tile next to the Herbalist.",
-                    Check = pl => Uses("croak") > 0 ? "Already croaked this turn." : MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
+                    Id = "croak", Name = "Croak", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
+                    Summary = "Free (no action), once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles: click a tile for the first Frog, then one for the second (the same tile again sends both there). " +
+                              "A Frog that lands on a tile with enemy units explodes and puts 1 poison counter on a random enemy unit there.",
+                    Prompt1 = "Click a tile next to the Herbalist for the first Frog.",
+                    Prompt2 = "Click a tile next to the Herbalist for the second Frog (the same tile sends both there).",
+                    Check = pl => Uses("croak") > 0 ? "Already croaked this turn." :
                                   toadTile() == null || !toadTile().Units.Any(u => mine(u) && IsFrog(u)) ? "No Frog on the Herbalist's tile." :
                                   Board.Values.Any(croakTarget) ? null : "No tile next to the Herbalist to leap to.",
                     Legal1 = (pl, t) => croakTarget(t),
-                    Choices = (pl, a, b) => toadTile() != null && toadTile().Units.Count(u => mine(u) && IsFrog(u)) >= 2 ? new List<string> { "Send 2 Frogs", "Send 1 Frog" } : null,
+                    Legal2 = (pl, t1, t) => croakTarget(t),
+                    Choices = (pl, a, b) => toadTile() != null && toadTile().Units.Count(u => mine(u) && IsFrog(u)) >= 2 ? new List<string> { "Send 2 Frogs", "Send 1 Frog (to the first tile)" } : null,
                     Run = (pl, a, b, o) =>
                     {
                         var from = toadTile();
-                        var to = Board[a];
                         var frogs = from.Units.Where(u => mine(u) && IsFrog(u)).Take(o == 1 ? 1 : 2).ToList();
                         if (frogs.Count == 0) return false;
                         MarkUsed("croak");
-                        MainPhaseActionsRemaining--;
-                        foreach (var f in frogs) { from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true; }
-                        int burst = BurstOnLanding(to, frogs, pl);
-                        Log(burst > 0 ? $"Croak! {burst} Frog(s) leapt onto {a} and burst among the enemy." : $"Croak! {frogs.Count} Frog(s) leapt to {a}.");
+                        int burst = 0;
+                        var spots = new List<HexCoord>();
+                        for (int i = 0; i < frogs.Count; i++)
+                        {
+                            var at = i == 0 || !Board.ContainsKey(b) || !croakTarget(Board[b]) ? a : b;
+                            var to = Board[at];
+                            var f = frogs[i];
+                            from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true;
+                            int n = BurstOnLanding(to, new List<UnitInstance> { f }, pl);
+                            burst += n;
+                            spots.Add(at);
+                            Log(n > 0 ? $"Croak! A Frog bounced onto {at} and exploded among the enemy, spreading poison." : $"Croak! A Frog bounced to {at}.");
+                        }
+                        if (burst > 0) Announce("Croak!", $"{burst} Frog{(burst == 1 ? "" : "s")} bounced onto the enemy and exploded, spreading poison.");
                         return true;
                     }
                 });

@@ -62,12 +62,12 @@ namespace CrittersOfCalamity.Model
                 },
                 End = new[]
                 {
-                    S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.")
+                    S("Meters", "At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0.")
                 },
                 Mechanics = new[]
                 {
                     S("Momentum", "Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority."),
-                    S("Hunger", "Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, 2 at Level 3 and 3 at Level 4. Losing a battle resets it."),
+                    S("Hunger", "Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, and 2 at Levels 3 and 4. Losing a battle you started, or not being able to feed him, resets it."),
                     S("Thirst for Glory", "Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt."),
                     S("Strategic Retreat", "When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.")
                 },
@@ -274,14 +274,15 @@ namespace CrittersOfCalamity.Model
                     S("Mellow", "When the Trader is attacked, he deals no damage back."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
                     S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack."),
-                    S("Deceivers", "A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver: never a guest again, and the Riverkeeper can drown it."),
+                    S("Deceivers", "A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver, and so does every other guest of that faction: never a guest again, and the Riverkeeper can drown them."),
                     S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Retribution (1 Gold, the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority on a stream)."),
                     S("Recruit", "1 Capybara at every Wallow.")
                 },
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
                 Mechanics = new[]
                 {
-                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there."),
+                    S("Peaceful", "Capybaras never attack. Only the Capybara Trader and the Riverkeeper can start a battle. A guest you attack stops being a guest, but isn't a Deceiver."),
+                    S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara, and the Trader whenever he walks onto a tile with enemy units). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there."),
                     S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
@@ -393,12 +394,12 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Voracity", "Up to 15. Spent on abilities; only evolving refills it."),
                     S("Feeding", "Rises when she removes or Ensnares units. It decides when she evolves."),
-                    S("Ensnared", "A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.")
+                    S("Ensnared", "A wrapped enemy unit on the board. If it takes HP damage first, it turns back into its old owner's unit.")
                 },
                 OffTurn = new[]
                 {
-                    S("Membranous Wings", "If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
-                    S("Ensnared turn back", "If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit.")
+                    S("Membranous Wings", "If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
+                    S("Ensnared turn back", "If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
                 BuildWhere = "Chrysalis: on a forest tile at least 2 tiles away from every enemy unit."
@@ -451,8 +452,8 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "1 Stone, with the Consul on a ruin that has no building. It starts at tier 1 and you gain 2 Authority."),
-                    S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
+                    S("Build a Fortress", "1 Stone, on a ruin with no building that one of your units holds alone (no enemy units there; the Consul needn't be there). It starts at tier 1 and you gain 2 Authority."),
+                    S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
                     S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
                 Main = new[]
@@ -481,7 +482,7 @@ namespace CrittersOfCalamity.Model
                     S("Fortress falls", "An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.")
                 },
                 Watch = "Fortresses only go on ruins, and there are only a few. Archers and Bombards are 0/0/1: keep Legionaries in front of them.",
-                BuildWhere = "Fortress: on a ruin with the Consul and no building."
+                BuildWhere = "Fortress: on a ruin with one of your units, no enemy units and no building."
             },
             [FactionId.Cockatrice] = new Guide
             {
@@ -529,10 +530,10 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Plant", "Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most)."),
-                    S("Harvest", "Main action: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks."),
+                    S("Harvest", "Free, once per Garden each turn: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks."),
                     S("Summon the Herbalist", "While the Toad Herbalist is off the board: 3 mushrooms and 1 Gold, at a Garden."),
-                    S("Croak", "Main action, once per turn: up to 2 Frogs on the Herbalist's tile leap to an adjacent tile. Landing among enemies, each bursts and poisons a random enemy unit there."),
-                    S("Field Kit", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
+                    S("Croak", "Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there."),
+                    S("Brew", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
                     S("Use a potion", "Free: flip it faceup and resolve it."),
                     S("Recruit", "1 Frog at every Garden.")
                 },
@@ -564,7 +565,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Main = new[]
                 {
-                    S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market."),
+                    S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market. The faction you took from is safe on your next turn."),
                     S("Dumpster Diving", "The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most). The Fence starts the game with 3 random relic cards."),
                     S("Tunnel Network", "Move action: your units on a Tunnel tile move to any other Tunnel tile."),
                     S("Sapper", "Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one. A building blown up on a Tunnel tile caves it in, and your units there escape to another Tunnel."),

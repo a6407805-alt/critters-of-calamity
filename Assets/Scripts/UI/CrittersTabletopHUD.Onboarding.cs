@@ -58,7 +58,7 @@ namespace CrittersOfCalamity.UI
             if (!show) return;
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
-            var fc = p.Faction.UiColor;
+            var fc = p.Faction.AccentColor;
             fc = Color.Lerp(fc, RuinTheme.Parchment, 0.40f);
             string who = _mpManager.IsOnline && mine ? "<color=#9BC46A>Your turn</color>" : $"<b>{p.DisplayName}</b>'s turn";
             _trackerHeadline.text = $"{who}  ·  <color=#{ColorUtility.ToHtmlStringRGB(fc)}>{p.Faction.Name}</color>   <size=16><color=#C8B89A>Round {_engine.RoundNumber}, turn {_engine.TurnNumber}  ·  first to 30 Authority wins</color></size>";
@@ -137,7 +137,7 @@ namespace CrittersOfCalamity.UI
                 var pl = _engine.Players[idx];
                 var guide = FactionGuides.For(pl.Faction.Id);
                 string head = idx == mySeat ? $"You: {pl.Faction.Name}" : $"{pl.DisplayName}: {pl.Faction.Name}";
-                rows.Add((head, guide != null ? guide.Plan : "", pl.Faction.UiColor, pl.Faction.Id));
+                rows.Add((head, guide != null ? guide.Plan : "", pl.Faction.AccentColor, pl.Faction.Id));
             }
             CreateText(win, "ScoresTitle", "How each faction scores", 20, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.665f), new Vector2(0.95f, 0.71f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);

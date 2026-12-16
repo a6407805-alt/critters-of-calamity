@@ -19,6 +19,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly TextField _name, _code;
         readonly Label _roomTitle, _roomCode, _roomHint, _status;
         readonly Button _start, _ready, _draft;
+        int _editingSeat = -1;      // the seat whose name is being typed (click your name to change it)
+        string _editText = "";
         bool _gridBuilt;
 
         public bool IsOpen { get; private set; }
@@ -100,6 +102,15 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
         }
 
+        void CommitRename(int seat)
+        {
+            if (_editingSeat != seat) return;
+            _editingSeat = -1;
+            var s = _ui.Session;
+            if (s.IsOnline) s.RenameMySeat(_editText); else s.RenameLocalSeat(seat, _editText);
+            Refresh();
+        }
+
         public void Refresh()
         {
             var s = _ui.Session;
@@ -125,8 +136,36 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var row = Ui.El("seat-row", seat == null ? "is-empty" : "");
                 row.EnableInClassList("is-ready", ready);
                 row.Add(Ui.Text((i + 1).ToString(), "seat-row__num", "t-number"));
-                row.Add(Ui.Text(seat != null ? seat.Name : (online ? "Waiting for a player to join..." : "Waiting for a player"),
-                    "seat-row__name", seat != null ? "t-strong" : ""));
+                bool canRename = seat != null && !lobby.Started && (!online || seat.Seat == s.LocalSeat);
+                if (canRename && _editingSeat == i)
+                {
+                    // typing a new name: Enter or clicking away keeps it, Escape cancels
+                    int seatIx = i;
+                    var tf = new TextField { value = _editText, maxLength = 20 };
+                    tf.AddToClassList("seat-row__name");
+                    tf.RegisterValueChangedCallback(e => _editText = e.newValue);
+                    tf.RegisterCallback<KeyDownEvent>(e =>
+                    {
+                        if (e.keyCode == UnityEngine.KeyCode.Return || e.keyCode == UnityEngine.KeyCode.KeypadEnter) CommitRename(seatIx);
+                        else if (e.keyCode == UnityEngine.KeyCode.Escape) { _editingSeat = -1; Refresh(); }
+                    });
+                    tf.RegisterCallback<FocusOutEvent>(_ => CommitRename(seatIx));
+                    row.Add(tf);
+                    tf.schedule.Execute(() => { tf.Focus(); tf.SelectAll(); });
+                }
+                else
+                {
+                    var nameLabel = Ui.Text(seat != null ? seat.Name : (online ? "Waiting for a player to join..." : "Waiting for a player"),
+                        "seat-row__name", seat != null ? "t-strong" : "");
+                    if (canRename)
+                    {
+                        int seatIx = i;
+                        nameLabel.tooltip = "Click to change the name";
+                        nameLabel.RegisterCallback<ClickEvent>(_ => { _editingSeat = seatIx; _editText = seat.Name; Refresh(); });
+                    }
+                    row.Add(nameLabel);
+                    if (canRename && online) row.Add(Ui.Text("click your name to rename", "seat-row__state"));
+                }
                 if (online && seat != null && seat.Seat == s.LocalSeat) row.Add(Ui.Text("you", "seat-row__you"));
                 if (!online) row.Add(Ui.Text(seat == null ? "" : "here", "seat-row__state"));
                 else if (seat != null)

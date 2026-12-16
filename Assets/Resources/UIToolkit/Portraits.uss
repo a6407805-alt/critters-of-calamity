@@ -21,11 +21,11 @@
 .faction--queen .crest__initials { display: none; }
 .faction--glacier .crest__portrait { background-image: url("Portraits/glacier.png"); background-color: #14283D; }
 .faction--glacier .crest__initials { display: none; }
-.faction--kaiser .crest__portrait { background-image: url("Portraits/kaiser.png"); background-color: #5E1218; }
+.faction--kaiser .crest__portrait { background-image: url("Portraits/kaiser.png"); background-color: #621319; }
 .faction--kaiser .crest__initials { display: none; }
-.faction--cockatrice .crest__portrait { background-image: url("Portraits/cockatrice.png"); background-color: #04120D; }
+.faction--cockatrice .crest__portrait { background-image: url("Portraits/cockatrice.png"); background-color: #0F3D2C; }
 .faction--cockatrice .crest__initials { display: none; }
 .faction--toadstool .crest__portrait { background-image: url("Portraits/toadstool.png"); background-color: #401E0A; }
 .faction--toadstool .crest__initials { display: none; }
-.faction--shrewd .crest__portrait { background-image: url("Portraits/shrewd.png"); background-color: #070811; }
+.faction--shrewd .crest__portrait { background-image: url("Portraits/shrewd.png"); background-color: #040405; }
 .faction--shrewd .crest__initials { display: none; }

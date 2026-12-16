@@ -37,13 +37,47 @@ namespace CrittersOfCalamity.UI
             return win;
         }
 
+        /// <summary>A full-size picture behind a window's contents (cropped to fill it, never stretched), with a soft dark
+        /// shade over the left part so the text and boxes there stay easy to read.</summary>
+        static Texture2D _backdropShade;
+        void SceneBackdrop(RectTransform win, string texPath, float shadeTo)
+        {
+            var tex = Resources.Load<Texture2D>(texPath);
+            if (tex == null) return;
+            win.gameObject.AddComponent<RectMask2D>();
+            var pic = new GameObject("Backdrop", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            pic.transform.SetParent(win, false);
+            pic.transform.SetAsFirstSibling();
+            var prt = pic.GetComponent<RectTransform>(); prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+            var raw = pic.GetComponent<RawImage>(); raw.texture = tex; raw.raycastTarget = false;
+            var fit = pic.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = tex.width / (float)tex.height;
+            // the shade: dark on the left, fading out toward the picture's subject
+            if (_backdropShade == null)
+            {
+                _backdropShade = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                for (int i = 0; i < 64; i++) { float t = i / 63f; _backdropShade.SetPixel(i, 0, new Color(0.03f, 0.03f, 0.04f, Mathf.Lerp(0.72f, 0f, Mathf.SmoothStep(0.55f, 1f, t)))); }
+                _backdropShade.Apply();
+            }
+            var grad = _backdropShade;
+            var shade = new GameObject("Shade", typeof(RectTransform), typeof(RawImage));
+            shade.transform.SetParent(win, false);
+            shade.transform.SetSiblingIndex(1);
+            var srt = shade.GetComponent<RectTransform>(); srt.anchorMin = Vector2.zero; srt.anchorMax = new Vector2(Mathf.Clamp01(shadeTo + 0.12f), 1f); srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+            var sr = shade.GetComponent<RawImage>(); sr.texture = grad; sr.raycastTarget = false;
+        }
+
         RawImage Crest(Transform parent, FactionId f, Vector2 min, Vector2 max)
         {
             var faction = RulebookDatabase.GetAllFactions().FirstOrDefault(x => x.Id == f);
-            Color col = faction != null ? faction.UiColor : RuinTheme.Bronze;
+            Color col = faction != null ? faction.AccentColor : RuinTheme.Bronze;
+            // the fitter keeps the crest square inside its slot (a fitter on the slot itself would fill the whole window,
+            // blowing the small portrait up into a blurry backdrop)
+            var slot = new GameObject("CrestSlot", typeof(RectTransform));
+            slot.transform.SetParent(parent, false);
+            var srt = slot.GetComponent<RectTransform>(); srt.anchorMin = min; srt.anchorMax = max; srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
             var crest = new GameObject("Crest", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
-            crest.transform.SetParent(parent, false);
-            var crt = crest.GetComponent<RectTransform>(); crt.anchorMin = min; crt.anchorMax = max; crt.offsetMin = Vector2.zero; crt.offsetMax = Vector2.zero;
+            crest.transform.SetParent(slot.transform, false);
+            var crt = crest.GetComponent<RectTransform>(); crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.offsetMin = Vector2.zero; crt.offsetMax = Vector2.zero;
             var fit = crest.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 1f;
             var img = crest.GetComponent<Image>(); img.color = Color.Lerp(col, Color.black, 0.45f); img.raycastTarget = false;
             var edge = crest.AddComponent<Outline>(); edge.effectColor = col; edge.effectDistance = new Vector2(2f, -2f);
@@ -100,25 +134,26 @@ namespace CrittersOfCalamity.UI
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             if (neg == null) return;
             var win = SpecialWindow("ShrewShop", new Vector2(0.17f, 0.10f), new Vector2(0.83f, 0.90f));
-            // the Shrew behind his counter: crest, name and a line of patter
+            // behind it all: the Shrew at his Black Market stall, lantern-lit, on the right; the deals sit in the shade on the left
+            SceneBackdrop(win, "UI/ledger_bg", 0.64f);
             Crest(win, FactionId.ShrewdNegotiators, new Vector2(0.03f, 0.80f), new Vector2(0.15f, 0.97f));
             var title = CreateText(win, "Title", "The Shrew's Ledger", 30, TextAnchor.MiddleLeft, new Vector2(0.17f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             title.font = RuinTheme.Display;
             CreateText(win, "Patter", $"<i>\"Psst. Everything has a price, friend. Pay up and the Mole's tunnels do the rest.\"</i>\nEvery deal gives {neg.DisplayName} 1 Authority, and your payment goes to them. One deal a turn.",
-                15, TextAnchor.UpperLeft, new Vector2(0.17f, 0.79f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+                15, TextAnchor.UpperLeft, new Vector2(0.17f, 0.79f), new Vector2(0.62f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             int spend = p.SpendableCount;
             CreateText(win, "Purse", $"You have <b>{p.ResourcePile.Count(r => r == ResourceType.Wood)}</b> Wood, <b>{p.ResourcePile.Count(r => r == ResourceType.Stone)}</b> Stone, <b>{p.ResourcePile.Count(r => r == ResourceType.Gold)}</b> Gold ({spend} to spend).",
-                14, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.74f), new Vector2(0.97f, 0.785f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+                14, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.74f), new Vector2(0.62f, 0.785f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             // the boxes: services in a grid, then the Fence's stolen relics
             var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
             grid.transform.SetParent(win, false);
-            var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.97f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
+            var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.62f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
             int total = CrittersGameEngine.DealNames.Length + neg.Fence.Count;
-            int cols = 3, rowsN = Mathf.CeilToInt(total / (float)cols);
+            int cols = 2, rowsN = Mathf.CeilToInt(total / (float)cols);
             var gl = grid.GetComponent<GridLayoutGroup>();
             gl.spacing = new Vector2(10f, 10f);
-            float w = grt.rect.width > 1f ? grt.rect.width : 900f, h = grt.rect.height > 1f ? grt.rect.height : 420f;
-            gl.cellSize = new Vector2((w - 20f) / cols, Mathf.Min(130f, (h - 10f * (rowsN - 1)) / Mathf.Max(1, rowsN)));
+            float w = grt.rect.width > 1f ? grt.rect.width : 560f, h = grt.rect.height > 1f ? grt.rect.height : 420f;
+            gl.cellSize = new Vector2((w - 10f * (cols - 1)) / cols, Mathf.Min(130f, (h - 10f * (rowsN - 1)) / Mathf.Max(1, rowsN)));
             gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = cols;
             var shrewCol = Color.Lerp(RuinTheme.Bronze, Palette.AuthorityGold, 0.3f);
             for (int i = 0; i < total; i++)
@@ -141,7 +176,7 @@ namespace CrittersOfCalamity.UI
                 });
                 if (i >= CrittersGameEngine.DealNames.Length) AttachCardHover(box.gameObject, neg.Fence[i - CrittersGameEngine.DealNames.Length]);
             }
-            CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.38f, 0.025f), new Vector2(0.62f, 0.09f), Palette.FromHex("#5A4632"),
+            CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
         }
 

@@ -436,6 +436,13 @@ namespace CrittersOfCalamity.Engine
             var tanukiMover = units.FirstOrDefault(u => u.Faction == FactionId.TroubleMakingTanukis);
             if (tanukiMover != null && !from.Units.Any(u => u.OwnerPlayerIndex == tanukiMover.OwnerPlayerIndex))
                 MoveAndScoreTanukiCoin(from, to, tanukiMover.OwnerPlayerIndex);
+            // pushed: another player's units moved onto a tile by an effect set off what's there, as if they had walked in
+            // (a hidden Fallen Leaves tile flips, a Shiny Token is picked up)
+            foreach (var seat in units.Where(u => to.Units.Contains(u) && u.OwnerPlayerIndex != CurrentTurnPlayerIndex).Select(u => u.OwnerPlayerIndex).Distinct().ToList())
+            {
+                FlipFallenLeaves(to, seat, true);
+                ShinyPickUp(Players[seat], to, units.Where(u => u.OwnerPlayerIndex == seat).ToList());
+            }
         }
 
         /// <summary>Whether an effect may move this unit (Platy-Pope, Trap Leaves, War Axe Curly Tail).</summary>
@@ -2071,9 +2078,9 @@ namespace CrittersOfCalamity.Engine
             if (has("tg_broken_pickaxe"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "tg_broken_pickaxe", Name = "Broken Pickaxe (Traded Good)", Phase = TurnPhase.ExcavationPhase, Phase2 = TurnPhase.MainPhase,
+                    Id = "tg_broken_pickaxe", Name = "Broken Pickaxe (Traded Good)", Phase = TurnPhase.ExcavationPhase,
                     Target = AbilityTarget.None, General = true,
-                    Summary = "Search the relic deck and add any 1 relic card of your choice to your Hand, then discard this card. The relic deck is shuffled after.",
+                    Summary = "Excavation phase only (it stays in your hand until you use it): search the relic deck and add any 1 relic card of your choice to your Hand, then discard this card. The relic deck is shuffled after.",
                     Check = pl => RelicDeck.Count == 0 ? "The relic deck is empty, so there is nothing to search for." : null,
                     Choices = (pl, a, b) => RelicDeck.Select(r => r.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList(),
                     Run = (pl, a, b, o) =>

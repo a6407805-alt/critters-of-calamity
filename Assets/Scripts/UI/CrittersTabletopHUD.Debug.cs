@@ -33,7 +33,22 @@ namespace CrittersOfCalamity.UI
         private void DebugHotkeys()
         {
             var kb = Keyboard.current;
-            if (kb == null || _mpManager == null || _debugBusy) return;
+            if (_mpManager == null || _debugBusy) return;
+#if UNITY_EDITOR
+            // Builds/debug-request.txt: "auto" = F9 (start a game), "actions N" = F10 (N random actions)
+            if (Time.frameCount % 30 == 0 && System.IO.File.Exists("Builds/debug-request.txt"))
+            {
+                string req = "";
+                try { req = System.IO.File.ReadAllText("Builds/debug-request.txt").Trim(); System.IO.File.Delete("Builds/debug-request.txt"); } catch { }
+                var parts = req.Split(' ');
+                if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
+                if (parts[0] == "ledger" && _engine != null && _engine.NegotiatorPlayer != null) { ShowShrewShop(); return; }
+                if (parts[0] == "uishot") { ScreenCapture.CaptureScreenshot("Builds/UiShot.png"); return; }
+                if (parts[0] == "select" && _boardRenderer != null && parts.Length > 2) { int q, r; if (int.TryParse(parts[1], out q) && int.TryParse(parts[2], out r)) _boardRenderer.SelectHex(new HexCoord(q, r)); return; }
+                if (parts[0] == "actions") { int n = 40; if (parts.Length > 1) int.TryParse(parts[1], out n); StartCoroutine(DebugRandomActions(n)); return; }
+            }
+#endif
+            if (kb == null) return;
             if (kb.f9Key.wasPressedThisFrame) StartCoroutine(DebugAutoStart());
             else if (kb.f10Key.wasPressedThisFrame) StartCoroutine(DebugRandomActions(40));
             else if (kb.f11Key.wasPressedThisFrame) DebugFocusBusiestTile();

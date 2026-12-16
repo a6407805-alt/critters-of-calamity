@@ -151,20 +151,23 @@ namespace CrittersOfCalamity.Visuals
             _highlightRoot = new GameObject("TileHighlights").transform;
             _highlightRoot.SetParent(transform, false);
             var mesh = CreateHexPrismMesh(HexRadius * 0.86f, 0.05f);
-            void Mark(HexCoord c, Color col)
+            var frame = CreateHexFrameMesh(HexRadius * 0.985f, HexRadius * 0.84f, -0.03f, 0.008f);
+            void Mark(HexCoord c, Color col, bool flush)
             {
                 if (!_engine.Board.ContainsKey(c)) return;
                 var go = new GameObject($"Highlight_{c}");
                 go.transform.SetParent(_highlightRoot, false);
-                // Raised above faction tiles and props, and glowing, so legal tiles read green everywhere.
-                go.transform.localPosition = c.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness + 0.14f, 0f);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                // Legal tiles: raised above faction tiles and props, and glowing, so they read green everywhere.
+                // Picked tiles: a gold frame flush on the tile's rim, like the selection frame.
+                go.transform.localPosition = c.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness + (flush ? 0f : 0.14f), 0f);
+                go.AddComponent<MeshFilter>().sharedMesh = flush ? frame : mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = GetHighlightMaterial(col);
             }
             var marked = new HashSet<HexCoord>();
-            if (legal != null) foreach (var c in legal) { Mark(c, legalColor); marked.Add(c); }
-            if (picked != null) foreach (var c in picked) { Mark(c, pickedColor); marked.Add(c); }
-            if (range != null) foreach (var c in range) if (marked.Add(c)) Mark(c, rangeColor);
+            var pickedSet = picked != null ? new HashSet<HexCoord>(picked) : new HashSet<HexCoord>();
+            if (legal != null) foreach (var c in legal) if (!pickedSet.Contains(c)) { Mark(c, legalColor, false); marked.Add(c); }
+            foreach (var c in pickedSet) { Mark(c, pickedColor, true); marked.Add(c); }
+            if (range != null) foreach (var c in range) if (marked.Add(c)) Mark(c, rangeColor, false);
         }
 
         private static void TagPiece(GameObject go, PieceKind kind, HexCoord coord, Vector3 colliderCenter, Vector3 colliderSize,
@@ -279,7 +282,7 @@ namespace CrittersOfCalamity.Visuals
             if (_selectionRing != null && _engine != null && _engine.Board.ContainsKey(coord))
             {
                 _selectionRing.SetActive(true);
-                _selectionRing.transform.position = coord.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness + 0.05f, 0f);
+                _selectionRing.transform.localPosition = coord.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness, 0f);
             }
             OnHexClicked?.Invoke(coord);
         }
@@ -473,7 +476,8 @@ namespace CrittersOfCalamity.Visuals
             // 2. Selection ring
             _selectionRing = new GameObject("HexSelectionRing");
             _selectionRing.transform.SetParent(_boardRoot, false);
-            _selectionRing.AddComponent<MeshFilter>().sharedMesh = CreateHexPrismMesh(HexRadius * 1.02f, 0.055f);
+            // a thin gold frame that sits right on the tile's rim (flush, so it never floats among the pieces on the tile)
+            _selectionRing.AddComponent<MeshFilter>().sharedMesh = CreateHexFrameMesh(HexRadius * 0.985f, HexRadius * 0.86f, -0.03f, 0.008f);
             _selectionRing.AddComponent<MeshRenderer>().sharedMaterial = GetMaterial(Palette.AuthorityGold, 0.8f);
             _selectionRing.SetActive(false);
 
@@ -504,12 +508,21 @@ namespace CrittersOfCalamity.Visuals
             BuildShoreline();
         }
 
-        /// <summary>A sandy beach skirt under every tile on the edge of the Continent: it slopes from the tiles' top edge
-        /// down into the sea, so the board meets the water in a shoreline instead of a cliff of tile sides and gaps.</summary>
+        /// <summary>A sandy skirt under every Forest and Ruin tile at the start (and every tile on the edge of the Continent):
+        /// it fills the gaps between neighbouring tiles with sand, and on the edge it slopes from the tiles' top edge down
+        /// into the sea, so the board meets the water in a shoreline instead of a cliff of tile sides and gaps.</summary>
         private void BuildShoreline()
         {
             var centers = new List<Vector3>();
-            foreach (var c in _engine.Board.Keys) centers.Add(c.ToWorldPosition(HexRadius));
+            var sandy = new HashSet<Vector3>();
+            foreach (var kv in _engine.Board)
+            {
+                var wp = kv.Key.ToWorldPosition(HexRadius);
+                centers.Add(wp);
+                if (kv.Value.BaseTerrain == TileTerrainType.Forest || kv.Value.BaseTerrain == TileTerrainType.Ruin) sandy.Add(wp);
+            }
+            // corners shared by neighbouring sides use one vertex, so the slope shades smoothly (no line at each corner)
+            var weld = new Dictionary<Vector3Int, int>();
             float step = Mathf.Sqrt(3f) * HexRadius;
             var verts = new List<Vector3>(); var tris = new List<int>(); var uvs = new List<Vector2>();
             float rIn = HexRadius * 0.96f, rOut = HexRadius + 0.85f * K, yIn = TileThickness - 0.004f, yOut = -0.07f;
@@ -522,18 +535,26 @@ namespace CrittersOfCalamity.Visuals
                     var n = c + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * step;
                     if (!centers.Exists(o => (o - n).sqrMagnitude < 0.25f)) edge = true;
                 }
-                if (!edge) continue;
+                if (!edge && !sandy.Contains(c)) continue;
                 // a full six-sided frustum: the sides that face inland stay hidden under the neighbours and fill the
                 // gaps between them, the sides that face the sea become the beach
                 for (int i = 0; i < 6; i++)
                 {
                     float a0 = Mathf.Deg2Rad * (60f * i - 30f), a1 = Mathf.Deg2Rad * (60f * (i + 1) - 30f);
                     var d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)); var d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
-                    int b = verts.Count;
-                    verts.Add(c + d0 * rIn + Vector3.up * yIn); verts.Add(c + d1 * rIn + Vector3.up * yIn);
-                    verts.Add(c + d0 * rOut + Vector3.up * yOut); verts.Add(c + d1 * rOut + Vector3.up * yOut);
-                    for (int k = 0; k < 4; k++) uvs.Add(new Vector2(verts[b + k].x, verts[b + k].z) * 0.25f);
-                    tris.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+                    var quad = new[] { c + d0 * rIn + Vector3.up * yIn, c + d1 * rIn + Vector3.up * yIn,
+                                       c + d0 * rOut + Vector3.up * yOut, c + d1 * rOut + Vector3.up * yOut };
+                    var ix = new int[4];
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var key = new Vector3Int(Mathf.RoundToInt(quad[k].x * 500f), Mathf.RoundToInt(quad[k].y * 500f), Mathf.RoundToInt(quad[k].z * 500f));
+                        if (!weld.TryGetValue(key, out ix[k]))
+                        {
+                            ix[k] = verts.Count; weld[key] = ix[k];
+                            verts.Add(quad[k]); uvs.Add(new Vector2(quad[k].x, quad[k].z) * 0.6f);
+                        }
+                    }
+                    tris.AddRange(new[] { ix[0], ix[1], ix[2], ix[1], ix[3], ix[2] });
                 }
             }
             if (verts.Count == 0) return;
@@ -549,7 +570,38 @@ namespace CrittersOfCalamity.Visuals
             var go = new GameObject("Shoreline");
             go.transform.SetParent(_boardRoot, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = TexturedMaterial(Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f), "UI/ui_parchment", 1f, 0.15f);
+            // plain sand with a fine seamless grain (a parchment texture tiled its border lines across the beach)
+            var sandMat = new Material(GetMaterial(Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f), 0.15f));
+            var grain = SandGrainTexture();
+            sandMat.mainTexture = grain;
+            if (sandMat.HasProperty("_BaseMap")) sandMat.SetTexture("_BaseMap", grain);
+            go.AddComponent<MeshRenderer>().sharedMaterial = sandMat;
+        }
+
+        /// <summary>A small tileable sand grain: soft value noise around white, so the material's colour shows through.</summary>
+        private static Texture2D SandGrainTexture()
+        {
+            const int N = 128, G = 16;
+            var rng = new System.Random(7031);
+            var lattice = new float[G, G];
+            for (int y = 0; y < G; y++) for (int x = 0; x < G; x++) lattice[x, y] = (float)rng.NextDouble();
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float fx = x * G / (float)N, fy = y * G / (float)N;
+                    int x0 = (int)fx, y0 = (int)fy, x1 = (x0 + 1) % G, y1 = (y0 + 1) % G;
+                    float tx = fx - x0, ty = fy - y0;
+                    tx = tx * tx * (3f - 2f * tx); ty = ty * ty * (3f - 2f * ty);
+                    float v = Mathf.Lerp(Mathf.Lerp(lattice[x0, y0], lattice[x1, y0], tx), Mathf.Lerp(lattice[x0, y1], lattice[x1, y1], tx), ty);
+                    float speck = (float)rng.NextDouble();
+                    float g = 0.90f + 0.08f * v + (speck > 0.97f ? -0.08f : speck < 0.03f ? 0.05f : 0f);
+                    byte b = (byte)Mathf.Clamp(Mathf.RoundToInt(g * 255f), 0, 255);
+                    px[y * N + x] = new Color32(b, b, b, 255);
+                }
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "SandGrain", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            t.SetPixels32(px); t.Apply(true);
+            return t;
         }
 
         // Tile layout (pointy-top hex, tips toward +Z/back and -Z/front, camera looks from the front):
@@ -1204,6 +1256,36 @@ namespace CrittersOfCalamity.Visuals
                 case FactionOverlayTileType.SupplyLine:           return GetMaterial(Palette.WoodPlank, 0.35f);   // the old Supply Line Token's brown
                 default:                                          return GetMaterial(Palette.ParchmentMap);
             }
+        }
+
+        /// <summary>A flat hexagonal frame (top, outer and inner sides) between radii rIn and rOut, from y0 to y1.</summary>
+        private static Mesh CreateHexFrameMesh(float rOut, float rIn, float y0, float y1)
+        {
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                tris.AddRange(new[] { i, i + 1, i + 2, i + 1, i + 3, i + 2 });
+            }
+            for (int k = 0; k < 6; k++)
+            {
+                float a0 = Mathf.Deg2Rad * (60f * k - 30f), a1 = Mathf.Deg2Rad * (60f * (k + 1) - 30f);
+                var d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)); var d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
+                Vector3 up = Vector3.up * y1, dn = Vector3.up * y0;
+                Quad(d0 * rIn + up, d1 * rIn + up, d0 * rOut + up, d1 * rOut + up);   // top
+                Quad(d0 * rOut + up, d1 * rOut + up, d0 * rOut + dn, d1 * rOut + dn); // outer side
+                Quad(d0 * rIn + dn, d1 * rIn + dn, d0 * rIn + up, d1 * rIn + up);     // inner side
+            }
+            var mesh = new Mesh { name = "HexFrame" };
+            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals();
+            if (mesh.normals[0].y < 0f)
+            {
+                for (int t = 0; t < tris.Count; t += 3) { int x = tris[t + 1]; tris[t + 1] = tris[t + 2]; tris[t + 2] = x; }
+                mesh.SetTriangles(tris, 0); mesh.RecalculateNormals();
+            }
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static Mesh CreateHexPrismMesh(float radius, float height)

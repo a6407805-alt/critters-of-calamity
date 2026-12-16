@@ -169,6 +169,21 @@ namespace CrittersOfCalamity.Engine
             return n;
         }
 
+        /// <summary>An Ensnared that takes HP damage turns back into the unit it was, for the player it belonged to (if that
+        /// unit is still in their supply). Returns false when it can't, and it is removed as usual.</summary>
+        bool TurnEnsnaredBack(HexTileState t, UnitInstance e)
+        {
+            var was = Players[e.EnsnaredFromSeat];
+            string id = e.EnsnaredFromUnitId;
+            var def = was.Faction?.Units.FirstOrDefault(u => u.Id == id);
+            if (def == null || UnitSupplyLeft(was, id) <= 0) return false;
+            t.Units.Remove(e);
+            SpawnUnit(t.Coord, id, was, 1, ignoreStackingLimit: true);
+            Log($"The Ensnared at {t.Coord} took HP damage and broke free: it is {was.DisplayName}'s {def.Name} again.");
+            Announce("Ensnared broke free", $"HP damage broke the Ensnared at {t.Coord} free. It turned back into {was.DisplayName}'s {def.Name}.");
+            return true;
+        }
+
         /// <summary>Removes one enemy unit (it goes back to its owner's supply) and puts an Ensnared in its place.</summary>
         void Ensnare(PlayerState q, HexTileState t, UnitInstance victim)
         {
@@ -182,7 +197,7 @@ namespace CrittersOfCalamity.Engine
             OfferMembranousWings(q);
         }
 
-        /// <summary>Membranous Wings: after the Queen battles or Ensnares, spend 1 Voracity to fly up to 2 tiles.</summary>
+        /// <summary>Membranous Wings: after the Queen attacks or Ensnares (not when she is attacked), spend 1 Voracity to fly up to 2 tiles.</summary>
         void OfferMembranousWings(PlayerState q)
         {
             if (q == null || !HasMutation(q, "mut_membranous_wings") || q.QueenVoracity < WingsCost) return;

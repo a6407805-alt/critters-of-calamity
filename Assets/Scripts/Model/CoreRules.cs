@@ -27,7 +27,7 @@ namespace CrittersOfCalamity.Model
             new Section("Choosing factions",
                 "The turn order is dealt at random, then factions are picked in reverse turn order: whoever goes last picks first. Each faction can be picked once.\n\n" +
                 "<b>Draft mode</b> (4 players, chosen in the lobby): 6 factions are drawn at random. Everyone has 1 secret ban vote, and the faction with the most votes is banned. " +
-                "On a tie, the factions with fewer votes drop out and everyone votes again between the tied ones (after 5 tied votes, chance decides). " +
+                "On a tie, the factions with fewer votes drop out and everyone votes again between the tied ones. If the last two options draw twice, one of them is banned at random. " +
                 "Then the 5 factions left are drafted in reverse turn order."),
 
             new Section("Your turn",

@@ -865,21 +865,26 @@ namespace CrittersOfCalamity.UI
             {
                 case "curly_tail":
                 {
-                    Meter("Thirst for Glory", p.CurlyTailThirstForGlory, new[] {
-                        "no effect", "Curly Tail +1 Attack", "he and Warband moving with him may move 1 extra tile",
-                        "Curly Tail +1 Defense and Taunt", "once per turn, one more battle with Curly Tail for free" });
-                    Meter("Hunger (paid at the end of your Main phase)", p.CurlyTailHunger, new[] {
-                        "no effect", "discard 1 resource", "discard 2 resources", "discard 2 resources", "discard 2 resources and 1 Hand card" });
-                    Meter("Momentum", p.CurlyTailMomentum, new[] {
-                        "no effect", "Pillage: draw 1 random resource after every battle you win", "+1 Attack; +1 Authority every time you win a battle",
-                        "+1 maximum HP for Curly Tail", "+1 Attack" });
+                    // At the end of your Main phase: Thirst +1, then Curly Tail eats (Hunger), then Hunger +1
+                    Meter("Thirst for Glory (rises at the end of your Main phase)", p.CurlyTailThirstForGlory, new[] {
+                        "no effect", "Curly Tail +1 Attack", "Curly Tail +1 Attack and moves 2 tiles (Warbands moving with him too)",
+                        "Curly Tail +1 Attack, +1 Defense, moves 2 tiles, and can Taunt (once per Main phase: pull an enemy basic unit within 2 tiles 1 tile closer; a free battle if it lands on him)",
+                        "as Level 3" });
+                    Meter("Hunger (eaten at the end of your Main phase, then rises)", p.CurlyTailHunger, new[] {
+                        "eats nothing", "eats 1 resource", "eats 1 resource", "eats 2 resources", "eats 2 resources" });
+                    Meter("Momentum (your attacks: a win +1, a loss drops it and Hunger to 0)", p.CurlyTailMomentum, new[] {
+                        "no effect", "Pillage: draw 1 random resource after every battle you win",
+                        "Pillage; your units +1 Attack; +1 Authority every time you win a battle",
+                        "as Level 2, and Curly Tail +1 maximum HP", "as Level 3, and your units +1 more Attack" });
+                    sb.AppendLine("<color=#B8C2CC>Can't feed him: pay what you can, lose 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0. " +
+                                  "Spoils of War: your first win each turn gives 1 Wood or Stone. Losing Curly Tail (Strategic Retreat) drops all three meters to 0.</color>");
                     if (ControlsSeat(u.OwnerPlayerIndex))
                     {
-                        string[] pay = { "nothing", "1 resource", "1 resource", "2 resources", "3 resources" };
+                        string[] pay = { "nothing", "1 resource", "1 resource", "2 resources", "2 resources" };
                         int lvl = Mathf.Clamp(p.CurlyTailHunger, 0, 4);
-                        int res = p.ResourcePile.Count;
-                        sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource(s) and {p.RelicHand.Count} Hand card(s)." +
-                                      (lvl >= 1 && res < CrittersGameEngine.HungerResources(lvl) ? " <color=#E06060>You can't pay it all: you'll lose 2 Momentum and 2 Thirst for Glory.</color>" : ""));
+                        int res = p.SpendableCount;
+                        sb.AppendLine($"\n<b>Hunger to pay this turn:</b> {pay[lvl]}. You have {res} resource(s)." +
+                                      (lvl >= 1 && res < CrittersGameEngine.HungerResources(lvl) ? " <color=#E06060>You can't pay it all: you'll lose 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0.</color>" : ""));
                     }
                     break;
                 }
@@ -941,8 +946,8 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.CockatriceEgg:
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
-                    return "Fortress: built for 1 Stone with the Consul on a ruin with no building (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
-                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (2 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +
+                    return "Fortress: built for 1 Stone on a ruin with no building, held by one of your units with no enemy units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
+                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more, " +
                            "or, at tier 2, after Archers deal 2 HP with Volley. Tribute: 1 Authority per Fortress at tier 2 or higher each End phase. Other players can't loot its ruin.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
@@ -1043,7 +1048,7 @@ namespace CrittersOfCalamity.UI
                 i < _engine.SetupCursor ? $"{_engine.Players[s].DisplayName} (done)" : i == _engine.SetupCursor ? $"<b>{_engine.Players[s].DisplayName}</b>" : _engine.Players[s].DisplayName));
 
             // the crest of whoever is setting up, and the text column pushed right of it
-            var fc = p.Faction.UiColor;
+            var fc = p.Faction.AccentColor;
             _setupCrest.color = Color.Lerp(fc, Color.black, 0.45f);
             _setupCrestEdge.effectColor = fc;
             _setupPortrait.texture = Resources.Load<Texture2D>("UIToolkit/Portraits/" + CrittersOfCalamity.UI.Toolkit.Ui.FactionSlug(p.Faction.Id));

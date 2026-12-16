@@ -205,6 +205,10 @@ namespace CrittersOfCalamity.Engine
             if (u.CurrentHP <= 0) { BeginRemovalEvent(); RemoveUnitFromBoard(t, u, remover); }
         }
 
+        /// <summary>Abduction rests a faction for one turn: the one abducted from on the Negotiators' last turn is safe now.</summary>
+        bool AbductionRested(PlayerState neg, int seat) =>
+            seat == neg.AbductLastSeat && TurnNumber > neg.AbductLastTurn && TurnNumber - neg.AbductLastTurn <= Players.Count;
+
         // ---------------- Recruit ----------------
         bool TryNegotiatorRecruit(PlayerState p)
         {
@@ -221,7 +225,8 @@ namespace CrittersOfCalamity.Engine
                     AddOption(c, $"{SnatchName(id)} at {t.Coord} ({UnitSupplyLeft(p, id)} left)", UnitSupplyLeft(p, id) > 0);
                     c.UnitIds.Add($"{id}@{t.Coord.q},{t.Coord.r}");
                 }
-            c.CanSkip = false;
+            c.CanSkip = true;   // cancelling gives the action back
+            c.SkipLabel = "Cancel the Recruit";
             OnStateChanged?.Invoke();
             return true;
         }
@@ -293,23 +298,25 @@ namespace CrittersOfCalamity.Engine
             {
                 var mt = moleTile();
                 return mt != null && !t.Coord.Equals(mt.Coord) && HexCoord.Distance(t.Coord, mt.Coord) <= 3 && t.EffectiveTerrain != TileTerrainType.Stream &&
-                       t.Units.Any(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsHired(u));
+                       t.Units.Any(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsHired(u) && !AbductionRested(p, u.OwnerPlayerIndex));
             };
             L.Add(new AbilitySpec
             {
                 Id = "abduction", Name = "Abduction", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main action, once per turn (the Mole): place a Tunnel Token on the Mole's tile and on a non-stream tile up to 3 tiles away, remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market.",
+                Summary = "Main action, once per turn (the Mole): place a Tunnel Token on the Mole's tile and on a non-stream tile up to 3 tiles away, remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market. " +
+                          "The faction you abduct from can't be abducted from again on your next turn" + (p.AbductLastSeat >= 0 && AbductionRested(p, p.AbductLastSeat) ? $" ({Players[p.AbductLastSeat].DisplayName} is safe this turn)." : "."),
                 Prompt1 = "Click a tile up to 3 tiles from the Mole with an enemy basic unit.",
                 Check = pl => Uses("abduction") > 0 ? "Already abducted this turn." : MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
-                              moleTile() == null ? "The Mole isn't on the board." : Board.Values.Any(abductable) ? null : "No enemy basic unit within 3 tiles of the Mole (off the streams).",
+                              moleTile() == null ? "The Mole isn't on the board." : Board.Values.Any(abductable) ? null : "No enemy basic unit within 3 tiles of the Mole (off the streams) that you didn't abduct from last turn.",
                 Legal1 = (pl, t) => abductable(t),
                 Choices = (pl, a, b) => BlackMarketWithRoom(pl) == null ? null : SnatchlingIds.Select(id => $"Then place a {SnatchName(id)} at a Black Market ({UnitSupplyLeft(pl, id)} left)").ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a]; var mt = moleTile();
-                    var victim = t.Units.Where(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsHired(u)).OrderByDescending(u => u.EffectiveAttack).FirstOrDefault();
+                    var victim = t.Units.Where(u => u.OwnerPlayerIndex != me && !u.Definition.IsSpecialUnit && !IsHired(u) && !AbductionRested(pl, u.OwnerPlayerIndex)).OrderByDescending(u => u.EffectiveAttack).FirstOrDefault();
                     if (victim == null || mt == null) return false;
                     MarkUsed("abduction");
+                    pl.AbductLastSeat = victim.OwnerPlayerIndex; pl.AbductLastTurn = TurnNumber;
                     MainPhaseActionsRemaining--;
                     PlaceTunnel(mt.Coord, pl); PlaceTunnel(a, pl);
                     string vname = $"{Players[victim.OwnerPlayerIndex].DisplayName}'s {victim.Definition.Name}";
@@ -652,6 +659,13 @@ namespace CrittersOfCalamity.Engine
             {
                 case "snatch_recruit":
                 {
+                    if (skip || option < 0)
+                    {
+                        MainPhaseActionsRemaining++;
+                        AbilityUses.Remove("snatch_recruit");
+                        Log($"{p.DisplayName} cancelled the Recruit: no action was used.");
+                        return true;
+                    }
                     int i = Mathf.Clamp(option, 0, c.UnitIds.Count - 1);
                     var parts = c.UnitIds[i].Split('@'); var qr = parts[1].Split(',');
                     var at = new HexCoord(int.Parse(qr[0]), int.Parse(qr[1]));

@@ -330,6 +330,16 @@ namespace CrittersOfCalamity.Model
         public Color SecondaryColor;
         public Color? BannerColor;      // the faction color in the menus and HUD, when it differs from the models
         public Color UiColor => BannerColor ?? PrimaryColor;
+        /// <summary>The faction color for names, edges and lines on the dark panels: a near-black faction (the Shrewd
+        /// Negotiators) uses its brass trim instead, so it still reads.</summary>
+        public Color AccentColor
+        {
+            get
+            {
+                var c = UiColor;
+                return Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < 0.25f ? SecondaryColor : c;
+            }
+        }
         public BuildingType PrimaryBuilding;
         public ResourceCost PrimaryBuildingCost;
         public string BuildingRules;

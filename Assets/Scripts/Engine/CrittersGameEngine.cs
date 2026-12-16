@@ -208,6 +208,7 @@ namespace CrittersOfCalamity.Engine
         public int ForagingBag;                              // harvested mushrooms
         public List<string> Potions = new List<string>();
         public List<RelicCardDef> Fence = new List<RelicCardDef>();   // Shrewd Negotiators: dumpster-dived relic cards (up to 3)
+        public int AbductLastSeat = -1, AbductLastTurn = -99;   // Abduction can't take from the same faction again on your next turn
         public int SpendableCount => ResourcePile.Count(r => r != ResourceType.Rotten);   // Rotten cards can't be spent    // crafted potion cards (tonic, antidote, vigor, venom)
         public int RottenRelicsSeen, RottenResourcesSeen;    // Rotten cards already resolved in this hand or pile
         // A Horned Beast restriction placed on this player (Subservience): 1-4, for this many of their turns
@@ -1204,8 +1205,8 @@ namespace CrittersOfCalamity.Engine
         /// Curly Tail's meters at the end of the Main phase: 1. Thirst +1, 2. pay Hunger, 3. Hunger +1.
         /// Returns false when the player has to choose which resources Curly Tail eats (the End phase waits for that choice).
         /// </summary>
-        /// <summary>What Curly Tail eats at each Hunger level: 0, 1, 1, 2 and 3 resources.</summary>
-        public static int HungerResources(int level) => level <= 0 ? 0 : level <= 2 ? 1 : level == 3 ? 2 : 3;
+        /// <summary>What Curly Tail eats at each Hunger level: 0, 1, 1, 2 and 2 resources.</summary>
+        public static int HungerResources(int level) => level <= 0 ? 0 : level <= 2 ? 1 : 2;
 
         private bool ResolveCurlyTailEndOfMainPhaseMeters(PlayerState p)
         {
@@ -1231,7 +1232,7 @@ namespace CrittersOfCalamity.Engine
             var c = NewChoice("hunger_pay", p.PlayerIndex, "Curly Tail is hungry",
                 (resPay == 1 ? $"Hunger Level {p.CurlyTailHunger}: choose 1 resource for Curly Tail to eat."
                              : $"Hunger Level {p.CurlyTailHunger}: choose resource 1 of {resPay} for Curly Tail to eat.") +
-                (paidFully ? "" : " You can't pay all of it, so you will also lose 2 Momentum and 2 Thirst for Glory."));
+                (paidFully ? "" : " You can't pay all of it, so you will also lose 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0."));
             AddResourceOptions(c, p);
             c.Number = resPay;
             c.Flag = paidFully;
@@ -1246,7 +1247,9 @@ namespace CrittersOfCalamity.Engine
                 p.CurlyTailMomentum = Mathf.Max(0, p.CurlyTailMomentum - 2);
                 SyncMomentumHp(p);
                 p.CurlyTailThirstForGlory = Mathf.Max(0, p.CurlyTailThirstForGlory - 2);
-                Log($"{p.DisplayName} could not pay Hunger Level {p.CurlyTailHunger} -> Lost 2 Momentum and 2 Thirst for Glory.");
+                Log($"{p.DisplayName} could not pay Hunger Level {p.CurlyTailHunger} -> Lost 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0.");
+                p.CurlyTailHunger = 0;   // he ate what there was: Hunger resets instead of rising
+                return;
             }
             // 3. Raise Hunger by 1
             p.CurlyTailHunger = Mathf.Min(4, p.CurlyTailHunger + 1);
@@ -2279,7 +2282,9 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 case BuildingType.Fortress:
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
-                    if (!Has(t, p, "kaiser_rolls")) { reason = "The Consul must be on the ruin to build a Fortress."; return false; }
+                    // the ruin must be held: one of the Consul's units on it and no enemy units (the Consul himself needn't be there)
+                    if (!t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) { reason = "One of your units must be on the ruin to build a Fortress."; return false; }
+                    if (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) { reason = "The ruin must be clear of enemy units to build a Fortress."; return false; }
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
@@ -2686,41 +2691,7 @@ namespace CrittersOfCalamity.Engine
             }
 
             // Fallen Leaves Flipping when an enemy group ends a Move action on an unflipped Fallen Leaves tile (Lines 626-629)
-            if (toTile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped && p.Faction.Id != FactionId.TroubleMakingTanukis)
-            {
-                var tanukiOwner = Players.FirstOrDefault(pl => pl.Faction.Id == FactionId.TroubleMakingTanukis);
-                bool isTrap = toTile.LeafIsTrap; // decided when the tile was placed from the Tanuki player's supply
-
-                if (isTrap)
-                {
-                    toTile.Overlay = FactionOverlayTileType.FallenLeaf_Trap;
-                    // "all enemy units on this tile cannot move, and cannot be moved by effects, for the rest of this
-                    // turn and during that enemy's next turn" (the enemy is the player who moved onto it)
-                    foreach (var u in toTile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex))
-                    {
-                        u.CannotMoveThisTurn = true;
-                        u.IsTrapped = true;
-                        u.TrapLeafTurnsRemaining = 1;
-                    }
-                    Log($"TRAP LEAF flipped at {toCoord}! Enemy units are immobilized for this turn and their next turn!");
-                    Reaction(tanukiOwner, "Trap Leaf", $"{p.DisplayName} ended a move on a hidden Fallen Leaves tile at {toCoord}. It was a Trap Leaf: their units there can't move or be moved for the rest of this turn and their next turn.");
-                }
-                else
-                {
-                    toTile.Overlay = FactionOverlayTileType.FallenLeaf_Prank;
-                    if (!toTile.Tokens.Any(t => t.Type == TokenType.Coin) && toTile.Tokens.Count < 2)
-                    {
-                        PlaceToken(toCoord, TokenType.Coin, tanukiOwner ?? p);
-                        Log($"PRANK LEAF flipped at {toCoord}! Placed 1 Coin Token from supply!");
-                        Reaction(tanukiOwner, "Prank Leaf", $"{p.DisplayName} ended a move on a hidden Fallen Leaves tile at {toCoord}. It was a Prank Leaf: a Coin Token was dropped there for the Tanukis.");
-                        if (toTile.Building != null && toTile.Building.Type == BuildingType.Shrine && tanukiOwner != null)
-                        {
-                            toTile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
-                            AwardAuthority(tanukiOwner.PlayerIndex, 3, "Coin Scored at Shrine");
-                        }
-                    }
-                }
-            }
+            FlipFallenLeaves(toTile, p.PlayerIndex, false);
 
             // Entering a Fire Tile: 1 of the moving player's units takes 1 HP (Faction 6)
             if (p.Faction.Id != FactionId.FirestartingSquirrels)
@@ -2756,6 +2727,49 @@ namespace CrittersOfCalamity.Engine
             if (IsCockatrice(p) && movableUnits.Any(u => u.Definition.Id == "cockatrice" && toTile.Units.Contains(u))) CockatriceImpulsive(p);
             OnStateChanged?.Invoke();
             return true;
+        }
+
+        /// <summary>A hidden Fallen Leaves tile flips when another faction's units end a Move on it, or are pushed onto it.</summary>
+        private void FlipFallenLeaves(HexTileState toTile, int seat, bool pushed)
+        {
+            var p = Players[seat];
+            var toCoord = toTile.Coord;
+            if (toTile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped && p.Faction.Id != FactionId.TroubleMakingTanukis)
+            {
+                var tanukiOwner = Players.FirstOrDefault(pl => pl.Faction.Id == FactionId.TroubleMakingTanukis);
+                bool isTrap = toTile.LeafIsTrap; // decided when the tile was placed from the Tanuki player's supply
+
+                if (isTrap)
+                {
+                    toTile.Overlay = FactionOverlayTileType.FallenLeaf_Trap;
+                    // "all enemy units on this tile cannot move, and cannot be moved by effects, for the rest of this
+                    // turn and during that enemy's next turn" (the enemy is the player who moved onto it)
+                    foreach (var u in toTile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex))
+                    {
+                        u.CannotMoveThisTurn = true;
+                        u.IsTrapped = true;
+                        u.TrapLeafTurnsRemaining = 1;
+                    }
+                    Log($"TRAP LEAF flipped at {toCoord}! Enemy units are immobilized for this turn and their next turn!");
+                    Reaction(tanukiOwner, "Trap Leaf", $"{p.DisplayName}" + (pushed ? " was pushed onto" : " ended a move on") + $" a hidden Fallen Leaves tile at {toCoord}. It was a Trap Leaf: their units there can't move or be moved for the rest of this turn and their next turn.");
+                }
+                else
+                {
+                    toTile.Overlay = FactionOverlayTileType.FallenLeaf_Prank;
+                    if (!toTile.Tokens.Any(t => t.Type == TokenType.Coin) && toTile.Tokens.Count < 2)
+                    {
+                        PlaceToken(toCoord, TokenType.Coin, tanukiOwner ?? p);
+                        Log($"PRANK LEAF flipped at {toCoord}! Placed 1 Coin Token from supply!");
+                        Reaction(tanukiOwner, "Prank Leaf", $"{p.DisplayName}" + (pushed ? " was pushed onto" : " ended a move on") + $" a hidden Fallen Leaves tile at {toCoord}. It was a Prank Leaf: a Coin Token was dropped there for the Tanukis.");
+                        if (toTile.Building != null && toTile.Building.Type == BuildingType.Shrine && tanukiOwner != null)
+                        {
+                            toTile.Tokens.RemoveAll(t => t.Type == TokenType.Coin);
+                            AwardAuthority(tanukiOwner.PlayerIndex, 3, "Coin Scored at Shrine");
+                        }
+                    }
+                }
+            }
+
         }
 
         /// <summary>Tanukis carry up to 2 Coin Tokens with them; a tile still holds at most 2 tokens.</summary>
@@ -3028,6 +3042,13 @@ namespace CrittersOfCalamity.Engine
             var attacker = Players[CurrentTurnPlayerIndex];
             // The Chrysalis and Ensnared never attack
             var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex && !IsRooted(u)).ToList();
+            // Peaceful (Capybara Caravan): Capybara units never attack (the Trader and the Riverkeeper still can)
+            if (attacker.Faction.Id == FactionId.CapybaraCaravan)
+            {
+                bool hadCapy = attackerUnits.Any(u => u.Definition.Id == "capybara");
+                attackerUnits.RemoveAll(u => u.Definition.Id == "capybara");
+                if (attackerUnits.Count == 0 && hadCapy) return NopeBattle("Peaceful: Capybaras never attack. Only the Capybara Trader or the Riverkeeper can start a battle.");
+            }
             if (attackerUnits.Count == 0) return NopeBattle($"you need your own units on {coord} to battle there (a Chrysalis or Ensnared can't attack).");
 
             // Find defender faction on this tile (the Hidden Queen can't be found)
@@ -3050,13 +3071,7 @@ namespace CrittersOfCalamity.Engine
                 return NopeBattle($"there is nothing of an enemy's on {coord} to battle.");
 
             var defender = Players[targetDefenderPlayerIndex];
-            // Ensnared: when the player who used to control an Ensnared attacks it, it turns back into their unit
-            if (defender.Faction.Id == FactionId.CarnivorousQueen && FreeEnsnared(tile, attacker) > 0 && !HasDefenderOn(tile, defender.PlayerIndex))
-            {
-                if (consumesMainPhaseAction) SpendBattleAction();
-                OnStateChanged?.Invoke();
-                return null;
-            }
+            // (Ensnared turn back into the unit they were once HP damage is dealt to them: see RemoveUnitFromBoard)
             var defenderUnits = tile.Units.Where(u => u.OwnerPlayerIndex == defender.PlayerIndex).ToList();
 
             // Necro-mouser Cowardice (Line 678): Cannot be part of a battle or attacked if there are any skeletons or special units on his tile
@@ -3085,6 +3100,12 @@ namespace CrittersOfCalamity.Engine
             // Deceivers: guests that attack a Capybara unit (the Trader, the Riverkeeper or any capybara)
             if (defender.Faction.Id == FactionId.CapybaraCaravan && defenderUnits.Count > 0)
                 EndGuestStatus(attackerUnits, "attacked the Capybara Caravan");
+            // the Capybaras attacking a guest: it stops being a guest, but it isn't a Deceiver (it did nothing wrong)
+            if (attacker.Faction.Id == FactionId.CapybaraCaravan && defenderUnits.Any(u => u.IsGuest))
+            {
+                foreach (var g in defenderUnits.Where(u => u.IsGuest)) g.IsGuest = false;
+                Log($"{attacker.DisplayName} attacked {defender.DisplayName}'s guests at {coord}: they are no longer guests (but not Deceivers).");
+            }
 
             // Part 13: Removing Isolated Enemy Buildings, Tokens, and Removable Tiles (no dice rolled!)
             if (defenderUnits.Count == 0)
@@ -3871,9 +3892,8 @@ namespace CrittersOfCalamity.Engine
                 DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of the Millions.");
             }
 
-            // Membranous Wings: after the Queen battles, she may fly off and hide
+            // Membranous Wings: after the Queen attacks (never when she is attacked), she may fly off and hide
             if (attacker.Faction.Id == FactionId.CarnivorousQueen && pb.AttackerUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(attacker);
-            if (defender.Faction.Id == FactionId.CarnivorousQueen && pb.DefenderUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(defender);
             TidyChrysalides();
 
             // Deceivers: a guest whose side dealt damage to the Capybaras in this battle
@@ -4226,6 +4246,8 @@ namespace CrittersOfCalamity.Engine
                 var actualTile = Board.Values.FirstOrDefault(t => t.Units.Contains(u));
                 if (actualTile != null) tile = actualTile;
             }
+            // Ensnared: HP damage breaks the wrapping, and it turns back into the unit it was, for the player it belonged to
+            if (u.Definition.Id == "ensnared" && u.EnsnaredFromSeat >= 0 && u.EnsnaredFromSeat < Players.Count && TurnEnsnaredBack(tile, u)) return;
             var owner = Players[u.OwnerPlayerIndex];
             int crusadeBonus = (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex &&
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
@@ -4656,6 +4678,8 @@ namespace CrittersOfCalamity.Engine
             var capy = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
             if (capy == null) return false;
             if (capy.PlayerIndex == unitOwner && unitId != "riverkeeper" && unitId != "capybara_trader") return false;   // of the Capybaras' own units, only these two can be Guests
+            // the Capybara Trader is a guest wherever he walks in among enemy units
+            if (unitId == "capybara_trader" && capy.PlayerIndex == unitOwner && tile.Units.Any(u => u.OwnerPlayerIndex != capy.PlayerIndex)) return true;
             if (unitId == "riverkeeper" && capy.PlayerIndex == unitOwner)
                 return tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "capybara");
             bool wallow = tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Building.OwnerPlayerIndex == capy.PlayerIndex;
@@ -4676,6 +4700,11 @@ namespace CrittersOfCalamity.Engine
         internal void EndGuestStatus(IEnumerable<UnitInstance> units, string why)
         {
             var ended = units.Where(u => u.IsGuest).ToList();
+            // one guest breaking the Watering Hole's peace makes every guest of that faction a Deceiver
+            var owners = ended.Select(u => u.OwnerPlayerIndex).Distinct().ToList();
+            foreach (var t in Board.Values)
+                foreach (var u in t.Units.Where(x => x.IsGuest && owners.Contains(x.OwnerPlayerIndex) && !ended.Contains(x)))
+                    ended.Add(u);
             foreach (var u in ended) { u.IsGuest = false; u.IsDeceiver = true; }
             if (ended.Count > 0)
             {
@@ -4754,7 +4783,7 @@ namespace CrittersOfCalamity.Engine
                 default: return 1;
             }
         }
-        public const int CapybaraStreamSupply = 4;
+        public const int CapybaraStreamSupply = 12;   // 4 placed at setup, then 8 left in the supply
         public int StreamTilesLeft(PlayerState p) => Math.Max(0, CapybaraStreamSupply - Board.Values.Count(t =>
             (t.Overlay == FactionOverlayTileType.CapybaraStream && t.OverlayOwnerPlayerIndex == p.PlayerIndex) ||
             (t.UnderFireOverlay == FactionOverlayTileType.CapybaraStream && t.UnderFireOwner == p.PlayerIndex)));

@@ -232,6 +232,25 @@ namespace CrittersOfCalamity.Multiplayer
             Changed();
         }
 
+        /// <summary>Online waiting room: change this computer's player's name (clicking your name in the room).</summary>
+        public void RenameMySeat(string name)
+        {
+            if (!IsOnline || InMatch || Lobby.Started) return;
+            var mine = Lobby.Seats.FirstOrDefault(x => x.Seat == LocalSeat);
+            if (mine == null) return;
+            string clean = CleanSeatName(name, mine.Seat);
+            SetLocalName(clean);
+            mine.Name = clean;
+            if (Mode == SessionMode.Host) BroadcastLobby();
+            else { SendToHost("NAME", clean); Changed(); }
+        }
+
+        static string CleanSeatName(string name, int seat)
+        {
+            string n = string.IsNullOrWhiteSpace(name) ? $"Player {seat + 1}" : name.Trim().Replace("\n", " ").Replace("|", "/");
+            return n.Length > 20 ? n.Substring(0, 20) : n;
+        }
+
         /// <summary>Online waiting room: has this computer's player pressed Ready?</summary>
         public bool LocalReady => IsOnline && Lobby.Seats.Any(x => x.Seat == LocalSeat && x.Ready);
 
@@ -539,6 +558,15 @@ namespace CrittersOfCalamity.Multiplayer
                     if (seat == null) return;
                     cmd.Seat = seat.Seat; // never trust the seat a client claims
                     HostAcceptCommand(cmd);
+                    break;
+                }
+                case "NAME":
+                {
+                    if (Lobby.Started) return;
+                    var seat = Lobby.Seats.FirstOrDefault(s => s.ClientId == senderClientId);
+                    if (seat == null) return;
+                    seat.Name = CleanSeatName(body, seat.Seat);
+                    BroadcastLobby();
                     break;
                 }
                 case "READY":

@@ -20,3 +20,11 @@
 .relic--war_horn { background-image: url("../RelicCards/war_horn.png"); }
 .relic--forbidden_jar { background-image: url("../RelicCards/forbidden_jar.png"); }
 .relic--windmill { background-image: url("../RelicCards/windmill.png"); }
+.relic--tg_broken_pickaxe { background-image: url("../RelicCards/tg_broken_pickaxe.png"); }
+.relic--tg_clay_edict { background-image: url("../RelicCards/tg_clay_edict.png"); }
+.relic--tg_copper_figurine { background-image: url("../RelicCards/tg_copper_figurine.png"); }
+.relic--tg_horse_hair_brush { background-image: url("../RelicCards/tg_horse_hair_brush.png"); }
+.relic--tg_prayer_beads { background-image: url("../RelicCards/tg_prayer_beads.png"); }
+.relic--tg_rusty_shovel { background-image: url("../RelicCards/tg_rusty_shovel.png"); }
+.relic--tg_salve { background-image: url("../RelicCards/tg_salve.png"); }
+.relic--tg_silver_spoon { background-image: url("../RelicCards/tg_silver_spoon.png"); }

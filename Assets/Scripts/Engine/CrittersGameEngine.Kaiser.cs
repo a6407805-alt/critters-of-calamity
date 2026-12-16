@@ -39,6 +39,7 @@ namespace CrittersOfCalamity.Engine
 
         // ---------------- Recruit (Dictator): each Fortress places 1 unit of its tier or lower ----------------
         private readonly List<HexCoord> _kaiserRecruitQueue = new List<HexCoord>();
+        private int _kaiserRecruitTrained;   // units trained by this Recruit (none at all: the action is given back)
 
         List<string> KaiserRecruitOptions(PlayerState p, HexTileState fort) =>
             KaiserRecruitOrder.Where(id => KaiserUnitTier(id) <= fort.Building.Tier).ToList();
@@ -54,6 +55,7 @@ namespace CrittersOfCalamity.Engine
                                                                    : "None of your Fortresses has room, or those units are all on the board. No action was used.");
             MainPhaseActionsRemaining--;
             _kaiserRecruitQueue.Clear();
+            _kaiserRecruitTrained = 0;
             _kaiserRecruitQueue.AddRange(forts.Select(t => t.Coord));
             Log($"{p.DisplayName} used Recruit (Dictator): each Fortress places 1 unit.");
             AskNextKaiserRecruit(p);
@@ -82,6 +84,13 @@ namespace CrittersOfCalamity.Engine
                 c.CanSkip = true;
                 c.SkipLabel = "Train nothing here";
                 return;
+            }
+            // every Fortress was skipped: the Recruit was cancelled, so it doesn't use the action
+            if (_kaiserRecruitTrained == 0 && CurrentPhase == TurnPhase.MainPhase && p.PlayerIndex == CurrentTurnPlayerIndex)
+            {
+                MainPhaseActionsRemaining++;
+                _kaiserRecruitTrained = -1;
+                Log($"{p.DisplayName} cancelled the Recruit: nothing was trained, so no action was used.");
             }
         }
 
@@ -191,15 +200,15 @@ namespace CrittersOfCalamity.Engine
         {
             Func<UnitInstance, bool> mine = u => u.OwnerPlayerIndex == me;
 
-            // Upgrade a Fortress (Excavation, once, doesn't use the Craft action): 2 Stone
+            // Upgrade a Fortress (Excavation, once, doesn't use the Craft action): 1 Stone
             L.Add(new AbilitySpec
             {
                 Id = "fortress_upgrade", Name = "Upgrade a Fortress", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Excavation phase (not your Craft action): pay 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. " +
+                Summary = "Once per Excavation phase (not your Craft action): pay 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. " +
                           $"Earned since your last Excavation: tier 1 x{KaiserCredits(p, 1)}, tier 2 x{KaiserCredits(p, 2)}.",
                 Prompt1 = "Click a Fortress that has earned its upgrade.",
                 Check = pl => Uses("fortress_upgrade") > 0 ? "Already upgraded a Fortress this Excavation phase." :
-                              Count(pl, ResourceType.Stone) < 2 ? "Needs 2 Stone." :
+                              Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." :
                               !FortressesOf(me).Any(t => t.Building.Tier < FortressMaxTier && KaiserCredits(pl, t.Building.Tier) > 0)
                                   ? "No Fortress has earned an upgrade: units of its tier must win a battle dealing 2 HP or more (at least 2 of them in it), or Archers deal 2 HP with Volley (tier 2)." : null,
                 Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == me &&
@@ -207,8 +216,8 @@ namespace CrittersOfCalamity.Engine
                 Run = (pl, a, b, o) =>
                 {
                     var f = Board[a].Building;
-                    if (f == null || !CanAfford(pl, new ResourceCost(stone: 2))) return false;
-                    SpendResources(pl, new ResourceCost(stone: 2));
+                    if (f == null || !CanAfford(pl, new ResourceCost(stone: 1))) return false;
+                    SpendResources(pl, new ResourceCost(stone: 1));
                     if (f.Tier == 1) pl.KaiserCreditsTier1--; else pl.KaiserCreditsTier2--;
                     f.Tier++;
                     MarkUsed("fortress_upgrade");
@@ -395,6 +404,7 @@ namespace CrittersOfCalamity.Engine
                     if (!skip && option >= 0 && option < c.UnitIds.Count && Board.TryGetValue(c.Coord, out var ft) && CanAddUnitToTile(ft, p.PlayerIndex) && UnitSupplyLeft(p, c.UnitIds[option]) > 0)
                     {
                         SpawnUnit(c.Coord, c.UnitIds[option], p, 1);
+                        _kaiserRecruitTrained++;
                         Log($"The Fortress at {c.Coord} trained a {p.Faction.Units.First(u => u.Id == c.UnitIds[option]).Name}.");
                     }
                     AskNextKaiserRecruit(p);

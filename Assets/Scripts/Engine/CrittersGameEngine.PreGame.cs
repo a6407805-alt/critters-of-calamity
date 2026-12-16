@@ -151,7 +151,7 @@ namespace CrittersOfCalamity.Engine
         public List<FactionId> BanCandidates = new List<FactionId>();
         /// <summary>Each seat's ban vote this round (-1 = not voted yet).</summary>
         public List<int> BanVotes = new List<int>();
-        public int BanRound;
+        public int BanRound, BanTwoWayTies;
         public FactionId? BannedFaction;
         public bool IsBanVoting => CurrentPhase == TurnPhase.PreGame_FactionPick && BanCandidates.Count > 0;
 
@@ -162,7 +162,7 @@ namespace CrittersOfCalamity.Engine
             for (int i = 0; i < DraftPoolSize && all.Count > 0; i++) { int k = _rng.Next(all.Count); DraftPool.Add(all[k]); all.RemoveAt(k); }
             BanCandidates = DraftPool.ToList();
             BanVotes = Enumerable.Repeat(-1, Players.Count).ToList();
-            BanRound = 0; BannedFaction = null;
+            BanRound = 0; BanTwoWayTies = 0; BannedFaction = null;
             Log($"Draft: the factions in play are {string.Join(", ", DraftPool.Select(FactionName))}. Everyone votes to ban one.");
         }
 
@@ -190,7 +190,10 @@ namespace CrittersOfCalamity.Engine
             int top = counts.Values.Max();
             var tied = BanCandidates.Where(f => counts[f] == top).ToList();
             string tally = string.Join(", ", BanCandidates.Where(f => counts[f] > 0).Select(f => $"{FactionName(f)} {counts[f]}"));
-            if (tied.Count > 1 && BanRound + 1 < DraftTieRevotes)
+            if (tied.Count == 2) BanTwoWayTies++;
+            // the last two options drawing twice (or a tie that drags on for 5 votes): chance decides
+            bool coinFlip = tied.Count > 1 && (BanTwoWayTies >= 2 || BanRound + 1 >= DraftTieRevotes);
+            if (tied.Count > 1 && !coinFlip)
             {
                 // a tie: the options with fewer votes drop out and everyone votes again between the tied ones
                 BanRound++;
@@ -200,11 +203,11 @@ namespace CrittersOfCalamity.Engine
                 Announce("Ban vote tied", $"The votes were {tally}. The others drop out: vote again between {string.Join(" and ", tied.Select(FactionName))}.");
                 return;
             }
-            var banned = tied.Count == 1 ? tied[0] : tied[_rng.Next(tied.Count)];   // still tied after 5 votes: chance decides
+            var banned = tied.Count == 1 ? tied[0] : tied[_rng.Next(tied.Count)];
             BannedFaction = banned;
             DraftPool.Remove(banned);
             BanCandidates.Clear();
-            Log($"Ban vote: {tally}. {FactionName(banned)} is banned" + (tied.Count > 1 ? " (still tied after 5 votes, so it was drawn at random)." : ".") +
+            Log($"Ban vote: {tally}. {FactionName(banned)} is banned" + (tied.Count > 1 ? (BanTwoWayTies >= 2 ? " (the last two drew twice, so it was banned at random)." : " (still tied after 5 votes, so it was banned at random).") : ".") +
                 $" Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first from {string.Join(", ", DraftPool.Select(FactionName))}.");
             Announce("Faction banned", $"{FactionName(banned)} is banned ({tally}). Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first.");
         }
@@ -279,7 +282,7 @@ namespace CrittersOfCalamity.Engine
             // Necromouser places its Miasma Tiles last of all, after any Coin Tokens.
             foreach (var necro in Players.Where(pl => pl.Faction.Id == FactionId.Necromouser))
             { SetupOrder.Add(necro.PlayerIndex); SetupKinds.Add(SetupStepKind.Faction); }
-            PlaceStartingShinies();   // the Cockatrice's 6 Shiny Tokens go down before anyone sets up
+            PlaceStartingShinies();   // the Cockatrice's starting Shiny Token goes down before anyone sets up
             SetupCursor = 0;
             SetupPicks.Clear();
             Log($"Setup in reverse turn order: {string.Join(", ", SetupOrder.Select(i => Players[i].DisplayName))}.");

@@ -48,7 +48,7 @@ namespace CrittersOfCalamity.UI
             {
                 case FactionId.CurlyTail:
                     m.Add(new MeterInfo("Thirst for Glory", p.CurlyTailThirstForGlory, 4));
-                    m.Add(new MeterInfo("Hunger", p.CurlyTailHunger, 4, "At the end of your Main phase Curly Tail eats 1 resource at Levels 1 and 2, 2 at Level 3 and 3 at Level 4."));
+                    m.Add(new MeterInfo("Hunger", p.CurlyTailHunger, 4, "At the end of your Main phase Curly Tail eats 1 resource at Levels 1 and 2, and 2 at Levels 3 and 4. If he can't be fed, Hunger drops to 0."));
                     m.Add(new MeterInfo("Momentum", p.CurlyTailMomentum, 4));
                     break;
                 case FactionId.PlatypusPapacy:

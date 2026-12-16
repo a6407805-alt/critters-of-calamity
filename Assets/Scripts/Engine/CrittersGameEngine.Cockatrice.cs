@@ -99,23 +99,23 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- setup ----------------
-        /// <summary>Before any faction sets up: 3 Shiny Tokens on random stream tiles and 3 on random ruin tiles.</summary>
+        /// <summary>Before any faction sets up: 1 Shiny Token on a random ruin tile.</summary>
         void PlaceStartingShinies()
         {
             if (CockatricePlayer == null || Shinies.Count > 0) return;
             GemBag.Clear();
             for (int g = 0; g < 4; g++) for (int i = 0; i < 3; i++) GemBag.Add((GemType)g);
-            foreach (var terrain in new[] { TileTerrainType.Stream, TileTerrainType.Ruin })
+            foreach (var terrain in new[] { TileTerrainType.Ruin })
             {
                 var pool = Board.Values.Where(t => t.BaseTerrain == terrain && t.Overlay == FactionOverlayTileType.None).Select(t => t.Coord).ToList();
-                for (int n = 0; n < 3 && pool.Count > 0; n++)
+                for (int n = 0; n < 1 && pool.Count > 0; n++)
                 {
                     int k = _rng.Next(pool.Count);
                     Shinies.Add(new Shiny { Gem = DrawGem(), At = pool[k], Revealed = true });
                     pool.RemoveAt(k);
                 }
             }
-            Log("Six Shiny Tokens were placed for the Cockatrice: 3 on streams and 3 on ruins.");
+            Log("A Shiny Token was placed for the Cockatrice on a ruin.");
         }
 
         /// <summary>After everyone has set up: 1 random unit of each other player gets a shiny.</summary>

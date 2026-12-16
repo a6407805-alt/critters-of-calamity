@@ -12,7 +12,7 @@ If two players reach 30 at once, the player whose turn it is wins, or else the n
 Choosing factions
 The turn order is dealt at random, then factions are picked in reverse turn order: whoever goes last picks first. Each faction can be picked once.
 
-Draft mode (4 players, chosen in the lobby): 6 factions are drawn at random. Everyone has 1 secret ban vote, and the faction with the most votes is banned. On a tie, the factions with fewer votes drop out and everyone votes again between the tied ones (after 5 tied votes, chance decides). Then the 5 factions left are drafted in reverse turn order.
+Draft mode (4 players, chosen in the lobby): 6 factions are drawn at random. Everyone has 1 secret ban vote, and the faction with the most votes is banned. On a tie, the factions with fewer votes drop out and everyone votes again between the tied ones. If the last two options draw twice, one of them is banned at random. Then the 5 factions left are drafted in reverse turn order.
 
 Your turn
 Every turn has four phases, always in this order. The tracker at the top shows where you are, and the Turn Guide on the left lists what you can do right now.
@@ -116,7 +116,7 @@ A turn, phase by phase
  • Recruit: 1 Warband at every War Party.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
- • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory.
+ • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Strategic Retreat: If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase.
@@ -126,7 +126,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 Words to know
  • Momentum: Goes up when your side attacks and wins. At Level 1 it unlocks Pillage: draw 1 random resource card after each win. At Level 2, every win is also worth 1 Authority.
- • Hunger: Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, 2 at Level 3 and 3 at Level 4. Losing a battle resets it.
+ • Hunger: Rises every turn. Curly Tail eats 1 resource at Levels 1 and 2, and 2 at Levels 3 and 4. Losing a battle you started, or not being able to feed him, resets it.
  • Thirst for Glory: Rises every turn. At Level 2 Curly Tail moves 2 tiles; at Level 3 he can Taunt.
  • Strategic Retreat: When Curly Tail is removed, all three meters drop to 0 and he sits out until your next Draw phase.
 
@@ -402,7 +402,7 @@ A turn, phase by phase
  • Mellow: When the Trader is attacked, he deals no damage back.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold. Capybaras on its tile get +1 Attack.
- • Deceivers: A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver: never a guest again, and the Riverkeeper can drown it.
+ • Deceivers: A guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver, and so does every other guest of that faction: never a guest again, and the Riverkeeper can drown them.
  • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Stomp (1 Wood, destroy a building or token on his tile) or Retribution (1 Gold, the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority on a stream).
  • Recruit: 1 Capybara at every Wallow.
 
@@ -415,7 +415,8 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 
 Words to know
- • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there.
+ • Peaceful: Capybaras never attack. Only the Capybara Trader and the Riverkeeper can start a battle. A guest you attack stops being a guest, but isn't a Deceiver.
+ • Guest: An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara, and the Trader whenever he walks onto a tile with enemy units). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there.
  • Traded Goods Stall: 3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card.
  • Semiaquatic: One Move action carries Capybaras across 2 stream tiles.
 
@@ -562,14 +563,14 @@ A turn, phase by phase
  • Nothing special: Your End phase is only the shared cleanup.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Membranous Wings: If you drafted it, after the Queen survives a battle, even one someone else started, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority.
- • Ensnared turn back: If the player whose unit was Ensnared attacks that Ensnared, it turns back into their unit.
+ • Membranous Wings: If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority.
+ • Ensnared turn back: If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to.
 
 
 Words to know
  • Voracity: Up to 15. Spent on abilities; only evolving refills it.
  • Feeding: Rises when she removes or Ensnares units. It decides when she evolves.
- • Ensnared: A wrapped enemy unit on the board. If its old owner attacks it first, they get it back.
+ • Ensnared: A wrapped enemy unit on the board. If it takes HP damage first, it turns back into its old owner's unit.
 
 Watch out
 Voracity runs out fast. Spend it on Ensnare first.
@@ -647,8 +648,8 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Build a Fortress: 1 Stone, with the Consul on a ruin that has no building. It starts at tier 1 and you gain 2 Authority.
- • Upgrade a Fortress: Once per Excavation phase (not your Craft action): 2 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority.
+ • Build a Fortress: 1 Stone, on a ruin with no building that one of your units holds alone (no enemy units there; the Consul needn't be there). It starts at tier 1 and you gain 2 Authority.
+ • Upgrade a Fortress: Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority.
  • Return the Consul: If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
@@ -753,10 +754,10 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Plant: Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most).
- • Harvest: Main action: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks.
+ • Harvest: Free, once per Garden each turn: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks.
  • Summon the Herbalist: While the Toad Herbalist is off the board: 3 mushrooms and 1 Gold, at a Garden.
- • Croak: Main action, once per turn: up to 2 Frogs on the Herbalist's tile leap to an adjacent tile. Landing among enemies, each bursts and poisons a random enemy unit there.
- • Field Kit: Free, once per turn while the Herbalist is on the board: Brew in your Main phase too.
+ • Croak: Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there.
+ • Brew: Free, once per turn while the Herbalist is on the board: Brew in your Main phase too.
  • Use a potion: Free: flip it faceup and resolve it.
  • Recruit: 1 Frog at every Garden.
 
@@ -802,7 +803,7 @@ A turn, phase by phase
  • Back in Business: Once per Excavation phase: discard 1 relic card to place the missing Mole or Shrew on the other's tile (they rejoin as the duo at 0/0/2), or one of them at a Black Market if neither is on the board.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Abduction: The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market.
+ • Abduction: The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; remove 1 enemy basic unit there, then place 1 Snatchling of your choice at a Black Market. The faction you took from is safe on your next turn.
  • Dumpster Diving: The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most). The Fence starts the game with 3 random relic cards.
  • Tunnel Network: Move action: your units on a Tunnel tile move to any other Tunnel tile.
  • Sapper: Free, once per turn per Sapper: remove an enemy building or token on its tile, even a guarded one. A building blown up on a Tunnel tile caves it in, and your units there escape to another Tunnel.

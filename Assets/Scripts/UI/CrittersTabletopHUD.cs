@@ -240,6 +240,10 @@ namespace CrittersOfCalamity.UI
             if (_activityPanel != null) _activityPanel.SetActive(false);
             if (_endTurnButton != null) _endTurnButton.gameObject.SetActive(false);
             if (_toastText != null) _toastText.gameObject.SetActive(false);
+            foreach (var go in new[] { _crusadePanel, _winModal, _setupBanner, _guideRoot, _infoModal, _pieceModal, _confirmPopup,
+                                       _stallModal, _preGameRoot, _bottomBar, _tooltipRoot })
+                if (go != null) go.SetActive(false);
+            CloseSpecialWindow();   // the Ledger, Gizzard and other building windows
             _shownLogTotal = -1;
             _afterDice.Clear();
             _diceRolling = false;
@@ -724,6 +728,8 @@ namespace CrittersOfCalamity.UI
         public void RefreshHUD()
         {
             if (_engine == null || _engine.Players.Count == 0) return;
+            // back at the menu or lobby after a game: the old game's panels (Objective, log, popups) must not come back
+            if (_mpManager != null && !_mpManager.InMatch) return;
 
             RefreshPreGame();
             RefreshTurnGuide();
@@ -779,7 +785,7 @@ namespace CrittersOfCalamity.UI
                 bool isTurn = (i == _engine.CurrentTurnPlayerIndex);
                 string turnMark = isTurn ? "> " : "";
                 // dark faction colors (Curly Tail's grey) are lifted so the name stays readable on the dark badge
-                var fc = p.Faction.UiColor;
+                var fc = p.Faction.AccentColor;
                 fc = Color.Lerp(fc, RuinTheme.Parchment, 0.45f);   // lifted toward parchment so every faction color reads on the walnut bar
                 string facColor = ColorUtility.ToHtmlStringRGB(fc);
                 _playerScoreBadges[i].text = $"{turnMark}<b>{p.DisplayName}</b>  <color=#{facColor}>{p.Faction.Name}</color>\n" +

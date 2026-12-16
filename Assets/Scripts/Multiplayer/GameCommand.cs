@@ -327,6 +327,7 @@ namespace CrittersOfCalamity.Multiplayer
                 Mix(engine.PreGameSeatsToRoll.Count);
                 foreach (var v in engine.BanVotes) Mix(v + 2);
                 foreach (var f in engine.DraftPool) Mix((int)f);
+                foreach (var pl in engine.Players) { Mix(pl.AbductLastSeat + 3); Mix(pl.AbductLastTurn); }
                 foreach (var r in engine.Roads) { Mix(r.A.q * 131 + r.A.r); Mix(r.B.q * 131 + r.B.r); Mix(r.IsBridge ? 1 : 0); }
                 foreach (var pl in engine.Players) { Mix(pl.ForagingBag); Mix(pl.Potions.Count); }
                 foreach (var u in engine.AllUnits) { Mix(u.Poison); Mix(u.MushroomHat ? 7 : 0); Mix(u.HiredFromSeat + 3); Mix(u.WeakPoint ? 5 : 0); Mix(u.CockatriceTargeted ? 11 : 0); }
