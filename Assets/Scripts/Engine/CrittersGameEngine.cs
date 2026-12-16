@@ -3042,12 +3042,12 @@ namespace CrittersOfCalamity.Engine
             var attacker = Players[CurrentTurnPlayerIndex];
             // The Chrysalis and Ensnared never attack
             var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex && !IsRooted(u)).ToList();
-            // Peaceful (Capybara Caravan): Capybara units never attack (the Trader and the Riverkeeper still can)
+            // Peaceful (Capybara Caravan): the Capybara Trader never attacks (the other capybaras still can)
             if (attacker.Faction.Id == FactionId.CapybaraCaravan)
             {
-                bool hadCapy = attackerUnits.Any(u => u.Definition.Id == "capybara");
-                attackerUnits.RemoveAll(u => u.Definition.Id == "capybara");
-                if (attackerUnits.Count == 0 && hadCapy) return NopeBattle("Peaceful: Capybaras never attack. Only the Capybara Trader or the Riverkeeper can start a battle.");
+                bool hadTrader = attackerUnits.Any(u => u.Definition.Id == "capybara_trader");
+                attackerUnits.RemoveAll(u => u.Definition.Id == "capybara_trader");
+                if (attackerUnits.Count == 0 && hadTrader) return NopeBattle("Peaceful: the Capybara Trader never attacks. Another of your units has to start the battle.");
             }
             if (attackerUnits.Count == 0) return NopeBattle($"you need your own units on {coord} to battle there (a Chrysalis or Ensnared can't attack).");
 

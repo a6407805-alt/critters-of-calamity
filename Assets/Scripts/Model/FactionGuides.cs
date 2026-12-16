@@ -281,7 +281,7 @@ namespace CrittersOfCalamity.Model
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
                 Mechanics = new[]
                 {
-                    S("Peaceful", "Capybaras never attack. Only the Capybara Trader and the Riverkeeper can start a battle. A guest you attack stops being a guest, but isn't a Deceiver."),
+                    S("Peaceful", "The Capybara Trader never attacks. Your other capybaras can still start battles. A guest you attack stops being a guest, but isn't a Deceiver."),
                     S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying (your own Riverkeeper and Trader can be Guests too, at a Wallow with a Capybara, and the Trader whenever he walks onto a tile with enemy units). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there."),
                     S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale; the buyer gains 1 when they use the card."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
