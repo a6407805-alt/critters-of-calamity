@@ -552,13 +552,30 @@ namespace CrittersOfCalamity.Visuals
                         if (!weld.TryGetValue(key, out ix[k]))
                         {
                             ix[k] = verts.Count; weld[key] = ix[k];
-                            verts.Add(quad[k]); uvs.Add(new Vector2(quad[k].x, quad[k].z) * 0.6f);
+                            verts.Add(quad[k]); uvs.Add(new Vector2(quad[k].x, quad[k].z));   // world x/z: remapped to the board map below
                         }
                     }
                     tris.AddRange(new[] { ix[0], ix[1], ix[2], ix[1], ix[3], ix[2] });
                 }
             }
             if (verts.Count == 0) return;
+            // one map over the whole board (so overlapping slopes under neighbouring tiles agree on their colour): sand in
+            // the gaps of the 3 outer rings, fading to a mossy green toward the middle of the board
+            float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            foreach (var v in verts) { minX = Mathf.Min(minX, v.x); maxX = Mathf.Max(maxX, v.x); minZ = Mathf.Min(minZ, v.z); maxZ = Mathf.Max(maxZ, v.z); }
+            float span = Mathf.Max(maxX - minX, maxZ - minZ) + 0.01f;
+            for (int i = 0; i < uvs.Count; i++) uvs[i] = new Vector2((uvs[i].x - minX) / span, (uvs[i].y - minZ) / span);
+            var edgeTiles = centers.Where(c =>
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    float ang = Mathf.Deg2Rad * (60f * i);
+                    var n = c + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * step;
+                    if (!centers.Exists(o => (o - n).sqrMagnitude < 0.25f)) return true;
+                }
+                return false;
+            }).ToList();
+            var boardMap = ShoreMapTexture(minX, minZ, span, step, edgeTiles);
             var mesh = new Mesh { name = "Shoreline", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.SetUVs(0, uvs);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
@@ -571,12 +588,57 @@ namespace CrittersOfCalamity.Visuals
             var go = new GameObject("Shoreline");
             go.transform.SetParent(_boardRoot, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            // plain sand with a fine seamless grain (a parchment texture tiled its border lines across the beach)
-            var sandMat = new Material(GetMaterial(Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f), 0.15f));
-            var grain = SandGrainTexture();
-            sandMat.mainTexture = grain;
-            if (sandMat.HasProperty("_BaseMap")) sandMat.SetTexture("_BaseMap", grain);
+            // the colours (and a fine grain) are in the board map, so the material itself is white
+            var sandMat = new Material(GetMaterial(Color.white, 0.15f));
+            sandMat.mainTexture = boardMap;
+            if (sandMat.HasProperty("_BaseMap")) sandMat.SetTexture("_BaseMap", boardMap);
             go.AddComponent<MeshRenderer>().sharedMaterial = sandMat;
+        }
+
+        /// <summary>The board map under the tiles: sand round the outer tiles, blending to a mossy green toward the middle
+        /// of the board, with a fine grain. Sampled in board space so every slope that overlaps a gap shows the same colour.</summary>
+        private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles)
+        {
+            const int N = 1024, C = 96;
+            Color sand = Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f);
+            Color moss = Color.Lerp(Palette.ForestTile, Color.black, 0.30f);
+            // a coarse field of "tiles from the edge", sampled smoothly
+            var field = new float[C + 1, C + 1];
+            for (int j = 0; j <= C; j++)
+                for (int i = 0; i <= C; i++)
+                {
+                    float wx = minX + span * i / C, wz = minZ + span * j / C, best = float.MaxValue;
+                    foreach (var e in edgeTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < best) best = d; }
+                    field[i, j] = Mathf.Sqrt(best) / step;
+                }
+            var rng = new System.Random(7031);
+            const int G = 128;
+            var lattice = new float[G, G];
+            for (int y = 0; y < G; y++) for (int x = 0; x < G; x++) lattice[x, y] = (float)rng.NextDouble();
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+            {
+                float fy = y * C / (float)N; int y0 = Mathf.Min((int)fy, C - 1); float ty = fy - y0;
+                for (int x = 0; x < N; x++)
+                {
+                    float fx = x * C / (float)N; int x0 = Mathf.Min((int)fx, C - 1); float tx = fx - x0;
+                    float d = Mathf.Lerp(Mathf.Lerp(field[x0, y0], field[x0 + 1, y0], tx), Mathf.Lerp(field[x0, y0 + 1], field[x0 + 1, y0 + 1], tx), ty);
+                    float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.0f, 2.6f, d));   // sand round the outer tiles, fading to moss by the middle (the board is about 3.5 tiles deep)
+                    var col = Color.Lerp(sand, moss, t);
+                    // grain: value noise and a few specks (the same look as the old tiled sand)
+                    float gx = x * G / (float)N * 0.9f, gy = y * G / (float)N * 0.9f;
+                    int lx = (int)gx % G, ly = (int)gy % G, lx1 = (lx + 1) % G, ly1 = (ly + 1) % G;
+                    float ux = gx - (int)gx, uy = gy - (int)gy; ux = ux * ux * (3f - 2f * ux); uy = uy * uy * (3f - 2f * uy);
+                    float v = Mathf.Lerp(Mathf.Lerp(lattice[lx, ly], lattice[lx1, ly], ux), Mathf.Lerp(lattice[lx, ly1], lattice[lx1, ly1], ux), uy);
+                    float speck = (float)rng.NextDouble();
+                    float g = 0.92f + 0.08f * v + (speck > 0.97f ? -0.08f : speck < 0.03f ? 0.05f : 0f);
+                    col *= g;
+                    px[y * N + x] = new Color32((byte)Mathf.Clamp(col.r * 255f, 0, 255), (byte)Mathf.Clamp(col.g * 255f, 0, 255), (byte)Mathf.Clamp(col.b * 255f, 0, 255), 255);
+                }
+            }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "ShoreMap", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
+            tex.SetPixels32(px); tex.Apply(true);
+            return tex;
         }
 
         /// <summary>A small tileable sand grain: soft value noise around white, so the material's colour shows through.</summary>

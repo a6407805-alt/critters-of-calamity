@@ -3720,6 +3720,10 @@ namespace CrittersOfCalamity.Engine
                 ? ApplyBattleDamageToSide(tile, pb.DefenderUnits, pb.DamageToDefender, attacker.PlayerIndex, report, allow2Def, pb.DefenderDamageOrder)
                 : new List<UnitInstance>();
 
+            // Toadstool Apothecaries: every Frog that dies in a battle, attacking or defending, poisons the other side
+            FrogBattleDeaths(tile, attackerLosses, defender.PlayerIndex);
+            FrogBattleDeaths(tile, defenderLosses, attacker.PlayerIndex);
+
             // Carnivorous Queen feeds on what her side removes while she fights
             QueenBattleRemovals(attacker, pb.AttackerUnits, defenderLosses);
             QueenBattleRemovals(defender, pb.DefenderUnits, attackerLosses);

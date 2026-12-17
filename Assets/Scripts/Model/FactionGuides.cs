@@ -448,7 +448,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "The Consul, a rooster of the Republic, turns the old ruins into legion forts. The harder a fortress's legions fight, the stronger the troops it trains.",
                 Objective = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and collect Tribute each End phase (1 Authority per Fortress at tier 2 or higher). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.",
+                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more, or 2 enemy units removed) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
@@ -469,7 +469,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Earning an upgrade", "Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress."),
+                    S("Earning an upgrade", "Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more or removed 2 or more enemy units, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress."),
                     S("Eagle Standard", "Your other units on the Consul's tile get +1 Attack."),
                     S("Shield Wall and Command", "A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary."),
                     S("Ride Down", "Cavalry get +2 Attack in a battle against a lone unit."),
@@ -529,9 +529,9 @@ namespace CrittersOfCalamity.Model
                 },
                 Main = new[]
                 {
-                    S("Plant", "Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most)."),
-                    S("Harvest", "Free, once per Garden each turn: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks."),
-                    S("Summon the Herbalist", "While the Toad Herbalist is off the board: 3 mushrooms and 1 Gold, at a Garden."),
+                    S("Plant Seeds", "Free, once per Garden each turn: one click plants a Seed Token on every Garden with one of your Frogs (2 tokens per tile at most)."),
+                    S("Harvest", "Free, once per Garden each turn: one click puts every Mushroom Token on your Gardens into your Foraging Bag; for each Garden harvested a Rotten Relic and a Rotten Resource are shuffled into their decks."),
+                    S("Summon the Herbalist", "While the Toad Herbalist is off the board: 1 Wood and 1 Gold, at a Garden."),
                     S("Croak", "Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there."),
                     S("Brew", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
                     S("Use a potion", "Free: flip it faceup and resolve it."),
@@ -547,6 +547,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Fragile", "When a battle is declared on a tile with your Frogs, 3 of them (never the Herbalist) burst at once and the battle ends. Each puts 1 poison counter on a random attacking unit there."),
+                    S("Death Throes", "A Frog that dies in a battle, attacking or defending, puts 1 poison counter on a random unit of the player it was fighting."),
                     S("Toxic Hide", "Each time the Toad Herbalist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.")
                 },
                 Watch = "Frogs can't hold ground: attacking them always costs you 3 of them. An unguarded Garden is free Authority for enemies, and the Herbalist is fragile at 0/0/2.",

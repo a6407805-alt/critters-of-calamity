@@ -4,7 +4,7 @@
 #   python3 Tools/RelicCards/queen_and_toads.py
 #   (writes Art/RelicCards/mut_*.svg, potion_*.svg and Assets/Resources/RelicCards/mut_*.png, potion_*.png,
 #    Assets/Resources/UIToolkit/Textures/foraging_box.png)
-import os, re, subprocess, sys, textwrap
+import os, re, subprocess, sys, textwrap, random
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SVG_DIR = os.path.join(ROOT, "Art", "RelicCards")
@@ -226,6 +226,48 @@ for kind, name, cost in POTIONS:
              f'<text x="106" y="152" text-anchor="middle" font-family="{FONT}" font-size="14" fill="#d9ccaa">Mushroom{"s" if cost > 1 else ""}</text>'
              '<rect x="574" y="60" width="122" height="34" rx="10" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="2"/><text x="635" y="84" text-anchor="middle" font-family="' + FONT + '" font-size="18" font-weight="bold" fill="#f3e6c4">Potion</text>')
     render("potion_" + kind, card(BENCH + POTION_ART[kind], name, potion_text(kind), badge, "Potion, brewed by the Toad Herbalist", "#3d5a3a", "#b9e0a0"))
+
+# the Rotten Relic: an old Anankian relic (a gilded idol on a stone slab) eaten through by fungus, a fat mushroom
+# sprouting from its cracked face, mycelium threads creeping over it and spores drifting up
+ROT_BG = """<radialGradient id="rotbg" cx="0.5" cy="0.45" r="0.8"><stop offset="0" stop-color="#4a4a2a"/><stop offset="0.6" stop-color="#2a2a18"/><stop offset="1" stop-color="#11110a"/></radialGradient>
+<radialGradient id="rotglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8e07a" stop-opacity="0.45"/><stop offset="1" stop-color="#c8e07a" stop-opacity="0"/></radialGradient>
+<linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b85a"/><stop offset="0.6" stop-color="#8a6a2a"/><stop offset="1" stop-color="#4a3a18"/></linearGradient>
+<linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8676"/><stop offset="1" stop-color="#4c4a40"/></linearGradient>
+<linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c25a2e"/><stop offset="1" stop-color="#7a2e18"/></linearGradient>
+<linearGradient id="stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8cfb4"/><stop offset="0.5" stop-color="#fff6e0"/><stop offset="1" stop-color="#bfb498"/></linearGradient>"""
+random.seed(5)
+spores = "".join(f'<circle cx="{random.uniform(80,670):.0f}" cy="{random.uniform(60,420):.0f}" r="{random.uniform(2,6):.1f}" fill="#e6f0b0" opacity="{random.uniform(0.25,0.7):.2f}"/>' for _ in range(40))
+threads = "".join(f'<path d="M{x0} {y0} q{random.uniform(-40,40):.0f} {random.uniform(-30,30):.0f} {random.uniform(-70,70):.0f} {random.uniform(-50,50):.0f}" stroke="#efe9d2" stroke-width="{random.uniform(1.5,3):.1f}" fill="none" opacity="0.7"/>'
+                  for x0, y0 in [(random.uniform(230, 520), random.uniform(250, 470)) for _ in range(26)])
+ROT_ART = f"""<rect x="40" y="40" width="670" height="520" fill="url(#rotbg)"/>
+<ellipse cx="375" cy="300" rx="280" ry="220" fill="url(#rotglow)"/>
+<path d="M40 470 Q200 430 375 455 Q560 430 710 470 L710 560 L40 560Z" fill="#2c2a18"/>
+<g transform="translate(375 300)">
+<path d="M-200 170 L-180 30 L180 30 L200 170Z" fill="url(#slab)" stroke="#2a2820" stroke-width="5"/>
+<path d="M-180 30 L-150 0 L150 0 L180 30Z" fill="#9c9886" stroke="#2a2820" stroke-width="4"/>
+<path d="M-90 20 Q-100 -120 0 -160 Q100 -120 90 20Z" fill="url(#gilt)" stroke="#3a2a10" stroke-width="5"/>
+<g fill="#2a1a08"><ellipse cx="-34" cy="-80" rx="12" ry="8"/><ellipse cx="34" cy="-80" rx="12" ry="8"/><path d="M-30 -30 Q0 -14 30 -30" stroke="#2a1a08" stroke-width="5" fill="none"/></g>
+<path d="M-20 -160 L10 -100 L-14 -60 L16 -10" stroke="#1a1208" stroke-width="5" fill="none"/>
+<g fill="#7c8a3a" opacity="0.9"><ellipse cx="-60" cy="10" rx="40" ry="16"/><ellipse cx="70" cy="-30" rx="30" ry="14"/><ellipse cx="-130" cy="40" rx="50" ry="14"/><ellipse cx="140" cy="60" rx="44" ry="16"/><ellipse cx="-20" cy="120" rx="70" ry="18"/></g>
+<g fill="#a6b85a" opacity="0.8"><circle cx="-80" cy="4" r="6"/><circle cx="-40" cy="16" r="5"/><circle cx="80" cy="-34" r="5"/><circle cx="120" cy="64" r="6"/><circle cx="-150" cy="40" r="5"/></g>
+</g>
+<g transform="translate(-375 -300) translate(375 300)">{threads}</g>
+<g transform="translate(415 190) rotate(10)">
+<path d="M-18 120 Q-24 40 -14 0 L14 0 Q24 40 18 120Z" fill="url(#stem)" stroke="#8a826c" stroke-width="3"/>
+<path d="M-26 60 Q0 74 26 60 L22 74 Q0 86 -22 74Z" fill="#efe6cf" stroke="#8a826c" stroke-width="2"/>
+<path d="M-110 10 Q-100 -90 0 -100 Q100 -90 110 10 Q0 30 -110 10Z" fill="url(#cap)" stroke="#4a1a0a" stroke-width="5"/>
+<g fill="#fff3dd"><ellipse cx="-50" cy="-50" rx="16" ry="11"/><ellipse cx="14" cy="-72" rx="13" ry="9"/><ellipse cx="62" cy="-36" rx="15" ry="10"/><ellipse cx="-12" cy="-22" rx="10" ry="7"/><ellipse cx="-84" cy="-10" rx="9" ry="6"/></g>
+<path d="M-100 8 Q0 26 100 8" stroke="#e8d8b0" stroke-width="4" fill="none" opacity="0.7"/>
+</g>
+<g transform="translate(250 380) rotate(-14) scale(0.45)">
+<path d="M-18 120 Q-24 40 -14 0 L14 0 Q24 40 18 120Z" fill="url(#stem)" stroke="#8a826c" stroke-width="4"/>
+<path d="M-100 10 Q-90 -80 0 -90 Q90 -80 100 10 Q0 28 -100 10Z" fill="url(#cap)" stroke="#4a1a0a" stroke-width="6"/>
+<g fill="#fff3dd"><ellipse cx="-40" cy="-40" rx="16" ry="11"/><ellipse cx="30" cy="-56" rx="13" ry="9"/></g></g>
+{spores}"""
+rot_card = card(ROT_ART, "Rotten Relic", "When drawn: a random unit of yours gains 1 poison counter and the Apothecaries gain 1 Authority. It can't be crafted or disassembled and counts toward your 6-card limit.",
+                '<rect x="560" y="60" width="136" height="34" rx="10" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="2"/><text x="628" y="84" text-anchor="middle" font-family="' + FONT + '" font-size="18" font-weight="bold" fill="#f3e6c4">Rotten</text>',
+                "Rotted away by the Apothecaries' fungus", "#4a5a24", "#d6e08a")
+render("rotten_relic", rot_card.replace("<defs>", "<defs>" + ROT_BG, 1))
 
 # the Foraging Bag box for the HUD (640x160, like the Purgatory and Cauldron boxes): a sack spilling mushrooms on moss
 import random

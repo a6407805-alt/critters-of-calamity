@@ -188,8 +188,15 @@ namespace CrittersOfCalamity.Visuals
                                   onRoot ? h * 0.58f :
                                   f.Id == FactionId.Cockatrice ? h * 0.46f :   // its head sits low between the wings: centred and close
                                   aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
-                    float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                     var dir = new Vector3(0f, 0.22f, -1f).normalized;
+                    if (f.Id == FactionId.CapybaraCaravan)
+                    {
+                        // the Trader's head is low at the front, under his pack: look at his face, a little from the side
+                        target = new Vector3(bounds.center.x, bounds.min.y + h * 0.40f, bounds.min.z + bounds.size.z * 0.14f);
+                        frame = h * 0.66f;
+                        dir = new Vector3(0.42f, 0.16f, -1f).normalized;
+                    }
+                    float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                     cam.transform.position = target + dir * dist;
                     cam.transform.LookAt(target);
                     cam.Render();

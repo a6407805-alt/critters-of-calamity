@@ -88,6 +88,21 @@ namespace CrittersOfCalamity.Engine
                 }
         }
 
+        /// <summary>Frogs that die in a battle (attacking or defending) each put 1 poison counter on a random unit of the
+        /// player they were fighting: one in the battle if any are left there, otherwise anywhere on the board.</summary>
+        void FrogBattleDeaths(HexTileState tile, List<UnitInstance> losses, int enemySeat)
+        {
+            int n = losses.Count(IsFrog);
+            if (n == 0 || enemySeat < 0 || enemySeat >= Players.Count) return;
+            int hit = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var u = PoisonRandomUnit(enemySeat, "a dying Frog", tile) ?? PoisonRandomUnit(enemySeat, "a dying Frog");
+                if (u != null) hit++;
+            }
+            if (hit > 0) Log($"{n} Frog(s) died in the battle at {tile.Coord}: {hit} poison counter(s) on {Players[enemySeat].DisplayName}'s units.");
+        }
+
         // ---------------- Fragile ----------------
         /// <summary>Fragile: when a battle is declared on a tile with the Apothecaries' Frogs, 3 Frogs there (never the Herbalist)
         /// burst at once, each leaving 1 poison counter on a random attacking unit on the tile, and the battle ends before it
@@ -244,18 +259,22 @@ namespace CrittersOfCalamity.Engine
             // Plant (free, once per Garden each turn): a Seed Token on a Garden with one of your Frogs
             L.Add(new AbilitySpec
             {
-                Id = "plant", Name = "Plant a Seed", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = $"Free (no action), once per Garden each turn: place a Seed Token on a Garden tile with one of your Frogs (2 tokens per tile at most). It sprouts into a Mushroom in your next Draw phase. Tokens left: {Mathf.Max(0, SeedTokenSupply - SeedTokensOut)} of {SeedTokenSupply}.",
-                Prompt1 = "Click one of your Gardens with a Frog.",
+                Id = "plant", Name = "Plant Seeds", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = $"Free (no action), once per Garden each turn: a Seed Token is planted on every one of your Gardens with a Frog (2 tokens per tile at most). Seeds sprout into Mushrooms in your next Draw phase. Tokens left: {Mathf.Max(0, SeedTokenSupply - SeedTokensOut)} of {SeedTokenSupply}.",
                 Check = pl => SeedTokensOut >= SeedTokenSupply ? "All 8 Seed and Mushroom Tokens are in use." :
                               GardensOf(me).Any(t => t.Units.Any(u => mine(u) && IsFrog(u)) && t.Tokens.Count < 2 && Uses("plant:" + t.Coord) == 0) ? null : "No Garden with a Frog has room (or each was planted this turn).",
-                Legal1 = (pl, t) => myGarden(t) && t.Units.Any(u => mine(u) && IsFrog(u)) && t.Tokens.Count < 2 && Uses("plant:" + t.Coord) == 0,
                 Run = (pl, a, b, o) =>
                 {
-                    var t = Board[a];
-                    t.Tokens.Add(new TokenInstance { Type = TokenType.Seed, OwnerPlayerIndex = me, Faction = pl.Faction.Id });
-                    MarkUsed("plant:" + a);
-                    Log($"{pl.DisplayName} planted a Seed at {a}.");
+                    int n = 0;
+                    foreach (var t in GardensOf(me).Where(t => t.Units.Any(u => mine(u) && IsFrog(u)) && t.Tokens.Count < 2 && Uses("plant:" + t.Coord) == 0).ToList())
+                    {
+                        if (SeedTokensOut >= SeedTokenSupply) break;
+                        t.Tokens.Add(new TokenInstance { Type = TokenType.Seed, OwnerPlayerIndex = me, Faction = pl.Faction.Id });
+                        MarkUsed("plant:" + t.Coord);
+                        n++;
+                    }
+                    if (n == 0) return false;
+                    Log($"{pl.DisplayName} planted {n} Seed{(n == 1 ? "" : "s")} on their Gardens.");
                     return true;
                 }
             });
@@ -263,38 +282,39 @@ namespace CrittersOfCalamity.Engine
             // Harvest (free, once per Garden each turn): all Mushroom Tokens on one Garden into the Foraging Bag, then 1 Rotten pair into the decks
             L.Add(new AbilitySpec
             {
-                Id = "harvest", Name = "Harvest", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free (no action), once per Garden each turn: move every Mushroom Token on one of your Gardens into your Foraging Bag. Then shuffle 1 Rotten Relic into the relic deck and 1 Rotten Resource into the resource deck.",
-                Prompt1 = "Click one of your Gardens with Mushroom Tokens.",
+                Id = "harvest", Name = "Harvest", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free (no action), once per Garden each turn: every Mushroom Token on your Gardens goes into your Foraging Bag. For each Garden harvested, shuffle 1 Rotten Relic into the relic deck and 1 Rotten Resource into the resource deck.",
                 Check = pl => GardensOf(me).Any(t => t.Tokens.Any(k => k.Type == TokenType.Mushroom) && Uses("harvest:" + t.Coord) == 0) ? null : "No Mushroom Tokens on your Gardens yet (Seeds sprout in your Draw phase), or each was harvested this turn.",
-                Legal1 = (pl, t) => myGarden(t) && t.Tokens.Any(k => k.Type == TokenType.Mushroom) && Uses("harvest:" + t.Coord) == 0,
                 Run = (pl, a, b, o) =>
                 {
-                    var t = Board[a];
-                    int n = t.Tokens.RemoveAll(k => k.Type == TokenType.Mushroom);
-                    if (n == 0) return false;
-                    pl.ForagingBag += n;
-                    MarkUsed("harvest:" + a);
-                    Log($"{pl.DisplayName} harvested {n} Mushroom(s) at {a} (Foraging Bag: {pl.ForagingBag}).");
-                    ShuffleRottenPair(pl, "Harvest");
+                    int total = 0;
+                    foreach (var t in GardensOf(me).Where(t => t.Tokens.Any(k => k.Type == TokenType.Mushroom) && Uses("harvest:" + t.Coord) == 0).ToList())
+                    {
+                        int n = t.Tokens.RemoveAll(k => k.Type == TokenType.Mushroom);
+                        if (n == 0) continue;
+                        pl.ForagingBag += n; total += n;
+                        MarkUsed("harvest:" + t.Coord);
+                        ShuffleRottenPair(pl, "Harvest");
+                    }
+                    if (total == 0) return false;
+                    Log($"{pl.DisplayName} harvested {total} Mushroom(s) from their Gardens (Foraging Bag: {pl.ForagingBag}).");
                     return true;
                 }
             });
 
-            // Summon the Toad: 3 mushrooms and 1 Gold, at a Garden
+            // Summon the Toad: 1 Wood and 1 Gold, at a Garden
             if (toad == null)
                 L.Add(new AbilitySpec
                 {
                     Id = "summon_toad", Name = "Summon the Toad Herbalist", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "While the Toad Herbalist isn't on the board: spend 3 mushrooms from your Foraging Bag and discard 1 Gold to place them at one of your Gardens.",
+                    Summary = "While the Toad Herbalist isn't on the board: pay 1 Wood and 1 Gold to place them at one of your Gardens.",
                     Prompt1 = "Click one of your Gardens.",
-                    Check = pl => pl.ForagingBag < 3 ? $"Needs 3 mushrooms in your Foraging Bag (you have {pl.ForagingBag})." : Count(pl, ResourceType.Gold) < 1 ? "Needs 1 Gold." :
+                    Check = pl => !CanAfford(pl, new ResourceCost(wood: 1, gold: 1)) ? "Needs 1 Wood and 1 Gold." :
                                   GardensOf(me).Any(t => CanAddUnitToTile(t, me)) ? null : "You need a Garden with room.",
                     Legal1 = (pl, t) => myGarden(t) && CanAddUnitToTile(t, me),
                     Run = (pl, a, b, o) =>
                     {
-                        pl.ForagingBag -= 3;
-                        SpendResources(pl, new ResourceCost(gold: 1));
+                        SpendResources(pl, new ResourceCost(wood: 1, gold: 1));
                         SpawnUnit(a, "toad_alchemist", pl, 1);
                         Log($"{pl.DisplayName} summoned the Toad Herbalist at {a}.");
                         return true;

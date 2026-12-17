@@ -328,6 +328,8 @@ namespace CrittersOfCalamity.UI
             _guideEndLabel.text = phase == TurnPhase.MainPhase ? "End Turn (End Phase runs automatically)" : $"End {PhaseName(phase)}";
         }
 
+        static bool IsRottenCard(RelicCardDef c) => c != null && c.Id == "rotten_relic";
+
         private void BuildExcavationOptions(PlayerState p)
         {
             _guideHint.text = "Take each of these once, in any order (or skip them). Click an option to see your choices.";
@@ -343,12 +345,18 @@ namespace CrittersOfCalamity.UI
                 {
                     int slot = i;
                     var card = _engine.ExcavationArea[i];
+                    if (IsRottenCard(card)) continue;   // a Rotten Relic can't be unearthed (it's cleared away below)
                     var ucost = _engine.RelicCostFor(p, card);
                     var ub = GuideButton($"   Unearth <b>{card.Name}</b> (pay {ucost} to craft it now)", new Color(0.18f, 0.24f, 0.32f, 1f),
                         () => ConfirmAction($"Unearth {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot))), 40f, unearthOpen && _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
                     AttachCardHover(ub.gameObject, card);
                 }
             }
+            // a Rotten Relic blocking a slot: one button to clear it away (free, doesn't use the unearth)
+            int rotSlot = _engine.ExcavationArea.FindIndex(IsRottenCard);
+            if (rotSlot >= 0 && !queen)
+                GuideButton("Clear away a Rotten Relic <size=14>(free, doesn't use your unearth)</size>", new Color(0.30f, 0.34f, 0.16f, 1f),
+                    () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, rotSlot)), 40f);
 
             bool canCraft = _engine.CanCraftBuildingNow(p, out var craftWhy);
             bool comeback = _engine.QualifiesForComeback(p);
@@ -361,7 +369,10 @@ namespace CrittersOfCalamity.UI
                     ? $"<b>Comeback</b> (1 Wood, 1 Stone): place a {p.Faction.PrimaryBuilding} and 2 basic units"
                     : $"<b>Craft</b> a {p.Faction.PrimaryBuilding} (cost {(p.Faction.Id == FactionId.PlatypusPapacy ? "1 Wood, 1 Stone" : p.Faction.PrimaryBuildingCost.ToString())}){Used(_engine.UsedFactionCraftThisTurn && !extra)}";
                 var where = FactionGuides.For(p.Faction.Id)?.BuildWhere;
-                string hint = string.IsNullOrEmpty(where) ? "" : $"\n<size=12><color=#C8B89A>   {where}</color></size>";
+                int left = _engine.BuildingSupplyLeft(p, p.Faction.PrimaryBuilding);
+                string supply = $"{left} {p.Faction.PrimaryBuilding}{(left == 1 ? "" : "s")} left in your supply.";
+                where = string.IsNullOrEmpty(where) ? supply : where + " " + supply;
+                string hint = $"\n<size=12><color=#C8B89A>   {where}</color></size>";
                 GuideButton(label + (canCraft ? " - then click a green tile" : $"<size=14>\n   {craftWhy}</size>") + hint, RuinTheme.DeepForest,
                     () => { _tileAction = TileAction.Craft; RefreshTurnGuide(); }, string.IsNullOrEmpty(hint) ? 46f : 64f, canCraft && _engine.LegalBuildingTiles(p).Count > 0);
             }
@@ -383,11 +394,12 @@ namespace CrittersOfCalamity.UI
             if (_guideExpanded == "assemble" && !noAssemble)
             {
                 bool assembleOpen = !_engine.UsedAssembleThisTurn || extra;
-                if (p.RelicHand.Count == 0) GuideNote("   Your hand is empty.");
+                if (p.RelicHand.Count(c => !IsRottenCard(c)) == 0) GuideNote(p.RelicHand.Count == 0 ? "   Your hand is empty." : "   Only Rotten Relics in your hand: they can't be assembled.");
                 for (int i = 0; i < p.RelicHand.Count; i++)
                 {
                     int idx = i;
                     var card = p.RelicHand[i];
+                    if (IsRottenCard(card)) continue;
                     var acost = _engine.RelicCostFor(p, card);
                     var ab = GuideButton($"   Assemble <b>{card.Name}</b> (cost {acost})", new Color(0.22f, 0.18f, 0.30f, 1f),
                         () => ConfirmAction($"Assemble {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Assemble, idx))), 40f, assembleOpen && _engine.CanAfford(p, acost) && _engine.CraftEffectProblem(p, card, true) == null);
@@ -399,7 +411,7 @@ namespace CrittersOfCalamity.UI
             if (_guideExpanded == "disassemble")
             {
                 bool disOpen = !_engine.UsedDisassembleThisTurn || extra;
-                if (p.RelicHand.Count == 0 && p.TableRelics.Count == 0) GuideNote("   No relic cards in your Hand or on your Table.");
+                if (p.RelicHand.Count(c => !IsRottenCard(c)) == 0 && p.TableRelics.Count == 0) GuideNote("   No relic cards you can disassemble in your Hand or on your Table.");
                 foreach (bool table in new[] { false, true })
                 {
                     var pile = table ? p.TableRelics : p.RelicHand;
@@ -408,6 +420,7 @@ namespace CrittersOfCalamity.UI
                         int idx = i;
                         bool fromTable = table;
                         var card = pile[i];
+                        if (IsRottenCard(card)) continue;   // Rotten Relics can't be disassembled
                         string where = table ? " <size=14>(from your Table)</size>" : "";
                         if (card.DisassembleChoiceWoodOrStone)
                         {
@@ -551,7 +564,8 @@ namespace CrittersOfCalamity.UI
             Color head = FactionHead(p), body = FactionBody(p);
             RuinTheme.SetTintedFace(OptionHeader(key, $"{p.Faction.Name} abilities ({abilities.Count(a => a.Available)} usable now)", "#" + ColorUtility.ToHtmlStringRGB(head), true), head);
             if (_guideExpanded != key && !drawPhase) return;
-            foreach (var ab in abilities)
+            // the ones you can use right now first, the rest (with why not) below them
+            foreach (var ab in abilities.OrderBy(x => x.Available ? 0 : 1))
             {
                 var a = ab;
                 string tag = a.IsGeneral ? " <size=13>(any faction)</size>" : "";
@@ -681,13 +695,25 @@ namespace CrittersOfCalamity.UI
                 case TileAction.MoveFrom: _guideHint.text = "<b>Move:</b> click the tile your units are on."; break;
                 case TileAction.MoveTo:
                 {
-                    _guideHint.text = $"<b>Move</b> from {_tileActionOrigin}: pick which units go (all are selected to start), then click a green tile.";
+                    _guideHint.text = _moveSelection.Count == 0
+                        ? $"<b>Move</b> from {_tileActionOrigin}: tick the box [  ] next to each unit you want to move, then click a green tile."
+                        : $"<b>Move</b> from {_tileActionOrigin}: {_moveSelection.Count} unit{(_moveSelection.Count == 1 ? "" : "s")} ticked. Tick more, or click a green tile.";
                     var tile = _engine.Board[_tileActionOrigin];
+                    var movable = tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(x) && !x.CannotMoveThisTurn).ToList();
+                    if (movable.Count > 1)
+                    {
+                        bool all = movable.All(x => _moveSelection.Contains(x.InstanceId));
+                        GuideButton(all ? "Untick all" : "Tick all", new Color(0.24f, 0.30f, 0.38f, 1f), () =>
+                        {
+                            if (all) _moveSelection.Clear(); else foreach (var x in movable) _moveSelection.Add(x.InstanceId);
+                            RefreshTurnGuide();
+                        }, 30f);
+                    }
                     // units that never move themselves (the Platy-Pope, the Chrysalis, the Ensnared) aren't listed
                     foreach (var u in tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(x)))
                     {
                         var unit = u;
-                        bool on = _moveSelection.Count == 0 || _moveSelection.Contains(u.InstanceId);
+                        bool on = _moveSelection.Contains(u.InstanceId);   // nothing is ticked to start: tick the ones that go
                         string state = u.CannotMoveThisTurn ? " <size=13>(can't move this turn)</size>" : "";
                         GuideButton($"{(on ? "[x]" : "[  ]")} {u.Definition.Name} ({u.CurrentHP} HP){state}", on ? new Color(0.20f, 0.32f, 0.44f, 1f) : new Color(0.18f, 0.18f, 0.22f, 1f),
                             () => ToggleMoveUnit(unit, tile, p), 32f, !u.CannotMoveThisTurn);
@@ -721,10 +747,8 @@ namespace CrittersOfCalamity.UI
 
         private void ToggleMoveUnit(UnitInstance u, HexTileState tile, PlayerState p)
         {
-            if (_moveSelection.Count == 0)
-                foreach (var x in tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !x.CannotMoveThisTurn)) _moveSelection.Add(x.InstanceId);
+            if (u.CannotMoveThisTurn) return;
             if (!_moveSelection.Remove(u.InstanceId)) _moveSelection.Add(u.InstanceId);
-            if (_moveSelection.Count == 0) _moveSelection.Add(u.InstanceId); // keep at least one
             RefreshTurnGuide();
         }
 
@@ -739,6 +763,8 @@ namespace CrittersOfCalamity.UI
                 case TileAction.MoveFrom:
                     return board.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me && !u.CannotMoveThisTurn && !NeverMoves(u))).Select(t => t.Coord).ToList();
                 case TileAction.MoveTo:
+                    // nothing ticked yet: no destinations (an empty list would mean "everyone" to the engine)
+                    if (_moveSelection.Count == 0) return new List<HexCoord>();
                     return _engine.LegalMoveDestinations(_tileActionOrigin, _moveSelection.ToList());
                 case TileAction.Battle:
                     return board.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me) &&
@@ -835,12 +861,17 @@ namespace CrittersOfCalamity.UI
                     if (!_engine.Board[coord].Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u))) return true;
                     _tileActionOrigin = coord;
                     _moveSelection.Clear();
+                    {   // a lone unit that can move is ticked for you
+                        var lone = _engine.Board[coord].Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u) && !u.CannotMoveThisTurn).ToList();
+                        if (lone.Count == 1) _moveSelection.Add(lone[0].InstanceId);
+                    }
                     _tileAction = TileAction.MoveTo;
                     RefreshTurnGuide();
                     return true;
                 case TileAction.MoveTo:
                 {
                     if (coord.Equals(_tileActionOrigin)) return true;
+                    if (_moveSelection.Count == 0) { ShowLocalNotice("Tick the units you want to move first."); return true; }
                     var ids = _moveSelection.ToList();
                     var from = _tileActionOrigin;
                     ClearTileState();

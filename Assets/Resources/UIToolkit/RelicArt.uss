@@ -39,3 +39,4 @@
 .relic--potion_ooze { background-image: url("../RelicCards/potion_ooze.png"); }
 .relic--potion_tonic { background-image: url("../RelicCards/potion_tonic.png"); }
 .relic--potion_white_rot { background-image: url("../RelicCards/potion_white_rot.png"); }
+.relic--rotten_relic { background-image: url("../RelicCards/rotten_relic.png"); }

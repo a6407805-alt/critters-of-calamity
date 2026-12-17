@@ -641,7 +641,7 @@ Objective
 Reach 30 Authority first. Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and collect Tribute each End phase (1 Authority per Fortress at tier 2 or higher). Removing enemy buildings, tokens and special units scores too.
 
 How it fits together
-March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.
+March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more, or 2 enemy units removed) to earn its upgrade. Higher tiers train stronger troops and pay Tribute every turn.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -667,7 +667,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 
 Words to know
- • Earning an upgrade: Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress.
+ • Earning an upgrade: Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more or removed 2 or more enemy units, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress.
  • Eagle Standard: Your other units on the Consul's tile get +1 Attack.
  • Shield Wall and Command: A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary.
  • Ride Down: Cavalry get +2 Attack in a battle against a lone unit.
@@ -753,9 +753,9 @@ A turn, phase by phase
  • Brew: Free, once per Excavation phase: spend mushrooms from your Foraging Bag on a potion. Toxic Ooze (2): 2 poison counters on an enemy unit up to 2 tiles from the Herbalist. Tonic (1): heal 1 HP on the Herbalist. Fungi Rot (1): 2 Rotten Resources into the resource deck. White Rot (1): 2 Rotten Relics into the relic deck. Potions count toward your 6-card limit.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Plant: Free, once per Garden each turn: a Seed Token on a Garden with one of your Frogs (2 tokens per tile at most).
- • Harvest: Free, once per Garden each turn: all Mushroom Tokens on one Garden go into your Foraging Bag, then a Rotten Relic and a Rotten Resource are shuffled into their decks.
- • Summon the Herbalist: While the Toad Herbalist is off the board: 3 mushrooms and 1 Gold, at a Garden.
+ • Plant Seeds: Free, once per Garden each turn: one click plants a Seed Token on every Garden with one of your Frogs (2 tokens per tile at most).
+ • Harvest: Free, once per Garden each turn: one click puts every Mushroom Token on your Gardens into your Foraging Bag; for each Garden harvested a Rotten Relic and a Rotten Resource are shuffled into their decks.
+ • Summon the Herbalist: While the Toad Herbalist is off the board: 1 Wood and 1 Gold, at a Garden.
  • Croak: Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there.
  • Brew: Free, once per turn while the Herbalist is on the board: Brew in your Main phase too.
  • Use a potion: Free: flip it faceup and resolve it.
@@ -766,6 +766,7 @@ A turn, phase by phase
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Fragile: When a battle is declared on a tile with your Frogs, 3 of them (never the Herbalist) burst at once and the battle ends. Each puts 1 poison counter on a random attacking unit there.
+ • Death Throes: A Frog that dies in a battle, attacking or defending, puts 1 poison counter on a random unit of the player it was fighting.
  • Toxic Hide: Each time the Toad Herbalist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.
 
 

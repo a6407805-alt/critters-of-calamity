@@ -8,7 +8,7 @@ namespace CrittersOfCalamity.Engine
 {
     /// <summary>
     /// Faction 12: The Kaiser. Kaiser Rolls builds Fortresses on ruins; each Fortress recruits units of its tier or lower,
-    /// and is upgraded (to tier 3) after units of its tier win a battle dealing 2 HP or more (or Archers deal 2 HP with
+    /// and is upgraded (to tier 3) after units of its tier win a battle dealing 2 HP or more or removing 2 enemy units (or Archers deal 2 HP with
     /// Volley, for a tier 2 Fortress). Tribute: 1 Authority each End phase per Fortress at tier 2 or higher.
     /// </summary>
     public partial class CrittersGameEngine
@@ -114,10 +114,13 @@ namespace CrittersOfCalamity.Engine
             if (!IsKaiser(winner)) return;
             var winnerUnits = pb.AttackerWon ? pb.AttackerUnits : pb.DefenderUnits;
             var loserUnits = pb.AttackerWon ? pb.DefenderUnits : pb.AttackerUnits;
-            if (report.WinnerDamageDealt >= 2)
+            // a big win: 2 HP or more dealt, or 2 or more enemy units removed (Frogs burst before they take the damage)
+            int removed = loserUnits.Count(u => !pb.Tile.Units.Contains(u));
+            if (report.WinnerDamageDealt >= 2 || removed >= 2)
                 for (int tier = 1; tier < FortressMaxTier; tier++)
                     if (winnerUnits.Count(u => u.OwnerPlayerIndex == winner.PlayerIndex && KaiserUnitTier(u.Definition.Id) == tier) >= 2)
-                        KaiserEarnCredit(winner, tier, $"tier {tier} units won a battle dealing {report.WinnerDamageDealt} HP");
+                        KaiserEarnCredit(winner, tier, report.WinnerDamageDealt >= 2 ? $"tier {tier} units won a battle dealing {report.WinnerDamageDealt} HP"
+                                                                                       : $"tier {tier} units won a battle removing {removed} enemy units");
 
             // Martial Law: the Consul's side won: 1 extra HP to one enemy unit in the battle (no cap), then a turn of rest
             if (winner.KaiserMartialLawCooldown == 0 && winnerUnits.Any(u => u.Definition.Id == "consul" && u.CurrentHP > 0 && pb.Tile.Units.Contains(u)))
@@ -210,7 +213,7 @@ namespace CrittersOfCalamity.Engine
                 Check = pl => Uses("fortress_upgrade") > 0 ? "Already upgraded a Fortress this Excavation phase." :
                               Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." :
                               !FortressesOf(me).Any(t => t.Building.Tier < FortressMaxTier && KaiserCredits(pl, t.Building.Tier) > 0)
-                                  ? "No Fortress has earned an upgrade: units of its tier must win a battle dealing 2 HP or more (at least 2 of them in it), or Archers deal 2 HP with Volley (tier 2)." : null,
+                                  ? "No Fortress has earned an upgrade: units of its tier must win a battle dealing 2 HP or more or removing 2 enemy units (at least 2 of them in it), or Archers deal 2 HP with Volley (tier 2)." : null,
                 Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == me &&
                                     t.Building.Tier < FortressMaxTier && KaiserCredits(pl, t.Building.Tier) > 0,
                 Run = (pl, a, b, o) =>
