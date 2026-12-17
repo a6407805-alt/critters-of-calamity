@@ -759,7 +759,7 @@ A turn, phase by phase
  • Croak: Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there.
  • Brew: Free, once per turn while the Herbalist is on the board: Brew in your Main phase too.
  • Use a potion: Free: flip it faceup and resolve it.
- • Recruit: 1 Frog at every Garden.
+ • Recruit: 2 Frogs at every Garden.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Cleanup: Keep at most 6 relic cards (crafted cards and potions count) and 6 resources.

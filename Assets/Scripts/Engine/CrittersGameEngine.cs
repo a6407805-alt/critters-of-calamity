@@ -3002,7 +3002,9 @@ namespace CrittersOfCalamity.Engine
                 }
                 else
                 {
-                    totalSpawned += SpawnUnit(tile.Coord, basicUnit.Id, p, 1).Count;
+                    // the Toadstool Apothecaries' Recruit hatches 2 Frogs at each Garden
+                    int per = p.Faction.Id == FactionId.ToadstoolApothecaries ? 2 : 1;
+                    totalSpawned += SpawnUnit(tile.Coord, basicUnit.Id, p, per).Count;
                 }
             }
 

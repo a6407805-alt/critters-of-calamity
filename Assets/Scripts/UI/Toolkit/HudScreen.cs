@@ -293,13 +293,14 @@ namespace CrittersOfCalamity.UI.Toolkit
             _oppCard.Add(Ui.Text("Click to open their faction board.", "opponent-card__section"));
         }
 
-        /// <summary>A box for each Goat Cabal's Purgatory and each Necromouser's dead units, for everyone to see.</summary>
+        /// <summary>A box for each Goat Cabal's Purgatory, each Necromouser's dead units and each Toads' Foraging Bag, for everyone to see.</summary>
         void RefreshPileBoxes(CrittersGameEngine e)
         {
             if (_pileBoxes == null) return;
             var rows = new List<(string label, string sub, int n, string kind)>();
             int goats = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.GoatCabal);
             int mice = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.Necromouser);
+            int toads = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.ToadstoolApothecaries);
             foreach (var x in e.Players)
             {
                 if (x.Faction == null) continue;
@@ -307,6 +308,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                     rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged, "purgatory"));
                 else if (x.Faction.Id == FactionId.Necromouser)
                     rows.Add(("The Cauldron", (mice > 1 ? x.DisplayName + ": " : "") + "dead units brewing", x.NecromouserCauldronDeadCount, "cauldron"));
+                else if (x.Faction.Id == FactionId.ToadstoolApothecaries)
+                    rows.Add(("Foraging Bag", (toads > 1 ? x.DisplayName + ": " : "") + "mushrooms for potions", x.ForagingBag, "foraging"));
             }
             string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n));
             if (key == _pileKey) return;

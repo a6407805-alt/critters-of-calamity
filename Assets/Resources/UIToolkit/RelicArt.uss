@@ -28,3 +28,14 @@
 .relic--tg_rusty_shovel { background-image: url("../RelicCards/tg_rusty_shovel.png"); }
 .relic--tg_salve { background-image: url("../RelicCards/tg_salve.png"); }
 .relic--tg_silver_spoon { background-image: url("../RelicCards/tg_silver_spoon.png"); }
+.relic--mut_abdomen { background-image: url("../RelicCards/mut_abdomen.png"); }
+.relic--mut_carapace { background-image: url("../RelicCards/mut_carapace.png"); }
+.relic--mut_mandibles { background-image: url("../RelicCards/mut_mandibles.png"); }
+.relic--mut_membranous_wings { background-image: url("../RelicCards/mut_membranous_wings.png"); }
+.relic--mut_scaphism { background-image: url("../RelicCards/mut_scaphism.png"); }
+.relic--mut_serrated_claws { background-image: url("../RelicCards/mut_serrated_claws.png"); }
+.relic--mut_thoracic_hinges { background-image: url("../RelicCards/mut_thoracic_hinges.png"); }
+.relic--potion_fungi_rot { background-image: url("../RelicCards/potion_fungi_rot.png"); }
+.relic--potion_ooze { background-image: url("../RelicCards/potion_ooze.png"); }
+.relic--potion_tonic { background-image: url("../RelicCards/potion_tonic.png"); }
+.relic--potion_white_rot { background-image: url("../RelicCards/potion_white_rot.png"); }

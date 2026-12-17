@@ -970,7 +970,7 @@ namespace CrittersOfCalamity.Model
                     BannerColor = Palette.FromHex("#E0702A"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.Garden,
                     PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
-                    BuildingRules = "Garden (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your Frogs and no enemy units. Recruit places 1 Frog at every Garden. Plant Seeds on Gardens; in your Draw phase they sprout into Mushrooms.",
+                    BuildingRules = "Garden (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your Frogs and no enemy units. Recruit places 2 Frogs at every Garden. Plant Seeds on Gardens; in your Draw phase they sprout into Mushrooms.",
                     SpeciesTraits = new List<string>
                     {
                         "Sprouting (Draw phase): every Seed Token on your Gardens becomes a Mushroom Token.",
@@ -998,7 +998,7 @@ namespace CrittersOfCalamity.Model
                     },
                     Units = new List<UnitDef>
                     {
-                        new UnitDef { Id = "frog", Name = "Frog", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 15, SummoningCondition = "Recruit: 1 Frog at every Garden", AbilitiesText = "Fragile: a battle declared on its tile pops 3 Frogs at once and ends; each leaves 1 poison counter on an attacking unit. Immune to poison." },
+                        new UnitDef { Id = "frog", Name = "Frog", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = false, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 15, SummoningCondition = "Recruit: 2 Frogs at every Garden", AbilitiesText = "Fragile: a battle declared on its tile pops 3 Frogs at once and ends; each leaves 1 poison counter on an attacking unit. Immune to poison." },
                         new UnitDef { Id = "toad_alchemist", Name = "Toad Herbalist", Faction = FactionId.ToadstoolApothecaries, IsSpecialUnit = true, BaseAttack = 0, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Starts on the board. If removed: 3 mushrooms from your Foraging Bag and 1 Gold, at a Garden.", AbilitiesText = "Croak (free): up to 2 Frogs bounce onto adjacent tiles, exploding among enemies. Brew: brew in your Main phase too. Toxic Ooze and Tonic work around the Herbalist. Toxic Hide: HP damage the Herbalist takes poisons the faction that dealt it. Immune to poison." }
                     }
                 },

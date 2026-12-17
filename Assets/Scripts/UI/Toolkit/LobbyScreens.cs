@@ -93,7 +93,8 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             if (_gridBuilt) return;
             _gridBuilt = true;
-            foreach (var f in RulebookDatabase.GetAllFactions())
+            // easiest first, hardest last (top to bottom)
+            foreach (var f in RulebookDatabase.GetAllFactions().OrderBy(x => FactionDifficulty.For(x.Id)))
             {
                 var tile = new FactionTile();
                 tile.Bind(f, FactionDifficulty.For(f.Id), FactionGuides.For(f.Id)?.Description);
@@ -143,6 +144,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                     int seatIx = i;
                     var tf = new TextField { value = _editText, maxLength = 20 };
                     tf.AddToClassList("seat-row__name");
+                    tf.AddToClassList("seat-row__rename");   // dark box, light text: readable while typing
                     tf.RegisterValueChangedCallback(e => _editText = e.newValue);
                     tf.RegisterCallback<KeyDownEvent>(e =>
                     {
@@ -224,7 +226,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             _selectedLabel = root.Q<Label>("pick-selected");
             _lock = root.Q<Button>("pick-lock");
             if (_lock != null) _lock.clicked += LockIn;
-            foreach (var f in RulebookDatabase.GetAllFactions())
+            // easiest first, hardest last (top to bottom)
+            foreach (var f in RulebookDatabase.GetAllFactions().OrderBy(x => FactionDifficulty.For(x.Id)))
             {
                 var tile = new FactionTile();
                 tile.Bind(f, FactionDifficulty.For(f.Id), FactionGuides.For(f.Id)?.Description);

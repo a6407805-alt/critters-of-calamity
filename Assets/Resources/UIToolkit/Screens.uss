@@ -114,7 +114,7 @@
 .pile-box__sub { font-size: 12px; color: var(--text-muted); }
 .pile-box__count { font-size: 30px; color: var(--gold-200); -unity-font-style: bold; margin-left: 10px; }
 /* the Goat Cabal's Purgatory (hellfire and a summoning ring) and the Necromouser's Cauldron (a bubbling brew of bones) */
-.pile-box--purgatory, .pile-box--cauldron {
+.pile-box--purgatory, .pile-box--cauldron, .pile-box--foraging {
     min-height: 66px; padding: 6px 14px 6px 31%;
     border-width: 0; border-radius: 0;
     background-color: rgba(0,0,0,0);
@@ -122,21 +122,25 @@
 }
 .pile-box--purgatory { background-image: url("Textures/purgatory_box.png"); }
 .pile-box--cauldron { background-image: url("Textures/cauldron_box.png"); }
-.pile-box--purgatory .pile-box__label, .pile-box--cauldron .pile-box__label {
+.pile-box--foraging { background-image: url("Textures/foraging_box.png"); }
+.pile-box--purgatory .pile-box__label, .pile-box--cauldron .pile-box__label, .pile-box--foraging .pile-box__label {
     -unity-font-definition: url("Fonts/Fraunces-SoftBlack.ttf"); font-size: 17px;
     text-shadow: 1px 1px 2px rgba(0,0,0,0.9);
 }
 .pile-box--purgatory .pile-box__label { color: #FFD9A8; }
 .pile-box--cauldron .pile-box__label { color: #E6D4FF; }
+.pile-box--foraging .pile-box__label { color: #E8F5C8; }
 .pile-box--purgatory .pile-box__sub { color: #E8A27A; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
 .pile-box--cauldron .pile-box__sub { color: #B9A6D6; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
-.pile-box--purgatory .pile-box__count, .pile-box--cauldron .pile-box__count {
+.pile-box--foraging .pile-box__sub { color: #C8DDA0; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
+.pile-box--purgatory .pile-box__count, .pile-box--cauldron .pile-box__count, .pile-box--foraging .pile-box__count {
     font-size: 30px; min-width: 50px; -unity-text-align: middle-center;
     border-radius: 25px; border-width: 2px; padding: 2px 6px;
     text-shadow: 0 0 4px rgba(0,0,0,0.9);
 }
 .pile-box--purgatory .pile-box__count { color: #FFE2A0; background-color: rgba(60,8,6,0.85); border-color: #C4752E; }
 .pile-box--cauldron .pile-box__count { color: #E2CCFF; background-color: rgba(24,10,40,0.85); border-color: #8E5CC4; }
+.pile-box--foraging .pile-box__count { color: #F2E6B0; background-color: rgba(20,32,12,0.85); border-color: #8FAE55; }
 .end-cluster {
     position: absolute;
     right: 0.5%;
@@ -278,6 +282,13 @@
 .seat-row__name { font-size: var(--size-body); color: var(--text-strong); flex-grow: 1; }
 .seat-row__state { font-size: 12px; color: var(--text-muted); }
 .seat-row.is-empty .seat-row__name { color: var(--text-muted); }
+/* typing a new name: a dark input box with light, readable text (Unity's default box is white) */
+.seat-row__rename { margin: 0; }
+.seat-row__rename > .unity-text-field__input, .seat-row__rename > #unity-text-input {
+    background-color: var(--moss-950); border-color: var(--gold-200); border-width: 2px; border-radius: 6px;
+    color: var(--sand-100); font-size: var(--size-heading); padding: 2px 8px;
+    --unity-cursor-color: var(--gold-200); --unity-selection-color: rgba(201,168,92,0.45);
+}
 .seat-row.is-ready { border-left-width: 4px; border-color: var(--gold-400); }
 .seat-row.is-ready .seat-row__state { color: var(--gold-200); }
 .seat-row__badge { font-size: var(--size-small); color: var(--text-muted); padding: 3px 10px; border-radius: 10px; background-color: var(--moss-950); margin-left: 8px; }

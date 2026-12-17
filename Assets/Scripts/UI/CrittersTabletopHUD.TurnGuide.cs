@@ -624,6 +624,8 @@ namespace CrittersOfCalamity.UI
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             var choices = _engine.AbilityChoices(p, _ability.Id, _abilityFirst, _abilitySecond);
             if (_ability.Id == "shrewd_deal") { ShowShrewShop(); return; }   // the Shrew's shop window
+            if (_ability.Id == "evolve") { ShowMutationDraft(); return; }    // the Queen's Mutations as cards
+            if (_ability.Id == "brew" || _ability.Id == "field_kit") { ShowBrewWindow(); return; }   // the Toads' brewing bench
             if (choices.Count > 1)
             {
                 _abilityChoiceList = choices;

@@ -535,7 +535,7 @@ namespace CrittersOfCalamity.Model
                     S("Croak", "Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there."),
                     S("Brew", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
                     S("Use a potion", "Free: flip it faceup and resolve it."),
-                    S("Recruit", "1 Frog at every Garden.")
+                    S("Recruit", "2 Frogs at every Garden.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards (crafted cards and potions count) and 6 resources.") },
                 Mechanics = new[]

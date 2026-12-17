@@ -180,8 +180,12 @@ namespace CrittersOfCalamity.Visuals
                     bool wide = f.Id == FactionId.CapybaraCaravan || f.Id == FactionId.TroubleMakingTanukis;
                     // tall hats, wings and a shrew on top push the face down: these aim lower and frame by height only
                     float aim = f.Id == FactionId.Cockatrice ? 0.44f : f.Id == FactionId.ToadstoolApothecaries ? 0.40f : f.Id == FactionId.ShrewdNegotiators ? 0.50f : -1f;
-                    var target = new Vector3(bounds.center.x, bounds.min.y + h * (wide ? 0.58f : aim > 0f ? aim : 0.72f), bounds.center.z);
+                    // the Emperor Penguin holds his scepter out to one side: centre on him (the model's origin), not on the scepter too
+                    bool onRoot = f.Id == FactionId.GlacierKingdom;
+                    float cx = onRoot ? root.position.x : bounds.center.x;
+                    var target = new Vector3(cx, bounds.min.y + h * (wide ? 0.58f : onRoot ? 0.715f : aim > 0f ? aim : 0.72f), bounds.center.z);
                     float frame = wide ? Mathf.Max(h * 0.60f, w * 0.72f) :   // filling the crest: about a quarter closer than before
+                                  onRoot ? h * 0.58f :
                                   f.Id == FactionId.Cockatrice ? h * 0.46f :   // its head sits low between the wings: centred and close
                                   aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);

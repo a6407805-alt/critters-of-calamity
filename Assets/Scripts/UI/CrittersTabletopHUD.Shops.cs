@@ -180,6 +180,179 @@ namespace CrittersOfCalamity.UI
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
         }
 
+        // ---------------- CARD PICKERS: the Queen's Mutations and the Toads' potions ----------------
+        /// <summary>One card in a card-picking window: its art, whether it can be picked (why not), and the option to send.</summary>
+        class PickCard { public string Art, Name, Effect, Why, Action, Note; public int Option = -1; }
+
+        /// <summary>A window of cards to look over: the cards in a grid on the left; the one you click shows large on the
+        /// right with its effect in full and the button that picks it.</summary>
+        void CardPickWindow(string name, FactionId crest, string title, string sub, string status, List<PickCard> cards, string leaveLabel, System.Action<int> pick)
+        {
+            var win = SpecialWindow(name, new Vector2(0.06f, 0.07f), new Vector2(0.94f, 0.93f));
+            Crest(win, crest, new Vector2(0.02f, 0.86f), new Vector2(0.09f, 0.98f));
+            var t = CreateText(win, "Title", title, 30, TextAnchor.MiddleLeft, new Vector2(0.10f, 0.90f), new Vector2(0.70f, 0.98f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            t.font = RuinTheme.Display;
+            CreateText(win, "Sub", sub, 15, TextAnchor.UpperLeft, new Vector2(0.10f, 0.84f), new Vector2(0.66f, 0.905f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            if (!string.IsNullOrEmpty(status))
+                CreateText(win, "Status", status, 16, TextAnchor.MiddleRight, new Vector2(0.66f, 0.86f), new Vector2(0.98f, 0.96f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+
+            int cols = cards.Count > 4 ? 4 : cards.Count, rows = Mathf.CeilToInt(cards.Count / (float)Mathf.Max(1, cols));
+            var grid = new GameObject("Cards", typeof(RectTransform), typeof(GridLayoutGroup));
+            grid.transform.SetParent(win, false);
+            var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.02f, 0.11f); grt.anchorMax = new Vector2(0.64f, 0.83f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
+            var gl = grid.GetComponent<GridLayoutGroup>();
+            float gw = Screen.width * 0.88f * 0.62f / Mathf.Max(0.01f, _canvas.scaleFactor), gh = Screen.height * 0.86f * 0.72f / Mathf.Max(0.01f, _canvas.scaleFactor);
+            float ch = Mathf.Min((gh - 14f * (rows - 1)) / rows, ((gw - 14f * (cols - 1)) / cols) / RelicArt.Aspect);
+            gl.cellSize = new Vector2(ch * RelicArt.Aspect, ch);
+            gl.spacing = new Vector2(14f, 14f);
+            gl.childAlignment = TextAnchor.MiddleCenter;
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = cols;
+
+            // the large card and its button on the right
+            var bigGo = new GameObject("Big", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            var slot = new GameObject("BigSlot", typeof(RectTransform));
+            slot.transform.SetParent(win, false);
+            var srt = slot.GetComponent<RectTransform>(); srt.anchorMin = new Vector2(0.67f, 0.22f); srt.anchorMax = new Vector2(0.98f, 0.83f); srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+            bigGo.transform.SetParent(slot.transform, false);
+            var brt = bigGo.GetComponent<RectTransform>(); brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
+            bigGo.GetComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            bigGo.GetComponent<AspectRatioFitter>().aspectRatio = RelicArt.Aspect;
+            var big = bigGo.GetComponent<RawImage>(); big.raycastTarget = false;
+            var info = CreateText(win, "Info", "", 15, TextAnchor.UpperCenter, new Vector2(0.67f, 0.135f), new Vector2(0.98f, 0.215f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            Button act = null;
+            var frames = new List<Outline>();
+            int selected = -1;
+            System.Action<int> select = null;
+            select = pickIx =>
+            {
+                selected = pickIx;
+                var c = cards[pickIx];
+                big.texture = RelicArt.Get(c.Art);
+                big.color = c.Why == null ? Color.white : new Color(0.62f, 0.62f, 0.62f, 1f);
+                info.text = c.Why != null ? $"<color=#D98C6A>{c.Why}</color>" : (c.Note ?? "");
+                for (int k = 0; k < frames.Count; k++) { frames[k].effectColor = k == pickIx ? Palette.AuthorityGold : new Color(0, 0, 0, 0.6f); frames[k].effectDistance = k == pickIx ? new Vector2(5f, -5f) : new Vector2(2f, -2f); }
+                if (act != null)
+                {
+                    act.interactable = c.Why == null && c.Option >= 0;
+                    var lt = act.GetComponentInChildren<Text>(); if (lt != null) lt.text = c.Action;
+                }
+            };
+            for (int i = 0; i < cards.Count; i++)
+            {
+                int ix = i;
+                var go = new GameObject("Card" + i, typeof(RectTransform), typeof(RawImage), typeof(Button), typeof(Outline));
+                go.transform.SetParent(grid.transform, false);
+                var raw = go.GetComponent<RawImage>(); raw.texture = RelicArt.Get(cards[i].Art);
+                raw.color = cards[i].Why == null ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f);
+                go.GetComponent<Button>().onClick.AddListener(() => select(ix));
+                frames.Add(go.GetComponent<Outline>());
+                if (cards[i].Why != null)
+                {
+                    var tag = CreatePanel(go.transform, "Tag", new Vector2(0.06f, 0.44f), new Vector2(0.94f, 0.56f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.06f, 0.04f, 0.85f));
+                    CreateText(tag, "T", cards[i].Why.Length > 28 ? "not now" : cards[i].Why, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                }
+            }
+            act = CreateButton(win, "BtnPick", "", new Vector2(0.69f, 0.035f), new Vector2(0.96f, 0.12f), Palette.FromHex("#3E6B2E"),
+                () => { if (selected >= 0 && cards[selected].Why == null && cards[selected].Option >= 0) { int o = cards[selected].Option; CloseSpecialWindow(); pick(o); } });
+            CreateButton(win, "BtnLeave", leaveLabel, new Vector2(0.20f, 0.025f), new Vector2(0.44f, 0.09f), Palette.FromHex("#5A4632"),
+                () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
+            int first = cards.FindIndex(pc => pc.Why == null);
+            select(first >= 0 ? first : 0);
+        }
+
+        /// <summary>Survival of the Fittest: every Mutation as a card; the ones the Queen already grew are greyed out.</summary>
+        void ShowMutationDraft(PlayerState who = null)
+        {
+            var p = who ?? _engine.Players[_engine.CurrentTurnPlayerIndex];
+            var id = _ability != null ? _ability.Id : "evolve";
+            var pool = p.Faction.Equipment.Where(e => !p.QueenMutations.Contains(e.Id)).ToList();
+            var cards = new List<PickCard>();
+            foreach (var m in p.Faction.Equipment)
+            {
+                bool had = p.QueenMutations.Contains(m.Id);
+                cards.Add(new PickCard { Art = m.Id, Name = m.Name, Effect = m.EffectText, Why = had ? "Already grown" : null, Action = $"Draft {m.Name}", Option = had ? -1 : pool.FindIndex(x => x.Id == m.Id), Note = m.EffectText });
+            }
+            int next = p.QueenStage + 1;
+            CardPickWindow("MutationDraft", FactionId.CarnivorousQueen, "Survival of the Fittest",
+                $"The Queen sheds her skin and evolves to Stage {next}, {CrittersGameEngine.QueenStageNames[Mathf.Clamp(next, 0, CrittersGameEngine.QueenStageNames.Length - 1)]}. Click a Mutation to look it over, then draft it.",
+                $"Feeding {p.QueenFeeding}  •  {p.QueenMutations.Count} Mutation{(p.QueenMutations.Count == 1 ? "" : "s")} grown", cards, "Not yet",
+                o => { ClearTileState(); _mpManager.Submit(GameCommand.Ability(id, default(HexCoord), default(HexCoord), o)); RefreshTurnGuide(); });
+        }
+
+        /// <summary>Brewing: the four potions as cards, with what each costs and how many of it you hold.</summary>
+        void ShowBrewWindow(PlayerState who = null)
+        {
+            var p = who ?? _engine.Players[_engine.CurrentTurnPlayerIndex];
+            var id = _ability != null ? _ability.Id : "brew";
+            var brewable = CrittersGameEngine.PotionKinds.Where(k => p.ForagingBag >= CrittersGameEngine.PotionCost(k) && p.Potions.Count(x => x == k) < CrittersGameEngine.PotionsPerType).ToList();
+            var cards = new List<PickCard>();
+            foreach (var k in CrittersGameEngine.PotionKinds)
+            {
+                int cost = CrittersGameEngine.PotionCost(k), held = p.Potions.Count(x => x == k);
+                string why = held >= CrittersGameEngine.PotionsPerType ? $"All {CrittersGameEngine.PotionsPerType} brewed"
+                           : p.ForagingBag < cost ? $"Needs {cost} mushroom{(cost == 1 ? "" : "s")}" : null;
+                cards.Add(new PickCard { Art = "potion_" + k, Name = CrittersGameEngine.PotionName(k), Why = why, Option = brewable.IndexOf(k),
+                    Action = $"Brew {CrittersGameEngine.PotionName(k)} ({cost} mushroom{(cost == 1 ? "" : "s")})",
+                    Note = $"You hold {held} of {CrittersGameEngine.PotionsPerType}. Potions count toward your 6-card limit." });
+            }
+            CardPickWindow("Brewing", FactionId.ToadstoolApothecaries, "The Brewing Bench",
+                "The Toad Herbalist stirs mushrooms from the Foraging Bag into a potion. Click a potion to look it over, then brew it.",
+                $"Foraging Bag: {p.ForagingBag} mushroom{(p.ForagingBag == 1 ? "" : "s")}", cards, "Not now",
+                o => { ClearTileState(); _mpManager.Submit(GameCommand.Ability(id, default(HexCoord), default(HexCoord), o)); RefreshTurnGuide(); });
+        }
+
+        // ---------------- THE CAPYBARA TRADER'S VISIT ----------------
+        /// <summary>Shown instead of the plain choice popup when the Capybara Trader arrives on your tile: the Trader pulling
+        /// his sled up the path on the right, his goods as cards on the left. Returns false when it isn't that choice.</summary>
+        bool RefreshTraderWindow(PendingChoiceState c, bool mine)
+        {
+            if (c == null || c.Kind != "trader_visit" || !mine)
+            {
+                if (_specialKey != null && _specialKey.StartsWith("trader")) CloseSpecialWindow();
+                return false;
+            }
+            string key = "trader|" + c.PlayerIndex + "|" + string.Join(",", _engine.TradedGoodsStall.Select(g => g.Id)) + "|" + _engine.TurnNumber;
+            if (_specialKey == key && _specialWindow != null) return true;
+            var buyer = _engine.Players[c.PlayerIndex];
+            var win = SpecialWindow("TraderVisit", new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.92f));
+            _specialKey = key;
+            SceneBackdrop(win, "UI/trader_bg", 0.62f);
+            Crest(win, FactionId.CapybaraCaravan, new Vector2(0.025f, 0.84f), new Vector2(0.11f, 0.97f));
+            var title = CreateText(win, "Title", "The Capybara Trader arrives", 30, TextAnchor.MiddleLeft, new Vector2(0.125f, 0.89f), new Vector2(0.70f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            title.font = RuinTheme.Display;
+            CreateText(win, "Patter", "<i>\"Fresh from the riverbed, friend! One for you, and the kettle's on at the Wallow.\"</i>\n" + c.Prompt,
+                14, TextAnchor.UpperLeft, new Vector2(0.125f, 0.76f), new Vector2(0.62f, 0.89f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            CreateText(win, "Purse", $"You have {buyer.SpendableCount} to spend.", 15, TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.71f), new Vector2(0.62f, 0.76f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            int n = Mathf.Min(c.Options.Count, _engine.TradedGoodsStall.Count);
+            float x0 = 0.025f, x1 = 0.62f, gap = 0.015f, cw = (x1 - x0 - gap * (Mathf.Max(n, 1) - 1)) / Mathf.Max(n, 3);
+            for (int i = 0; i < n; i++)
+            {
+                int opt = i;
+                var g = _engine.TradedGoodsStall[i];
+                float a = x0 + i * (cw + gap);
+                var slot = new GameObject("Good" + i, typeof(RectTransform));
+                slot.transform.SetParent(win, false);
+                var srt = slot.GetComponent<RectTransform>(); srt.anchorMin = new Vector2(a, 0.20f); srt.anchorMax = new Vector2(a + cw, 0.69f); srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+                var pic = new GameObject("Card", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter), typeof(Outline));
+                pic.transform.SetParent(slot.transform, false);
+                var prt = pic.GetComponent<RectTransform>(); prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+                var fit = pic.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = RelicArt.Aspect;
+                var raw = pic.GetComponent<RawImage>(); raw.texture = RelicArt.Get(g.Id);
+                bool ok = c.OptionEnabled[i];
+                raw.color = ok ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1f);
+                var ol = pic.GetComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f); ol.effectDistance = new Vector2(3f, -3f);
+                AttachCardHover(pic, TradedGoodAsCrafted(g));
+                var b = CreateButton(win, "Buy" + i, ok ? $"Buy {g.Title} ({g.Cost})" : $"Can't afford ({g.Cost})", new Vector2(a, 0.115f), new Vector2(a + cw, 0.185f),
+                    Palette.FromHex("#3A6B6C"), () => { CloseSpecialWindow(); _mpManager.Submit(GameCommand.Choice(opt, default(HexCoord))); });
+                b.interactable = ok;
+                var bt = b.GetComponentInChildren<Text>(); if (bt != null) { bt.resizeTextForBestFit = true; bt.resizeTextMinSize = 10; bt.resizeTextMaxSize = 16; }
+            }
+            CreateButton(win, "BtnLeave", c.CanSkip ? c.SkipLabel : "Close", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
+                () => { CloseSpecialWindow(); _mpManager.Submit(GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord))); });
+            return true;
+        }
+
         // ---------------- THE GIZZARD ----------------
         static Color GemColor(GemType g) => g == GemType.Ruby ? new Color(0.86f, 0.10f, 0.20f) : g == GemType.Emerald ? new Color(0.10f, 0.72f, 0.38f)
                                           : g == GemType.Lapis ? new Color(0.14f, 0.30f, 0.86f) : new Color(1f, 0.74f, 0.12f);

@@ -508,7 +508,7 @@ namespace CrittersOfCalamity.Visuals
             BuildShoreline();
         }
 
-        /// <summary>A sandy skirt under every Forest and Ruin tile at the start (and every tile on the edge of the Continent):
+        /// <summary>A sandy skirt under every tile at the start (forests, ruins and the streams):
         /// it fills the gaps between neighbouring tiles with sand, and on the edge it slopes from the tiles' top edge down
         /// into the sea, so the board meets the water in a shoreline instead of a cliff of tile sides and gaps.</summary>
         private void BuildShoreline()
@@ -519,7 +519,8 @@ namespace CrittersOfCalamity.Visuals
             {
                 var wp = kv.Key.ToWorldPosition(HexRadius);
                 centers.Add(wp);
-                if (kv.Value.BaseTerrain == TileTerrainType.Forest || kv.Value.BaseTerrain == TileTerrainType.Ruin) sandy.Add(wp);
+                // every tile at the start: forests, ruins and the streams through the middle too
+                sandy.Add(wp);
             }
             // corners shared by neighbouring sides use one vertex, so the slope shades smoothly (no line at each corner)
             var weld = new Dictionary<Vector3Int, int>();

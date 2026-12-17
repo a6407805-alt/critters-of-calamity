@@ -43,6 +43,15 @@ namespace CrittersOfCalamity.UI
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
                 if (parts[0] == "ledger" && _engine != null && _engine.NegotiatorPlayer != null) { ShowShrewShop(); return; }
+                if (parts[0] == "evolve") { var q = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen); if (q != null) ShowMutationDraft(q); return; }
+                if (parts[0] == "brewbench") { var t = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.ToadstoolApothecaries); if (t != null) ShowBrewWindow(t); return; }
+                if (parts[0] == "tradervisit" && _engine != null && _engine.TradedGoodsStall.Count > 0)
+                {
+                    var fake = new PendingChoiceState { Kind = "trader_visit", PlayerIndex = _engine.CurrentTurnPlayerIndex, Title = "The Capybara Trader is here",
+                        Prompt = "The Capybara Trader arrived on your tile. You may buy one Traded Good, or not.", CanSkip = true, SkipLabel = "Don't buy anything" };
+                    foreach (var g in _engine.TradedGoodsStall) { fake.Options.Add(g.Title); fake.OptionEnabled.Add(true); }
+                    RefreshTraderWindow(fake, true); return;
+                }
                 if (parts[0] == "uishot") { ScreenCapture.CaptureScreenshot("Builds/UiShot.png"); return; }
                 if (parts[0] == "select" && _boardRenderer != null && parts.Length > 2) { int q, r; if (int.TryParse(parts[1], out q) && int.TryParse(parts[2], out r)) _boardRenderer.SelectHex(new HexCoord(q, r)); return; }
                 if (parts[0] == "actions") { int n = 40; if (parts.Length > 1) int.TryParse(parts[1], out n); StartCoroutine(DebugRandomActions(n)); return; }
