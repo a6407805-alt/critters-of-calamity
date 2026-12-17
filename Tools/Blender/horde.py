@@ -1,4 +1,4 @@
-# Scripted Horde of the Millions miniatures (Blender 5.x, headless bpy): the Millions rabbit and the King of the Millions.
+# Scripted Horde of Millions miniatures (Blender 5.x, headless bpy): the Millions rabbit and the King of the Millions.
 #   python3 horde.py <Millions.fbx> <KingOfTheMillions.fbx> <preview.png>
 import bpy, math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

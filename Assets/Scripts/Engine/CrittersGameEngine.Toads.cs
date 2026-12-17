@@ -32,7 +32,7 @@ namespace CrittersOfCalamity.Engine
         public static RelicCardDef RottenRelicCard => new RelicCardDef
         {
             Id = "rotten_relic", Name = "Rotten Relic", CopiesInDeck = 0, Cost = new ResourceCost(), DisassembleGain = new ResourceCost(),
-            EffectText = "Rotten (Toadstool Apothecaries): when drawn, 1 random unit of yours gains 1 poison counter and the Apothecaries gain 1 Authority. It can't be crafted or disassembled; it stays in your hand and counts toward your 6-card limit. In the Excavation Area it gives the Apothecaries 1 Authority, and anyone may clear it away for free in their Excavation phase."
+            EffectText = "Rotten (Toadstool Apothecaries): when drawn, 1 random unit of yours gains 1 poison counter and the Apothecaries gain 1 Authority. It can't be unearthed, assembled or disassembled; it stays in your hand and counts toward your 6-card limit. In the Excavation Area it gives the Apothecaries 1 Authority and rots away at the end of the round. The Apothecaries' own Rotten Relics have no effect: they can Compost each into 1 mushroom."
         };
         static bool IsRotten(RelicCardDef c) => c != null && c.Id == "rotten_relic";
 
@@ -116,6 +116,8 @@ namespace CrittersOfCalamity.Engine
             for (int i = 0; i < frogs.Count; i++) PoisonRandomUnit(attacker.PlayerIndex, "Fragile", t);
             Log($"Fragile! {frogs.Count} Frog(s) at {t.Coord} burst into poison and the battle is over before it began.");
             Announce("Fragile!", $"{attacker.DisplayName} attacked the Frogs at {t.Coord}: {frogs.Count} of them burst at once, poisoning {attacker.DisplayName}'s units there, and the battle ends.");
+            // the Frogs popping counts as a won battle for the attacker (Curly Tail's Momentum and Pillage)
+            if (attacker.Faction.Id == FactionId.CurlyTail) { CurlyMomentumUp(attacker); CurlyWinEffects(attacker); }
             return true;
         }
 
@@ -158,7 +160,7 @@ namespace CrittersOfCalamity.Engine
             if (fresh > 0)
             {
                 AwardAuthority(ap.PlayerIndex, fresh, "a Rotten Relic in the Excavation Area");
-                Announce("Rotten Relic", $"{fresh} Rotten Relic{(fresh == 1 ? "" : "s")} turned up in the Excavation Area: the Toadstool Apothecaries gain {fresh} Authority. It blocks that slot until someone clears it away: in your Excavation phase you can take it for free (it goes back to the Apothecaries' supply, it isn't drawn, and it doesn't use your unearth).");
+                Announce("Rotten Relic", $"{fresh} Rotten Relic{(fresh == 1 ? "" : "s")} turned up in the Excavation Area: the Toadstool Apothecaries gain {fresh} Authority. It blocks that slot until it rots away at the end of the round; nobody can unearth it.");
             }
             RelicDiscardPile.RemoveAll(IsRotten);   // a discarded Rotten card goes back to the Apothecaries' supply
             foreach (var p in Players)
@@ -167,14 +169,8 @@ namespace CrittersOfCalamity.Engine
                 int newRelics = handRot - p.RottenRelicsSeen, newRes = pileRot - p.RottenResourcesSeen;
                 if (p == ap)
                 {
-                    // the Apothecaries' own draws: discard and draw again, no effect
-                    for (int k = 0; k < Mathf.Max(0, newRelics); k++)
-                    {
-                        p.RelicHand.Remove(p.RelicHand.Last(IsRotten));
-                        var again = DrawRelicCard();
-                        if (again != null && !IsRotten(again)) p.RelicHand.Add(again);
-                        Log($"{p.DisplayName} drew their own Rotten Relic: it goes back to the supply and they draw again.");
-                    }
+                    // the Apothecaries' own Rotten Relics stay in their hand with no effect: Compost turns each into a mushroom
+                    if (newRelics > 0) Log($"{p.DisplayName} drew their own Rotten Relic: no effect, and they can Compost it into a mushroom.");
                     for (int k = 0; k < Mathf.Max(0, newRes); k++)
                     {
                         p.ResourcePile.RemoveAt(p.ResourcePile.LastIndexOf(ResourceType.Rotten));
@@ -196,6 +192,16 @@ namespace CrittersOfCalamity.Engine
                 p.RottenRelicsSeen = handRot;
                 p.RottenResourcesSeen = pileRot;
             }
+        }
+
+        /// <summary>The end of each round: Rotten Relics in the Excavation Area rot away (back to the Apothecaries' supply)
+        /// and their slots refill.</summary>
+        void RotAwayExcavation()
+        {
+            int n = ExcavationArea.RemoveAll(IsRotten);
+            if (n == 0) return;
+            RefillExcavationArea();
+            Log($"End of the round: {n} Rotten Relic{(n == 1 ? "" : "s")} rotted away in the Excavation Area, and the slots refilled.");
         }
 
         // ---------------- turn hooks ----------------
@@ -255,6 +261,25 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
             }
+
+            // Compost (free): a Rotten Relic in the Apothecaries' hand becomes 1 mushroom in the Foraging Bag
+            L.Add(new AbilitySpec
+            {
+                Id = "compost", Name = "Compost a Rotten Relic", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free (no action), as often as you like: discard a Rotten Relic from your hand and put 1 mushroom in your Foraging Bag. The Rotten Relic goes back to your supply.",
+                Check = pl => !pl.RelicHand.Any(IsRotten) ? "No Rotten Relic in your hand." :
+                              SeedTokensOut >= SeedTokenSupply ? "All 8 Seed and Mushroom Tokens are in use." : null,
+                Run = (pl, a, b, o) =>
+                {
+                    var r = pl.RelicHand.FirstOrDefault(IsRotten);
+                    if (r == null || SeedTokensOut >= SeedTokenSupply) return false;
+                    pl.RelicHand.Remove(r);
+                    pl.RottenRelicsSeen = pl.RelicHand.Count(IsRotten);
+                    pl.ForagingBag++;
+                    Log($"{pl.DisplayName} composted a Rotten Relic into 1 mushroom (Foraging Bag: {pl.ForagingBag}).");
+                    return true;
+                }
+            });
 
             // Plant (free, once per Garden each turn): a Seed Token on a Garden with one of your Frogs
             L.Add(new AbilitySpec
@@ -356,6 +381,12 @@ namespace CrittersOfCalamity.Engine
                             var at = i == 0 || !Board.ContainsKey(b) || !croakTarget(Board[b]) ? a : b;
                             var to = Board[at];
                             var f = frogs[i];
+                            // a Frog that won't burst needs room on its landing tile (6 per faction, 12 in all)
+                            if (!to.Units.Any(u => !mine(u)) && !CanAddUnitToTile(to, me))
+                            {
+                                Log($"Croak: no room for another Frog at {at}, so it stays put.");
+                                continue;
+                            }
                             from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true;
                             int n = BurstOnLanding(to, new List<UnitInstance> { f }, pl);
                             burst += n;

@@ -108,7 +108,7 @@ namespace CrittersOfCalamity.Engine
             s.Add(Page("Picking factions and turn order",
                 "The game draws the turn order at random and reveals it card by card: 1st, 2nd, 3rd, 4th. " +
                 "Factions are then picked in reverse turn order, so whoever goes last gets the first pick.\n\n" +
-                "In this tutorial you are <b>Curly Tail's Warband</b>, with the <b>Trouble Making Tanukis</b> and the <b>Horde of the Millions</b> at the table."));
+                "In this tutorial you are <b>Curly Tail's Warband</b>, with the <b>Trouble Making Tanukis</b> and the <b>Horde of Millions</b> at the table."));
             s.Add(Page("Setup",
                 "Setup happens in <b>reverse turn order</b>: the player who goes last sets up first. On your setup step the game highlights the legal tiles in green and you click one.\n\n" +
                 "Setup rules: you can't set up next to another faction's start, and nobody may set up within <b>2 tiles of the Penguins</b> (and the Penguins may not set up within 2 tiles of anyone else). " +

@@ -386,18 +386,20 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "deep_sea_fishing", Name = "Deep Sea Fishing", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per Main phase, uses 1 Main phase action: a Penguin standing on the Frozen Harbor's tile fishes the open sea and brings back 1 Authority.",
-                Prompt1 = "Click the Frozen Harbor tile with your Penguin.",
+                Summary = "Once per Main phase, uses 1 Main phase action: the Emperor Penguin standing on the Frozen Harbor's tile fishes the open sea and brings back 1 Authority.",
+                Prompt1 = "Click the Frozen Harbor tile with the Emperor Penguin.",
                 Check = pl => Uses("deep_sea_fishing") > 0 ? "Already used this Main phase." : MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
-                              !HarborOnBoard(pl) ? "The Frozen Harbor isn't on the board." : null,
-                Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.FrozenHarbor && t.Building.OwnerPlayerIndex == me && Has(t, pl, "penguin"),
+                              !HarborOnBoard(pl) ? "The Frozen Harbor isn't on the board." :
+                              !Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.FrozenHarbor && t.Building.OwnerPlayerIndex == me && Has(t, pl, "emperor_penguin"))
+                                  ? "The Emperor Penguin has to stand on the Frozen Harbor's tile." : null,
+                Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.FrozenHarbor && t.Building.OwnerPlayerIndex == me && Has(t, pl, "emperor_penguin"),
                 Run = (pl, a, b, o) =>
                 {
                     MarkUsed("deep_sea_fishing");
                     MainPhaseActionsRemaining--;
                     int gain = 1;
-                    AwardAuthority(me, gain, $"Deep Sea Fishing: a Penguin fished from the Frozen Harbor at {a}");
-                    Announce("Deep Sea Fishing", $"{pl.DisplayName}'s Penguin fished the deep sea from the Frozen Harbor and brought back {gain} Authority.");
+                    AwardAuthority(me, gain, $"Deep Sea Fishing: the Emperor Penguin fished from the Frozen Harbor at {a}");
+                    Announce("Deep Sea Fishing", $"{pl.DisplayName}'s Emperor Penguin fished the deep sea from the Frozen Harbor and brought back {gain} Authority.");
                     return true;
                 }
             });

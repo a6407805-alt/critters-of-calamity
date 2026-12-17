@@ -258,6 +258,9 @@ namespace CrittersOfCalamity.Engine
                 case "forbidden_jar":
                     ResolveForbiddenJar(p, tile);
                     break;
+                case "round1_rebuild":
+                    ResolveRoundOneRebuild(p, c.Tiles.Contains(tile) ? tile : c.Tiles[0]);
+                    break;
                 case "windmill":
                     if (!skip) ResolveWindmill(p, tile);
                     break;

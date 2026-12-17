@@ -48,7 +48,7 @@ namespace CrittersOfCalamity.Engine
             var mine = Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == me)).Select(t => t.Coord).ToList();
             foreach (var t in Board.Values)
                 if (!(t.Overlay != FactionOverlayTileType.None && t.OverlayOwnerPlayerIndex == me) &&
-                    !(p.Faction.Id == FactionId.CapybaraCaravan && t.BaseTerrain == TileTerrainType.Stream && t.Overlay == FactionOverlayTileType.None) &&
+                    !(p.Faction.Id == FactionId.CapybaraCaravan && (t.BaseTerrain == TileTerrainType.Stream || t.EffectiveTerrain == TileTerrainType.Stream)) &&   // Stream Tiles never go on a stream
                     mine.Any(c => HexCoord.Distance(c, t.Coord) <= 2))
                     list.Add(t.Coord);
             return list;

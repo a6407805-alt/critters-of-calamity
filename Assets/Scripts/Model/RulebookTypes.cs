@@ -7,7 +7,7 @@ namespace CrittersOfCalamity.Model
     /// <summary>
     /// Core Rulebook: Eight Faction Edition
     /// 1. Curly Tail's Warband
-    /// 2. Horde of the Millions
+    /// 2. Horde of Millions
     /// 3. Platypus Papacy
     /// 4. Trouble Making Tanukis
     /// 5. Necro-mouser
@@ -95,7 +95,7 @@ namespace CrittersOfCalamity.Model
     {
         None = 0,
         WarParty,        // Curly Tail's Warband (5 pieces)
-        Burrow,          // Horde of the Millions (3 pieces)
+        Burrow,          // Horde of Millions (3 pieces)
         TheCitadel,      // Platypus Papacy (1 piece, can be placed on forest or stream)
         Shrine,          // Trouble Making Tanukis (3 pieces)
         Bunker,          // Firestarting Squirrels (3 pieces)
@@ -133,8 +133,8 @@ namespace CrittersOfCalamity.Model
     public enum TokenType
     {
         None = 0,
-        Gluttony,        // Horde of the Millions (3 pieces)
-        Catapult,        // Horde of the Millions (2 pieces, any player can craft, 2 uses each)
+        Gluttony,        // Horde of Millions (3 pieces)
+        Catapult,        // Horde of Millions (2 pieces, any player can craft, 2 uses each)
         HolyRelic,       // Platypus Papacy (2 pieces, can be placed on stream with Citadel)
         SupplyLine,      // Curly Tail's Warband (8 pieces)
         Coin,            // Trouble Making Tanukis (20 pieces, 12 placed in setup after all players)

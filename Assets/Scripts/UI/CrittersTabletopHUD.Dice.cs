@@ -75,7 +75,7 @@ namespace CrittersOfCalamity.UI
                 string who = roll.seat >= 0 && roll.seat < _engine.Players.Count ? _engine.Players[roll.seat].DisplayName : "";
                 _diceAtkName.rectTransform.anchorMax = new Vector2(0.96f, 0.22f);
                 _diceAtkName.text = roll.what;
-                _diceTitle.text = (who.Length > 0 ? who + " rolls" : "Rolling") + (roll.sides == 3 ? " (1 to 3)..." : " a die...");
+                _diceTitle.text = (who.Length > 0 ? who + " rolls" : "Rolling") + (roll.sides == 3 ? " (1 to 3)..." : roll.sides == 4 ? " (0 to 3)..." : " a die...");
                 _diceOverlay.transform.SetAsLastSibling();
                 _diceOverlay.SetActive(true);
                 float t = 0f, nextFace = 0f;
@@ -83,7 +83,7 @@ namespace CrittersOfCalamity.UI
                 {
                     if (t >= nextFace)
                     {
-                        _diceAtkFace.text = UnityEngine.Random.Range(1, roll.sides + 1).ToString();
+                        _diceAtkFace.text = (UnityEngine.Random.Range(1, roll.sides + 1) - (roll.sides == 4 ? 1 : 0)).ToString();   // the 4-sided Knockoff die reads 0 to 3
                         nextFace = t + Mathf.Lerp(0.06f, 0.25f, t / EffectRollSeconds);
                     }
                     atkBox.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 22f) * 14f * (1f - t / EffectRollSeconds));
@@ -91,8 +91,9 @@ namespace CrittersOfCalamity.UI
                     yield return null;
                 }
                 atkBox.localRotation = Quaternion.identity;
-                _diceAtkFace.text = roll.result.ToString();
-                _diceTitle.text = (who.Length > 0 ? who + " rolled " : "Rolled ") + roll.result;
+                int shown = roll.sides == 4 ? roll.result - 1 : roll.result;
+                _diceAtkFace.text = shown.ToString();
+                _diceTitle.text = (who.Length > 0 ? who + " rolled " : "Rolled ") + shown;
                 yield return new WaitForSecondsRealtime(0.9f);
                 _diceOverlay.SetActive(false);
                 atkBox.anchorMin = oldMin; atkBox.anchorMax = oldMax;

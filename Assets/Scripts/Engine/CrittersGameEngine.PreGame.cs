@@ -319,9 +319,9 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
                 case FactionId.GlacierKingdom: return "Click 2 tiles next to each other, with no enemy units and no faction tile. Each becomes a Glacier Tile with 2 Penguins; the first also gets an Igloo.";
                 case FactionId.GoatCabal: return "Click a forest or ruin tile at least 2 tiles away from every enemy piece for 4 Goats and a Summoning Circle.";
-                case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building for the Consul, a Legionary, a Centurion and a tier 1 Fortress.";
-                case FactionId.Cockatrice: return "Click a forest tile at least 3 tiles away from every Shiny Token for the Cockatrice.";
-                case FactionId.ToadstoolApothecaries: return "Click a forest tile at least 2 tiles from every other player's pieces for a Garden, 3 Frogs and the Toad Herbalist. No one else may set up within 1 tile of your pieces.";
+                case FactionId.Kaiser: return "Click a ruin tile with no enemy units and no building, more than 3 tiles from every other player's pieces, for the Consul, a Legionary, a Centurion and a tier 1 Fortress. If no ruin qualifies, any free ruin will do. No one else may set up within 3 tiles of your pieces.";
+                case FactionId.Cockatrice: return "Click a forest tile at least 3 tiles away from every Shiny Token, and more than 3 tiles from every other player's pieces, for the Cockatrice. No one else may set up within 3 tiles of it.";
+                case FactionId.ToadstoolApothecaries: return "Click a forest tile more than 3 tiles from every other player's pieces for a Garden, 3 Frogs and the Toad Herbalist. No one else may set up within 3 tiles of your pieces.";
                 case FactionId.ShrewdNegotiators: return "Click a forest tile at least 3 tiles from every other player's pieces for the Mole and Shrew, a Black Market and 2 Thugs. No one else may set up within 2 tiles of your pieces.";
             }
             return "Click a tile.";
@@ -338,9 +338,36 @@ namespace CrittersOfCalamity.Engine
             Board.Values.Any(t => t.Building != null && t.Building.OwnerPlayerIndex >= 0 && t.Building.OwnerPlayerIndex != seat &&
                                   (type == null || t.Building.Type == type.Value) && HexCoord.Distance(t.Coord, c) <= ring);
 
+        /// <summary>Set while the Consul has no ruin that passes the usual setup rules: then any free ruin will do.</summary>
+        bool _kaiserRuinFallback, _kaiserChecking;
+
+        /// <summary>Whether the Consul has a ruin that passes every setup rule (if not, the Consul may pick any free ruin).</summary>
+        bool KaiserHasLegalRuin(PlayerState p, IList<HexCoord> picksSoFar)
+        {
+            bool was = _kaiserRuinFallback;
+            _kaiserRuinFallback = false;
+            bool any = Board.Values.Any(t => t.EffectiveTerrain == TileTerrainType.Ruin && IsLegalSetupTile(p, t.Coord, picksSoFar, out _));
+            _kaiserRuinFallback = was;
+            return any;
+        }
+
         public bool IsLegalSetupTile(PlayerState p, HexCoord c, IList<HexCoord> picksSoFar, out string reason)
         {
             reason = null;
+            if (p.Faction.Id == FactionId.Kaiser && !_kaiserRuinFallback && !_kaiserChecking)
+            {
+                _kaiserChecking = true;
+                bool none = !KaiserHasLegalRuin(p, picksSoFar);
+                _kaiserChecking = false;
+                if (none)
+                {
+                    if (!Board.TryGetValue(c, out var rt)) { reason = "That isn't a tile."; return false; }
+                    if (rt.EffectiveTerrain != TileTerrainType.Ruin) { reason = "No ruin passes the setup rules, so the Consul may pick any free ruin."; return false; }
+                    if (rt.Building != null) { reason = "That ruin already has a building."; return false; }
+                    if (rt.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) { reason = "That tile has enemy units."; return false; }
+                    return true;
+                }
+            }
             if (!Board.TryGetValue(c, out var tile)) { reason = "That isn't a tile."; return false; }
             if (picksSoFar.Contains(c)) { reason = "You already picked that tile."; return false; }
 
@@ -395,20 +422,23 @@ namespace CrittersOfCalamity.Engine
             else if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= SquirrelSetupRing && t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)))
             { reason = "The Squirrels must set up at least 4 tiles away from every other player's units."; return false; }
 
-            // Keep-away rings, both ways: the Toadstool Apothecaries set up 2+ tiles from other factions' pieces, the Shrewd
-            // Negotiators 3+ tiles (nobody else may set up that close to them either).
-            foreach (var kv in new[] { new KeyValuePair<FactionId, int>(FactionId.ToadstoolApothecaries, 1), new KeyValuePair<FactionId, int>(FactionId.ShrewdNegotiators, 2) })
+            // Keep-away rings, both ways: the Chicken Consul, the Cockatrice and the Toadstool Apothecaries keep 3 tiles from
+            // other factions' pieces, the Shrewd Negotiators 2 (nobody else may set up that close to them either).
+            foreach (var kv in new[] { new KeyValuePair<FactionId, int>(FactionId.ToadstoolApothecaries, 3), new KeyValuePair<FactionId, int>(FactionId.Kaiser, 3),
+                                       new KeyValuePair<FactionId, int>(FactionId.Cockatrice, 3), new KeyValuePair<FactionId, int>(FactionId.ShrewdNegotiators, 2) })
             {
-                string who = kv.Key == FactionId.ToadstoolApothecaries ? "Toadstool Apothecaries" : "Shrewd Negotiators";
+                if (_kaiserRuinFallback && p.Faction.Id == FactionId.Kaiser) continue;   // no legal ruin: the Consul picks any free ruin
+                string who = kv.Key == FactionId.ToadstoolApothecaries ? "Toadstool Apothecaries" : kv.Key == FactionId.Kaiser ? "Chicken Consul" :
+                             kv.Key == FactionId.Cockatrice ? "Cockatrice" : "Shrewd Negotiators";
                 Func<HexTileState, int, bool> owns = (t, seat) => t.Units.Any(u => u.OwnerPlayerIndex == seat) || (t.Building != null && t.Building.OwnerPlayerIndex == seat);
                 if (p.Faction.Id == kv.Key)
                 {
                     if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= kv.Value && Players.Any(o => o.PlayerIndex != p.PlayerIndex && owns(t, o.PlayerIndex))))
-                    { reason = $"The {who} set up at least {kv.Value + 1} tiles away from every other player's pieces."; return false; }
+                    { reason = $"The {who} set up more than {kv.Value} tiles away from every other player's pieces."; return false; }
                 }
                 else foreach (var o in Players.Where(o => o.PlayerIndex != p.PlayerIndex && o.Faction != null && o.Faction.Id == kv.Key))
                     if (Board.Values.Any(t => HexCoord.Distance(t.Coord, c) <= kv.Value && owns(t, o.PlayerIndex)))
-                    { reason = $"Too close to the {who} (everyone sets up at least {kv.Value + 1} tiles away from them)."; return false; }
+                    { reason = $"Too close to the {who} (no one sets up within {kv.Value} tiles of them)."; return false; }
             }
 
             // Nobody else may place within 2 tiles of a Goat unit during setup.

@@ -80,6 +80,25 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>Units knocked out are still on screen, falling over.</summary>
         public bool RemovalsPlaying => _ghosts.Keys.Any(k => k != null);
 
+        /// <summary>Any unit is still walking to where the last action put it.</summary>
+        public bool UnitsWalking => BoardAnim.Enabled && _piecesRoot != null && _piecesRoot.GetComponentsInChildren<PieceMotion>().Any(m => m.Walking);
+
+        /// <summary>Before a battle's first prompt: the two sides on the tile square off and trade a quick blow.
+        /// Returns how long it lasts (seconds of real time).</summary>
+        public float PreBattleClash(HexCoord tile, int attacker, int defender)
+        {
+            if (!BoardAnim.Enabled) return 0f;
+            var ms = UnitMotionsOn(tile).ToList();
+            var att = ms.Where(m => OwnerOf(m) == attacker).ToList();
+            var def = ms.Where(m => OwnerOf(m) == defender).ToList();
+            if (att.Count == 0 || def.Count == 0) return 0f;
+            Vector3 ca = att.Aggregate(Vector3.zero, (v, m) => v + m.Home) / att.Count, cd = def.Aggregate(Vector3.zero, (v, m) => v + m.Home) / def.Count;
+            float start = BoardAnim.Clock, end = start + 0.9f;
+            foreach (var m in att) m.Fight(cd - m.Home, start, end, 0f, 0.10f * K);
+            foreach (var m in def) m.Fight(ca - m.Home, start, end, 0.2f, 0.06f * K);
+            return 0.9f / Mathf.Max(0.25f, BoardAnim.Speed);
+        }
+
         /// <summary>A battle's lunges are still playing (or waiting for the dice to land).</summary>
         public bool FightRunning => BoardAnim.Enabled && _actions.Any(a => a.Battle && (!a.Started || BoardAnim.Clock < a.End));
 
@@ -118,6 +137,12 @@ namespace CrittersOfCalamity.Visuals
         {
             var tag = m.GetComponent<PieceRef>();
             return tag != null && tag.Unit != null ? tag.Unit.OwnerPlayerIndex : -1;
+        }
+
+        private string UnitIdOf(PieceMotion m)
+        {
+            var tag = m.GetComponent<PieceRef>();
+            return tag != null && tag.Unit != null && tag.Unit.Definition != null ? tag.Unit.Definition.Id : null;
         }
 
         private IEnumerable<PieceMotion> UnitMotionsOn(HexCoord c)

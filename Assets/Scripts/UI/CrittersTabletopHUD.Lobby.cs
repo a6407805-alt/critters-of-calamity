@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -202,9 +203,9 @@ namespace CrittersOfCalamity.UI
             var notes = Panel("notes");
             CreateText(notes, "NotesTitle", "PATCH NOTES", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            var notesText = CreateScrollingText(notes, "PatchNotes", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.87f), 15, Palette.ParchmentMap);
             var notesAsset = Resources.Load<TextAsset>("PatchNotes");
-            notesText.text = notesAsset == null ? "No patch notes found." : FormatPatchNotes(notesAsset.text);
+            CreateScrollingTextBlocks(notes, "PatchNotes", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.87f), 15, Palette.ParchmentMap,
+                notesAsset == null ? new List<string> { "No patch notes found." } : PatchNoteBlocks(notesAsset.text));
 
             // Saved games: play one here, or host it online so everyone rejoins their old seat
             var load = Panel("load");
@@ -232,7 +233,7 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             CreateText(tut, "TutBody",
                 "New to Critters of Calamity? The tutorial plays a full turn of Curly Tail's Warband for you, step by step: " +
-                "picking factions, setup, every phase of a turn, a battle against the Horde of the Millions, and the rules around them.\n\n" +
+                "picking factions, setup, every phase of a turn, a battle against the Horde of Millions, and the rules around them.\n\n" +
                 "A popup explains each step. Read it, then click Next whenever you're ready. You can leave at any time.", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             CreateButton(tut, "BtnStartTutorial", "Start the tutorial", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
@@ -372,6 +373,20 @@ namespace CrittersOfCalamity.UI
                 CreateButton(row, "BtnDelete", "Delete", new Vector2(0.81f, 0.08f), new Vector2(0.98f, 0.46f), RuinTheme.Ember, () =>
                     ShowConfirm("Delete this save?", "It can't be brought back.", () => { CrittersMultiplayerSessionManager.DeleteSave(e.Path); RefreshSavesList(); }, "Delete", "Keep it"));
             }
+        }
+
+        /// <summary>The patch notes as one text block per version (one Text can't hold them all).</summary>
+        private static List<string> PatchNoteBlocks(string raw)
+        {
+            var blocks = new List<string>();
+            var cur = new System.Text.StringBuilder();
+            foreach (var line in raw.Replace("\r", "").Split('\n'))
+            {
+                if (line.Trim().StartsWith("Version ") && cur.Length > 0) { blocks.Add(FormatPatchNotes(cur.ToString()).TrimEnd()); cur.Clear(); }
+                cur.AppendLine(line);
+            }
+            if (cur.Length > 0) blocks.Add(FormatPatchNotes(cur.ToString()).TrimEnd());
+            return blocks;
         }
 
         /// <summary>"Version x" lines become gold headers and every other line a bullet.</summary>

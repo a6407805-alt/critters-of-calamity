@@ -207,9 +207,10 @@ namespace CrittersOfCalamity.Multiplayer
                 // resources over the limit are allowed during a turn; each player discards down at the end of their own turn
                 bool ok = ApplyUnchecked(engine, cmd);
                 if (ok && engine.Roads.Count > 0) engine.SweepCoveredRoads();   // a faction tile laid over a road or bridge removes it
-                if (ok && engine.Shinies.Count > 0) engine.SweepShinies();      // a removed shiny holder passes on or drops its shiny
+                if (ok) engine.SweepShinies();                                  // a removed shiny holder passes on or drops its shiny
                 if (ok) engine.SweepNegotiators();                              // a hurt Mole and Shrew split
                 if (ok) engine.SweepRotten();                                   // Rotten cards that reached a hand go off
+                if (ok) engine.SweepRoundOneRebuilds();                         // a building destroyed in round 1 is rebuilt
                 return ok;
             }
             catch (Exception ex)

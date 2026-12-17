@@ -358,6 +358,66 @@ namespace CrittersOfCalamity.UI
                                           : g == GemType.Lapis ? new Color(0.14f, 0.30f, 0.86f) : new Color(1f, 0.74f, 0.12f);
         static string GizzardBonus(GemType g) => g == GemType.Ruby ? "+1 Attack" : g == GemType.Emerald ? "+1 HP" : g == GemType.Lapis ? "+1 Defense" : "+1 move";
 
+        /// <summary>The Gizzard cheatsheet: what each gem gives while it sits in the Gizzard, and which gems each combination needs.
+        /// Anyone can open it from the Turn Guide or the Gizzard window.</summary>
+        void ShowGizzardCheatsheet(PlayerState ck)
+        {
+            var win = SpecialWindow("GizzardSheet", new Vector2(0.22f, 0.14f), new Vector2(0.78f, 0.88f));
+            _specialKey = "sheet_gizzard";
+            Crest(win, FactionId.Cockatrice, new Vector2(0.03f, 0.85f), new Vector2(0.12f, 0.97f));
+            var title = CreateText(win, "Title", "Gizzard cheatsheet", 30, TextAnchor.MiddleLeft, new Vector2(0.14f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            title.font = RuinTheme.Display;
+            CreateText(win, "Sub", "Each shiny the Cockatrice eats goes into its Gizzard (4 gems at most). Gems give their bonus while they stay; spending a combination grinds those gems away.",
+                14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+
+            // gem bonuses
+            CreateText(win, "GemsHead", "Gems", 18, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.73f), new Vector2(0.45f, 0.79f), Vector2.zero, Vector2.zero, Palette.AuthorityGold).font = RuinTheme.Bold;
+            var gems = new[] { GemType.Ruby, GemType.Emerald, GemType.Lapis, GemType.Topaz };
+            for (int i = 0; i < gems.Length; i++)
+            {
+                float y1 = 0.72f - i * 0.12f, y0 = y1 - 0.10f;
+                var row = CreatePanel(win, "Gem" + i, new Vector2(0.04f, y0), new Vector2(0.45f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+                GemDiamond(row, gems[i], new Vector2(0.03f, 0.15f), new Vector2(0.03f, 0.85f));
+                CreateText(row, "Name", $"<b>{CrittersGameEngine.GemName(gems[i])}</b>   <color=#B9AE92>{GizzardBonus(gems[i])} to the Cockatrice</color>", 15, TextAnchor.MiddleLeft,
+                    new Vector2(0.22f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            }
+
+            // combinations
+            CreateText(win, "CombosHead", "Combinations (once per Main phase, free)", 18, TextAnchor.MiddleLeft, new Vector2(0.49f, 0.73f), new Vector2(0.97f, 0.79f), Vector2.zero, Vector2.zero, Palette.AuthorityGold).font = RuinTheme.Bold;
+            var combos = new (string Name, string Need, GemType[] Example, string Effect)[]
+            {
+                ("Gem Fever", "Any 2 different gems", new[] { GemType.Ruby, GemType.Lapis }, "One extra Oh Shiny! this turn."),
+                ("Confounding Glare", "Any 3 different gems", new[] { GemType.Ruby, GemType.Emerald, GemType.Topaz }, "Push every enemy unit within 2 tiles of the Cockatrice 1 tile away (not shiny holders)."),
+                ("Transmutation", "3 of the same gem", new[] { GemType.Emerald, GemType.Emerald, GemType.Emerald }, "Gain 2 Gold. Works even when the Cockatrice is off the board."),
+            };
+            for (int i = 0; i < combos.Length; i++)
+            {
+                float y1 = 0.72f - i * 0.16f, y0 = y1 - 0.145f;
+                var row = CreatePanel(win, "Combo" + i, new Vector2(0.49f, y0), new Vector2(0.97f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+                for (int k = 0; k < combos[i].Example.Length; k++)
+                    GemDiamond(row, combos[i].Example[k], new Vector2(0.02f + k * 0.065f, 0.55f), new Vector2(0.02f + k * 0.065f, 0.92f));
+                CreateText(row, "Name", $"<b>{combos[i].Name}</b>  <color=#E9C46A>{combos[i].Need}</color>", 15, TextAnchor.MiddleLeft,
+                    new Vector2(0.24f, 0.52f), new Vector2(0.98f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                CreateText(row, "Effect", $"<color=#B9AE92>{combos[i].Effect}</color>", 13, TextAnchor.UpperLeft,
+                    new Vector2(0.03f, 0.04f), new Vector2(0.98f, 0.52f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            }
+
+            // what is in the Gizzard now
+            string now = ck == null || ck.Gizzard.Count == 0 ? "nothing yet" : string.Join(", ", ck.Gizzard.Select(x => CrittersGameEngine.GemName((GemType)x)));
+            CreateText(win, "Now", $"In the Gizzard now: <b>{now}</b>", 16, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.14f), new Vector2(0.97f, 0.22f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), CloseSpecialWindow);
+        }
+
+        void GemDiamond(RectTransform parent, GemType g, Vector2 min, Vector2 max)
+        {
+            var stone = CreatePanel(parent, "Stone", min, max, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, GemColor(g));
+            var sImg = stone.GetComponent<Image>(); sImg.sprite = null; sImg.color = GemColor(g);
+            var sFit = stone.gameObject.AddComponent<AspectRatioFitter>(); sFit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; sFit.aspectRatio = 1f;
+            stone.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            stone.localScale = Vector3.one * 0.72f;
+            var so = stone.gameObject.AddComponent<Outline>(); so.effectColor = Color.Lerp(GemColor(g), Color.white, 0.6f); so.effectDistance = new Vector2(2f, -2f);
+        }
+
         /// <summary>Shown instead of the plain choice popup while the Cockatrice player picks a Gizzard combination.
         /// Returns false when it isn't the Gizzard's choice (or isn't yours), so the plain popup handles it.</summary>
         bool RefreshGizzardWindow(PendingChoiceState c, bool mine)
@@ -368,6 +428,7 @@ namespace CrittersOfCalamity.UI
                 return false;
             }
             var ck = _engine.Players[c.PlayerIndex];
+            if (_specialKey == "sheet_gizzard" && _specialWindow != null) return true;   // the cheatsheet is open on top: leave it
             string key = "gizzard|" + string.Join(",", ck.Gizzard) + "|" + c.Options.Count;
             if (_specialKey == key && _specialWindow != null) return true;
             var win = SpecialWindow("Gizzard", new Vector2(0.20f, 0.16f), new Vector2(0.80f, 0.86f));
@@ -414,6 +475,8 @@ namespace CrittersOfCalamity.UI
                     () => { CloseSpecialWindow(); _mpManager.Submit(GameCommand.Choice(opt, default(HexCoord))); });
                 box.gameObject.AddComponent<LayoutElement>().preferredHeight = 78f;
             }
+            CreateButton(win, "BtnSheet", "Cheatsheet", new Vector2(0.03f, 0.025f), new Vector2(0.20f, 0.09f), Palette.FromHex("#3A4B63"),
+                () => ShowGizzardCheatsheet(ck));
             CreateButton(win, "BtnKeep", "Keep the gems", new Vector2(0.38f, 0.025f), new Vector2(0.62f, 0.09f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); _mpManager.Submit(GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord))); });
             return true;

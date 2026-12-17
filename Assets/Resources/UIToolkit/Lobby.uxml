@@ -52,6 +52,7 @@
                             <ui:Button name="link-load" class="btn btn--small" text="Load a saved game" />
                             <ui:Button name="link-tutorial" class="btn btn--small" text="Tutorial" />
                             <ui:Button name="link-rules" class="btn btn--small" text="Rulebook" />
+                            <ui:Button name="link-notes" class="btn btn--small" text="Patch notes" />
                             <ui:Button name="link-back" class="btn btn--small btn--ember" text="Back" />
                         </ui:VisualElement>
                     </ui:VisualElement>

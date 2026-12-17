@@ -192,8 +192,8 @@ namespace CrittersOfCalamity.Visuals
                     if (f.Id == FactionId.CapybaraCaravan)
                     {
                         // the Trader's head is low at the front, under his pack: look at his face, a little from the side
-                        target = new Vector3(bounds.center.x, bounds.min.y + h * 0.40f, bounds.min.z + bounds.size.z * 0.14f);
-                        frame = h * 0.66f;
+                        target = new Vector3(bounds.center.x, bounds.min.y + h * 0.41f, bounds.min.z + bounds.size.z * 0.12f);
+                        frame = h * 0.46f;   // close in on him: his face fills the crest
                         dir = new Vector3(0.42f, 0.16f, -1f).normalized;
                     }
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);

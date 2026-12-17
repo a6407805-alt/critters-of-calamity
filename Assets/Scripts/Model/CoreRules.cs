@@ -81,7 +81,9 @@ namespace CrittersOfCalamity.Model
                 "Click a building to see whether it's protected.\n\n" +
                 "As a Battle action on a tile where you have units, remove up to one isolated enemy building, token or tile for each of your units " +
                 "there. No dice are rolled. Each building or token gives 1 Authority.\n\n" +
-                "Coin Tokens and unflipped Fallen Leaves can't be removed."),
+                "Coin Tokens and unflipped Fallen Leaves can't be removed.\n\n" +
+                "<b>First round protection:</b> if another player destroys one of your buildings during the first round, you place a new one " +
+                "for free on a legal tile (no building, no enemy units, the right terrain for it), with 1 basic unit."),
 
             new Section("Pieces and words",
                 " • <b>Unit:</b> a piece that moves and fights. Stats are Attack / Defense / HP. Hover any piece to see them.\n" +

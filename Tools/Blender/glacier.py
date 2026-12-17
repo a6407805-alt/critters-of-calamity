@@ -20,26 +20,27 @@ make_materials({
 })
 
 def penguin(k=1.0, emperor=False):
+    """A round, fat little penguin: a plump egg of a body, a white belly and face, bead eyes and a short beak."""
     v = lambda x, y, z: (x * k, y * k, z * k)
-    sphere(v(0, 0.02, 0.26), v(0.17, 0.15, 0.25), "Body")                               # body
-    sphere(v(0, -0.06, 0.25), v(0.13, 0.10, 0.21), "Blanket")                           # belly
-    sphere(v(0, 0.0, 0.56), v(0.12, 0.11, 0.11), "Body")                                # head
-    sphere(v(0, -0.07, 0.55), v(0.08, 0.05, 0.07), "Blanket")                           # face
+    sphere(v(0, 0.02, 0.24), v(0.235, 0.21, 0.235), "Body")                             # a round, fat body
+    sphere(v(0, -0.07, 0.23), v(0.185, 0.15, 0.20), "Blanket")                          # a big white belly
+    sphere(v(0, 0.0, 0.50), v(0.15, 0.14, 0.13), "Body")                                # head, sunk into the shoulders
+    sphere(v(0, -0.075, 0.49), v(0.10, 0.07, 0.085), "Blanket")                         # white face
     for s in (-1, 1):
-        sphere(v(s * 0.045, -0.105, 0.58), v(0.018, 0.012, 0.02), "Ink", subd=0)        # eyes
-        sphere(v(s * 0.04, -0.115, 0.59), v(0.006, 0.004, 0.006), "Blanket", subd=0)
-        sphere(v(s * 0.17, 0.0, 0.30), v(0.035, 0.08, 0.16), "Body", rot=(10, s * -18, s * 12))   # flippers
-        sphere(v(s * 0.07, -0.10, 0.02), v(0.05, 0.07, 0.02), "Carrot", subd=0)         # feet
+        sphere(v(s * 0.05, -0.135, 0.52), v(0.021, 0.014, 0.024), "Ink", subd=0)        # bead eyes
+        sphere(v(s * 0.044, -0.147, 0.532), v(0.007, 0.004, 0.007), "Blanket", subd=0) # glints
+        sphere(v(s * 0.22, -0.01, 0.27), v(0.04, 0.09, 0.15), "Body", rot=(10, s * -20, s * 22))   # stubby flippers
+        sphere(v(s * 0.08, -0.12, 0.02), v(0.06, 0.08, 0.022), "Carrot", subd=0)        # feet
         if emperor:
-            sphere(v(s * 0.085, -0.04, 0.50), v(0.04, 0.03, 0.05), "Gold", subd=0)      # yellow ear patches
-    cone(v(0, -0.15, 0.54), 0.03 * k, 0.09 * k, "Carrot", rot=(90, 0, 0))               # beak
-    cone(v(0, 0.16, 0.06), 0.06 * k, 0.10 * k, "Body", rot=(-110, 0, 0))                # tail
+            sphere(v(s * 0.10, -0.04, 0.45), v(0.045, 0.035, 0.055), "Gold", subd=0)    # yellow ear patches
+    cone(v(0, -0.175, 0.485), 0.032 * k, 0.08 * k, "Carrot", rot=(90, 0, 0))            # short beak
+    cone(v(0, 0.20, 0.05), 0.06 * k, 0.10 * k, "Body", rot=(-110, 0, 0))                # tail
 
 # ======================= Penguin =======================
 cc.parts = []
 penguin()
 # a tiny knitted scarf in the secondary color reads at board zoom
-torus((0, 0, 0.47), 0.10, 0.025, "Ice", rot=(8, 0, 0))
+torus((0, -0.005, 0.40), 0.13, 0.026, "Ice", rot=(8, 0, 0))
 PG = export_groups({"Penguin": cc.parts}, os.path.join(OUT_DIR, "Penguin.fbx"), decimate_over=250, ratio=0.3)[0]
 PG.location.x = 10
 

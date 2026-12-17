@@ -515,10 +515,12 @@ namespace CrittersOfCalamity.Visuals
         {
             var centers = new List<Vector3>();
             var sandy = new HashSet<Vector3>();
+            var streamTiles = new List<Vector3>();
             foreach (var kv in _engine.Board)
             {
                 var wp = kv.Key.ToWorldPosition(HexRadius);
                 centers.Add(wp);
+                if (kv.Value.BaseTerrain == TileTerrainType.Stream) streamTiles.Add(wp);
                 // every tile at the start: forests, ruins and the streams through the middle too
                 sandy.Add(wp);
             }
@@ -559,8 +561,8 @@ namespace CrittersOfCalamity.Visuals
                 }
             }
             if (verts.Count == 0) return;
-            // one map over the whole board (so overlapping slopes under neighbouring tiles agree on their colour): sand in
-            // the gaps of the 3 outer rings, fading to a mossy green toward the middle of the board
+            // one map over the whole board (so overlapping slopes under neighbouring tiles agree on their colour): sand round
+            // the outer ring and under the streams through the middle, mossy green everywhere else
             float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
             foreach (var v in verts) { minX = Mathf.Min(minX, v.x); maxX = Mathf.Max(maxX, v.x); minZ = Mathf.Min(minZ, v.z); maxZ = Mathf.Max(maxZ, v.z); }
             float span = Mathf.Max(maxX - minX, maxZ - minZ) + 0.01f;
@@ -575,7 +577,7 @@ namespace CrittersOfCalamity.Visuals
                 }
                 return false;
             }).ToList();
-            var boardMap = ShoreMapTexture(minX, minZ, span, step, edgeTiles);
+            var boardMap = ShoreMapTexture(minX, minZ, span, step, edgeTiles, streamTiles);
             var mesh = new Mesh { name = "Shoreline", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.SetUVs(0, uvs);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
@@ -595,9 +597,10 @@ namespace CrittersOfCalamity.Visuals
             go.AddComponent<MeshRenderer>().sharedMaterial = sandMat;
         }
 
-        /// <summary>The board map under the tiles: sand round the outer tiles, blending to a mossy green toward the middle
-        /// of the board, with a fine grain. Sampled in board space so every slope that overlaps a gap shows the same colour.</summary>
-        private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles)
+        /// <summary>The board map under the tiles: sand round the outer ring of tiles and in the gaps beside the stream tiles,
+        /// mossy green under every other tile, with a fine grain. Sampled in board space so every slope that overlaps a gap
+        /// shows the same colour.</summary>
+        private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles, List<Vector3> streamTiles)
         {
             const int N = 1024, C = 96;
             Color sand = Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f);
@@ -607,9 +610,12 @@ namespace CrittersOfCalamity.Visuals
             for (int j = 0; j <= C; j++)
                 for (int i = 0; i <= C; i++)
                 {
-                    float wx = minX + span * i / C, wz = minZ + span * j / C, best = float.MaxValue;
-                    foreach (var e in edgeTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < best) best = d; }
-                    field[i, j] = Mathf.Sqrt(best) / step;
+                    float wx = minX + span * i / C, wz = minZ + span * j / C, bestE = float.MaxValue, bestS = float.MaxValue;
+                    foreach (var e in edgeTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestE) bestE = d; }
+                    foreach (var e in streamTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestS) bestS = d; }
+                    float sandE = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.8f, Mathf.Sqrt(bestE) / step));   // the outer ring only
+                    float sandS = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.75f, Mathf.Sqrt(bestS) / step));  // under the streams
+                    field[i, j] = Mathf.Max(sandE, sandS);
                 }
             var rng = new System.Random(7031);
             const int G = 128;
@@ -623,8 +629,7 @@ namespace CrittersOfCalamity.Visuals
                 {
                     float fx = x * C / (float)N; int x0 = Mathf.Min((int)fx, C - 1); float tx = fx - x0;
                     float d = Mathf.Lerp(Mathf.Lerp(field[x0, y0], field[x0 + 1, y0], tx), Mathf.Lerp(field[x0, y0 + 1], field[x0 + 1, y0 + 1], tx), ty);
-                    float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.0f, 2.6f, d));   // sand round the outer tiles, fading to moss by the middle (the board is about 3.5 tiles deep)
-                    var col = Color.Lerp(sand, moss, t);
+                    var col = Color.Lerp(moss, sand, d);   // d: how sandy (1 by the outer ring and the streams, 0 elsewhere)
                     // grain: value noise and a few specks (the same look as the old tiled sand)
                     float gx = x * G / (float)N * 0.9f, gy = y * G / (float)N * 0.9f;
                     int lx = (int)gx % G, ly = (int)gy % G, lx1 = (lx + 1) % G, ly1 = (ly + 1) % G;
@@ -967,7 +972,8 @@ namespace CrittersOfCalamity.Visuals
                         var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                         if (held != null) GemMarker(uGo.transform, held.Gem, true);
                         if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
-                        if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade || u.CockatriceTargeted) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
+                        if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade || u.CockatriceTargeted || u.Bounty) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
+                        if (u.Contracted) BlackHat(uGo.transform);
                     }
                 }
             }
@@ -1095,7 +1101,35 @@ namespace CrittersOfCalamity.Visuals
                 x += 0.34f;
             }
             if (u.KnockoffBlade)
+            {
                 Prop(g, PrimitiveType.Cube, new Vector3(x, 0f, 0f), new Vector3(0.03f, 0.2f, 0.02f), new Vector3(0f, 0f, 25f), Palette.RuinStoneLight, 0.9f);
+                x += 0.16f;
+            }
+            if (u.Bounty)
+            {
+                // a Bounty: a gold coin with an ink cross on it
+                Prop(g, PrimitiveType.Cylinder, new Vector3(x, 0.04f, 0f), new Vector3(0.22f, 0.012f, 0.22f), new Vector3(90f, 0f, 0f), Palette.AuthorityGold, 0.8f);
+                Prop(g, PrimitiveType.Cube, new Vector3(x, 0.04f, -0.016f), new Vector3(0.16f, 0.025f, 0.01f), new Vector3(0f, 0f, 45f), Palette.InkAccent, 0.3f);
+                Prop(g, PrimitiveType.Cube, new Vector3(x, 0.04f, -0.016f), new Vector3(0.16f, 0.025f, 0.01f), new Vector3(0f, 0f, -45f), Palette.InkAccent, 0.3f);
+            }
+        }
+
+        /// <summary>A Contracted unit (bought from the Shrewd Negotiators) wears a black top hat on its head.</summary>
+        private void BlackHat(Transform unit)
+        {
+            var rends = unit.GetComponentsInChildren<Renderer>();
+            if (rends.Length == 0) return;
+            var b = rends[0].bounds;
+            foreach (var r in rends) b.Encapsulate(r.bounds);
+            float topLocal = unit.InverseTransformPoint(new Vector3(b.center.x, b.max.y, b.center.z)).y;
+            var centre = unit.InverseTransformPoint(b.center);
+            var hat = new GameObject("BlackHat").transform;
+            hat.SetParent(unit, false);
+            hat.localPosition = new Vector3(centre.x, topLocal - 0.02f, centre.z);
+            var black = new Color(0.07f, 0.07f, 0.08f);
+            Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.008f, 0f), new Vector3(0.26f, 0.008f, 0.26f), Vector3.zero, black, 0.35f);   // brim
+            Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.09f, 0f), new Vector3(0.16f, 0.08f, 0.16f), Vector3.zero, black, 0.35f);     // crown
+            Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.035f, 0f), new Vector3(0.165f, 0.018f, 0.165f), Vector3.zero, new Color(0.55f, 0.08f, 0.10f), 0.4f);   // band
         }
 
         private void CreateIcebergWall(IcebergWall w)

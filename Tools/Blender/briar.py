@@ -167,7 +167,9 @@ leaf((-0.15, 0.05, 0.75), 0.15, 60, -30)
 C = (0, -0.06, 1.24)
 M, f = bloom(C, (0, -1, 0.55), 10, 0.25, 0.20)
 bloom(tuple(Vector(C) + f * 0.03), (0, -1, 0.55), 6, 0.13, 0.12, "Flame")          # golden inner star
-sphere(tuple(Vector(C) + f * 0.07), (0.08, 0.08, 0.05), "Flame", rot=(-29, 0, 0))   # golden heart
+sphere(tuple(Vector(C) + f * 0.06), (0.13, 0.09, 0.13), "Ink", rot=(-29, 0, 0))     # dark round face, like the Saplings'
+for s in (-1, 1):
+    sphere(tuple(Vector(C) + f * 0.145 + Vector((s * 0.055, 0, 0.018))), (0.03, 0.018, 0.042), "Flame", subd=1, rot=(-29, 0, 0))   # glowing yellow eyes
 for a in (40, 140, 220, 320):                                                        # four antennae with gold ball tips
     tip = Vector(C) + M @ Vector((0.36 * math.cos(math.radians(a)), 0.36 * math.sin(math.radians(a)), 0.22))
     limb(tuple(Vector(C) + f * 0.04), tuple(tip), 0.012, 0.01, "Wood")

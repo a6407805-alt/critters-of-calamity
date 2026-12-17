@@ -60,6 +60,8 @@ namespace CrittersOfCalamity.UI.Toolkit
             root.Q<Button>("link-load").clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("load"); };
             root.Q<Button>("link-tutorial").clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("tutorial"); };
             root.Q<Button>("link-rules").clicked += () => _ui.Hud.ToolkitOpenFactions();
+            var notes = root.Q<Button>("link-notes");
+            if (notes != null) notes.clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("notes"); };
             root.Q<Button>("link-back").clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowTitle(); };
             Ui.Hide(_root, true);
         }

@@ -178,8 +178,12 @@ namespace CrittersOfCalamity.Engine
             var def = was.Faction?.Units.FirstOrDefault(u => u.Id == id);
             if (def == null || UnitSupplyLeft(was, id) <= 0) return false;
             t.Units.Remove(e);
-            SpawnUnit(t.Coord, id, was, 1, ignoreStackingLimit: true);
-            Log($"The Ensnared at {t.Coord} took HP damage and broke free: it is {was.DisplayName}'s {def.Name} again.");
+            // it needs room (6 per faction): if its old owner's units already fill the tile, it lands on the nearest tile with room
+            var land = CanAddUnitToTile(t, was.PlayerIndex) ? t
+                     : t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && CanAddUnitToTile(Board[n], was.PlayerIndex)).Select(n => Board[n]).FirstOrDefault();
+            if (land == null) { Log($"The Ensnared at {t.Coord} broke free, but {was.DisplayName}'s {def.Name} had no room nearby and went back to the supply."); return true; }
+            SpawnUnit(land.Coord, id, was, 1, ignoreStackingLimit: true);
+            Log($"The Ensnared at {t.Coord} took HP damage and broke free: it is {was.DisplayName}'s {def.Name} again" + (land != t ? $" (no room there, so it stepped to {land.Coord})." : "."));
             Announce("Ensnared broke free", $"HP damage broke the Ensnared at {t.Coord} free. It turned back into {was.DisplayName}'s {def.Name}.");
             return true;
         }

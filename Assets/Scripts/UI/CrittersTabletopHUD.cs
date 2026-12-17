@@ -616,11 +616,35 @@ namespace CrittersOfCalamity.UI
             _battleDecisionModal.SetActive(false);
         }
 
+        private object _introBattle;
+
+        private System.Collections.IEnumerator BattleIntro(BattleDecision d)
+        {
+            var pb = _engine.PendingBattle;
+            yield return null;
+            float waited = 0f;
+            while (_boardRenderer.UnitsWalking && waited < 4f) { waited += Time.unscaledDeltaTime; yield return null; }
+            if (pb != null && pb.Attacker != null && pb.Attacker.Faction.Id == FactionId.Cockatrice && pb.Tile != null)
+            {
+                float dur = _boardRenderer.PreBattleClash(pb.Tile.Coord, pb.Attacker.PlayerIndex, pb.Defender.PlayerIndex);
+                for (float t = 0f; t < dur; t += Time.unscaledDeltaTime) yield return null;
+            }
+            if (_engine.PendingBattle == pb && pb != null && pb.CurrentDecision == d) ShowBattleDecisionModal(d);
+        }
+
         private void ShowBattleDecisionModal(BattleDecision d)
         {
             if (d == null || _battleDecisionModal == null) return;
             if (InTutorial) return;   // the tutorial answers battle prompts itself
             if (_diceRolling) { _afterDice.Add(() => { if (_engine.PendingBattle != null && _engine.PendingBattle.CurrentDecision == d) ShowBattleDecisionModal(d); }); return; }
+            // a battle's first prompt waits for the move that led to it (Oh Shiny!'s charge, a lure, a pull) and, when the
+            // Cockatrice is attacking, a short clash on the tile, so the popup comes after the animation
+            if (d.Kind == BattleDecisionKind.RollDice && _engine.PendingBattle != null && _introBattle != _engine.PendingBattle && _boardRenderer != null && BoardAnim.Enabled)
+            {
+                _introBattle = _engine.PendingBattle;
+                StartCoroutine(BattleIntro(d));
+                return;
+            }
             if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return; // only the player being asked sees the prompt
             var p = _engine.Players[d.PlayerIndex];
             bool pickOne = d.Options.Count > 0;
@@ -1277,6 +1301,53 @@ namespace CrittersOfCalamity.UI
             scroll.viewport = viewRt;
             AttachScrollbar(scroll, viewRt);
             return t;
+        }
+
+        /// <summary>A scrolling column of text blocks. One legacy Text can't draw more than about 16,000 characters, so long text
+        /// (the patch notes, the rulebook) is split into blocks stacked in a vertical layout.</summary>
+        private void CreateScrollingTextBlocks(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, int size, Color color, IList<string> blocks)
+        {
+            var viewGo = new GameObject(name + "View");
+            viewGo.transform.SetParent(parent, false);
+            var viewRt = viewGo.AddComponent<RectTransform>();
+            viewRt.anchorMin = anchorMin; viewRt.anchorMax = anchorMax;
+            viewRt.offsetMin = Vector2.zero; viewRt.offsetMax = Vector2.zero;
+            viewGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.12f);
+            viewGo.AddComponent<RectMask2D>();
+            var scroll = viewGo.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 25f;
+
+            var contentGo = new GameObject(name + "Content");
+            contentGo.transform.SetParent(viewGo.transform, false);
+            var contentRt = contentGo.AddComponent<RectTransform>();
+            contentRt.anchorMin = new Vector2(0f, 1f); contentRt.anchorMax = new Vector2(1f, 1f);
+            contentRt.pivot = new Vector2(0.5f, 1f);
+            contentRt.offsetMin = new Vector2(8f, 0f); contentRt.offsetMax = new Vector2(-8f, 0f);
+            var vl = contentGo.AddComponent<VerticalLayoutGroup>();
+            vl.childControlHeight = true; vl.childControlWidth = true; vl.childForceExpandHeight = false; vl.childForceExpandWidth = true; vl.spacing = 2f;
+            contentGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                var bGo = new GameObject($"{name}Block{i}");
+                bGo.transform.SetParent(contentGo.transform, false);
+                bGo.AddComponent<RectTransform>();
+                var t = bGo.AddComponent<Text>();
+                t.font = _uiFont;
+                t.fontSize = size + FontBump;
+                t.lineSpacing = 1.15f;
+                t.color = color;
+                t.supportRichText = true;
+                t.alignment = TextAnchor.UpperLeft;
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.raycastTarget = false;
+                t.text = blocks[i];
+            }
+            scroll.content = contentRt;
+            scroll.viewport = viewRt;
+            AttachScrollbar(scroll, viewRt);
         }
 
         private RectTransform CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)

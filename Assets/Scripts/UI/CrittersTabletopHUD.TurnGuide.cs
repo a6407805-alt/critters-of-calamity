@@ -352,11 +352,6 @@ namespace CrittersOfCalamity.UI
                     AttachCardHover(ub.gameObject, card);
                 }
             }
-            // a Rotten Relic blocking a slot: one button to clear it away (free, doesn't use the unearth)
-            int rotSlot = _engine.ExcavationArea.FindIndex(IsRottenCard);
-            if (rotSlot >= 0 && !queen)
-                GuideButton("Clear away a Rotten Relic <size=14>(free, doesn't use your unearth)</size>", new Color(0.30f, 0.34f, 0.16f, 1f),
-                    () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, rotSlot)), 40f);
 
             bool canCraft = _engine.CanCraftBuildingNow(p, out var craftWhy);
             bool comeback = _engine.QualifiesForComeback(p);
@@ -579,6 +574,10 @@ namespace CrittersOfCalamity.UI
                     () => BeginAbility(a), 30f + 15f * Mathf.Ceil(text.Length / 95f) + (stock != null ? 8f : 0f), a.Available);
                 if (a.Available) RuinTheme.SetTintedFace(abBtn, body);   // the faction's own color, whatever its hue
             }
+            // the Cockatrice: a cheatsheet of what each gem does and what each Gizzard combination needs
+            if (p.Faction.Id == FactionId.Cockatrice && abilities.Any(x => x.Id == "gizzard"))
+                GuideButton("   <b>Gizzard cheatsheet</b> <size=14>(which gems each combination needs)</size>", new Color(0.22f, 0.26f, 0.34f, 1f),
+                    () => ShowGizzardCheatsheet(p), 40f);
         }
 
         /// <summary>The Turn Guide's colors for a faction's own abilities: its faction color, kept bright enough to read as

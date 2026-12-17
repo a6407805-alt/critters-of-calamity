@@ -152,47 +152,47 @@ def build_band():
 
 # ======================= the Emperor Penguin =======================
 def build_emperor():
+    """The Emperor: the same round face as the basic Penguin (white face, bead eyes, short beak), only bigger and fatter,
+    with the yellow ear patches, a golden bib, an ermine-trimmed cape, an ice crown and an ice scepter."""
     f = Fig()
-    BC, BR = (0, 0.02, 0.52), (0.30, 0.27, 0.50)
-    HC, HR = (0, -0.02, 1.05), (0.19, 0.18, 0.17)
+    BC, BR = (0, 0.02, 0.47), (0.40, 0.36, 0.45)
+    HC, HR = (0, -0.01, 0.98), (0.22, 0.21, 0.19)
     for sd in (-1, 1):
-        f.sphere((sd * 0.12, -0.12, 0.03), (0.10, 0.13, 0.035), "Carrot")
+        f.sphere((sd * 0.14, -0.16, 0.03), (0.11, 0.14, 0.035), "Carrot")
         for k in (-1, 0, 1):
-            f.sphere((sd * 0.12 + k * 0.05, -0.24, 0.03), (0.03, 0.04, 0.025), "Carrot", subd=0)
+            f.sphere((sd * 0.14 + k * 0.05, -0.29, 0.03), (0.032, 0.04, 0.025), "Carrot", subd=0)
     # the royal cape hanging behind, ermine trim at the shoulders
-    f.sphere((0, 0.10, 0.55), (0.34, 0.24, 0.50), "Blanket")
-    f.torus((0, 0.0, 0.90), 0.205, 0.05, "Snow", scale=(1, 0.95, 0.75))
+    f.sphere((0, 0.12, 0.50), (0.43, 0.30, 0.46), "Blanket")
+    f.torus((0, 0.0, 0.84), 0.26, 0.055, "Snow", scale=(1, 0.95, 0.75))
     for k in range(8):
         a = math.radians(-160 + k * 46)
-        f.sphere((0.24 * math.cos(a), 0.235 * math.sin(a), 0.905), (0.014, 0.014, 0.026), "Ink", subd=0)
-    f.sphere(BC, BR, "Body")                                                             # a tall egg of a body
-    f.sphere((0, front(BC, BR, 0, 0.46, -0.10), 0.46), (0.23, 0.12, 0.41), "Snow")      # white front
-    f.sphere((0, front(BC, BR, 0, 0.80, -0.08), 0.80), (0.17, 0.06, 0.08), "Gold")      # the golden bib under the chin
-    f.sphere((0, 0.0, 0.92), (0.21, 0.19, 0.10), "Body")
+        f.sphere((0.30 * math.cos(a), 0.29 * math.sin(a), 0.855), (0.015, 0.015, 0.028), "Ink", subd=0)
+    f.sphere(BC, BR, "Body")                                                             # a round, fat body
+    f.sphere((0, front(BC, BR, 0, 0.44, -0.10), 0.44), (0.31, 0.14, 0.37), "Snow")      # big white belly
+    f.sphere((0, front(BC, BR, 0, 0.76, -0.07), 0.76), (0.20, 0.07, 0.08), "Gold")      # the golden bib under the chin
     f.sphere(HC, HR, "Body")
+    # the basic Penguin's face, scaled up: a white face, bead eyes with glints, a short orange beak
+    f.sphere((0, front(HC, HR, 0, 0.965, -0.08), 0.965), (0.15, 0.09, 0.13), "Snow")
     for sd in (-1, 1):
-        f.sphere((sd * 0.15, -0.06, 0.98), (0.05, 0.05, 0.075), "Gold", rot=(0, sd * -25, 0))   # yellow ear patches
-        eye(f, HC, HR, sd * 0.075, 1.085, 0.022, white=True)
-        f.sphere((sd * 0.12, front(HC, HR, sd * 0.12, 1.02, -0.012), 1.02), (0.032, 0.014, 0.022), "Nose", subd=0)
-        f.limb((sd * 0.05, front(HC, HR, sd * 0.05, 1.13, 0.0), 1.13), (sd * 0.11, front(HC, HR, sd * 0.11, 1.12, 0.0), 1.135), 0.008, 0.006, "Ink")   # stern brows
-    # the long beak with an orange stripe
-    f.limb((0, front(HC, HR, 0, 1.04, -0.03), 1.04), (0, -0.36, 1.00), 0.045, 0.012, "Ink")
-    f.limb((0, front(HC, HR, 0, 1.025, -0.035), 1.025), (0, -0.30, 0.995), 0.03, 0.01, "Carrot")
+        f.sphere((sd * 0.17, -0.05, 0.90), (0.06, 0.05, 0.08), "Gold", rot=(0, sd * -25, 0))   # yellow ear patches
+        f.sphere((sd * 0.072, front(HC, HR, sd * 0.072, 1.01, 0.005), 1.01), (0.030, 0.018, 0.034), "Ink", subd=0)   # bead eyes
+        f.sphere((sd * 0.064, front(HC, HR, sd * 0.064, 1.022, 0.02), 1.022), (0.010, 0.006, 0.010), "Snow", subd=0) # glints
+    f.cone((0, front(HC, HR, 0, 0.955, 0.04), 0.955), 0.048, 0.12, "Carrot", rot=(90, 0, 0))   # short beak
     # the ice crown: a gold band with crystal spikes
-    f.torus((0, -0.02, 1.17), 0.13, 0.022, "Gold")
+    f.torus((0, -0.01, 1.13), 0.15, 0.024, "Gold")
     for k in range(7):
         a = math.radians(-90 + (k - 3) * 30)
-        h = 0.11 if k == 3 else 0.08 if k in (2, 4) else 0.06
-        f.cone((0.13 * math.cos(a), -0.02 + 0.13 * math.sin(a), 1.19 + h / 2), 0.025, h, "Ice")
-    f.sphere((0, -0.15, 1.17), (0.022, 0.012, 0.022), "Ice", subd=0)
-    # flippers: the left one on the hip, the right one holding the ice scepter
-    f.sphere((-0.30, -0.02, 0.56), (0.06, 0.12, 0.26), "Body", rot=(0, -18, 0))
-    f.sphere((0.29, -0.10, 0.62), (0.06, 0.12, 0.24), "Body", rot=(-35, 18, 0))
-    f.limb((0.36, -0.22, 0.06), (0.36, -0.22, 1.05), 0.016, 0.016, "Ice")
-    f.cone((0.36, -0.22, 1.13), 0.05, 0.16, "Ice")
-    f.cone((0.36, -0.22, 1.01), 0.05, 0.10, "Ice", rot=(180, 0, 0))
-    f.torus((0.36, -0.22, 0.80), 0.024, 0.01, "Gold")
-    f.tube([(0, 0.25, 0.10), (0, 0.32, 0.03)], 0.04, "Body")                              # tail nub
+        h = 0.12 if k == 3 else 0.09 if k in (2, 4) else 0.065
+        f.cone((0.15 * math.cos(a), -0.01 + 0.15 * math.sin(a), 1.15 + h / 2), 0.027, h, "Ice")
+    f.sphere((0, -0.16, 1.13), (0.024, 0.013, 0.024), "Ice", subd=0)
+    # stubby flippers: the left one on the hip, the right one holding the ice scepter
+    f.sphere((-0.40, -0.02, 0.50), (0.07, 0.13, 0.24), "Body", rot=(0, -22, 0))
+    f.sphere((0.39, -0.10, 0.56), (0.07, 0.13, 0.22), "Body", rot=(-35, 22, 0))
+    f.limb((0.46, -0.24, 0.06), (0.46, -0.24, 1.02), 0.017, 0.017, "Ice")
+    f.cone((0.46, -0.24, 1.10), 0.055, 0.16, "Ice")
+    f.cone((0.46, -0.24, 0.98), 0.055, 0.10, "Ice", rot=(180, 0, 0))
+    f.torus((0.46, -0.24, 0.76), 0.026, 0.011, "Gold")
+    f.tube([(0, 0.34, 0.10), (0, 0.41, 0.03)], 0.045, "Body")                             # tail nub
 
 # ======================= the Squirrel =======================
 def build_squirrel():
@@ -202,8 +202,9 @@ def build_squirrel():
     for sd in (-1, 1):
         f.sphere((sd * 0.10, -0.02, 0.10), (0.085, 0.10, 0.09), "Body")                 # haunches
         f.sphere((sd * 0.10, -0.12, 0.03), (0.055, 0.10, 0.03), "Body")
-    # the huge bushy tail: a fat S-curve rising up the back and curling over
-    tail = [(0.22, 0.10, 0.11), (0.33, 0.20, 0.14), (0.41, 0.36, 0.165), (0.43, 0.55, 0.175), (0.39, 0.73, 0.17), (0.29, 0.87, 0.15), (0.16, 0.93, 0.12), (0.06, 0.90, 0.09)]
+    # the bushy tail: a fat curve rising up the back
+    # (shorter than it used to be: it rises behind the back and flicks out, well below the ears, never over the head)
+    tail = [(0.22, 0.10, 0.11), (0.33, 0.20, 0.14), (0.41, 0.35, 0.16), (0.44, 0.50, 0.16), (0.42, 0.62, 0.14), (0.37, 0.70, 0.11)]
     for i, (y, z, r) in enumerate(tail):
         nxt = tail[min(i + 1, len(tail) - 1)]; prv = tail[max(i - 1, 0)]
         ang = math.degrees(math.atan2(nxt[1] - prv[1], nxt[0] - prv[0]))

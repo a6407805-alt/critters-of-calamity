@@ -40,7 +40,7 @@ Please execute the following setup and initialization:
 2. DOCUMENTATION & RULES OF TRUTH:
    - Review `Docs/Critters_of_Calamity_Core_Rulebook_Eight_Factions.txt`.
    - The game follows the Eight Factions edition:
-     * 8 Core Factions: Horde of the Millions, Platypus Papacy, Curly Tail, The Briared Flower, Trouble-Making Tanukis, The Capybara Caravan, Firestarting Squirrels, Glacier Kingdom.
+     * 8 Core Factions: Horde of Millions, Platypus Papacy, Curly Tail, The Briared Flower, Trouble-Making Tanukis, The Capybara Caravan, Firestarting Squirrels, Glacier Kingdom.
      * Tabletop Map: 108 hex tiles (90 Forest, 14 Streams, 4 Central Ruins).
      * Rule Constraints: Stacking limit of 6 units per tile, reverse setup order, 4 turn phases (Dawn, Morning, Afternoon, Evening), 5-phase 2d6 combat with Ambush/Retaliation, and 0–30 Authority win condition.
      * Card Decks: 40 Relics, 50 Resources, 8-card Forage deck, 8-card Traded Goods deck.

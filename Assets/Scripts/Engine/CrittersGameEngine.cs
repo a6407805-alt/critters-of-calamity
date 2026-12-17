@@ -55,7 +55,12 @@ namespace CrittersOfCalamity.Engine
         public int HireTurnsLeft;          // Fine Print: buyer's turns left on the contract
         public bool SapperUsed;            // a Sapper's blast this turn (hired: this contract)
         public bool WeakPoint;             // marked by the Shrew: 1 extra HP in its next battle
-        public bool KnockoffBlade;         // +1 Attack in its next battle; snaps on a roll of 1
+        public bool KnockoffBlade;         // the Shrew's Knockoff Blade: when it attacks, +0 to +3 Attack (a 4-sided die); a 0 breaks it
+        public int KnockoffRoll = -1;      // this battle's Knockoff Blade roll (-1: none)
+        public bool Contracted;            // bought from the Shrewd Negotiators (a stolen unit or a Bounty): wears a black hat
+        public int ContractedFromSeat = -1; // a stolen unit: the player it was taken from (it still counts in their supply)
+        public bool Bounty;                // marked by the Shrew: when it dies, the Negotiators sell copies of it
+        public bool BountyCopy;            // a copy bought from the Bounty board (not part of anyone's supply)
 
         public int EffectiveAttack => Mathf.Max(0, Definition.BaseAttack + BonusAttack + EquippedItems.Sum(e => e.BonusAttack));
         public int EffectiveDefense => Mathf.Max(0, Definition.BaseDefense + BonusDefense + EquippedItems.Sum(e => e.BonusDefense));
@@ -142,7 +147,7 @@ namespace CrittersOfCalamity.Engine
         public bool CurlyTailSetAsideForRecruit = false;
         public HashSet<string> CraftedGoldenItemIds = new HashSet<string>(); // Only score When Crafted Authority first time
 
-        // Faction 2: Horde of the Millions State
+        // Faction 2: Horde of Millions State
         public bool KingOfTheMillionsSummonedOnce = false;
 
         // Faction 3: Platypus Papacy Meters & State
@@ -208,6 +213,7 @@ namespace CrittersOfCalamity.Engine
         public int ForagingBag;                              // harvested mushrooms
         public List<string> Potions = new List<string>();
         public List<RelicCardDef> Fence = new List<RelicCardDef>();   // Shrewd Negotiators: dumpster-dived relic cards (up to 3)
+        public bool BountyBought;            // the Shrew's Bounty: each player may buy one Bounty unit per game
         public int AbductLastSeat = -1, AbductLastTurn = -99;   // Abduction can't take from the same faction again on your next turn
         public int SpendableCount => ResourcePile.Count(r => r != ResourceType.Rotten);   // Rotten cards can't be spent    // crafted potion cards (tonic, antidote, vigor, venom)
         public int RottenRelicsSeen, RottenResourcesSeen;    // Rotten cards already resolved in this hand or pile
@@ -430,7 +436,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Rolls a die for an effect and tells the screen, so every roll is seen.</summary>
         private int EffectRoll(int seat, string what, int sides = 6)
         {
-            int r = sides == 3 ? RollD3() : RollD6();
+            int r = sides == 3 ? RollD3() : sides == 4 ? _rng.Next(1, 5) : RollD6();
             OnEffectRoll?.Invoke(seat, what, sides, r);
             return r;
         }
@@ -864,13 +870,13 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.FirestartingSquirrels:
-                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, 2 Charcoal, 1 crafted Acorn Firestarter
+                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, and 3 Charcoal (no Acorn Firestarter)
                     PlaceBuilding(homeCoord, BuildingType.Bunker, p);
                     SpawnUnit(homeCoord, "squirrel", p, 2, ignoreStackingLimit: true);
                     if (picks.Count > 1) SpawnUnit(picks[1], "squirrel", p, 1, ignoreStackingLimit: true);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     p.ResourcePile.Add(ResourceType.Charcoal);
-                    p.SquirrelsCraftedFirestarters = 1;
+                    p.ResourcePile.Add(ResourceType.Charcoal);   // 1 free Charcoal in place of the old crafted Acorn Firestarter
                     break;
 
                 case FactionId.CapybaraCaravan:
@@ -907,8 +913,7 @@ namespace CrittersOfCalamity.Engine
                     // the Mole and Shrew, 1 Black Market and 2 Thug Snatchlings on a forest tile with no enemy units
                     PlaceBuilding(homeCoord, BuildingType.BlackMarket, p);
                     SpawnUnit(homeCoord, "mole_and_shrew", p, 1, ignoreStackingLimit: true);
-                    SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);
-                    StockStartingFence(p);
+                    SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);   // (the Fence starts empty)
                     break;
 
                 case FactionId.ToadstoolApothecaries:
@@ -1160,7 +1165,7 @@ namespace CrittersOfCalamity.Engine
                     Log($"{p.DisplayName} has only 2 Main phase actions (Unbound Horned Beast).");
                 }
 
-                // Horde of the Millions: Prolific Creatures triggers at start of the NEXT player's Main Phase (Part 15 Faction 2 Line 484)
+                // Horde of Millions: Prolific Creatures triggers at start of the NEXT player's Main Phase (Part 15 Faction 2 Line 484)
                 int prevPlayerIndex = (CurrentTurnPlayerIndex - 1 + Players.Count) % Players.Count;
                 var prevPlayer = Players[prevPlayerIndex];
                 if (prevPlayer.Faction.Id == FactionId.HordeOfTheMillions)
@@ -1444,7 +1449,7 @@ namespace CrittersOfCalamity.Engine
                     break;
             }
 
-            // Horde of the Millions Forage Trait (Part 15 Faction 2 Line 489):
+            // Horde of Millions Forage Trait (Part 15 Faction 2 Line 489):
             // During each OTHER player's End phase, if that player has 1+ units on a tile with a Millions unit, they draw at most 1 Forage card. The Horde player never draws Forage cards.
             if (p.Faction.Id != FactionId.HordeOfTheMillions)
             {
@@ -1571,7 +1576,11 @@ namespace CrittersOfCalamity.Engine
             // Advance to next player clockwise
             int nextPlayer = (CurrentTurnPlayerIndex + 1) % Players.Count;
             TurnNumber++;
-            if (nextPlayer == FirstPlayerIndex) RoundNumber++;
+            if (nextPlayer == FirstPlayerIndex)
+            {
+                RoundNumber++;
+                RotAwayExcavation();
+            }
             BeginTurn(nextPlayer);
         }
 
@@ -1969,7 +1978,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[CurrentTurnPlayerIndex];
             if (!tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) return $"you need a unit on {coord} to loot it.";
             if (HasBlockingEnemyUnits(tile, p)) return $"enemy units are on {coord}. You can't loot a tile with enemy pieces" + (p.Faction.Id == FactionId.CapybaraCaravan ? " (your guests don't count)." : ".");
-            if ((tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
+            if (BuildingBlocksLoot(tile, p) ||
                 tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin))
                 return $"an enemy building or token is on {coord}. Remove it before you loot.";
             if (IsGlacier(tile) && p.Faction.Id == FactionId.GlacierKingdom && !Has(tile, p, "penguin"))
@@ -2084,13 +2093,7 @@ namespace CrittersOfCalamity.Engine
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
             if (excavationIndex >= 0 && excavationIndex < ExcavationArea.Count && IsRotten(ExcavationArea[excavationIndex]))
-            {
-                // a Rotten Relic: anyone may clear it away for free; it goes back to the Apothecaries' supply and doesn't use the unearth
-                ExcavationArea.RemoveAt(excavationIndex);
-                Log($"{Players[CurrentTurnPlayerIndex].DisplayName} cleared a Rotten Relic out of the Excavation Area (a new card fills the slot at the end of the turn).");
-                OnStateChanged?.Invoke();
-                return true;
-            }
+                return Nope("a Rotten Relic can't be unearthed. It rots away at the end of the round.");
             if (UsedUnearthThisTurn && !HarborExtraFree(Players[CurrentTurnPlayerIndex])) return Nope("you already unearthed a relic this turn.");
             if (RelicActionsBlocked(Players[CurrentTurnPlayerIndex])) return Nope("Subservience: no unearthing this turn.");
             if (excavationIndex < 0 || excavationIndex >= ExcavationArea.Count) return false;
@@ -2797,7 +2800,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[CurrentTurnPlayerIndex];
             bool hasMyUnits = tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex);
             bool hasEnemyPieces = HasBlockingEnemyUnits(tile, p) ||
-                                  (tile.Building != null && tile.Building.OwnerPlayerIndex != p.PlayerIndex) ||
+                                  BuildingBlocksLoot(tile, p) ||
                                   tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin);
             if (!hasMyUnits || hasEnemyPieces) return false;
             // Glacier Tiles: Penguins loot them with Ice Fishing; anyone else chips off 1 Stone
@@ -3121,6 +3124,7 @@ namespace CrittersOfCalamity.Engine
                     Log($"{attacker.DisplayName} removed isolated {tile.Building.Type} at {coord}!");
                     if (tile.Building.Type == BuildingType.Wallow) EndGuestStatus(attackerUnits, "destroyed a Wallow");
                     int worth = BuildingWorth(tile.Building);
+                    NoteBuildingDestroyed(tile);
                     tile.Building = null;
                     canRemove--;
                     removedCount++;
@@ -3514,6 +3518,7 @@ namespace CrittersOfCalamity.Engine
                         pb.AttackerRoll = report.AttackerDice1 = RollD3();
                         pb.DefenderRoll = report.DefenderDice1 = RollD3();
                         report.AttackerDice2 = report.DefenderDice2 = 0;
+                        KnockoffBladeRolls(pb);
                         RecomputeBattlePoints(pb);
                         OnDiceRolled?.Invoke(report);   // the HUD tumbles both dice for 3 seconds
                         pb.Stage = PendingBattleStage.FigurineAttackerWindow;
@@ -3601,7 +3606,7 @@ namespace CrittersOfCalamity.Engine
                         int damageCap = Mathf.Max(1, winnerUnits.Count);
                         pb.FinalWinnerDamage = Mathf.Min(rawDamage, damageCap);
 
-                        // Mandatory Loser Damage: loser always deals 1 HP back to winner unless Horde of the Millions (Oblivious to Danger - Line 210)
+                        // Mandatory Loser Damage: loser always deals 1 HP back to winner unless Horde of Millions (Oblivious to Danger - Line 210)
                         // Pilgrims (Peaceful Travelers) never deal it back either.
                         var loserUnits = pb.AttackerWon ? pb.DefenderUnits : pb.AttackerUnits;
                         bool onlyPilgrims = loserUnits.Count > 0 && loserUnits.All(u => u.Definition.Id == "pilgrim" || u.Definition.Id == "archer");   // Archers alone deal no loser damage either
@@ -3836,12 +3841,7 @@ namespace CrittersOfCalamity.Engine
                 // "Momentum only changes from battles where your faction is the Attacker."
                 if (attacker.Faction.Id == FactionId.CurlyTail)
                 {
-                    if (pb.AttackerWon)
-                    {
-                        attacker.CurlyTailMomentum = Mathf.Min(4, attacker.CurlyTailMomentum + 1);
-                        SyncMomentumHp(attacker);
-                        Log($"{attacker.DisplayName} attacked and won -> Momentum rose to Level {attacker.CurlyTailMomentum}.");
-                    }
+                    if (pb.AttackerWon) CurlyMomentumUp(attacker);
                     else
                     {
                         attacker.CurlyTailMomentum = 0;
@@ -3853,27 +3853,7 @@ namespace CrittersOfCalamity.Engine
                 }
 
                 // Phase 5 Step 3: Resolve "after a battle" effects (Spoils of War, Pillage, Crusade Faith - Line 216)
-                if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 2)
-                    AwardAuthority(winner.PlayerIndex, 1, "Momentum Level 2+: Curly Tail's Warband won a battle");
-                if (winner.Faction.Id == FactionId.CurlyTail && winner.CurlyTailMomentum >= 1)
-                {
-                    // Momentum Level 1 unlocks Pillage: draw exactly 1 random resource card after every win
-                    var loot = DrawRandomResourceCard();
-                    winner.ResourcePile.Add(loot);
-                    Log($"Pillage (Momentum Level 1+): {winner.DisplayName} drew 1 resource ({loot}).");
-                }
-                if (winner.Faction.Id == FactionId.CurlyTail)
-                {
-                    if (!winner.CurlyTailWonBattleThisTurn)
-                    {
-                        winner.CurlyTailWonBattleThisTurn = true;
-                        var spoils = NewChoice("spoils", winner.PlayerIndex, "Spoils of War",
-                            "Your first battle win this turn: gain 1 Wood or 1 Stone from the resource deck.");
-                        AddOption(spoils, "Gain 1 Wood");
-                        AddOption(spoils, "Gain 1 Stone");
-                        Log($"{winner.DisplayName} triggered Spoils of War (first win this turn).");
-                    }
-                }
+                CurlyWinEffects(winner);
                 // Lord of War's Greed: a battle he wins gives 1 Authority or 1 Gold (the Goat player picks)
                 if (winner.Faction.Id == FactionId.GoatCabal &&
                     (report.WinnerPlayerIndex == report.AttackerPlayerIndex ? pb.AttackerUnits : pb.DefenderUnits).Any(u => u.Definition.Id == "lord_of_war"))
@@ -3895,12 +3875,15 @@ namespace CrittersOfCalamity.Engine
             if (false)
             {
                 Log($"{attacker.DisplayName} attacked the Horde: Forage!");
-                DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of the Millions.");
+                DrawAndResolveForageCard(attacker, $"{attacker.DisplayName} attacked the Horde of Millions.");
             }
 
             // Membranous Wings: after the Queen attacks (never when she is attacked), she may fly off and hide
             if (attacker.Faction.Id == FactionId.CarnivorousQueen && pb.AttackerUnits.Any(u => IsQueen(u) && u.CurrentHP > 0)) OfferMembranousWings(attacker);
             TidyChrysalides();
+
+            // Contracted units that hurt the Shrewd Negotiators run back to the Mole or the Shrew
+            NegotiatorContractCheck(pb);
 
             // Deceivers: a guest whose side dealt damage to the Capybaras in this battle
             if (pb.GuestsAtStart.Count > 0)
@@ -4001,6 +3984,38 @@ namespace CrittersOfCalamity.Engine
             return tile == null ? u.EffectiveDefense : GetUnitBattleDefense(Players[u.OwnerPlayerIndex], tile, u);
         }
 
+        /// <summary>Curly Tail attacked and won: Momentum rises 1 (at most 4).</summary>
+        void CurlyMomentumUp(PlayerState attacker)
+        {
+            attacker.CurlyTailMomentum = Mathf.Min(4, attacker.CurlyTailMomentum + 1);
+            SyncMomentumHp(attacker);
+            Log($"{attacker.DisplayName} attacked and won -> Momentum rose to Level {attacker.CurlyTailMomentum}.");
+        }
+
+        /// <summary>Curly Tail's after-a-win effects: Momentum 2+ Authority, Pillage (Momentum 1+), Spoils of War.</summary>
+        void CurlyWinEffects(PlayerState winner)
+        {
+            if (winner.Faction.Id != FactionId.CurlyTail) return;
+            if (winner.CurlyTailMomentum >= 2)
+                AwardAuthority(winner.PlayerIndex, 1, "Momentum Level 2+: Curly Tail's Warband won a battle");
+            if (winner.CurlyTailMomentum >= 1)
+            {
+                // Momentum Level 1 unlocks Pillage: draw exactly 1 random resource card after every win
+                var loot = DrawRandomResourceCard();
+                winner.ResourcePile.Add(loot);
+                Log($"Pillage (Momentum Level 1+): {winner.DisplayName} drew 1 resource ({loot}).");
+            }
+            if (!winner.CurlyTailWonBattleThisTurn)
+            {
+                winner.CurlyTailWonBattleThisTurn = true;
+                var spoils = NewChoice("spoils", winner.PlayerIndex, "Spoils of War",
+                    "Your first battle win this turn: gain 1 Wood or 1 Stone from the resource deck.");
+                AddOption(spoils, "Gain 1 Wood");
+                AddOption(spoils, "Gain 1 Stone");
+                Log($"{winner.DisplayName} triggered Spoils of War (first win this turn).");
+            }
+        }
+
         /// <summary>Momentum 3+ gives Curly Tail (only him) +1 HP; adds or takes it away as Momentum crosses 3.</summary>
         private void SyncMomentumHp(PlayerState p)
         {
@@ -4027,7 +4042,7 @@ namespace CrittersOfCalamity.Engine
             var heldGem = Shinies.Count > 0 ? ShinyOf(u) : null;
             if (heldGem != null && heldGem.Gem == GemType.Ruby) atk += 1;   // a Ruby shiny: +1 Attack
             atk += GizzardAttack(u);   // the Cockatrice: +1 Attack per Ruby in its Gizzard
-            if (u.KnockoffBlade) atk += 1;   // a Knockoff Blade from the Shrew
+            if (u.KnockoffBlade && u.KnockoffRoll > 0) atk += u.KnockoffRoll;   // a Knockoff Blade from the Shrew (attacking only)
             if (owner.Faction.Id == FactionId.CurlyTail)
             {
                 if (u.Definition.Id == "curly_tail" && owner.CurlyTailThirstForGlory >= 1) atk += 1;
@@ -4255,6 +4270,7 @@ namespace CrittersOfCalamity.Engine
             // Ensnared: HP damage breaks the wrapping, and it turns back into the unit it was, for the player it belonged to
             if (u.Definition.Id == "ensnared" && u.EnsnaredFromSeat >= 0 && u.EnsnaredFromSeat < Players.Count && TurnEnsnaredBack(tile, u)) return;
             var owner = Players[u.OwnerPlayerIndex];
+            _removedBy[u.InstanceId] = removerPlayerIndex < 0 ? -2 : removerPlayerIndex;
             int crusadeBonus = (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex &&
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
                                 Players[removerPlayerIndex].CrusadeActive) ? 1 : 0;
@@ -4637,7 +4653,7 @@ namespace CrittersOfCalamity.Engine
             // the Briar's plants can only be placed or recruited on forest or Fallen Leaves tiles
             if ((unitId == "blooming_briar" || unitId == "thorned_seed") && !IsBriarGround(tile)) return list;
 
-            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => (u.OwnerPlayerIndex == owner.PlayerIndex || u.HiredFromSeat == owner.PlayerIndex) && u.Definition.Id == unitId);
+            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => !u.BountyCopy && (u.OwnerPlayerIndex == owner.PlayerIndex || u.HiredFromSeat == owner.PlayerIndex || u.ContractedFromSeat == owner.PlayerIndex) && u.Definition.Id == unitId);
             if (unitId == "goat") onBoardSupplyUsed += owner.GoatPurged;   // Purged Goats sit on the Purgatory card, not in the supply
             int availableSupply = Mathf.Max(0, def.SupplyCount - onBoardSupplyUsed);
 

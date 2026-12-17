@@ -81,9 +81,9 @@ def torus(loc, R, r, mat, rot=(0, 0, 0), scale=(1, 1, 1)):
                                      major_segments=32, minor_segments=10)
     o = bpy.context.object; o.scale = scale; return finish(o, mat, 0)
 
-def shell(loc, radii, mat, keep, thick=0.03, rot=(0, 0, 0)):
+def shell(loc, radii, mat, keep, thick=0.03, rot=(0, 0, 0), segs=40):
     """Part of an ellipsoid surface: keep(plane_co, plane_no) list of planes; everything on the + side of all is kept."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, location=loc, rotation=[math.radians(a) for a in rot])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=segs // 2, location=loc, rotation=[math.radians(a) for a in rot])
     o = bpy.context.object; o.scale = radii
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     bm = bmesh.new(); bm.from_mesh(o.data)
@@ -185,13 +185,60 @@ cone((R[0], R[1] - 0.02, R[2] + 0.88), 0.045, 0.10, "Gold")
 sphere((R[0], R[1] - 0.02, R[2] - 0.15), (0.04, 0.04, 0.04), "Gold", subd=0)        # pommel
 GROUPS["Gear_golden_sword"] = parts
 
-parts = []   # Golden War Axe strapped diagonally across the back
-a0, a1 = Vector((-0.30, 0.42, 0.62)), Vector((0.34, 0.40, 1.50))
-limb(a0, a1, 0.028, 0.028, "Wood")
+def blade(center, along, out, half_h, reach, thick, mat, notch=0.35):
+    """A crescent axe bit: flat, its edge an arc bulging away from the haft. along = haft direction, out = toward the edge."""
+    along, out = Vector(along).normalized(), Vector(out).normalized()
+    nrm = along.cross(out).normalized()
+    pts = []
+    n = 16
+    # the cutting edge: a convex arc from the bottom horn to the top horn
+    for i in range(n + 1):
+        t = i / n
+        ang = math.radians(-62 + 124 * t)
+        pts.append((reach * (0.62 + 0.38 * math.cos(ang)), math.sin(ang) * half_h * 1.2))
+    # the inner curve: from the top horn, sweeping in to a narrow neck at the haft, and out to the bottom horn
+    top = pts[-1]
+    for i in range(1, n):
+        t = i / n                                   # 0: top horn .. 1: bottom horn
+        v = top[1] * (1 - 2 * t)
+        w = abs(1 - 2 * t)                          # 1 at the horns, 0 at the neck
+        u = 0.03 + (top[0] - 0.03) * (w ** 2.2)
+        pts.append((u, v * (0.28 + 0.72 * w ** 0.8)))
+    bm = bmesh.new()
+    vs_f = [bm.verts.new(Vector(center) + out * u + along * v + nrm * thick / 2) for u, v in pts]
+    vs_b = [bm.verts.new(Vector(center) + out * u + along * v - nrm * thick / 2) for u, v in pts]
+    bm.faces.new(vs_f)
+    bm.faces.new(list(reversed(vs_b)))
+    k = len(pts)
+    for i in range(k):
+        j = (i + 1) % k
+        bm.faces.new((vs_f[i], vs_f[j], vs_b[j], vs_b[i]))
+    me = bpy.data.meshes.new("blade"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("blade", me); scene.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    return finish(o, mat, 0, smooth=False, bevel=0.006)
+
+parts = []   # Golden War Axe strapped diagonally across the back: a double-bitted war axe with banded haft
+a0, a1 = Vector((-0.30, 0.44, 0.52)), Vector((0.36, 0.42, 1.58))
+ax = (a1 - a0).normalized()
+limb(a0, a1, 0.032, 0.026, "Wood")                                                  # haft
+for t in (0.10, 0.17, 0.24):                                                         # leather grip wraps
+    c = a0 + (a1 - a0) * t
+    torus(tuple(c), 0.036, 0.009, "Leather", rot=tuple(math.degrees(x) for x in ax.to_track_quat('Z', 'Y').to_euler()))
+for t in (0.32, 0.60, 0.78):                                                         # gold collars
+    c = a0 + (a1 - a0) * t
+    cyl(tuple(c), 0.040, 0.035, "Gold", rot=tuple(math.degrees(x) for x in ax.to_track_quat('Z', 'Y').to_euler()))
+sphere(tuple(a0 - ax * 0.03), (0.05, 0.05, 0.05), "Gold", subd=1)                   # pommel
+cone(tuple(a0 - ax * 0.09), 0.03, 0.07, "Gold", rot=tuple(math.degrees(x) for x in (-ax).to_track_quat('Z', 'Y').to_euler()))
+hc = a1 - ax * 0.17                                                                  # the head
+side = ax.cross(Vector((0, 1, 0))).normalized()                                     # blades sweep out sideways, flat to the back
+cyl(tuple(hc), 0.055, 0.20, "Gold", rot=tuple(math.degrees(x) for x in ax.to_track_quat('Z', 'Y').to_euler()), verts=8)   # socket
 for s in (-1, 1):
-    hb = a1 - (a1 - a0).normalized() * 0.14
-    cube((hb.x + s * 0.13, hb.y + 0.02, hb.z - s * 0.09), (0.13, 0.02, 0.11), "Gold", rot=(0, -37 - s * 0, 0), bevel=0.02, subd=0)
-tube([(-0.40, -0.05, 1.12), (-0.20, -0.30, 0.95), (0.20, -0.30, 0.85), (0.40, 0.05, 0.75)], 0.016, "Leather")  # strap across the chest
+    blade(tuple(hc + side * s * 0.03), ax, side * s, 0.15, 0.25 if s > 0 else 0.21, 0.022, "Gold")
+    sphere(tuple(hc + side * s * 0.12 + Vector((0, -0.02, 0))), (0.028, 0.012, 0.028), "Blanket", subd=1)   # a set gem on each bit
+cone(tuple(a1 + ax * 0.04), 0.035, 0.16, "Gold", rot=tuple(math.degrees(x) for x in ax.to_track_quat('Z', 'Y').to_euler()))   # top spike
+tube([(-0.40, -0.05, 1.12), (-0.20, -0.30, 0.95), (0.20, -0.30, 0.85), (0.40, 0.05, 0.75)], 0.018, "Leather")  # strap across the chest
+cube((0.0, -0.32, 0.90), (0.045, 0.015, 0.04), "Gold", rot=(0, 20, 0), bevel=0.008, subd=0)                     # strap buckle
 GROUPS["Gear_golden_war_axe"] = parts
 
 parts = []   # Golden Gauntlet over the left fist
@@ -201,12 +248,32 @@ for k in (-1, 0, 1):
     cone((L[0] + k * 0.05, L[1] - 0.12, L[2] - 0.02), 0.02, 0.07, "Gold", rot=(90, 0, 0))   # knuckle spikes
 GROUPS["Gear_golden_gauntlet"] = parts
 
-parts = []   # Golden Chest Plate over the belly, with pauldrons
-shell((0, 0.02, 0.88), (0.415, 0.355, 0.415), "Gold", [((0, -0.12, 0), (0, -1, 0)), ((0, 0, 0.74), (0, 0, 1))], thick=0.03, rot=(-14, 0, 0))
+parts = []   # Golden Chest Plate: a ridged breastplate with layered pauldrons, a gorget, belly lames and a boar crest
+shell((0, 0.02, 0.88), (0.425, 0.365, 0.425), "Gold", [((0, -0.10, 0), (0, -1, 0)), ((0, 0, 0.72), (0, 0, 1))], thick=0.035, rot=(-14, 0, 0), segs=28)
+for s in (-1, 1):   # pectoral plates overlapping the breastplate
+    shell((s * 0.16, -0.04, 1.00), (0.23, 0.34, 0.20), "Gold", [((0, -0.20, 0), (0, -1, 0))], thick=0.02, rot=(-18, 0, s * 8), segs=20)
+for i, z in enumerate((0.76, 0.69, 0.62)):   # three belly lames, each a little narrower
+    torus((0, -0.06 - 0.02 * i, z), 0.37 - 0.02 * i, 0.028, "Gold", rot=(-10, 0, 0), scale=(1.0, 0.92, 0.55))
+torus((0, -0.12, 1.26), 0.24, 0.04, "Gold", rot=(-25, 0, 0), scale=(1.0, 0.85, 0.7))     # gorget round the neck
+for s in (-1, 1):   # layered pauldrons, rivets and a spike
+    for k, (dz, r) in enumerate(((0.0, 0.165), (-0.055, 0.15), (-0.105, 0.135))):
+        shell((s * (0.43 + 0.015 * k), -0.02, 1.13 + dz), (r, r * 0.95, r * 0.8), "Gold", [((0, 0, 1.07 + dz), (0, 0, 1))], thick=0.02, segs=20)
+    for k in range(4):
+        ang = math.radians(-45 + 30 * k)
+        sphere((s * 0.43 + s * 0.15 * math.sin(ang) * 0.4, -0.02 - 0.155 * math.cos(ang), 1.17), (0.014, 0.014, 0.014), "Blanket", subd=0)
+    cone((s * 0.45, -0.02, 1.30), 0.03, 0.10, "Gold", rot=(0, s * 18, 0))
+for x in (-0.24, -0.12, 0.0, 0.12, 0.24):   # rivets along the lower rim
+    sphere((x, -0.37 + abs(x) * 0.35, 0.74), (0.016, 0.016, 0.016), "Blanket", subd=0)
+# a boar's-head crest on the chest: snout, tusks and eyes in the secondary color
+sphere((0, -0.445, 0.87), (0.085, 0.03, 0.08), "Blanket", subd=1)
+cyl((0, -0.475, 0.84), 0.034, 0.03, "Blanket", rot=(90, 0, 0))
 for s in (-1, 1):
-    shell((s * 0.42, -0.02, 1.13), (0.18, 0.18, 0.16), "Gold", [((0, 0, 1.08), (0, 0, 1))], thick=0.025)
-    sphere((s * 0.42, -0.02, 1.30), (0.03, 0.03, 0.03), "Gold", subd=0)
-cube((0, -0.40, 0.95), (0.03, 0.01, 0.12), "Blanket", rot=(-14, 0, 0), bevel=0, subd=0)   # center rib
+    cone((s * 0.05, -0.47, 0.82), 0.013, 0.055, "Bone", rot=(0, s * -35, 0))
+    sphere((s * 0.035, -0.47, 0.90), (0.011, 0.006, 0.011), "Ink", subd=0)
+    cone((s * 0.06, -0.445, 0.945), 0.022, 0.05, "Blanket", rot=(-10, s * 30, 0))   # ears
+for s in (-1, 1):   # hanging tassets below the belt
+    cube((s * 0.17, -0.30, 0.52), (0.10, 0.02, 0.09), "Gold", rot=(-12, 0, s * 10), bevel=0.012, subd=0)
+    sphere((s * 0.17, -0.325, 0.58), (0.014, 0.014, 0.014), "Blanket", subd=0)
 GROUPS["Gear_golden_chestplate"] = parts
 
 parts = []   # Tyrant's Crown between the ears

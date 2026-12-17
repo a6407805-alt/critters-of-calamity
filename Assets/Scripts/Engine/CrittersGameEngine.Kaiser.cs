@@ -249,17 +249,18 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
-            // Volley (Archer, Main action, once per turn per Archer): 1 HP to an enemy unit on an adjacent tile
+            // Volley (Archers, free, once per turn): 1 HP to an enemy unit on a tile next to an Archer
             Func<HexTileState, List<UnitInstance>> readyArchersNear = t =>
+                Uses("volley") > 0 ? new List<UnitInstance>() :
                 t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).SelectMany(n => Board[n].Units)
-                    .Where(u => mine(u) && u.Definition.Id == "archer" && Uses("volley:" + u.InstanceId) == 0).ToList();
+                    .Where(u => mine(u) && u.Definition.Id == "archer").ToList();
             Func<HexTileState, List<UnitInstance>> volleyTargets = t => t.Units.Where(u => !mine(u) && !IsRooted(u)).ToList();
             L.Add(new AbilitySpec
             {
                 Id = "volley", Name = "Volley (Archers)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main action, once per turn per Archer: an Archer deals 1 HP to an enemy unit on a tile next to it (you choose the unit).",
+                Summary = "Free (no action), once per turn: an Archer deals 1 HP to an enemy unit on a tile next to it (you choose the unit).",
                 Prompt1 = "Click a tile next to one of your Archers, with an enemy unit.",
-                Check = pl => MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
+                Check = pl => Uses("volley") > 0 ? "Volley is once per turn and you already used it." :
                               !AllUnits.Any(u => mine(u) && u.Definition.Id == "archer") ? "You have no Archers on the board." :
                               Board.Values.Any(t => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0) ? null : "No ready Archer is next to an enemy unit.",
                 Legal1 = (pl, t) => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0,
@@ -272,81 +273,48 @@ namespace CrittersOfCalamity.Engine
                     var archers = readyArchersNear(t);
                     if (targets.Count == 0 || archers.Count == 0) return false;
                     var v = targets[Mathf.Clamp(o, 0, targets.Count - 1)];
-                    MarkUsed("volley:" + archers[0].InstanceId);
                     MarkUsed("volley");
-                    MainPhaseActionsRemaining--;
                     BeginRemovalEvent();
                     v.CurrentHP -= 1;
                     Log($"Volley: an Archer hit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} at {a} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
-                    Reaction(Players[v.OwnerPlayerIndex], "Volley", $"The Consul's Archers shot your {v.Definition.Name} at {a} for 1 HP.");
+                    Reaction(Players[v.OwnerPlayerIndex], "Volley", $"The Chicken Consul's Archers shot your {v.Definition.Name} at {a} for 1 HP.");
                     KaiserVolleyDamage(pl, 1);
                     if (v.CurrentHP <= 0) RemoveUnitFromBoard(t, v, me);
                     return true;
                 }
             });
 
-            // Siege (Bombard, Main action, once per turn per Bombard): an arc of 3 tiles, 1 HP to one enemy unit on each;
-            // or remove 1 enemy building or token on an adjacent tile, even a guarded one (1 Authority)
+            // Siege (Bombard, Main action, once per turn per Bombard): a cone of 3 tiles; on each, 1 HP to one enemy unit or
+            // knock down an enemy building (1 Authority, even a guarded one)
             Func<HexTileState, List<UnitInstance>> readyBombardsNear = t =>
                 t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).SelectMany(n => Board[n].Units)
                     .Where(u => mine(u) && u.Definition.Id == "bombard" && Uses("siege:" + u.InstanceId) == 0).ToList();
-            Func<HexTileState, bool> enemyStructure = t =>
-                (t.Building != null && t.Building.OwnerPlayerIndex != me) || t.Tokens.Any(k => k.OwnerPlayerIndex != me && k.Type != TokenType.Coin);
-            Func<HexTileState, List<string>> siegeOptions = t =>
-            {
-                var l = new List<string>();
-                if (ArcTiles(t, readyBombardsNear(t)).Any(x => x.Units.Any(u => !mine(u)))) l.Add("Bombard the arc centred here: 1 HP to one enemy unit on each of its 3 tiles");
-                if (t.Building != null && t.Building.OwnerPlayerIndex != me) l.Add($"Knock down {Players[t.Building.OwnerPlayerIndex].DisplayName}'s {BuildingNames.Of(t.Building.Type)} (1 Authority)");
-                foreach (var k in t.Tokens.Where(k => k.OwnerPlayerIndex != me && k.Type != TokenType.Coin))
-                    l.Add($"Smash {Players[k.OwnerPlayerIndex].DisplayName}'s {TokenNames.Of(k.Type)} Token (1 Authority)");
-                return l;
-            };
+            Func<HexTileState, bool> coneTarget = x => x.Units.Any(u => !mine(u)) || (x.Building != null && x.Building.OwnerPlayerIndex != me);
             L.Add(new AbilitySpec
             {
                 Id = "siege", Name = "Siege (Bombards)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main action, once per turn per Bombard: pick a tile next to a Bombard. Bombard the arc of 3 tiles centred on it (1 HP to one enemy unit on each, you choose), or remove 1 enemy building or token there, even a guarded one (1 Authority).",
-                Prompt1 = "Click a tile next to one of your Bombards.",
+                Summary = "Main action, once per turn per Bombard: pick a tile next to a Bombard to aim its cone (that tile and the 2 tiles next to both it and the Bombard). " +
+                          "On each tile of the cone, hit 1 enemy unit for 1 HP or knock down 1 enemy building, even a guarded one (1 Authority). You choose on each tile.",
+                Prompt1 = "Click a tile next to one of your Bombards to aim its cone.",
                 Check = pl => MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
                               !AllUnits.Any(u => mine(u) && u.Definition.Id == "bombard") ? "You have no Bombards on the board." :
-                              Board.Values.Any(t => readyBombardsNear(t).Count > 0 && siegeOptions(t).Count > 0) ? null : "No ready Bombard has a target next to it.",
-                Legal1 = (pl, t) => readyBombardsNear(t).Count > 0 && siegeOptions(t).Count > 0,
-                Choices = (pl, a, b) => siegeOptions(Board[a]),
+                              Board.Values.Any(t => readyBombardsNear(t).Count > 0 && ArcTiles(t, readyBombardsNear(t)).Any(coneTarget)) ? null : "No ready Bombard has an enemy unit or building in its cone.",
+                Legal1 = (pl, t) => readyBombardsNear(t).Count > 0 && ArcTiles(t, readyBombardsNear(t)).Any(coneTarget),
                 Run = (pl, a, b, o) =>
                 {
                     var t = Board[a];
                     var bombards = readyBombardsNear(t);
-                    var opts = siegeOptions(t);
-                    if (bombards.Count == 0 || opts.Count == 0) return false;
-                    string pick = opts[Mathf.Clamp(o, 0, opts.Count - 1)];
+                    if (bombards.Count == 0) return false;
+                    var cone = ArcTiles(t, bombards).Where(coneTarget).ToList();
+                    if (cone.Count == 0) return false;
                     MarkUsed("siege:" + bombards[0].InstanceId);
                     MarkUsed("siege");
                     MainPhaseActionsRemaining--;
-                    if (pick.StartsWith("Bombard"))
-                    {
-                        BeginRemovalEvent();
-                        _siegeQueue.Clear();
-                        _siegeQueue.AddRange(ArcTiles(t, bombards).Where(x => x.Units.Any(u => !mine(u))).Select(x => x.Coord));
-                        Log($"Siege: the Bombard fires on the arc around {a}.");
-                        AskNextSiegeHit(pl);
-                        return true;
-                    }
-                    if (pick.StartsWith("Knock down") && t.Building != null)
-                    {
-                        var owner = Players[t.Building.OwnerPlayerIndex];
-                        Log($"Siege: the Bombard knocked down {owner.DisplayName}'s {BuildingNames.Of(t.Building.Type)} at {a}.");
-                        if (t.Building.Type == BuildingType.Wallow) EndGuestStatus(t.Units.Where(u => u.OwnerPlayerIndex == me), "destroyed a Wallow");
-                        t.Building = null;
-                        AwardAuthority(me, 1, "Siege removed an enemy building");
-                        Reaction(owner, "Siege", $"The Consul's Bombard knocked down your building at {a}.");
-                        return true;
-                    }
-                    var tok = t.Tokens.Where(k => k.OwnerPlayerIndex != me && k.Type != TokenType.Coin).ToList();
-                    int ti = opts.IndexOf(pick) - opts.Count(x => !x.StartsWith("Smash"));
-                    if (ti < 0 || ti >= tok.Count) return false;
-                    t.Tokens.Remove(tok[ti]);
-                    Log($"Siege: the Bombard smashed {Players[tok[ti].OwnerPlayerIndex].DisplayName}'s {TokenNames.Of(tok[ti].Type)} Token at {a}.");
-                    AwardAuthority(me, 1, "Siege removed an enemy token");
-                    Reaction(Players[tok[ti].OwnerPlayerIndex], "Siege", $"The Consul's Bombard smashed your {TokenNames.Of(tok[ti].Type)} Token at {a}.");
+                    BeginRemovalEvent();
+                    _siegeQueue.Clear();
+                    _siegeQueue.AddRange(cone.Select(x => x.Coord));
+                    Log($"Siege: the Bombard fires on the cone around {a}.");
+                    AskNextSiegeHit(pl);
                     return true;
                 }
             });
@@ -373,29 +341,52 @@ namespace CrittersOfCalamity.Engine
                 _siegeQueue.RemoveAt(0);
                 var t = Board[at];
                 var enemies = t.Units.Where(u => u.OwnerPlayerIndex != p.PlayerIndex).ToList();
-                if (enemies.Count == 0) continue;
-                if (enemies.Select(u => u.Definition.Id + u.OwnerPlayerIndex + u.CurrentHP).Distinct().Count() == 1)
+                bool building = t.Building != null && t.Building.OwnerPlayerIndex != p.PlayerIndex;
+                if (enemies.Count == 0 && !building) continue;
+                if (!building && enemies.Select(u => u.Definition.Id + u.OwnerPlayerIndex + u.CurrentHP).Distinct().Count() == 1)
                 {
                     SiegeHit(p, t, enemies[0]);
                     continue;
                 }
-                var c = NewChoice("siege_hit", p.PlayerIndex, "Siege", $"Choose the enemy unit the Bombard hits at {at}.");
+                if (building && enemies.Count == 0)
+                {
+                    SiegeKnockDown(p, t);
+                    continue;
+                }
+                var c = NewChoice("siege_hit", p.PlayerIndex, "Siege", $"Choose what the Bombard hits at {at}: 1 HP to a unit, or knock down the building.");
                 c.Coord = at;
                 foreach (var u in enemies)
                 {
                     c.UnitIds.Add(u.InstanceId);
                     AddOption(c, $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)", true);
                 }
+                if (building)
+                {
+                    c.UnitIds.Add("building");
+                    AddOption(c, $"Knock down {Players[t.Building.OwnerPlayerIndex].DisplayName}'s {BuildingNames.Of(t.Building.Type)} (1 Authority)", true);
+                }
                 c.CanSkip = false;
                 return;
             }
+        }
+
+        void SiegeKnockDown(PlayerState p, HexTileState t)
+        {
+            if (t.Building == null) return;
+            var owner = Players[t.Building.OwnerPlayerIndex];
+            Log($"Siege: the Bombard knocked down {owner.DisplayName}'s {BuildingNames.Of(t.Building.Type)} at {t.Coord}.");
+            if (t.Building.Type == BuildingType.Wallow) EndGuestStatus(t.Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex), "destroyed a Wallow");
+            NoteBuildingDestroyed(t);
+            t.Building = null;
+            AwardAuthority(p.PlayerIndex, 1, "Siege removed an enemy building");
+            Reaction(owner, "Siege", $"The Chicken Consul's Bombard knocked down your building at {t.Coord}.");
         }
 
         void SiegeHit(PlayerState p, HexTileState t, UnitInstance v)
         {
             v.CurrentHP -= 1;
             Log($"Siege hit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} at {t.Coord} ({Mathf.Max(0, v.CurrentHP)}/{v.MaxHP} HP).");
-            Reaction(Players[v.OwnerPlayerIndex], "Siege", $"The Consul's Bombard hit your {v.Definition.Name} at {t.Coord} for 1 HP.");
+            Reaction(Players[v.OwnerPlayerIndex], "Siege", $"The Chicken Consul's Bombard hit your {v.Definition.Name} at {t.Coord} for 1 HP.");
             if (v.CurrentHP <= 0) RemoveUnitFromBoard(t, v, p.PlayerIndex);
         }
 
@@ -415,8 +406,12 @@ namespace CrittersOfCalamity.Engine
                 case "siege_hit":
                 {
                     var t = Board[c.Coord];
-                    var v = option >= 0 && option < c.UnitIds.Count ? t.Units.FirstOrDefault(u => u.InstanceId == c.UnitIds[option]) : null;
-                    if (v != null) SiegeHit(p, t, v);
+                    if (option >= 0 && option < c.UnitIds.Count && c.UnitIds[option] == "building") SiegeKnockDown(p, t);
+                    else
+                    {
+                        var v = option >= 0 && option < c.UnitIds.Count ? t.Units.FirstOrDefault(u => u.InstanceId == c.UnitIds[option]) : null;
+                        if (v != null) SiegeHit(p, t, v);
+                    }
                     AskNextSiegeHit(p);
                     return true;
                 }

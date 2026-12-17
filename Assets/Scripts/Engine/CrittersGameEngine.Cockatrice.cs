@@ -16,6 +16,7 @@ namespace CrittersOfCalamity.Engine
         public string HolderId;      // the carrying unit, or null for a Shiny Token on tile At
         public HexCoord At;          // the token's tile, or where the holder was last seen
         public int LastGiverSeat = -1;   // Passing: it can't go back to the player who passed it on
+        public int HolderSeat = -1;      // the seat of the unit carrying it (kept after the holder leaves the board)
         public bool Revealed;        // a Shiny Token keeps its gem hidden until someone picks it up
     }
 
@@ -99,15 +100,16 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- setup ----------------
-        /// <summary>Before any faction sets up: 1 Shiny Token on a random ruin tile.</summary>
+        /// <summary>Before any faction sets up: 1 Shiny Token on a random ruin tile and 1 on a random stream tile.</summary>
         void PlaceStartingShinies()
         {
             if (CockatricePlayer == null || Shinies.Count > 0) return;
             GemBag.Clear();
             for (int g = 0; g < 4; g++) for (int i = 0; i < 3; i++) GemBag.Add((GemType)g);
-            foreach (var terrain in new[] { TileTerrainType.Ruin })
+            foreach (var terrain in new[] { TileTerrainType.Ruin, TileTerrainType.Stream })
             {
-                var pool = Board.Values.Where(t => t.BaseTerrain == terrain && t.Overlay == FactionOverlayTileType.None).Select(t => t.Coord).ToList();
+                var pool = Board.Values.Where(t => t.EffectiveTerrain == terrain && (t.Overlay == FactionOverlayTileType.None || t.Overlay == FactionOverlayTileType.CapybaraStream))
+                                       .Select(t => t.Coord).ToList();
                 for (int n = 0; n < 1 && pool.Count > 0; n++)
                 {
                     int k = _rng.Next(pool.Count);
@@ -115,7 +117,7 @@ namespace CrittersOfCalamity.Engine
                     pool.RemoveAt(k);
                 }
             }
-            Log("A Shiny Token was placed for the Cockatrice on a ruin.");
+            Log("Shiny Tokens were placed for the Cockatrice on a ruin and on a stream.");
         }
 
         /// <summary>After everyone has set up: 1 random unit of each other player gets a shiny.</summary>
@@ -128,20 +130,21 @@ namespace CrittersOfCalamity.Engine
                 var mine = AllUnits.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && ShinyOf(x) == null && x.Definition.Id != "chrysalis").ToList();
                 if (mine.Count == 0) continue;
                 var pick = mine[_rng.Next(mine.Count)];
-                GiveShiny(new Shiny { Gem = DrawGem() }, pick, announce: false);
+                GiveShiny(new Shiny { Gem = DrawGem() }, pick, announce: false, target: false);   // nobody starts Targeted
             }
         }
 
-        void GiveShiny(Shiny s, UnitInstance u, bool announce = true)
+        void GiveShiny(Shiny s, UnitInstance u, bool announce = true, bool target = true)
         {
             s.HolderId = u.InstanceId;
+            s.HolderSeat = u.OwnerPlayerIndex;
             s.Revealed = true;
             var t = FindUnitTile(u);
             if (t != null) s.At = t.Coord;
             if (!Shinies.Contains(s)) Shinies.Add(s);
             if (s.Gem == GemType.Emerald) { u.MaxHP += 1; u.CurrentHP += 1; }
             // Targeted: whoever is handed a shiny is the Cockatrice's mark until the end of the Cockatrice's turn
-            if (CockatricePlayer != null && u.OwnerPlayerIndex != CockatricePlayer.PlayerIndex) u.CockatriceTargeted = true;
+            if (target && CockatricePlayer != null && u.OwnerPlayerIndex != CockatricePlayer.PlayerIndex) u.CockatriceTargeted = true;
             if (announce) Log($"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} now holds a shiny ({GemName(s.Gem)}: {GemBonus(s.Gem)}).");
         }
 
@@ -204,17 +207,41 @@ namespace CrittersOfCalamity.Engine
         // ---------------- off-turn rules ----------------
         /// <summary>After every command: holders that left the board drop or pass their shiny; another faction's unit standing
         /// on a Shiny Token with no Cockatrice there picks it up (1 Authority).</summary>
+        /// <summary>Who removed each unit that left the board through RemoveUnitFromBoard (cleared after each sweep).</summary>
+        readonly Dictionary<string, int> _removedBy = new Dictionary<string, int>();
+
         public void SweepShinies()
         {
             var ck = CockatricePlayer;
-            if (ck == null || Shinies.Count == 0) return;
+            if (ck == null || Shinies.Count == 0) { _removedBy.Clear(); return; }
+            try { SweepShiniesInner(ck); } finally { _removedBy.Clear(); }
+        }
+
+        void SweepShiniesInner(PlayerState ck)
+        {
             foreach (var s in Shinies.ToList())
             {
                 if (s.HolderId == null) continue;
                 var t = Board.Values.FirstOrDefault(x => x.Units.Any(u => u.InstanceId == s.HolderId));
                 if (t != null) { s.At = t.Coord; continue; }
-                // the holder was removed by something other than the Cockatrice: the shiny passes on, or drops
+                // the holder removed itself (Wither, a sacrifice...): the shiny jumps to a random unit of another faction
+                int removedBy;
+                bool known = _removedBy.TryGetValue(s.HolderId, out removedBy);
+                bool selfRemoved = s.HolderSeat >= 0 && (known ? removedBy == s.HolderSeat : CurrentTurnPlayerIndex == s.HolderSeat && PendingBattle == null);
                 s.HolderId = null;
+                if (selfRemoved)
+                {
+                    var others = AllUnits.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex && u.OwnerPlayerIndex != s.HolderSeat && ShinyOf(u) == null &&
+                                                     u.Definition.Id != "chrysalis").ToList();
+                    if (others.Count > 0)
+                    {
+                        var u = others[_rng.Next(others.Count)];
+                        GiveShiny(s, u);
+                        Announce("The shiny jumps", $"The shiny's holder removed itself, so the {GemName(s.Gem)} jumped to {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name}.");
+                        continue;
+                    }
+                }
+                // the holder was removed by something other than the Cockatrice: the shiny passes on, or drops
                 if (Board.TryGetValue(s.At, out var at))
                 {
                     var others = at.Units.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex && ShinyOf(u) == null && u.Definition.Id != "chrysalis").ToList();

@@ -38,7 +38,8 @@ namespace CrittersOfCalamity.Visuals
             var ctx = MakeCtx(seat, id, a, b);
             // the units using it turn toward the target and cast
             int i = 0;
-            foreach (var m in UnitMotionsOn(ctx.CasterTile).Where(m => OwnerOf(m) == seat).Take(4))
+            var who = CasterUnitsFor(id);
+            foreach (var m in UnitMotionsOn(ctx.CasterTile).Where(m => OwnerOf(m) == seat && (who == null || who.Contains(UnitIdOf(m)))).Take(4))
             {
                 Vector3 dir = ctx.HasA && !ctx.A.Equals(ctx.CasterTile) ? TileTop(ctx.A) - m.Home : Vector3.zero;
                 m.Cast(dir, 0.06f * i++);
@@ -67,17 +68,63 @@ namespace CrittersOfCalamity.Visuals
             bool hasA = !noTarget && _engine.Board.ContainsKey(a);
             bool hasB = hasA && (ab == null || ab.Target == AbilityTarget.TwoTiles) && _engine.Board.ContainsKey(b) && !b.Equals(a);
             var ctx = new FxCtx { Seat = seat, Id = id, A = a, B = b, HasA = hasA, HasB = hasB, Own = p.Faction.UiColor, _r = this };
-            ctx.CasterTile = FindCaster(seat, hasA ? a : (HexCoord?)null);
+            ctx.CasterTile = FindCaster(seat, hasA ? a : (HexCoord?)null, id);
             return ctx;
+        }
+
+        /// <summary>The units that perform each ability, so its animation plays on them (the Riverkeeper's gear on the
+        /// Riverkeeper, the Trader's Dredge on the Trader, a Volley on the Archers...). Null: no particular unit.</summary>
+        private static string[] CasterUnitsFor(string id)
+        {
+            if (id.StartsWith("forge:")) return new[] { "curly_tail" };
+            if (id.StartsWith("potion:")) return new[] { "toad_alchemist" };
+            switch (id)
+            {
+                case "rk_deluge": case "rk_stomp": case "rk_retribution": case "riverkeeper_pact": case "riverkeeper_rejuvenate": return new[] { "riverkeeper" };
+                case "dredge": case "peddling": return new[] { "capybara_trader" };
+                case "capy_forage": return new[] { "capybara" };
+                case "taiko_drum": case "belly_drums": return new[] { "band_of_troublemakers" };
+                case "scampering": return new[] { "tanuki", "band_of_troublemakers" };
+                case "oh_shiny": case "gizzard": case "pass_shiny": return new[] { "cockatrice" };
+                case "croak": return new[] { "toad_alchemist" };
+                case "taunt": case "war_axe_battle": return new[] { "curly_tail" };
+                case "road_march": return new[] { "warband" };
+                case "volley": return new[] { "archer" };
+                case "siege": return new[] { "bombard" };
+                case "return_kaiser": return new[] { "kaiser_rolls" };
+                case "pyromancy": case "flameweaver": case "oil_spill": return new[] { "pyromaniac" };
+                case "firestarter": case "unquenchable": return new[] { "squirrel", "pyromaniac" };
+                case "alms": case "indulgences": case "faith_authority": return new[] { "platy_pope" };
+                case "crucifixion": return new[] { "pilgrim" };
+                case "convert": return new[] { "crusader" };
+                case "ensnare": case "evolve": case "mandibles": case "law_of_nature": case "scaphism": case "verdant_voracity": return new[] { "carnivorous_queen" };
+                case "deep_sea_fishing": case "cascade": return new[] { "emperor_penguin" };
+                case "slide": return new[] { "penguin" };
+                case "abduction": return new[] { "mole_and_shrew", "mole" };
+                case "bounty": case "dumpster_diving": return new[] { "mole_and_shrew", "shrew" };
+                case "sapper": return new[] { "sapper" };
+                case "barrage": case "barrage_clear": case "bloom": case "lashing": case "propagation": case "consume_thicket": case "sun_eater": return new[] { "blooming_briar" };
+                case "necrosis": case "arise": case "bad_news": return new[] { "necromouser" };
+                case "gluttony": case "rabbit_hill": return new[] { "king_of_the_millions", "millions" };
+                case "sparagmos": return new[] { "goat" };
+                case "royal_decree": case "onslaught": case "bargain": case "all_turns_to_gold": return new[] { "faust", "the_midian", "serpentine_sovereign", "lord_of_war", "horned_beast" };
+            }
+            return null;
         }
 
         /// <summary>Where the ability comes from: the player's special unit nearest the target (the Briar, the Pyromaniac,
         /// a demon...), else their units on the target tile, else their unit nearest to it.</summary>
-        private HexCoord FindCaster(int seat, HexCoord? target)
+        private HexCoord FindCaster(int seat, HexCoord? target, string id = null)
         {
             var mine = _engine.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == seat)).ToList();
             if (mine.Count == 0) return target ?? default(HexCoord);
             Func<HexTileState, int> dist = t => target.HasValue ? HexCoord.Distance(t.Coord, target.Value) : 0;
+            var who = id != null ? CasterUnitsFor(id) : null;
+            if (who != null)
+            {
+                var own = mine.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == seat && who.Contains(u.Definition.Id))).OrderBy(dist).FirstOrDefault();
+                if (own != null) return own.Coord;
+            }
             var special = mine.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == seat && u.Definition.IsSpecialUnit))
                               .OrderBy(dist).FirstOrDefault();
             if (special != null && (!target.HasValue || dist(special) <= 4)) return special.Coord;
@@ -114,7 +161,7 @@ namespace CrittersOfCalamity.Visuals
                 case "supply_line":   Fx(Drop(c.At, wood, 5, 0.6f, 0.07f, true)); Fx(Ring(c.At, wood, 0.7f, 0.6f), 0.5f); break;
                 case "taunt":         Fx(Ring(c.Caster, own, 1.2f, 0.7f)); Fx(Ring(c.Caster, gold, 1.0f, 0.7f), 0.25f); Fx(Bolt(c.Caster, c.At, Palette.TrapLeafRed, 0.3f, 0.45f, 0.06f), 0.2f); break;
                 case "war_axe_battle":Fx(Flash(c.Caster, gold, 0.9f, 0.4f)); Fx(Burst(c.Caster, gold, 8, 0.5f, 0.3f, 0.5f, 0.05f), 0.1f); break;
-                // ---- Horde of the Millions
+                // ---- Horde of Millions
                 case "gluttony":      Fx(Bolt(c.Caster, c.At, Palette.CarrotOrange, 0.6f, 0.55f, 0.08f, capsule: true)); Fx(Burst(c.At, Palette.CarrotOrange, 7, 0.4f, 0.3f, 0.5f, 0.05f), 0.55f); break;
                 case "rabbit_hill":   Fx(Sprout(c.At, Palette.CharredGround, 4, 0.25f, 0.6f, true)); Fx(Burst(c.At, Palette.BoneWhite, 10, 0.5f, 0.4f, 0.6f, 0.06f), 0.3f); break;
                 case "summon_king":   Fx(Spiral(c.At, gold, 8, 0.35f, 0.8f, 0.9f)); break;
@@ -129,6 +176,12 @@ namespace CrittersOfCalamity.Visuals
                 case "scampering":    Fx(Burst(c.At, Palette.FallenLeafTile, 12, 0.7f, 0.5f, 0.7f, 0.06f, leafy: true)); Fx(Rise(c.At, Palette.RuinStoneLight, 5, 0.4f, 0.6f, 0.07f), 0.1f); break;
                 case "belly_drums":   for (int k = 0; k < 3; k++) Fx(Ring(c.At, Palette.TableOak, 0.9f, 0.45f), 0.3f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.6f, 0.05f, leafy: true), 0.9f); break;
                 case "summon_band":   Fx(Rise(c.At, Palette.RuinStoneLight, 8, 0.6f, 0.8f, 0.09f)); break;
+                case "taiko_drum":    for (int k = 0; k < 3; k++) Fx(Ring(c.Caster, Palette.TableOak, 1.1f, 0.4f), 0.22f * k); Fx(Trail(c.At, c.Caster, Palette.FallenLeafTile, 0.6f), 0.3f); break;
+                case "road_march":    Fx(Trail(c.At, c.At2, Palette.WoodPlank, 0.6f)); Fx(Burst(c.At2, Palette.RuinStoneLight, 6, 0.4f, 0.3f, 0.4f, 0.05f), 0.5f); break;
+                case "compost":       Fx(Burst(c.Caster, new Color(0.45f, 0.32f, 0.20f), 10, 0.5f, 0.4f, 0.6f, 0.06f)); Fx(Sprout(c.Caster, new Color(0.76f, 0.15f, 0.18f), 3, 0.15f, 0.5f, false), 0.3f); break;
+                case "bounty":        Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Ring(c.At, Palette.TrapLeafRed, 0.8f, 0.7f), 0.45f); Fx(Sparkle(c.At, gold), 0.5f); break;
+                case "sapper":        Fx(Spiral(c.Caster, ink, 6, 0.3f, 0.6f, 0.7f)); break;
+                case "buy_stolen":    Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); break;
                 // ---- Necromouser
                 case "necrosis":      Fx(Burst(c.At, new Color(0.55f, 0.75f, 0.25f), 16, 1.0f, 0.5f, 0.7f, 0.09f)); Fx(Ring(c.At, purple, 1.5f, 0.6f)); Fx(Rise(c.At, mist, 8, 0.7f, 1.0f, 0.10f), 0.2f); break;
                 case "arise":         Fx(Ring(c.At, purple, 0.7f, 0.6f)); Fx(Sprout(c.At, bone, 5, 0.25f, 0.7f, false)); Fx(Rise(c.At, mist, 6, 0.7f, 0.9f, 0.08f), 0.2f); break;
@@ -232,7 +285,6 @@ namespace CrittersOfCalamity.Visuals
                     break;
                 case "dumpster_diving": Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, Palette.ParchmentMap, 8, 0.5f, 0.6f, 0.6f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.Caster, gold), 0.6f); break;
                 case "tunnel_network": Fx(Burst(c.At, Palette.CharredGround, 8, 0.4f, 0.4f, 0.5f, 0.06f, cube: true)); Fx(Trail(c.At, c.At2, Palette.CharredGround, 0.7f), 0.2f); Fx(Burst(c.At2, Palette.CharredGround, 8, 0.4f, 0.5f, 0.5f, 0.06f, cube: true), 0.8f); break;
-                case "sapper":        Fx(Flash(c.At, fire, 0.6f, 0.3f), 0.3f); Fx(Burst(c.At, ember, 14, 0.7f, 0.6f, 0.6f, 0.06f), 0.3f); Fx(Burst(c.At, stone, 10, 0.6f, 0.5f, 0.6f, 0.07f, cube: true), 0.35f); break;
                 case "back_in_business": Fx(Rise(c.At, gold, 8, 0.6f, 0.9f, 0.05f, coin: true)); Fx(Ring(c.At, own, 0.9f, 0.6f), 0.3f); break;
                 case "shrewd_deal":   Fx(Rise(c.Caster, gold, 6, 0.5f, 0.8f, 0.05f, coin: true)); Fx(Sparkle(c.Caster, own), 0.4f); break;
                 // ---- Toadstool Apothecaries

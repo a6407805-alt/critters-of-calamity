@@ -1,6 +1,6 @@
 ﻿Critters of Calamity
 Core Rulebook: Eight Faction Edition
-This edition covers eight factions: Curly Tail's Warband, the Horde of the Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, and the Briared Flower. Three factions not included in this edition are kept in a separate file (see Appendix A).
+This edition covers eight factions: Curly Tail's Warband, the Horde of Millions, the Platypus Papacy, the Trouble Making Tanukis, the Necro-mouser, the Firestarting Squirrels, the Capybara Caravan, and the Briared Flower. Three factions not included in this edition are kept in a separate file (see Appendix A).
 Game Description
 Long ago, the Continent was ruled by the Ananke, a prosperous civilization which used its riches to create striking art, intricate political treatises, bejeweled relics, and terrible weapons. Then, after prolonged infighting, a calamitous war caused the Ananke to disappear into history, leaving only the scattered remnants of their Anankian cultural accomplishments. Five hundred years later, new factions have risen from the forested Continent the Ananke left behind. Now these emerging factions all compete against one another to claim Authority over the Continent.
 Objective
@@ -58,7 +58,7 @@ If no Gold is left in the resource deck when you would gain Gold, roll a six-sid
 If no Stone or no Wood is left when you would gain it, gain the other basic resource instead. If neither is left, gain nothing.
 Part 3: Picking a Faction
 Each faction is designed around a particular playstyle. All eight factions in this edition are recommended for new players.
-Horde of the Millions: mid game faction made up of an endless swarm of rabbits that wins by spreading plague and being impossible to remove. (Difficulty 2/10)
+Horde of Millions: mid game faction made up of an endless swarm of rabbits that wins by spreading plague and being impossible to remove. (Difficulty 2/10)
 Platypus Papacy: mid to late game faction that martyrs Pilgrims to fuel a Crusade that only grows stronger with time. (Difficulty 2/10)
 Curly Tail's Warband: snowballing early game faction led by a ferocious boar. Race to forge golden armor and secure supply lines to quickly cross the map. (Difficulty 4/10)
 Trouble Making Tanukis: mid game faction that scampers around the board collecting coins while hiding pranks and traps beneath fallen leaves. (Difficulty 4/10)
@@ -88,12 +88,12 @@ Tokens are round pieces that apply an effect to a tile.
 A token does not change the tile type. A forest tile with a token on it is still a forest tile.
 You can only use the effects of your own tokens unless a token says otherwise.
 Tokens cannot be placed on stream tiles. Exceptions: Coin Tokens, and Holy Relic Tokens placed on a stream tile with the Citadel.
-Tokens in this edition: Gluttony Token and Catapult Token (Horde of the Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Oil Token (Firestarting Squirrels).
+Tokens in this edition: Gluttony Token and Catapult Token (Horde of Millions), Holy Relic Token (Platypus Papacy), Supply Line Token (Curly Tail's Warband), Coin Token (Trouble Making Tanukis), Oil Token (Firestarting Squirrels).
 Buildings
 When you Recruit, place 1 of your basic units from your supply on the tile of each of your recruitment buildings.
 Buildings must be crafted and placed on a legal tile.
 Buildings cannot be placed on stream tiles. Exception: the Citadel.
-Buildings in this edition: Burrow (Horde of the Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower).
+Buildings in this edition: Burrow (Horde of Millions), Citadel (Platypus Papacy), War Party (Curly Tail's Warband), Shrine (Trouble Making Tanukis), Bunker (Firestarting Squirrels), Wallow (Capybara Caravan), Prickly Thicket (Briared Flower).
 Tile limit: each tile can hold at most 1 building and 2 tokens in total.
 Unique Faction Tiles
 Unique faction tiles are hexagonal tiles that a faction places on the board.
@@ -109,7 +109,7 @@ Thorn Meter (Briared Flower)
 Unit Supply
 Your unit pieces that are not on the board. When you recruit or summon a unit, take it from your supply.
 Faction Specific Decks
-Forage Deck (Horde of the Millions)
+Forage Deck (Horde of Millions)
 Traded Goods Deck (Capybara Caravan)
 Part 5: Starting the Game and Turn Order
 Once all players have chosen factions and gathered their materials, every player:
@@ -207,7 +207,7 @@ Damage Dealt = the winner's Attack Points minus the loser's Defense Points.
 Minimum: if Damage Dealt is less than 1, the winner still deals 1 HP of damage.
 Damage cap: Damage Dealt cannot be more than the number of the winner's participating units. Ignore any excess.
 One HP per unit: each unit can take at most 1 HP of damage per battle unless an effect says otherwise. Ignore damage that cannot be assigned.
-Mandatory loser damage: the loser always deals 1 HP of damage back to the winner. Exception: the Horde of the Millions (Oblivious to Danger).
+Mandatory loser damage: the loser always deals 1 HP of damage back to the winner. Exception: the Horde of Millions (Oblivious to Danger).
 Each player assigns the damage their own units take among their participating units.
 All damage is applied at the same time at the end of this phase.
 Phase 5: Battle Resolution
@@ -231,7 +231,7 @@ Each building or token you remove gives you 1 Authority. Removable tiles give th
 Coin Tokens can never be removed this way. Unflipped Fallen Leaves tiles cannot be removed.
 Part 14: Full Battle Example
 This example uses the rules in Part 12 and the faction rules in Part 17.
-Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each) and 1 Tanuki unit. The Curly Tail player declares an attack on the Horde of the Millions, so the Tanuki unit takes no part.
+Groundwork: it is the Curly Tail player's second turn. Curly Tail is at Thirst for Glory Level 1 (+1 Attack) and has a Golden Sword equipped (+1 Attack), so his stats are 5/2/2. Two Warband units (1/1/1 each) are with him. On the same tile are 3 Millions units (0/0/1 each) and 1 Tanuki unit. The Curly Tail player declares an attack on the Horde of Millions, so the Tanuki unit takes no part.
 Phase 1: Attack Declaration
 The Curly Tail player is the Attacker and the Horde player is the Defender. The Attacker chooses Curly Tail and both Warband units. The Defender must include all 3 Millions units.
 Phase 2: Dice Roll
@@ -468,7 +468,7 @@ Curly Tail's Warband Materials
 1 Hunger Meter
 1 Momentum Meter
 1 Golden Sword, 1 Golden War Axe, 1 Golden Gauntlet, 1 Golden Chest Plate, and 1 Tyrant's Crown Equipment Card
-Faction 2: Horde of the Millions
+Faction 2: Horde of Millions
 Description
 The Millions are a horde of hungry rabbits that do not seek to conquer the Continent so much as fill it. Burrow by burrow they multiply, and while rummaging for food they accidentally spread sickness. Flood the forests with the horde and squat on your rivals' tiles to spread disease.
 How the Horde scores Authority: Burrows (1 Authority per 2 Burrows each turn), On the Search for Food, Plague cards in the Forage deck, and removing enemy buildings, tokens, and special units.
@@ -517,8 +517,8 @@ Removing a Gluttony Token: 1 Authority.
 Removing a Catapult Token: 1 Authority.
 Using your own Catapult (non-Horde players): 1 Authority per use.
 Removing the King of the Millions: 2 Authority.
-Horde of the Millions Materials
-1 Horde of the Millions Faction Board
+Horde of Millions Materials
+1 Horde of Millions Faction Board
 30 Millions Unit Pieces
 1 King of the Millions Special Unit Piece
 1 Millions Unit Card
