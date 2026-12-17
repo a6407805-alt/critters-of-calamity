@@ -116,15 +116,15 @@ namespace CrittersOfCalamity.UI
         }
 
         // ---------------- THE SHREW'S SHOP ----------------
-        static readonly string[] DealPrices = { "1 resource", "2 resources", "1 resource", "2 resources", "1 Gold", "1 resource" };
+        static readonly string[] DealPrices = { "1 resource", "2 resources", "1 resource", "2 resources", "1 resource", "1 resource" };
         static readonly string[] DealTexts =
         {
-            "A Snatchling comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
-            "Two Snatchlings come up through the Mole's tunnels and fight for you for 2 of your turns.",
+            "A Sapper or a Bodyguard (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
+            "A Bodyguard and a Sapper come up through the Mole's tunnels and fight for you for 2 of your turns.",
             "Look at another player's hand or Resource Pile.",
             "Mark an enemy unit with a Weak Point: in its next battle it takes 1 extra HP.",
-            "Swap a random card from your hand with a random card from another player's hand.",
-            "One of your units gets +1 Attack in its next battle (if that battle's die rolls a 1, the blade snaps and the unit takes 1 HP).",
+            "Look at another player's hand, take 1 card of your choice and give them 1 of yours.",
+            "Equip one of your units. Whenever it attacks, it rolls a 4-sided die (0 to 3) after the battle dice and adds it to its Attack. A 0 breaks the blade.",
         };
 
         /// <summary>Opened instead of the plain option list when you deal with the Shrewd Negotiators.</summary>
@@ -148,7 +148,8 @@ namespace CrittersOfCalamity.UI
             var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
             grid.transform.SetParent(win, false);
             var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.62f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
-            int total = CrittersGameEngine.DealNames.Length + neg.Fence.Count;
+            int nDeals = CrittersGameEngine.DealNames.Length, nBounty = _engine.BountyStock.Count;
+            int total = nDeals + nBounty + neg.Fence.Count;
             int cols = 2, rowsN = Mathf.CeilToInt(total / (float)cols);
             var gl = grid.GetComponent<GridLayoutGroup>();
             gl.spacing = new Vector2(10f, 10f);
@@ -161,10 +162,16 @@ namespace CrittersOfCalamity.UI
                 int o = i;
                 string why = _engine.DealProblem(p, i);
                 string nm, price, txt;
-                if (i < CrittersGameEngine.DealNames.Length) { nm = CrittersGameEngine.DealNames[i]; price = DealPrices[i]; txt = DealTexts[i]; }
+                if (i < nDeals) { nm = CrittersGameEngine.DealNames[i]; price = DealPrices[i]; txt = DealTexts[i]; }
+                else if (i < nDeals + nBounty)
+                {
+                    var def = _engine.BountyStock[i - nDeals];
+                    nm = "Bounty: " + def.Name; price = "1 Gold (once per game)";
+                    txt = $"A copy of the {def.Name} ({def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}) comes out at one of your buildings, Contracted. It turns on you if it hurts the Negotiators, unless you pay to keep it.";
+                }
                 else
                 {
-                    var card = neg.Fence[i - CrittersGameEngine.DealNames.Length];
+                    var card = neg.Fence[i - nDeals - nBounty];
                     nm = "Fenced Goods: " + card.Name; price = $"{card.Cost} + 1 resource"; txt = card.EffectText;
                 }
                 var box = ShopBox(grid.transform, nm, price, txt, why, shrewCol, () =>
@@ -174,7 +181,7 @@ namespace CrittersOfCalamity.UI
                     _mpManager.Submit(GameCommand.Ability(id, default(HexCoord), default(HexCoord), o));
                     RefreshTurnGuide();
                 });
-                if (i >= CrittersGameEngine.DealNames.Length) AttachCardHover(box.gameObject, neg.Fence[i - CrittersGameEngine.DealNames.Length]);
+                if (i >= nDeals + nBounty) AttachCardHover(box.gameObject, neg.Fence[i - nDeals - nBounty]);
             }
             CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });

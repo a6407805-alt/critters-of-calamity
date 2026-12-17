@@ -750,7 +750,8 @@ namespace CrittersOfCalamity.UI
                     int lv = p.PlatyPopeLevel;
                     lines.Add("Unyielding: cannot move or be moved.");
                     lines.Add("Crusade (2 turns after each level-up): Crusaders +1 Attack, +1 extra Authority on removing an enemy building, token or special unit, and +1 Faith on a battle win.");
-                    if (lv >= 4) lines.Add("Crucifixion: once per turn, remove 1 Pilgrim to gain 1 Faith.");
+                    if (lv >= 3) lines.Add("Crucifixion: once per turn, remove 1 Pilgrim to gain 1 Faith.");
+                    if (lv >= 4) lines.Add("Conversion: spend 2 Faith to turn an enemy basic unit on a Crusader's tile into a Pilgrim.");
                     if (lv >= 5) lines.Add("Faith Authority: spend 5 Faith to gain 1 Authority.");
                     break;
                 }
@@ -894,8 +895,8 @@ namespace CrittersOfCalamity.UI
                 {
                     Meter("Platy-Pope Level", p.PlatyPopeLevel, new[] {
                         "Recruit places 1 Pilgrim", "Recruit also places 1 Crusader; gain Crusade",
-                        "Crusaders +1 Attack", "Recruit places 2 more Crusaders; 2 Faith removes an enemy basic unit; Crusader moves go 2 tiles",
-                        "Crucifixion (remove 1 Pilgrim for 1 Faith); Crusade removals score Authority", "once per turn, 5 Faith gives 1 Authority" });
+                        "Crusaders +1 Attack", "Recruit places 2 more Crusaders; Crucifixion (remove 1 Pilgrim for 1 Faith); Crusader moves go 2 tiles",
+                        "Conversion (2 Faith turns an enemy basic unit into a Pilgrim); Crusade removals score Authority", "once per turn, 5 Faith gives 1 Authority" });
                     sb.AppendLine($"<b>Faith:</b> {p.PlatypusFaith}/5 (Alms at 5 raises the level and starts a Crusade)");
                     sb.AppendLine(p.CrusadeActive || p.CrusadeTurnsRemaining > 0
                         ? $"<b>Crusade:</b> {(p.CrusadeActive ? "ON this round" : "starts next turn")}, {p.CrusadeTurnsRemaining} more Crusade turn(s) to come."
@@ -940,7 +941,7 @@ namespace CrittersOfCalamity.UI
                     return "Igloo: in your Excavation phase, discard 1 Wood and 1 Stone to place an Igloo on one of your Glacier Tiles with a Penguin. Recruit places 1 Penguin at each Igloo. Emperor Penguin can be summoned on its tile.";
                 case BuildingType.FrozenHarbor:
                     return "Frozen Harbor: once in your Excavation phase, discard 1 Wood and 1 Stone to place it on an outer-ring tile (the sea) with your Penguin or Glacier Tile, or on your Glacier Tile next to a stream. " +
-                           "While it stands: 1 extra Excavation action each turn, a Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
+                           "While it stands: 1 extra Excavation action each turn, the Emperor Penguin on its tile can go Deep Sea Fishing (once per Main phase, 1 action) for 1 Authority, and Recruit places 1 Penguin here.";
                 case BuildingType.BlackMarket:
                     return "Black Market: the Shrewd Negotiators' building (3). Crafted (1 Wood, 1 Stone) on a forest tile with one of their units and no enemy units. Recruit places 1 Snatchling here; Snatchlings on Black Market tiles are for hire. While one stands, each other player may make one deal with the Negotiators per turn. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Garden:

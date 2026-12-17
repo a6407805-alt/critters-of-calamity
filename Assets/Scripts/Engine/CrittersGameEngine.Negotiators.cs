@@ -486,7 +486,7 @@ namespace CrittersOfCalamity.Engine
             Reaction(neg, "Cave-in", $"A Sapper's blast at {from} forced {go.Count} of your units through the tunnels to {to}.");
         }
 
-        /// <summary>At the start of the game the Shrew's Fence holds 3 random cards from the relic deck.</summary>
+        /// <summary>(Unused since 0.8.13: the Fence starts empty.) Puts 3 random relic cards in the Shrew's Fence.</summary>
         void StockStartingFence(PlayerState neg)
         {
             for (int i = 0; i < FenceSize && RelicDeck.Count > 0; i++)

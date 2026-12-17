@@ -345,7 +345,7 @@ namespace CrittersOfCalamity.UI
                 {
                     int slot = i;
                     var card = _engine.ExcavationArea[i];
-                    if (IsRottenCard(card)) continue;   // a Rotten Relic can't be unearthed (it's cleared away below)
+                    if (IsRottenCard(card)) continue;   // a Rotten Relic can't be unearthed (it rots away at the end of the round)
                     var ucost = _engine.RelicCostFor(p, card);
                     var ub = GuideButton($"   Unearth <b>{card.Name}</b> (pay {ucost} to craft it now)", new Color(0.18f, 0.24f, 0.32f, 1f),
                         () => ConfirmAction($"Unearth {card.Name}?", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Unearth, slot))), 40f, unearthOpen && _engine.CanAfford(p, ucost) && _engine.CraftEffectProblem(p, card, false) == null);
