@@ -1161,12 +1161,10 @@ namespace CrittersOfCalamity.UI
                     string duo = mole != null && mole == shrew ? "together (the duo)" : $"Mole {(mole != null ? "on the board" : "gone")}, Shrew {(shrew != null ? "on the board" : "gone")}";
                     int hiredOut = _engine.AllUnits.Count(u => u.HiredFromSeat == p.PlayerIndex);
                     int tunnels = _engine.Board.Values.Sum(t => t.Tokens.Count(k => k.Type == TokenType.Tunnel && k.OwnerPlayerIndex == p.PlayerIndex));
-                    int forHire = _engine.SnatchlingStock(p.PlayerIndex).Count(u => u.Definition.Id == "sapper" || u.Definition.Id == "bodyguard");
-                    string stolen = _engine.StolenUnits.Count == 0 ? "nothing" : string.Join(", ", _engine.StolenUnits.Select(x => x.Def.Name));
-                    string bounty = _engine.BountyStock.Count == 0 ? "none" : string.Join(", ", _engine.BountyStock.Select(d => d.Name));
+                    int forHire = CrittersGameEngine.MercIds.Sum(id => _engine.MercsForHire(p, id));
+                    string stall = _engine.Stall.Count == 0 ? "empty" : string.Join(", ", _engine.Stall.Select(x => $"{x.Def.Name} ({CrittersGameEngine.StallPrice(x)})"));
                     return $"<b>Mole and Shrew:</b> {duo} | <b>Mercenaries for hire:</b> {forHire} | <b>Hired out:</b> {hiredOut}" +
-                           $"\n<b>Stolen goods for sale:</b> {stolen} | <b>Bounty units for sale:</b> {bounty}" +
-                           $"\n<b>Fence ({p.Fence.Count}/3):</b> {(p.Fence.Count == 0 ? "empty" : string.Join(", ", p.Fence.Select(c => c.Name)))}" +
+                           $"\n<b>Stall ({_engine.Stall.Count}/{CrittersGameEngine.StallSize}):</b> {stall}" +
                            $"\n<b>Tunnels:</b> {tunnels}/8 | <b>Weak Points:</b> {_engine.WeakPointsOut}/4";
                 }
                 case FactionId.ToadstoolApothecaries:

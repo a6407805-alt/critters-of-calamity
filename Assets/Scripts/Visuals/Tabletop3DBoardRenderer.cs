@@ -577,7 +577,7 @@ namespace CrittersOfCalamity.Visuals
                 }
                 return false;
             }).ToList();
-            var boardMap = ShoreMapTexture(minX, minZ, span, step, edgeTiles, streamTiles);
+            var boardMap = ShoreMapTexture(minX, minZ, span, step, edgeTiles, streamTiles, centers);
             var mesh = new Mesh { name = "Shoreline", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.SetUVs(0, uvs);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
@@ -600,7 +600,7 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>The board map under the tiles: sand round the outer ring of tiles and in the gaps beside the stream tiles,
         /// mossy green under every other tile, with a fine grain. Sampled in board space so every slope that overlaps a gap
         /// shows the same colour.</summary>
-        private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles, List<Vector3> streamTiles)
+        private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles, List<Vector3> streamTiles, List<Vector3> allTiles)
         {
             const int N = 1024, C = 96;
             Color sand = Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f);
@@ -610,8 +610,11 @@ namespace CrittersOfCalamity.Visuals
             for (int j = 0; j <= C; j++)
                 for (int i = 0; i <= C; i++)
                 {
-                    float wx = minX + span * i / C, wz = minZ + span * j / C, bestE = float.MaxValue, bestS = float.MaxValue;
+                    float wx = minX + span * i / C, wz = minZ + span * j / C, bestE = float.MaxValue, bestS = float.MaxValue, bestA = float.MaxValue;
                     foreach (var e in edgeTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestE) bestE = d; }
+                    foreach (var e in allTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestA) bestA = d; }
+                    // the beach: everything past the outer ring, down to the water, is plain sand (no green creeping in)
+                    if (bestE <= bestA + 0.0001f) { field[i, j] = 1f; continue; }
                     foreach (var e in streamTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestS) bestS = d; }
                     float sandE = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.8f, Mathf.Sqrt(bestE) / step));   // the outer ring only
                     float sandS = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.75f, Mathf.Sqrt(bestS) / step));  // under the streams
@@ -1115,6 +1118,9 @@ namespace CrittersOfCalamity.Visuals
         }
 
         /// <summary>A Contracted unit (bought from the Shrewd Negotiators) wears a black top hat on its head.</summary>
+        /// <summary>The Contracted status color: the Black Market model's dirt base (its "Earth" material).</summary>
+        public static Color ContractedColor => Color.Lerp(Palette.TableOak, Palette.CharredGround, 0.3f);
+
         private void BlackHat(Transform unit)
         {
             var rends = unit.GetComponentsInChildren<Renderer>();
@@ -1126,7 +1132,8 @@ namespace CrittersOfCalamity.Visuals
             var hat = new GameObject("BlackHat").transform;
             hat.SetParent(unit, false);
             hat.localPosition = new Vector3(centre.x, topLocal - 0.02f, centre.z);
-            var black = new Color(0.07f, 0.07f, 0.08f);
+            // the Contracted color: the dirt brown of the Black Market's base
+            var black = ContractedColor;
             Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.008f, 0f), new Vector3(0.26f, 0.008f, 0.26f), Vector3.zero, black, 0.35f);   // brim
             Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.09f, 0f), new Vector3(0.16f, 0.08f, 0.16f), Vector3.zero, black, 0.35f);     // crown
             Prop(hat, PrimitiveType.Cylinder, new Vector3(0f, 0.035f, 0f), new Vector3(0.165f, 0.018f, 0.165f), Vector3.zero, new Color(0.55f, 0.08f, 0.10f), 0.4f);   // band

@@ -116,18 +116,17 @@ namespace CrittersOfCalamity.UI
         }
 
         // ---------------- THE SHREW'S SHOP ----------------
-        static readonly string[] DealPrices = { "1 resource", "2 resources", "1 resource", "2 resources", "1 resource", "1 resource" };
+        static readonly string[] DealPrices = { "1 resource", "2 resources", "2 resources", "1 resource", "1 resource" };
         static readonly string[] DealTexts =
         {
-            "A Sapper or a Bodyguard (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
-            "A Bodyguard and a Sapper come up through the Mole's tunnels and fight for you for 2 of your turns.",
-            "Look at another player's hand or Resource Pile.",
+            "A Thug, a Bodyguard or a Sapper (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
+            "Any 2 of them (Thugs, Bodyguards, Sappers) come up through the Mole's tunnels and fight for you for 2 of your turns.",
             "Mark an enemy unit with a Weak Point: in its next battle it takes 1 extra HP.",
             "Look at another player's hand, take 1 card of your choice and give them 1 of yours.",
             "Equip one of your units. Whenever it attacks, it rolls a 4-sided die (0 to 3) after the battle dice and adds it to its Attack. A 0 breaks the blade.",
         };
 
-        /// <summary>Opened instead of the plain option list when you deal with the Shrewd Negotiators.</summary>
+        /// <summary>Opened instead of the plain option list when you deal with the Shrewd Negotiators or buy from their stall.</summary>
         void ShowShrewShop()
         {
             var neg = _engine.NegotiatorPlayer;
@@ -139,52 +138,97 @@ namespace CrittersOfCalamity.UI
             Crest(win, FactionId.ShrewdNegotiators, new Vector2(0.03f, 0.80f), new Vector2(0.15f, 0.97f));
             var title = CreateText(win, "Title", "The Shrew's Ledger", 30, TextAnchor.MiddleLeft, new Vector2(0.17f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             title.font = RuinTheme.Display;
-            CreateText(win, "Patter", $"<i>\"Psst. Everything has a price, friend. Pay up and the Mole's tunnels do the rest.\"</i>\nEvery deal gives {neg.DisplayName} 1 Authority, and your payment goes to them. One deal a turn.",
+            CreateText(win, "Patter", $"<i>\"Psst. Everything has a price, friend. Pay up and the Mole's tunnels do the rest.\"</i>\nEvery deal gives {neg.DisplayName} Authority, and your payment goes to them. One deal and one buy from the stall a turn.",
                 15, TextAnchor.UpperLeft, new Vector2(0.17f, 0.79f), new Vector2(0.62f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             int spend = p.SpendableCount;
             CreateText(win, "Purse", $"You have <b>{p.ResourcePile.Count(r => r == ResourceType.Wood)}</b> Wood, <b>{p.ResourcePile.Count(r => r == ResourceType.Stone)}</b> Stone, <b>{p.ResourcePile.Count(r => r == ResourceType.Gold)}</b> Gold ({spend} to spend).",
                 14, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.74f), new Vector2(0.62f, 0.785f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            // the boxes: services in a grid, then the Fence's stolen relics
+            // the boxes: two rows of services with the Mole's stall in the middle row
             var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
             grid.transform.SetParent(win, false);
             var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.62f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
-            int nDeals = CrittersGameEngine.DealNames.Length, nBounty = _engine.BountyStock.Count;
-            int total = nDeals + nBounty + neg.Fence.Count;
-            int cols = 2, rowsN = Mathf.CeilToInt(total / (float)cols);
+            const int cols = 2, rowsN = 3;
             var gl = grid.GetComponent<GridLayoutGroup>();
             gl.spacing = new Vector2(10f, 10f);
             float w = grt.rect.width > 1f ? grt.rect.width : 560f, h = grt.rect.height > 1f ? grt.rect.height : 420f;
-            gl.cellSize = new Vector2((w - 10f * (cols - 1)) / cols, Mathf.Min(130f, (h - 10f * (rowsN - 1)) / Mathf.Max(1, rowsN)));
+            gl.cellSize = new Vector2((w - 10f * (cols - 1)) / cols, Mathf.Min(150f, (h - 10f * (rowsN - 1)) / rowsN));
             gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = cols;
             var shrewCol = Color.Lerp(RuinTheme.Bronze, Palette.AuthorityGold, 0.3f);
-            for (int i = 0; i < total; i++)
+            for (int i = 0; i < CrittersGameEngine.DealNames.Length; i++)
             {
+                if (i == 2) StallCell(grid.transform, p, neg, shrewCol);   // the stall sits where Whispers used to be
                 int o = i;
                 string why = _engine.DealProblem(p, i);
-                string nm, price, txt;
-                if (i < nDeals) { nm = CrittersGameEngine.DealNames[i]; price = DealPrices[i]; txt = DealTexts[i]; }
-                else if (i < nDeals + nBounty)
+                ShopBox(grid.transform, CrittersGameEngine.DealNames[i], DealPrices[i], DealTexts[i], why, shrewCol, () =>
                 {
-                    var def = _engine.BountyStock[i - nDeals];
-                    nm = "Bounty: " + def.Name; price = "1 Gold (once per game)";
-                    txt = $"A copy of the {def.Name} ({def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}) comes out at one of your buildings, Contracted. It turns on you if it hurts the Negotiators, unless you pay to keep it.";
-                }
-                else
-                {
-                    var card = neg.Fence[i - nDeals - nBounty];
-                    nm = "Fenced Goods: " + card.Name; price = $"{card.Cost} + 1 resource"; txt = card.EffectText;
-                }
-                var box = ShopBox(grid.transform, nm, price, txt, why, shrewCol, () =>
-                {
-                    var id = _ability != null ? _ability.Id : "shrewd_deal";
                     CloseSpecialWindow(); ClearTileState();
-                    _mpManager.Submit(GameCommand.Ability(id, default(HexCoord), default(HexCoord), o));
+                    _mpManager.Submit(GameCommand.Ability("shrewd_deal", default(HexCoord), default(HexCoord), o));
                     RefreshTurnGuide();
                 });
-                if (i >= nDeals + nBounty) AttachCardHover(box.gameObject, neg.Fence[i - nDeals - nBounty]);
             }
             CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
+        }
+
+        /// <summary>The Mole's stall: 3 buttons, each with a picture of the unit for sale (an abducted unit, or a special
+        /// unit that died with a Bounty on it). Buying one puts a Contracted copy at one of your buildings.</summary>
+        void StallCell(Transform parent, PlayerState buyer, PlayerState neg, Color accent)
+        {
+            var cell = new GameObject("Stall", typeof(RectTransform), typeof(Image));
+            cell.transform.SetParent(parent, false);
+            cell.GetComponent<Image>().color = new Color(0.10f, 0.11f, 0.09f, 0.92f);
+            var edge = cell.AddComponent<Outline>(); edge.effectColor = accent; edge.effectDistance = new Vector2(2f, -2f);
+            var head = CreateText(cell.transform, "Name", "<b>The Mole's stall</b>  <size=12>(once per turn)</size>", 16, TextAnchor.UpperLeft, new Vector2(0f, 0.80f), new Vector2(1f, 1f), new Vector2(10f, 0f), new Vector2(-10f, -5f), RuinTheme.Cream);
+            head.font = RuinTheme.Bold; head.raycastTarget = false;
+            var row = new GameObject("Slots", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            row.transform.SetParent(cell.transform, false);
+            var rrt = row.GetComponent<RectTransform>(); rrt.anchorMin = new Vector2(0f, 0f); rrt.anchorMax = new Vector2(1f, 0.80f); rrt.offsetMin = new Vector2(8f, 6f); rrt.offsetMax = new Vector2(-8f, -2f);
+            var hl = row.GetComponent<HorizontalLayoutGroup>(); hl.spacing = 8f; hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = true; hl.childForceExpandHeight = true;
+            for (int slot = 0; slot < CrittersGameEngine.StallSize; slot++)
+            {
+                int s = slot;
+                var item = slot < _engine.Stall.Count ? _engine.Stall[slot] : null;
+                string why = item == null ? "Empty" : _engine.StallProblem(buyer, slot);
+                var go = new GameObject("Slot" + slot, typeof(RectTransform), typeof(Image), typeof(Button));
+                go.transform.SetParent(row.transform, false);
+                var img = go.GetComponent<Image>(); var btn = go.GetComponent<Button>(); btn.targetGraphic = img;
+                RuinTheme.StyleButton(btn, img, why == null ? RuinTheme.PanelRaised : new Color(0.14f, 0.15f, 0.12f, 1f));
+                var ol = go.AddComponent<Outline>(); ol.effectColor = why == null ? accent : new Color(0.3f, 0.3f, 0.26f, 1f); ol.effectDistance = new Vector2(1.5f, -1.5f);
+                btn.interactable = why == null;
+                if (item == null)
+                {
+                    var e = CreateText(go.transform, "Empty", "empty", 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Muted);
+                    e.raycastTarget = false;
+                    continue;
+                }
+                var from = item.FromSeat >= 0 && item.FromSeat < _engine.Players.Count ? _engine.Players[item.FromSeat] : neg;
+                // the unit's picture: its miniature in the colors of the faction it was taken from
+                // (the fitter sits inside its own slot, so the picture stays above the name and price)
+                var picArea = new GameObject("PicSlot", typeof(RectTransform));
+                picArea.transform.SetParent(go.transform, false);
+                var art = picArea.GetComponent<RectTransform>(); art.anchorMin = new Vector2(0f, 0.37f); art.anchorMax = new Vector2(1f, 1f); art.offsetMin = new Vector2(4f, 0f); art.offsetMax = new Vector2(-4f, -3f);
+                var picSlot = new GameObject("Pic", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                picSlot.transform.SetParent(picArea.transform, false);
+                var prt = picSlot.GetComponent<RectTransform>(); prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+                picSlot.GetComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                picSlot.GetComponent<AspectRatioFitter>().aspectRatio = 1f;
+                var raw = picSlot.GetComponent<RawImage>(); raw.raycastTarget = false;
+                raw.texture = UnitSnapshot.Get(item.Def, from);
+                raw.enabled = raw.texture != null;
+                if (why != null) raw.color = new Color(1f, 1f, 1f, 0.55f);
+                var nm = CreateText(go.transform, "Unit", $"<b>{item.Def.Name}</b> <size=10>{item.Def.BaseAttack}/{item.Def.BaseDefense}/{item.Def.BaseMaxHP}</size>", 12, TextAnchor.MiddleCenter,
+                    new Vector2(0f, 0.19f), new Vector2(1f, 0.37f), new Vector2(3f, 0f), new Vector2(-3f, 0f), why == null ? RuinTheme.Cream : RuinTheme.Muted);
+                nm.raycastTarget = false; nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 8; nm.resizeTextMaxSize = 12;
+                var pr = CreateText(go.transform, "Price", why == null ? CrittersGameEngine.StallPrice(item) : $"<color=#E0A060>{why}</color>", 11, TextAnchor.MiddleCenter,
+                    new Vector2(0f, 0.01f), new Vector2(1f, 0.20f), new Vector2(3f, 0f), new Vector2(-3f, 0f), why == null ? Palette.AuthorityGold : RuinTheme.Muted);
+                pr.raycastTarget = false; pr.resizeTextForBestFit = true; pr.resizeTextMinSize = 7; pr.resizeTextMaxSize = 11;
+                btn.onClick.AddListener(() =>
+                {
+                    CloseSpecialWindow(); ClearTileState();
+                    _mpManager.Submit(GameCommand.Ability("buy_stall", default(HexCoord), default(HexCoord), s));
+                    RefreshTurnGuide();
+                });
+            }
         }
 
         // ---------------- CARD PICKERS: the Queen's Mutations and the Toads' potions ----------------

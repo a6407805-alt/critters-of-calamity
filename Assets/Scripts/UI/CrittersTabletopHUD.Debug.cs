@@ -43,6 +43,18 @@ namespace CrittersOfCalamity.UI
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
                 if (parts[0] == "ledger" && _engine != null && _engine.NegotiatorPlayer != null) { ShowShrewShop(); return; }
+                // "stall": fills the Mole's stall with other factions' units (a special one too), then opens the Ledger
+                if (parts[0] == "stall" && _engine != null && _engine.NegotiatorPlayer != null)
+                {
+                    _engine.Stall.Clear();
+                    foreach (var pl in _engine.Players.Where(x => x != _engine.NegotiatorPlayer))
+                    {
+                        if (_engine.Stall.Count >= CrittersGameEngine.StallSize) break;
+                        var d = _engine.Stall.Count == 0 ? pl.Faction.Units.FirstOrDefault(u => u.IsSpecialUnit) : pl.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
+                        if (d != null) _engine.Stall.Add(new CrittersGameEngine.StolenUnit { Def = d, FromSeat = pl.PlayerIndex });
+                    }
+                    ShowShrewShop(); return;
+                }
                 if (parts[0] == "evolve") { var q = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen); if (q != null) ShowMutationDraft(q); return; }
                 if (parts[0] == "brewbench") { var t = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.ToadstoolApothecaries); if (t != null) ShowBrewWindow(t); return; }
                 if (parts[0] == "tradervisit" && _engine != null && _engine.TradedGoodsStall.Count > 0)

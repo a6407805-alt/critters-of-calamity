@@ -76,7 +76,7 @@ namespace CrittersOfCalamity.Visuals
             body.SetParent(root, false);
             body.localPosition = new Vector3(0f, 0.035f, 0f);
 
-            switch (u.Definition.Id)
+            switch (u.Definition.ModelId)
             {
                 case "warband": if (!SculptedModel(body, "Models/Warband", a, b, 0.55f, u)) Boar(body, a, b, false); break;
                 case "curly_tail": if (!SculptedModel(body, "Models/CurlyTail", a, b, 0.66f, u)) Boar(body, a, b, true); break;

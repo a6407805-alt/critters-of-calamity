@@ -8,13 +8,13 @@ namespace CrittersOfCalamity.Engine
 {
     /// <summary>
     /// Faction 15: the Shrewd Negotiators. A mole and a shrew who run the forest's black market. The Mole abducts enemy basic
-    /// units and sells them on to the other players (Contracted units in black hats) and hires out Sappers and Bodyguards;
-    /// the Shrew dumpster dives for discarded relics, puts Bounties on special units and sells Ledger services. Every deal is
-    /// 1 Authority, every hired Snatchling that comes home 1 more.
+    /// units for the stall (3 slots; other players buy copies as Contracted units in brown hats, with only their stats) and
+    /// hires out Thugs, Bodyguards and Sappers; the Shrew puts Bounties on special units (a dead one joins the stall) and sells
+    /// Ledger services. Every deal is 1 Authority, every hired Snatchling that comes home 1 more.
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int FenceSize = 3, WeakPointSupply = 4, HireTurns = 2;
+        public const int StallSize = 3, WeakPointSupply = 4, HireTurns = 2;
         public static readonly string[] SnatchlingIds = { "thug", "bodyguard", "sapper" };
         public static bool IsSnatchling(UnitInstance u) => u != null && (u.Definition.Id == "thug" || u.Definition.Id == "bodyguard" || u.Definition.Id == "sapper");
         static bool IsHired(UnitInstance u) => u.HiredFromSeat >= 0;
@@ -33,14 +33,35 @@ namespace CrittersOfCalamity.Engine
         public int WeakPointsOut => AllUnits.Count(u => u.WeakPoint);
         static string SnatchName(string id) => id == "thug" ? "Thug" : id == "bodyguard" ? "Bodyguard" : "Sapper";
 
-        /// <summary>An abducted unit up for sale until the Negotiators' next turn: any other player may buy it (1 resource).</summary>
+        /// <summary>A unit in the Mole's stall: one he abducted this game, or a special unit that died with a Bounty on it.
+        /// Other players buy copies of it (it stays in the stall): 1 resource for a basic unit, 1 Gold for a special one.</summary>
         [Serializable]
-        public class StolenUnit { public UnitDef Def; public int FromSeat; }
-        public List<StolenUnit> StolenUnits = new List<StolenUnit>();
-        /// <summary>Special units that died with a Bounty on them: each player may buy one copy per game (1 Gold) at the Ledger.</summary>
-        public List<UnitDef> BountyStock = new List<UnitDef>();
-        readonly Dictionary<string, UnitDef> _bountyLive = new Dictionary<string, UnitDef>();
+        public class StolenUnit { public UnitDef Def; public int FromSeat; public bool Special => Def != null && Def.IsSpecialUnit; }
+        public List<StolenUnit> Stall = new List<StolenUnit>();
+        class BountyMark { public UnitDef Def; public int Seat; }
+        readonly Dictionary<string, BountyMark> _bountyLive = new Dictionary<string, BountyMark>();
+        readonly Dictionary<string, int> _bountyKiller = new Dictionary<string, int>();
         readonly HashSet<string> _bountyCopiesLive = new HashSet<string>();
+        readonly Dictionary<string, UnitDef> _strippedDefs = new Dictionary<string, UnitDef>();
+
+        /// <summary>A Contracted unit's stats-only copy of a unit: same name, model and numbers, none of its abilities.</summary>
+        UnitDef Stripped(UnitDef def)
+        {
+            if (!string.IsNullOrEmpty(def.BaseId)) return def;
+            if (_strippedDefs.TryGetValue(def.Id, out var d)) return d;
+            d = new UnitDef
+            {
+                Id = def.Id + "_contracted", BaseId = def.Id, Name = def.Name, Faction = def.Faction, IsSpecialUnit = def.IsSpecialUnit,
+                BaseAttack = def.BaseAttack, BaseDefense = def.BaseDefense, BaseMaxHP = def.BaseMaxHP, SupplyCount = def.SupplyCount,
+                SummoningCondition = "Bought from the Shrewd Negotiators' stall",
+                AbilitiesText = "Contracted: it has only its stats, none of its old abilities."
+            };
+            _strippedDefs[def.Id] = d;
+            return d;
+        }
+
+        /// <summary>Called when a unit with a Bounty on it is removed: remembers who did it (they and the Negotiators score 1).</summary>
+        void NoteBountyRemoval(UnitInstance u, int remover) { if (u.Bounty) _bountyKiller[u.InstanceId] = remover; }
 
         /// <summary>The buyer's buildings with room for one more of their units.</summary>
         List<HexCoord> PurchaseDropTiles(PlayerState buyer) =>
@@ -55,8 +76,8 @@ namespace CrittersOfCalamity.Engine
             {
                 InstanceId = $"{def.Id}_{_unitUidCounter++}",
                 OwnerPlayerIndex = owner.PlayerIndex,
-                Faction = def.Faction,
-                Definition = def,
+                Faction = owner.Faction.Id,   // it fights as one of the buyer's own (no faction abilities of its old side)
+                Definition = Stripped(def),
                 CurrentHP = def.BaseMaxHP,
                 MaxHP = def.BaseMaxHP,
                 Contracted = true,
@@ -90,11 +111,6 @@ namespace CrittersOfCalamity.Engine
             {
                 u.HireTurnsLeft--;
                 if (u.HireTurnsLeft <= 0) ReturnHired(u, true);
-            }
-            if (IsNegotiator(p) && StolenUnits.Count > 0)
-            {
-                Log($"Nobody bought the stolen {string.Join(", ", StolenUnits.Select(x => x.Def.Name))}: it goes back to its owner's supply.");
-                StolenUnits.Clear();
             }
         }
 
@@ -132,7 +148,7 @@ namespace CrittersOfCalamity.Engine
                 $"The Mole and Shrew were hit at {at.Coord} and split up. Choose who gets away (the other is removed).");
             c.Coord = at.Coord;
             AddOption(c, "Keep the Mole (Abduction and hiring)");
-            AddOption(c, "Keep the Shrew (Dumpster Diving and the Ledger)");
+            AddOption(c, "Keep the Shrew (Bounty and the Ledger)");
             c.CanSkip = false;
         }
 
@@ -141,7 +157,7 @@ namespace CrittersOfCalamity.Engine
             var spots = from.GetNeighbors().Where(n => Board.ContainsKey(n) && CanAddUnitToTile(Board[n], owner.PlayerIndex)).ToList();
             if (spots.Count == 0) { FinishSplit(owner, from, keep); return; }
             if (spots.Count == 1) { FinishSplit(owner, spots[0], keep); return; }
-            var c = NewChoice("split_flee", owner.PlayerIndex, "The Split", $"Click a tile next to {from} for the {(keep == "mole" ? "Mole" : "Shrew")} to flee to. 2 Snatchlings join it there.");
+            var c = NewChoice("split_flee", owner.PlayerIndex, "The Split", $"Click a tile next to {from} for the {(keep == "mole" ? "Mole" : "Shrew")} to flee to. 2 Thugs join it there.");
             c.Tiles = spots; c.Coord = from; c.UnitIds.Add(keep); c.CanSkip = false;
         }
 
@@ -149,13 +165,7 @@ namespace CrittersOfCalamity.Engine
         {
             SpawnUnit(at, keep, owner, 1, true);
             Log($"The Split: the {(keep == "mole" ? "Mole" : "Shrew")} fled to {at}.");
-            var combos = SnatchCombos(owner, 2);
-            if (combos.Count > 0)
-            {
-                var c = NewChoice("split_snatch", owner.PlayerIndex, "The Split", $"Choose 2 Snatchlings to place at {at}.");
-                c.Coord = at; c.CanSkip = false;
-                foreach (var k in combos) { AddOption(c, string.Join(" and ", k.Select(SnatchName))); c.UnitIds.Add(string.Join(",", k)); }
-            }
+            SpawnUnit(at, "thug", owner, 2);   // the Mole and Shrew only ever recruit Thugs
             RecallHired(owner, at);
         }
 
@@ -173,25 +183,7 @@ namespace CrittersOfCalamity.Engine
                 n++;
             }
             if (n > 0) Log($"The Split: {n} hired Snatchling(s) broke their contracts and ran back to {at}.");
-            Reaction(owner, "The Split", $"The Mole and Shrew split up. One fled to {at} with 2 new Snatchlings" + (n > 0 ? $", and {n} hired Snatchling(s) broke their contracts to join it." : "."));
-        }
-
-        /// <summary>The Snatchling pairs (or singles) the supply can still pay for.</summary>
-        List<List<string>> SnatchCombos(PlayerState p, int n)
-        {
-            var res = new List<List<string>>();
-            for (int a = 0; a < 3; a++)
-            {
-                if (n == 1) { if (UnitSupplyLeft(p, SnatchlingIds[a]) > 0) res.Add(new List<string> { SnatchlingIds[a] }); continue; }
-                for (int b = a; b < 3; b++)
-                {
-                    int need = a == b ? 2 : 1;
-                    if (UnitSupplyLeft(p, SnatchlingIds[a]) >= need && UnitSupplyLeft(p, SnatchlingIds[b]) >= 1)
-                        res.Add(new List<string> { SnatchlingIds[a], SnatchlingIds[b] });
-                }
-            }
-            if (n == 2 && res.Count == 0) return SnatchCombos(p, 1);
-            return res;
+            Reaction(owner, "The Split", $"The Mole and Shrew split up. One fled to {at} with 2 new Thugs" + (n > 0 ? $", and {n} hired Snatchling(s) broke their contracts to join it." : "."));
         }
 
         /// <summary>After every command: a duo hurt by something other than a battle (poison, Volley, Barrage...) splits too.</summary>
@@ -247,16 +239,15 @@ namespace CrittersOfCalamity.Engine
         {
             var bms = BlackMarketsOf(p.PlayerIndex).Where(t => CanAddUnitToTile(t, p.PlayerIndex)).ToList();
             if (bms.Count == 0) return Nope("Recruit places a Snatchling at a Black Market, and none of yours has room.");
-            if (!SnatchlingIds.Any(id => UnitSupplyLeft(p, id) > 0)) return Nope("All your Snatchlings are on the board.");
+            if (UnitSupplyLeft(p, "thug") <= 0) return Nope("All your Thugs are on the board (the Mole and Shrew only recruit Thugs).");
             MainPhaseActionsRemaining--;
             MarkUsed("snatch_recruit");
-            var c = NewChoice("snatch_recruit", p.PlayerIndex, "Recruit a Snatchling", "Choose the Snatchling and the Black Market it joins.");
+            var c = NewChoice("snatch_recruit", p.PlayerIndex, "Recruit a Thug", "Choose the Black Market the Thug joins.");
             foreach (var t in bms)
-                foreach (var id in SnatchlingIds)
-                {
-                    AddOption(c, $"{SnatchName(id)} at {t.Coord} ({UnitSupplyLeft(p, id)} left)", UnitSupplyLeft(p, id) > 0);
-                    c.UnitIds.Add($"{id}@{t.Coord.q},{t.Coord.r}");
-                }
+            {
+                AddOption(c, $"Thug at {t.Coord} ({UnitSupplyLeft(p, "thug")} left)");
+                c.UnitIds.Add($"thug@{t.Coord.q},{t.Coord.r}");
+            }
             c.CanSkip = true;   // cancelling gives the action back
             c.SkipLabel = "Cancel the Recruit";
             OnStateChanged?.Invoke();
@@ -336,7 +327,8 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "abduction", Name = "Abduction", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "Main action, once per turn (the Mole): place a Tunnel Token on the Mole's tile and on a non-stream tile up to 3 tiles away and steal 1 enemy basic unit there. " +
-                          "Until your next turn, every other player can buy it (1 resource, paid to you, +1 Authority); it comes out at one of the buyer's buildings as a Contracted unit in a black hat. " +
+                          $"It goes into your stall ({StallSize} slots; when it is full you choose which one it replaces, or keep the stall as it is). Every other player can buy copies of the stall's units, once per turn " +
+                          "(1 resource, paid to you, +1 Authority); each comes out at one of the buyer's buildings as a Contracted unit in a brown hat, with only its stats. " +
                           "The faction you abduct from can't be abducted from again on your next turn" + (p.AbductLastSeat >= 0 && AbductionRested(p, p.AbductLastSeat) ? $" ({Players[p.AbductLastSeat].DisplayName} is safe this turn)." : "."),
                 Prompt1 = "Click a tile up to 3 tiles from the Mole with an enemy basic unit.",
                 Check = pl => Uses("abduction") > 0 ? "Already abducted this turn." : MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
@@ -355,31 +347,7 @@ namespace CrittersOfCalamity.Engine
                     BeginRemovalEvent();
                     RemoveUnitFromBoard(t, victim, me);
                     Log($"Abduction! The Mole tunnelled to {a} and snatched {vname}.");
-                    StolenUnits.Add(new StolenUnit { Def = victim.Definition, FromSeat = victim.OwnerPlayerIndex });
-                    Announce("Stolen goods", $"The Mole stole {vname}. Until the Negotiators' next turn, every other player can buy it for 1 resource: it comes out at one of their buildings as a Contracted unit.");
-                    return true;
-                }
-            });
-
-            // Dumpster Diving (Shrew)
-            L.Add(new AbilitySpec
-            {
-                Id = "dumpster_diving", Name = "Dumpster Diving", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Main action, once per turn (the Shrew): take 1 card from the Discarded Relics pile into your Fence ({p.Fence.Count}/{FenceSize}). Other players buy them as Fenced Goods.",
-                Check = pl => Uses("dumpster_diving") > 0 ? "Already dived this turn." : MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
-                              shrewTile() == null ? "The Shrew isn't on the board." : pl.Fence.Count >= FenceSize ? "The Fence is full (3 cards)." :
-                              RelicDiscardPile.Count == 0 ? "The Discarded Relics pile is empty." : null,
-                Choices = (pl, a, b) => Enumerable.Range(0, Mathf.Min(6, RelicDiscardPile.Count)).Select(i => $"Take {RelicDiscardPile[RelicDiscardPile.Count - 1 - i].Name} (cost {RelicDiscardPile[RelicDiscardPile.Count - 1 - i].Cost})").ToList(),
-                Run = (pl, a, b, o) =>
-                {
-                    if (RelicDiscardPile.Count == 0 || pl.Fence.Count >= FenceSize) return false;
-                    int i = RelicDiscardPile.Count - 1 - Mathf.Clamp(o, 0, Mathf.Min(6, RelicDiscardPile.Count) - 1);
-                    var card = RelicDiscardPile[i];
-                    RelicDiscardPile.RemoveAt(i);
-                    pl.Fence.Add(card);
-                    MarkUsed("dumpster_diving");
-                    MainPhaseActionsRemaining--;
-                    Log($"Dumpster Diving: the Shrew fished {card.Name} out of the discards and into the Fence.");
+                    AddToStall(pl, victim.Definition, victim.OwnerPlayerIndex, $"The Mole stole {vname}.");
                     return true;
                 }
             });
@@ -414,8 +382,8 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "bounty", Name = "Bounty", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free (no action), once per Main phase (the Shrew): put a Bounty on 1 enemy special unit. When it dies, by anyone's hand, you can sell copies of it at the Ledger: " +
-                          "each player may buy one Bounty unit per game for 1 Gold (you gain 2 Authority, and 1 more when that copy dies). Bought copies are Contracted.",
+                Summary = "Free (no action), once per Main phase (the Shrew): put a Bounty on 1 enemy special unit. When it dies, by anyone's hand, you and the player who removed it each gain 1 Authority, " +
+                          "and it joins your stall: every other player can buy copies of it, once per turn, for 1 Gold (you gain 2 Authority, and 1 more when that copy dies). Bought copies are Contracted and have only its stats.",
                 Prompt1 = "Click a tile with an enemy special unit.",
                 Check = pl => Uses("bounty") > 0 ? "Already placed a Bounty this Main phase." : shrewTile() == null ? "The Shrew isn't on the board." :
                               AllUnits.Any(bountyable) ? null : "No enemy special unit to put a Bounty on.",
@@ -428,10 +396,10 @@ namespace CrittersOfCalamity.Engine
                     if (list.Count == 0) return false;
                     var u = list[Mathf.Clamp(o, 0, list.Count - 1)];
                     u.Bounty = true;
-                    _bountyLive[u.InstanceId] = u.Definition;
+                    _bountyLive[u.InstanceId] = new BountyMark { Def = u.Definition, Seat = u.OwnerPlayerIndex };
                     MarkUsed("bounty");
                     Log($"Bounty: the Shrew put a price on {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name}.");
-                    Reaction(Players[u.OwnerPlayerIndex], "Bounty", $"The Shrew put a Bounty on your {u.Definition.Name}. If it dies, the Negotiators sell copies of it.");
+                    Reaction(Players[u.OwnerPlayerIndex], "Bounty", $"The Shrew put a Bounty on your {u.Definition.Name}. If it dies, the Negotiators and whoever removed it gain 1 Authority each, and the Negotiators sell copies of it.");
                     return true;
                 }
             });
@@ -486,26 +454,20 @@ namespace CrittersOfCalamity.Engine
             Reaction(neg, "Cave-in", $"A Sapper's blast at {from} forced {go.Count} of your units through the tunnels to {to}.");
         }
 
-        /// <summary>(Unused since 0.8.13: the Fence starts empty.) Puts 3 random relic cards in the Shrew's Fence.</summary>
-        void StockStartingFence(PlayerState neg)
-        {
-            for (int i = 0; i < FenceSize && RelicDeck.Count > 0; i++)
-            {
-                var card = RelicDeck[_rng.Next(RelicDeck.Count)];
-                RelicDeck.Remove(card);
-                neg.Fence.Add(card);
-            }
-            Log($"The Shrew's Fence opens with {string.Join(", ", neg.Fence.Select(c => c.Name))}.");
-        }
-
         // ---------------- deals: other players hire and buy ----------------
-        public static readonly string[] DealNames = { "Hire a Sapper or Bodyguard", "Hire a Bodyguard and a Sapper", "Whispers", "Weak Point", "Switcheroo", "Knockoff Blade" };
-        static readonly string[] MercIds = { "sapper", "bodyguard" };
+        public static readonly string[] DealNames = { "Hire a mercenary", "Hire two mercenaries", "Weak Point", "Switcheroo", "Knockoff Blade" };
+        public static readonly string[] MercIds = { "thug", "bodyguard", "sapper" };
+
+        /// <summary>How many of a Snatchling the Mole can hire out: the ones waiting at the Black Markets plus the rest of the supply.</summary>
+        public int MercsForHire(PlayerState neg, string id) =>
+            SnatchlingStock(neg.PlayerIndex).Count(u => u.Definition.Id == id) + UnitSupplyLeft(neg, id);
 
         public string DealProblem(PlayerState buyer, int o)
         {
             var neg = NegotiatorPlayer;
             int me = buyer.PlayerIndex;
+            if (neg == null || neg == buyer) return "Only the other players deal with the Shrewd Negotiators.";
+            if (buyer.PlayerIndex == CurrentTurnPlayerIndex && Uses("shrewd_deal") > 0) return "You already made a deal this turn.";
             bool mole = MoleOf(neg.PlayerIndex) != null, shrew = ShrewOf(neg.PlayerIndex) != null;
             int spend = buyer.SpendableCount;
             switch (o)
@@ -514,9 +476,8 @@ namespace CrittersOfCalamity.Engine
                 {
                     int n = o + 1;
                     if (!mole) return "Hiring needs the Mole on the board.";
-                    var stock = SnatchlingStock(neg.PlayerIndex);
-                    if (o == 0 && !stock.Any(u => MercIds.Contains(u.Definition.Id))) return "The Black Markets have no Sapper or Bodyguard for hire.";
-                    if (o == 1 && (!stock.Any(u => u.Definition.Id == "sapper") || !stock.Any(u => u.Definition.Id == "bodyguard"))) return "The Black Markets need a Sapper and a Bodyguard for hire.";
+                    int have = MercIds.Sum(id => MercsForHire(neg, id));
+                    if (have < n) return n == 1 ? "Every Thug, Bodyguard and Sapper is already out." : "There aren't 2 mercenaries left to hire.";
                     if (spend < n) return $"Hiring {n} costs {n} resource(s).";
                     if (!Board.Values.Any(t => (t.Units.Any(u => u.OwnerPlayerIndex == me) || (t.Building != null && t.Building.OwnerPlayerIndex == me)) && RoomOnTile(t, me) >= n))
                         return "None of your tiles has room for them.";
@@ -526,23 +487,13 @@ namespace CrittersOfCalamity.Engine
             if (!shrew) return "The Ledger needs the Shrew on the board.";
             switch (o)
             {
-                case 2: return spend < 1 ? "Whispers costs 1 resource." : null;
-                case 3: return spend < 2 ? "A Weak Point costs 2 resources." : WeakPointsOut >= WeakPointSupply ? "All 4 Weak Point markers are in use." :
+                case 2: return spend < 2 ? "A Weak Point costs 2 resources." : WeakPointsOut >= WeakPointSupply ? "All 4 Weak Point markers are in use." :
                                AllUnits.Any(u => u.OwnerPlayerIndex != me && !u.WeakPoint) ? null : "No enemy unit to mark.";
-                case 4: return spend < 1 ? "Switcheroo costs 1 resource." : buyer.RelicHand.Count == 0 ? "You need a relic card in your hand to give." :
+                case 3: return spend < 1 ? "Switcheroo costs 1 resource." : buyer.RelicHand.Count == 0 ? "You need a relic card in your hand to give." :
                                Players.Any(x => x != buyer && x.RelicHand.Count > 0) ? null : "Nobody else has a card in hand.";
-                case 5: return spend < 1 ? "A Knockoff Blade costs 1 resource." : AllUnits.Any(u => u.OwnerPlayerIndex == me && !u.KnockoffBlade) ? null : "You have no unit to arm.";
+                case 4: return spend < 1 ? "A Knockoff Blade costs 1 resource." : AllUnits.Any(u => u.OwnerPlayerIndex == me && !u.KnockoffBlade) ? null : "You have no unit to arm.";
             }
-            int fi = o - DealNames.Length;
-            if (fi >= 0 && fi < BountyStock.Count)
-                return buyer.BountyBought ? "You already bought a Bounty unit this game." : !buyer.ResourcePile.Contains(ResourceType.Gold) ? "A Bounty unit costs 1 Gold." :
-                       PurchaseDropTiles(buyer).Count == 0 ? "None of your buildings has room for it." : null;
-            fi -= BountyStock.Count;
-            if (fi < 0 || fi >= neg.Fence.Count) return "That card isn't in the Fence.";
-            var card = neg.Fence[fi];
-            var cost = card.Cost ?? new ResourceCost();
-            var plus = new ResourceCost(cost.Wood, cost.Stone, cost.Gold, cost.AnyResource + 1, cost.Charcoal);
-            return CanAfford(buyer, plus) ? null : $"{card.Name} costs {cost} plus 1 resource.";
+            return "That deal isn't on offer.";
         }
 
         void AddShrewdDeals(List<AbilitySpec> L, PlayerState p, int me)
@@ -550,25 +501,18 @@ namespace CrittersOfCalamity.Engine
             var neg = NegotiatorPlayer;
             if (neg == null || neg == p || BlackMarketsOf(neg.PlayerIndex).Count == 0) return;
             if (MoleOf(neg.PlayerIndex) == null && ShrewOf(neg.PlayerIndex) == null) return;
-            Func<PlayerState, List<string>> labels = pl =>
-            {
-                var o = new List<string>
-                {
-                    "Hire 1 Sapper or 1 Bodyguard (1 resource)", "Hire 1 Bodyguard and 1 Sapper (2 resources)", "Whispers: look at a player's hand or resources (1 resource)",
-                    "Weak Point: mark an enemy unit (2 resources)", "Switcheroo: look at a player's hand and trade 1 card with them (1 resource)",
-                    "Knockoff Blade: equip one of your units; when it attacks, +0 to +3 Attack, and a 0 breaks it (1 resource)"
-                };
-                foreach (var d in BountyStock) o.Add($"Bounty: buy a {d.Name} (1 Gold, once per game)");
-                foreach (var c in neg.Fence) o.Add($"Fenced Goods: {c.Name} (cost {c.Cost} + 1 resource)");
-                return o;
-            };
             L.Add(new AbilitySpec
             {
-                Id = "shrewd_deal", Name = "Deal with the Shrewd Negotiators", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None, General = true,
-                Summary = "Free, once per turn in your Excavation phase: hire a Sapper or a Bodyguard through the Mole's tunnels (1 resource; 2 for one of each; they fight for you for 2 of your turns) or buy from the Shrew's Ledger. The Negotiators gain 1 Authority per deal, and your payment goes to them.",
+                Id = "shrewd_deal", Name = "Deal with the Shrewd Negotiators", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
+                Summary = "Free, once per turn in your Main phase: hire a Thug, a Bodyguard or a Sapper through the Mole's tunnels (1 resource each, up to 2; they fight for you for 2 of your turns) or buy from the Shrew's Ledger. The Negotiators gain 1 Authority per deal, and your payment goes to them.",
                 Check = pl => Uses("shrewd_deal") > 0 ? "You already made a deal this turn." :
-                              Enumerable.Range(0, DealNames.Length + BountyStock.Count + neg.Fence.Count).Any(i => DealProblem(pl, i) == null) ? null : "No deal you can afford right now.",
-                Choices = (pl, a, b) => labels(pl),
+                              Enumerable.Range(0, DealNames.Length).Any(i => DealProblem(pl, i) == null) ? null : "No deal you can afford right now.",
+                Choices = (pl, a, b) => new List<string>
+                {
+                    "Hire 1 Thug, Bodyguard or Sapper (1 resource)", "Hire 2 mercenaries, any mix (2 resources)", "Weak Point: mark an enemy unit (2 resources)",
+                    "Switcheroo: look at a player's hand and trade 1 card with them (1 resource)",
+                    "Knockoff Blade: equip one of your units; when it attacks, +0 to +3 Attack, and a 0 breaks it (1 resource)"
+                },
                 Run = (pl, a, b, o) =>
                 {
                     var why = DealProblem(pl, o);
@@ -581,30 +525,93 @@ namespace CrittersOfCalamity.Engine
             });
         }
 
-        /// <summary>Stolen goods: an abducted unit any other player can buy until the Negotiators' next turn (1 resource).</summary>
-        void AddStolenGoods(List<AbilitySpec> L, PlayerState p, int me)
+        // ---------------- the stall: abducted and Bounty units ----------------
+        /// <summary>Why a player can't buy from this stall slot right now (null when they can).</summary>
+        public string StallProblem(PlayerState buyer, int slot)
         {
             var neg = NegotiatorPlayer;
-            if (neg == null || neg == p || StolenUnits.Count == 0) return;
+            if (neg == null || neg == buyer) return "Only the other players buy from the stall.";
+            if (slot < 0 || slot >= Stall.Count) return "That slot is empty.";
+            if (buyer.PlayerIndex == CurrentTurnPlayerIndex && Uses("buy_stall") > 0) return "You already bought from the stall this turn.";
+            var item = Stall[slot];
+            if (item.Special) { if (!buyer.ResourcePile.Contains(ResourceType.Gold)) return "A special unit costs 1 Gold."; }
+            else
+            {
+                if (buyer.SpendableCount < 1) return "It costs 1 resource.";
+                if (item.FromSeat < 0 || item.FromSeat >= Players.Count || UnitSupplyLeft(Players[item.FromSeat], item.Def.Id) <= 0)
+                    return $"No {item.Def.Name} is left in its supply.";
+            }
+            return PurchaseDropTiles(buyer).Count == 0 ? "None of your buildings has room for it." : null;
+        }
+
+        public static string StallPrice(StolenUnit item) => item.Special ? "1 Gold" : "1 resource";
+
+        /// <summary>Puts a unit in the stall. A unit already there isn't added twice; a full stall asks the Negotiators which
+        /// slot it replaces (or to keep the stall as it is).</summary>
+        void AddToStall(PlayerState neg, UnitDef def, int fromSeat, string what)
+        {
+            def = BaseDef(def, fromSeat);
+            if (Stall.Any(x => x.Def.Id == def.Id && x.FromSeat == fromSeat))
+            {
+                Log($"{what} The stall already sells the {def.Name}.");
+                return;
+            }
+            if (Stall.Count < StallSize)
+            {
+                Stall.Add(new StolenUnit { Def = def, FromSeat = fromSeat });
+                Announce("The Mole's stall", $"{what} The {def.Name} is now in the Shrewd Negotiators' stall: every other player can buy a copy, once per turn, for {StallPrice(Stall[Stall.Count - 1])}.");
+                return;
+            }
+            var c = NewChoice("stall_replace", neg.PlayerIndex, "The stall is full", $"{what} Your stall is full: choose which unit the {def.Name} replaces, or keep the stall as it is.");
+            foreach (var x in Stall) AddOption(c, $"Replace the {x.Def.Name} ({Players[x.FromSeat].DisplayName})");
+            AddOption(c, "Keep the stall as it is");
+            c.UnitIds.Add(def.Id); c.Number = fromSeat; c.CanSkip = false;
+        }
+
+        /// <summary>The faction's own unit card for a unit (never a Contracted unit's stripped copy).</summary>
+        UnitDef BaseDef(UnitDef def, int seat)
+        {
+            string id = def.ModelId;
+            if (seat >= 0 && seat < Players.Count && Players[seat].Faction != null)
+            {
+                var d = Players[seat].Faction.Units.FirstOrDefault(x => x.Id == id);
+                if (d != null) return d;
+            }
+            return def;
+        }
+
+        /// <summary>The stall: buy a copy of an abducted or Bounty unit (once per turn; 1 resource for a basic unit, 1 Gold for a special one).</summary>
+        void AddStallPurchase(List<AbilitySpec> L, PlayerState p, int me)
+        {
+            var neg = NegotiatorPlayer;
+            if (neg == null || neg == p || Stall.Count == 0) return;
             L.Add(new AbilitySpec
             {
-                Id = "buy_stolen", Name = "Buy a stolen unit", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
-                Summary = "Free (no action): buy the unit the Mole stole for 1 resource (paid to the Negotiators, +1 Authority to them). It keeps its stats and abilities, " +
-                          "comes out at one of your buildings and is Contracted: if it deals damage to the Negotiators' units, it runs back to the Mole or the Shrew after the battle.",
-                Check = pl => StolenUnits.Count == 0 ? "Nothing is for sale." : pl.SpendableCount < 1 ? "It costs 1 resource." :
-                              PurchaseDropTiles(pl).Count == 0 ? "None of your buildings has room for it." : null,
-                Choices = (pl, a, b) => StolenUnits.Select(x => $"Buy {Players[x.FromSeat].DisplayName}'s stolen {x.Def.Name} (1 resource)").ToList(),
+                Id = "buy_stall", Name = "Buy from the Mole's stall", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None, General = true,
+                Summary = "Free (no action), once per turn in your Main phase: buy a copy of a unit in the Shrewd Negotiators' stall, 1 resource for a basic unit (+1 Authority to them) or 1 Gold for a special unit (+2 Authority to them). " +
+                          "It comes out at one of your buildings with only its stats (none of its abilities) and is Contracted: if it deals damage to the Negotiators' units, it runs back to the Mole or the Shrew after the battle.",
+                Check = pl => Uses("buy_stall") > 0 ? "You already bought from the stall this turn." :
+                              Enumerable.Range(0, Stall.Count).Any(i => StallProblem(pl, i) == null) ? null : "Nothing in the stall you can buy right now.",
+                Choices = (pl, a, b) => Stall.Select(x => $"Buy a {x.Def.Name} ({StallPrice(x)})").ToList(),
                 Run = (pl, a, b, o) =>
                 {
-                    if (StolenUnits.Count == 0) return false;
-                    var item = StolenUnits[Mathf.Clamp(o, 0, StolenUnits.Count - 1)];
-                    var tiles = PurchaseDropTiles(pl);
-                    if (tiles.Count == 0 || pl.SpendableCount < 1) return false;
-                    StolenUnits.Remove(item);
-                    AwardAuthority(neg.PlayerIndex, 1, $"Sold a stolen unit to {pl.DisplayName}");
-                    var c = NewChoice("stolen_place", me, "Stolen goods", $"Click one of your buildings: the {item.Def.Name} comes out there.");
-                    c.Tiles = tiles; c.CanSkip = false; c.UnitIds.Add(item.Def.Id); c.Number = item.FromSeat;
-                    AskDealPay(pl, neg, 1);
+                    var why = StallProblem(pl, o);
+                    if (why != null) return Nope(why);
+                    var item = Stall[o];
+                    MarkUsed("buy_stall");
+                    var c = NewChoice("stall_place", me, "The Mole's stall", $"Click one of your buildings: the {item.Def.Name} comes out there.");
+                    c.Tiles = PurchaseDropTiles(pl); c.CanSkip = false; c.UnitIds.Add(item.Def.Id); c.UnitIds.Add(item.Special ? "special" : "basic"); c.Number = item.FromSeat;
+                    if (item.Special)
+                    {
+                        MoveResource(pl, neg, ResourceType.Gold);
+                        AwardAuthority(neg.PlayerIndex, 2, $"Sold a {item.Def.Name} to {pl.DisplayName}");
+                    }
+                    else
+                    {
+                        AwardAuthority(neg.PlayerIndex, 1, $"Sold a stolen {item.Def.Name} to {pl.DisplayName}");
+                        AskDealPay(pl, neg, 1);
+                    }
+                    Reaction(neg, "The Mole's stall", $"{pl.DisplayName} bought a {item.Def.Name} from your stall (+{(item.Special ? 2 : 1)} Authority).");
                     return true;
                 }
             });
@@ -621,10 +628,20 @@ namespace CrittersOfCalamity.Engine
                     if (!live.Contains(kv.Key))
                     {
                         _bountyLive.Remove(kv.Key);
-                        if (!BountyStock.Any(d => d.Id == kv.Value.Id)) BountyStock.Add(kv.Value);
-                        Announce("Bounty collected", $"The {kv.Value.Name} with a Bounty on it is gone. The Shrew now sells copies of it at the Ledger (1 Gold; each player may buy one Bounty unit per game).");
+                        var mark = kv.Value;
+                        int killer = _bountyKiller.TryGetValue(kv.Key, out var k) ? k : -1;
+                        _bountyKiller.Remove(kv.Key);
+                        AwardAuthority(neg.PlayerIndex, 1, $"Bounty collected on the {mark.Def.Name}");
+                        string by = "";
+                        if (killer >= 0 && killer < Players.Count && killer != mark.Seat)
+                        {
+                            AwardAuthority(killer, 1, $"Removed the {mark.Def.Name} with a Bounty on it");
+                            by = killer == neg.PlayerIndex ? " The Negotiators removed it themselves (+1 more)." : $" {Players[killer].DisplayName} removed it (+1 Authority).";
+                        }
+                        AddToStall(neg, mark.Def, mark.Seat, $"Bounty collected: {Players[mark.Seat].DisplayName}'s {mark.Def.Name} is gone (+1 Authority to the Negotiators).{by}");
                     }
             }
+            else _bountyKiller.Clear();
             if (_bountyCopiesLive.Count > 0)
             {
                 var live = new HashSet<string>(AllUnits.Where(u => u.BountyCopy).Select(u => u.InstanceId));
@@ -709,33 +726,20 @@ namespace CrittersOfCalamity.Engine
                 case 0: case 1:
                 {
                     int n = o + 1;
-                    var stock = SnatchlingStock(neg.PlayerIndex);
-                    var c = NewChoice("deal_hire_pick", me, "Hire mercenaries", n > 1 ? "Hire a Bodyguard and a Sapper from the Black Markets." : "Choose a Sapper or a Bodyguard to hire from the Black Markets.");
+                    var c = NewChoice("deal_hire_pick", me, "Hire mercenaries", n > 1 ? "Choose the 2 mercenaries you hire (any mix of Thugs, Bodyguards and Sappers)." : "Choose the mercenary you hire: a Thug, a Bodyguard or a Sapper.");
                     c.Number = n; c.OtherPlayer = neg.PlayerIndex; c.CanSkip = false;
                     var combos = new List<string[]>();
                     if (n == 1) foreach (var id in MercIds) combos.Add(new[] { id });
-                    else combos.Add(new[] { "bodyguard", "sapper" });
+                    else for (int x = 0; x < MercIds.Length; x++) for (int y = x; y < MercIds.Length; y++) combos.Add(new[] { MercIds[x], MercIds[y] });
                     foreach (var ids in combos)
                     {
-                        if (!ids.GroupBy(i => i).All(g => stock.Count(u => u.Definition.Id == g.Key) >= g.Count())) continue;
+                        if (!ids.GroupBy(i => i).All(g => MercsForHire(neg, g.Key) >= g.Count())) continue;
                         AddOption(c, string.Join(" and ", ids.Select(SnatchName)));
                         c.UnitIds.Add(string.Join(",", ids));
                     }
                     break;
                 }
                 case 2:
-                {
-                    var c = NewChoice("deal_whisper", me, "Whispers", "Whose secrets do you buy?");
-                    c.OtherPlayer = neg.PlayerIndex; c.CanSkip = false;
-                    foreach (var x in Players.Where(x => x != buyer))
-                    {
-                        AddOption(c, $"{x.DisplayName}'s hand"); c.UnitIds.Add($"h{x.PlayerIndex}");
-                        AddOption(c, $"{x.DisplayName}'s Resource Pile"); c.UnitIds.Add($"r{x.PlayerIndex}");
-                    }
-                    AskDealPay(buyer, neg, 1);
-                    break;
-                }
-                case 3:
                 {
                     var mine = AllUnits.Where(u => u.OwnerPlayerIndex == me).Select(FindUnitTile).Where(t => t != null).ToList();
                     var foes = AllUnits.Where(u => u.OwnerPlayerIndex != me && !u.WeakPoint)
@@ -746,7 +750,7 @@ namespace CrittersOfCalamity.Engine
                     AskDealPay(buyer, neg, 2);
                     break;
                 }
-                case 4:
+                case 3:
                 {
                     var c = NewChoice("deal_switch", me, "Switcheroo", "Whose hand do you look at? You take 1 of their cards and give them 1 of yours.");
                     c.CanSkip = false;
@@ -754,40 +758,12 @@ namespace CrittersOfCalamity.Engine
                     AskDealPay(buyer, neg, 1);
                     break;
                 }
-                case 5:
+                case 4:
                 {
                     var c = NewChoice("deal_blade", me, "Knockoff Blade", "Choose the unit to equip. Whenever it attacks, it rolls a 4-sided die (0 to 3) after the battle dice and adds it to its Attack; a 0 breaks the blade.");
                     c.CanSkip = false;
                     foreach (var u in AllUnits.Where(u => u.OwnerPlayerIndex == me && !u.KnockoffBlade).Take(12)) { AddOption(c, $"{u.Definition.Name} at {FindUnitTile(u).Coord}"); c.UnitIds.Add(u.InstanceId); }
                     AskDealPay(buyer, neg, 1);
-                    break;
-                }
-                default:
-                {
-                    int fi = o - DealNames.Length;
-                    if (fi < BountyStock.Count)
-                    {
-                        var def = BountyStock[fi];
-                        MoveResource(buyer, neg, ResourceType.Gold);
-                        buyer.BountyBought = true;
-                        AwardAuthority(neg.PlayerIndex, 1, $"Sold a Bounty {def.Name}");   // 2 in all with the deal
-                        var bc = NewChoice("bounty_place", me, "Bounty", $"Click one of your buildings: the {def.Name} comes out there.");
-                        bc.Tiles = PurchaseDropTiles(buyer); bc.CanSkip = false; bc.UnitIds.Add(def.Id); bc.Number = fi;
-                        Reaction(neg, "Bounty", $"{buyer.DisplayName} bought a Bounty {def.Name} (+2 Authority).");
-                        break;
-                    }
-                    fi -= BountyStock.Count;
-                    var card = neg.Fence[fi];
-                    neg.Fence.RemoveAt(fi);
-                    var cost = card.Cost ?? new ResourceCost();
-                    for (int i = 0; i < cost.Wood; i++) MoveResource(buyer, neg, ResourceType.Wood);
-                    for (int i = 0; i < cost.Stone; i++) MoveResource(buyer, neg, ResourceType.Stone);
-                    for (int i = 0; i < cost.Gold; i++) MoveResource(buyer, neg, ResourceType.Gold);
-                    for (int i = 0; i < cost.Charcoal; i++) MoveResource(buyer, neg, ResourceType.Charcoal);
-                    buyer.RelicHand.Add(card);
-                    Log($"Fenced Goods: {buyer.DisplayName} bought {card.Name} from the Shrew.");
-                    AskDealPay(buyer, neg, cost.AnyResource + 1);
-                    Reaction(neg, "Fenced Goods", $"{buyer.DisplayName} bought {card.Name} from the Fence (+1 Authority).");
                     break;
                 }
             }
@@ -821,10 +797,11 @@ namespace CrittersOfCalamity.Engine
             var hired = new List<UnitInstance>();
             foreach (var id in ids)
             {
+                // one waiting at a Black Market goes first; otherwise a fresh one comes out of the Negotiators' supply
                 var u = stock.FirstOrDefault(x => x.Definition.Id == id && !hired.Contains(x));
+                if (u != null) { FindUnitTile(u).Units.Remove(u); Board[dest].Units.Add(u); }
+                else u = SpawnUnit(dest, id, neg, 1, true).FirstOrDefault();
                 if (u == null) continue;
-                FindUnitTile(u).Units.Remove(u);
-                Board[dest].Units.Add(u);
                 u.OwnerPlayerIndex = buyer.PlayerIndex; u.HiredFromSeat = neg.PlayerIndex; u.HireTurnsLeft = HireTurns; u.SapperUsed = false;
                 hired.Add(u);
             }
@@ -893,17 +870,6 @@ namespace CrittersOfCalamity.Engine
                     if (c.Number > 1) AskDealPay(p, Players[c.OtherPlayer], c.Number - 1);
                     return true;
                 }
-                case "deal_whisper":
-                {
-                    int i = Mathf.Clamp(option, 0, c.UnitIds.Count - 1);
-                    var who = Players[int.Parse(c.UnitIds[i].Substring(1))];
-                    string what = c.UnitIds[i][0] == 'h'
-                        ? (who.RelicHand.Count == 0 ? "no cards" : string.Join(", ", who.RelicHand.Select(x => x.Name)))
-                        : (who.ResourcePile.Count == 0 ? "no resources" : string.Join(", ", who.ResourcePile.GroupBy(x => x).Select(g => $"{g.Count()} {g.Key}")));
-                    var show = NewChoice("deal_whisper_show", p.PlayerIndex, "Whispers", $"The Shrew leans in: {who.DisplayName} has {what}.");
-                    AddOption(show, "Got it");
-                    return true;
-                }
                 case "deal_whisper_show":
                     return true;
                 case "sapper_tunnel":
@@ -947,23 +913,26 @@ namespace CrittersOfCalamity.Engine
                     Reaction(other, "Switcheroo", $"{p.DisplayName} paid the Shrew, looked at your hand and swapped your {got.Name} for their {gave.Name}.");
                     return true;
                 }
-                case "stolen_place":
+                case "stall_place":
                 {
-                    var def = c.Number >= 0 && c.Number < Players.Count ? Players[c.Number].Faction.Units.FirstOrDefault(d => d.Id == c.UnitIds[0]) : null;
+                    int seat = c.Number;
+                    var def = seat >= 0 && seat < Players.Count ? Players[seat].Faction.Units.FirstOrDefault(d => d.Id == c.UnitIds[0]) : null;
                     if (def == null) return true;
+                    bool special = c.UnitIds.Count > 1 && c.UnitIds[1] == "special";
                     var at = c.Tiles.Contains(tile) ? tile : c.Tiles[0];
-                    SpawnContracted(at, def, p, c.Number, false);
-                    Log($"{p.DisplayName} bought the stolen {def.Name}; it came out at {at} wearing a black hat (Contracted).");
+                    SpawnContracted(at, def, p, special ? -1 : seat, special);
+                    Log($"{p.DisplayName} bought a {def.Name} from the Mole's stall; it came out at {at} wearing a brown hat (Contracted, stats only).");
                     return true;
                 }
-                case "bounty_place":
+                case "stall_replace":
                 {
-                    int bi = Mathf.Clamp(c.Number, 0, BountyStock.Count - 1);
-                    if (BountyStock.Count == 0) return true;
-                    var def = BountyStock[bi];
-                    var at = c.Tiles.Contains(tile) ? tile : c.Tiles[0];
-                    SpawnContracted(at, def, p, -1, true);
-                    Log($"{p.DisplayName} bought a Bounty {def.Name}; it came out at {at} wearing a black hat (Contracted).");
+                    int seat = c.Number;
+                    var def = seat >= 0 && seat < Players.Count ? Players[seat].Faction.Units.FirstOrDefault(d => d.Id == c.UnitIds[0]) : null;
+                    if (def == null || option < 0 || option >= Stall.Count) { Log("The Negotiators kept their stall as it is."); return true; }
+                    var old = Stall[option];
+                    Stall[option] = new StolenUnit { Def = def, FromSeat = seat };
+                    Log($"The Negotiators swapped the {old.Def.Name} in their stall for the {def.Name}.");
+                    Announce("The Mole's stall", $"The {def.Name} replaced the {old.Def.Name} in the Shrewd Negotiators' stall: every other player can buy a copy, once per turn, for {StallPrice(Stall[option])}.");
                     return true;
                 }
                 case "contract_keep":

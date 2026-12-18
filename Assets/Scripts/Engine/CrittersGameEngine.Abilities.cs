@@ -234,7 +234,7 @@ namespace CrittersOfCalamity.Engine
         {
             var def = p.Faction.Units.FirstOrDefault(u => u.Id == unitId);
             if (def == null) return 0;
-            return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => !u.BountyCopy && (u.OwnerPlayerIndex == p.PlayerIndex || u.HiredFromSeat == p.PlayerIndex || u.ContractedFromSeat == p.PlayerIndex) && u.Definition.Id == unitId)
+            return Mathf.Max(0, def.SupplyCount - AllUnits.Count(u => !u.BountyCopy && (u.OwnerPlayerIndex == p.PlayerIndex || u.HiredFromSeat == p.PlayerIndex || u.ContractedFromSeat == p.PlayerIndex) && u.Definition.ModelId == unitId)
                                  - (unitId == "goat" ? p.GoatPurged : 0));
         }
         private static bool IsMiasma(HexTileState t) => t.Overlay == FactionOverlayTileType.Miasma_Hidden || t.Overlay == FactionOverlayTileType.Miasma_Revealed;
@@ -373,7 +373,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Applies "entering a Fire Tile" damage (Faction 6): 1 of the entering non-Squirrel units takes 1 HP.</summary>
-        private void ApplyFireEntryDamage(HexTileState tile, List<UnitInstance> entered, int moverSeat)
+        private void ApplyFireEntryDamage(HexTileState tile, List<UnitInstance> entered, int moverSeat, bool pushed = false)
         {
             if (tile.Overlay != FactionOverlayTileType.Fire) return;
             var hurtable = entered.Where(u => u.Faction != FactionId.FirestartingSquirrels && u.Definition.Id != "pyromaniac" && tile.Units.Contains(u)).ToList();
@@ -383,7 +383,7 @@ namespace CrittersOfCalamity.Engine
             if (!canPay && hurtable.Count == 1) { FireEntryHurt(tile, hurtable[0]); return; }
             // the entering player may smother the fire with 1 Stone, or chooses which one of the units takes the 1 HP
             var c = NewChoice("fire_entry", owner.PlayerIndex, "Fire Tile",
-                $"Your units moved onto the Fire Tile at {tile.Coord}. " + (canPay ? "Pay 1 Stone to put the fire out, or choose which unit takes 1 HP." : "Choose which unit takes 1 HP."));
+                $"Your units {(pushed ? "were pushed" : "moved")} onto the Fire Tile at {tile.Coord}. " + (canPay ? "Pay 1 Stone to put the fire out, or choose which unit takes 1 HP." : "Choose which unit takes 1 HP."));
             if (canPay) AddOption(c, "Pay 1 Stone: put the fire out (no damage, +1 Authority)");
             c.Number = canPay ? 1 : 0;   // where the unit options start
             foreach (var u in hurtable)
@@ -444,11 +444,13 @@ namespace CrittersOfCalamity.Engine
             if (tanukiMover != null && !from.Units.Any(u => u.OwnerPlayerIndex == tanukiMover.OwnerPlayerIndex))
                 MoveAndScoreTanukiCoin(from, to, tanukiMover.OwnerPlayerIndex);
             // pushed: another player's units moved onto a tile by an effect set off what's there, as if they had walked in
-            // (a hidden Fallen Leaves tile flips, a Shiny Token is picked up)
+            // (a hidden Fallen Leaves tile flips, a Shiny Token is picked up, a Fire Tile burns them)
             foreach (var seat in units.Where(u => to.Units.Contains(u) && u.OwnerPlayerIndex != CurrentTurnPlayerIndex).Select(u => u.OwnerPlayerIndex).Distinct().ToList())
             {
                 FlipFallenLeaves(to, seat, true);
                 ShinyPickUp(Players[seat], to, units.Where(u => u.OwnerPlayerIndex == seat).ToList());
+                if (Players[seat].Faction.Id != FactionId.FirestartingSquirrels)
+                    ApplyFireEntryDamage(to, units.Where(u => u.OwnerPlayerIndex == seat).ToList(), CurrentTurnPlayerIndex, true);
             }
         }
 
@@ -556,7 +558,7 @@ namespace CrittersOfCalamity.Engine
             AddShinyPassing(L, p, me);
             AddShrewdDeals(L, p, me);
             AddSappers(L, p, me);
-            AddStolenGoods(L, p, me);
+            AddStallPurchase(L, p, me);
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;
@@ -650,8 +652,7 @@ namespace CrittersOfCalamity.Engine
                         : Neighbors(from).FirstOrDefault(n => HexCoord.Distance(n.Coord, ct.Coord) == 1 && CanAddUnitToTile(n, victim.OwnerPlayerIndex));
                     if (dest == null || !CanAddUnitToTile(dest, victim.OwnerPlayerIndex)) { Log("Taunt: no room to pull that unit closer."); return false; }
                     MarkUsed("taunt");
-                    RelocateUnits(from, dest, new List<UnitInstance> { victim });
-                    ApplyFireEntryDamage(dest, new List<UnitInstance> { victim }, me);
+                    RelocateUnits(from, dest, new List<UnitInstance> { victim });   // a Fire Tile there burns it (pushed)
                     Log($"Curly Tail taunted {victim.Definition.Name} to {dest.Coord}.");
                     if (dest == ct && dest.Units.Contains(victim))
                         TryBattleOnTile(ct.Coord, victim.OwnerPlayerIndex, consumesMainPhaseAction: false);

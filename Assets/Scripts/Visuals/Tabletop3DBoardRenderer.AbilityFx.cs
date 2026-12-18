@@ -101,7 +101,7 @@ namespace CrittersOfCalamity.Visuals
                 case "deep_sea_fishing": case "cascade": return new[] { "emperor_penguin" };
                 case "slide": return new[] { "penguin" };
                 case "abduction": return new[] { "mole_and_shrew", "mole" };
-                case "bounty": case "dumpster_diving": return new[] { "mole_and_shrew", "shrew" };
+                case "bounty": return new[] { "mole_and_shrew", "shrew" };
                 case "sapper": return new[] { "sapper" };
                 case "barrage": case "barrage_clear": case "bloom": case "lashing": case "propagation": case "consume_thicket": case "sun_eater": return new[] { "blooming_briar" };
                 case "necrosis": case "arise": case "bad_news": return new[] { "necromouser" };
@@ -181,7 +181,7 @@ namespace CrittersOfCalamity.Visuals
                 case "compost":       Fx(Burst(c.Caster, new Color(0.45f, 0.32f, 0.20f), 10, 0.5f, 0.4f, 0.6f, 0.06f)); Fx(Sprout(c.Caster, new Color(0.76f, 0.15f, 0.18f), 3, 0.15f, 0.5f, false), 0.3f); break;
                 case "bounty":        Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Ring(c.At, Palette.TrapLeafRed, 0.8f, 0.7f), 0.45f); Fx(Sparkle(c.At, gold), 0.5f); break;
                 case "sapper":        Fx(Spiral(c.Caster, ink, 6, 0.3f, 0.6f, 0.7f)); break;
-                case "buy_stolen":    Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); break;
+                case "buy_stall":    Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); break;
                 // ---- Necromouser
                 case "necrosis":      Fx(Burst(c.At, new Color(0.55f, 0.75f, 0.25f), 16, 1.0f, 0.5f, 0.7f, 0.09f)); Fx(Ring(c.At, purple, 1.5f, 0.6f)); Fx(Rise(c.At, mist, 8, 0.7f, 1.0f, 0.10f), 0.2f); break;
                 case "arise":         Fx(Ring(c.At, purple, 0.7f, 0.6f)); Fx(Sprout(c.At, bone, 5, 0.25f, 0.7f, false)); Fx(Rise(c.At, mist, 6, 0.7f, 0.9f, 0.08f), 0.2f); break;
@@ -283,7 +283,6 @@ namespace CrittersOfCalamity.Visuals
                     Fx(Burst(c.At, Palette.CharredGround, 14, 0.7f, 0.6f, 0.6f, 0.08f, cube: true), 0.8f);
                     Fx(Ring(c.At, own, 0.9f, 0.6f), 0.85f);
                     break;
-                case "dumpster_diving": Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, Palette.ParchmentMap, 8, 0.5f, 0.6f, 0.6f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.Caster, gold), 0.6f); break;
                 case "tunnel_network": Fx(Burst(c.At, Palette.CharredGround, 8, 0.4f, 0.4f, 0.5f, 0.06f, cube: true)); Fx(Trail(c.At, c.At2, Palette.CharredGround, 0.7f), 0.2f); Fx(Burst(c.At2, Palette.CharredGround, 8, 0.4f, 0.5f, 0.5f, 0.06f, cube: true), 0.8f); break;
                 case "back_in_business": Fx(Rise(c.At, gold, 8, 0.6f, 0.9f, 0.05f, coin: true)); Fx(Ring(c.At, own, 0.9f, 0.6f), 0.3f); break;
                 case "shrewd_deal":   Fx(Rise(c.Caster, gold, 6, 0.5f, 0.8f, 0.05f, coin: true)); Fx(Sparkle(c.Caster, own), 0.4f); break;

@@ -791,13 +791,13 @@ How other players score against them
  • Frogs give no Authority when removed.
 
 Shrewd Negotiators (difficulty 7 of 10)
-A mole and a shrew who run the forest's black market. The Mole tunnels in, steals critters and sells them on, and hires out Sappers and Bodyguards. The Shrew digs through the trash, puts prices on heads, sells secrets and peddles junk. Everyone hates them, and everyone buys from them.
+A mole and a shrew who run the forest's black market. The Mole tunnels in, steals critters for his stall and hires out Thugs, Bodyguards and Sappers. The Shrew puts prices on heads and peddles junk. Everyone hates them, and everyone buys from them.
 
 Objective
-Reach 30 Authority first. Every deal another player makes with you is worth 1 Authority: hiring mercenaries, buying a stolen unit or buying from the Shrew's Ledger. A Bounty unit sold is worth 2 (and 1 more when it dies), every hired Snatchling that comes back alive 1 (Debt Collected) and every Knockoff Blade that breaks 1. Removing enemy buildings, tokens and special units scores too.
+Reach 30 Authority first. Every deal another player makes with you is worth 1 Authority: hiring mercenaries, buying a stolen unit from your stall or buying from the Shrew's Ledger. A special unit sold from the stall is worth 2 (and 1 more when it dies), a Bounty unit that dies 1, every hired Snatchling that comes back alive 1 (Debt Collected) and every Knockoff Blade that breaks 1. Removing enemy buildings, tokens and special units scores too.
 
 How it fits together
-The Mole steals enemy basic units, and the other players bid on them: whoever buys one gets a Contracted unit in a black hat that turns back to you if it ever hurts you. Sappers and Bodyguards at your Black Market are hired out through your tunnels, and you profit when the contract ends. The Shrew dumpster dives for discarded relics, puts Bounties on special units and sells secrets, Weak Points and Knockoff Blades. Your Tunnel Tokens grow into a network your units travel in one move.
+The Mole steals enemy basic units for his 3-slot stall, and the other players buy copies of them: each is a Contracted unit in a brown hat, with only its stats, that turns back to you if it ever hurts you. Thugs, Bodyguards and Sappers are hired out through your tunnels, and you profit when the contract ends. The Shrew puts Bounties on special units (a dead one joins the stall) and sells Weak Points, Switcheroos and Knockoff Blades. Your Tunnel Tokens grow into a network your units travel in one move.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -808,27 +808,26 @@ A turn, phase by phase
  • Back in Business: Once per Excavation phase: discard 1 relic card to place the missing Mole or Shrew on the other's tile (they rejoin as the duo at 0/0/2), or one of them at a Black Market if neither is on the board.
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
- • Abduction: The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; steal 1 enemy basic unit there. Until your next turn every other player may buy it for 1 resource (you gain 1 Authority); it comes out at the buyer's building as a Contracted unit. The faction you took from is safe on your next turn.
- • Dumpster Diving: The Shrew, Main action, once per turn: take 1 card from the Discarded Relics pile into your Fence (3 at most). The Fence starts the game empty.
- • Bounty: The Shrew, free, once per Main phase: put a Bounty on 1 enemy special unit. When it dies, the Ledger sells copies of it: each player may buy one Bounty unit per game for 1 Gold (2 Authority to you, and 1 more when the copy dies).
+ • Abduction: The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; steal 1 enemy basic unit there. It joins your stall (3 slots: when it's full, you choose which one it replaces, or keep the stall as it is). The faction you took from is safe on your next turn.
+ • Bounty: The Shrew, free, once per Main phase: put a Bounty on 1 enemy special unit. When it dies, you and whoever removed it gain 1 Authority each, and it joins your stall: copies sell for 1 Gold (2 Authority to you, and 1 more when the copy dies).
  • Tunnel Network: Move action: your units on a Tunnel tile move to any other Tunnel tile.
  • Sapper: Free, once per turn while you control a Sapper: look at another player's hand of your choice.
- • Recruit: 1 Snatchling of your choice (Thug, Bodyguard or Sapper) at one Black Market, as often as you have actions.
+ • Recruit: 1 Thug at one Black Market, as often as you have actions. Bodyguards and Sappers are never recruited: they only come out to be hired.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Cleanup: Keep at most 6 relic cards and 6 resources.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • One deal per turn: Each other player may make one deal with you in their Excavation phase while you have a Black Market: hire mercenaries (needs the Mole: 1 resource for a Sapper or a Bodyguard, 2 for one of each) or buy one Ledger item (needs the Shrew). Payments go to you, and each deal is 1 Authority.
- • Stolen goods: Any other player may buy the unit the Mole stole, until your next turn (1 resource, 1 Authority to you). It doesn't count as their deal.
+ • One deal per turn: Each other player may make one deal with you in their Main phase while you have a Black Market: hire mercenaries (needs the Mole: 1 resource for a Thug, Bodyguard or Sapper, 2 for any two) or buy one Ledger item (needs the Shrew). Payments go to you, and each deal is 1 Authority.
+ • The stall: Once per turn in their Main phase, any other player may buy a copy of a unit in your stall: 1 resource for a basic unit (1 Authority to you), 1 Gold for a special one (2 Authority to you). It stays in the stall, and it doesn't count as their deal.
  • Contracts: Hired Snatchlings act as the buyer's units, take damage after the buyer's own units, and go home after 2 of the buyer's turns (Fine Print): 1 Authority each (Debt Collected).
- • The Split: When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). It flees to an adjacent tile with 2 Snatchlings, and hired Snatchlings within 2 tiles break their contracts to join it.
+ • The Split: When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). It flees to an adjacent tile with 2 Thugs, and hired Snatchlings within 2 tiles break their contracts to join it.
 
 
 Words to know
- • Snatchlings: Thug 1/0/1 (basic), pure muscle. Bodyguard 0/3/1 (special), takes damage before other units on its side. Sapper 0/0/1 (special), lets its controller look at another player's hand once per turn.
- • Contracted: A unit bought from you (a stolen unit or a Bounty copy) wears a black hat. If it deals damage to your units, it runs to the nearest Mole or Shrew after the battle and works for you. A Bounty copy's controller may pay 1 Gold or 2 resources to keep it.
- • The Shrew's Ledger: Whispers (1): see a player's hand or resources. Fenced Goods (cost + 1): a card from the Fence. Weak Point (2): the marked unit takes 1 extra HP in its next battle. Switcheroo (1): look at a player's hand, take 1 card and give them 1 of yours. Knockoff Blade (1): equip a unit; when it attacks it rolls a 4-sided die (0 to 3) for extra Attack, and a 0 breaks the blade (1 Authority to you). Bounty units (1 Gold, once per game).
+ • Snatchlings: Thug 1/0/1 (basic), pure muscle, the only one you recruit. Bodyguard 0/3/1 (special), takes damage before other units on its side. Sapper 0/0/1 (special), lets its controller look at another player's hand once per turn.
+ • Contracted: A unit bought from your stall wears a brown hat and has only its stats, none of its old abilities. If it deals damage to your units, it runs to the nearest Mole or Shrew after the battle and works for you. A Bounty copy's controller may pay 1 Gold or 2 resources to keep it.
+ • The Shrew's Ledger: Weak Point (2): the marked unit takes 1 extra HP in its next battle. Switcheroo (1): look at a player's hand, take 1 card and give them 1 of yours. Knockoff Blade (1): equip a unit; when it attacks it rolls a 4-sided die (0 to 3) for extra Attack, and a 0 breaks the blade (1 Authority to you).
  • Exploit: Your own Snatchlings deal 1 extra HP to a unit with a Weak Point.
 
 Watch out

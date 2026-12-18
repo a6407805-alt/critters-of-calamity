@@ -541,8 +541,8 @@ namespace CrittersOfCalamity.UI
                     }
                     if (u.CockatriceTargeted) tags.Add("<color=#F5B21A><b>Status: Targeted</b></color> (amber eye)" + (full ? ": handed a shiny, so until the end of the Cockatrice's turn Oh Shiny! goes 1 tile further when it charges closer to this unit" : ""));
                     if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (when it attacks, it rolls a 4-sided die after the battle dice: +0 to +3 Attack; a 0 breaks the blade)" : ""));
-                    if (u.Contracted) tags.Add("<color=#C9C9C9><b>Contracted</b></color> (black hat)" + (full ? ": bought from the Shrewd Negotiators. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
-                    if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators sell copies of it" : ""));
+                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It has only its stats, none of its old abilities. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
+                    if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators and whoever removed it gain 1 Authority each, and it joins the Negotiators' stall" : ""));
                     if (u.Poison > 0) tags.Add($"<color=#9CD43A><b>{u.Poison} poison counter{(u.Poison == 1 ? "" : "s")}</b></color>" + (full ? " (every 3 deal 1 HP at the start of its owner's Draw phase; a unit removed by poison is worth 2 Authority to the Toadstool Apothecaries)" : ""));
                     if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");

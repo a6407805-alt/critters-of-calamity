@@ -57,7 +57,7 @@ namespace CrittersOfCalamity.Engine
         public bool WeakPoint;             // marked by the Shrew: 1 extra HP in its next battle
         public bool KnockoffBlade;         // the Shrew's Knockoff Blade: when it attacks, +0 to +3 Attack (a 4-sided die); a 0 breaks it
         public int KnockoffRoll = -1;      // this battle's Knockoff Blade roll (-1: none)
-        public bool Contracted;            // bought from the Shrewd Negotiators (a stolen unit or a Bounty): wears a black hat
+        public bool Contracted;            // bought from the Shrewd Negotiators' stall: wears a brown hat, has only its stats
         public int ContractedFromSeat = -1; // a stolen unit: the player it was taken from (it still counts in their supply)
         public bool Bounty;                // marked by the Shrew: when it dies, the Negotiators sell copies of it
         public bool BountyCopy;            // a copy bought from the Bounty board (not part of anyone's supply)
@@ -212,8 +212,6 @@ namespace CrittersOfCalamity.Engine
         // Faction 14: the Toadstool Apothecaries
         public int ForagingBag;                              // harvested mushrooms
         public List<string> Potions = new List<string>();
-        public List<RelicCardDef> Fence = new List<RelicCardDef>();   // Shrewd Negotiators: dumpster-dived relic cards (up to 3)
-        public bool BountyBought;            // the Shrew's Bounty: each player may buy one Bounty unit per game
         public int AbductLastSeat = -1, AbductLastTurn = -99;   // Abduction can't take from the same faction again on your next turn
         public int SpendableCount => ResourcePile.Count(r => r != ResourceType.Rotten);   // Rotten cards can't be spent    // crafted potion cards (tonic, antidote, vigor, venom)
         public int RottenRelicsSeen, RottenResourcesSeen;    // Rotten cards already resolved in this hand or pile
@@ -913,7 +911,7 @@ namespace CrittersOfCalamity.Engine
                     // the Mole and Shrew, 1 Black Market and 2 Thug Snatchlings on a forest tile with no enemy units
                     PlaceBuilding(homeCoord, BuildingType.BlackMarket, p);
                     SpawnUnit(homeCoord, "mole_and_shrew", p, 1, ignoreStackingLimit: true);
-                    SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);   // (the Fence starts empty)
+                    SpawnUnit(homeCoord, "thug", p, 2, ignoreStackingLimit: true);
                     break;
 
                 case FactionId.ToadstoolApothecaries:
@@ -4271,6 +4269,7 @@ namespace CrittersOfCalamity.Engine
             if (u.Definition.Id == "ensnared" && u.EnsnaredFromSeat >= 0 && u.EnsnaredFromSeat < Players.Count && TurnEnsnaredBack(tile, u)) return;
             var owner = Players[u.OwnerPlayerIndex];
             _removedBy[u.InstanceId] = removerPlayerIndex < 0 ? -2 : removerPlayerIndex;
+            NoteBountyRemoval(u, removerPlayerIndex);
             int crusadeBonus = (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex &&
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
                                 Players[removerPlayerIndex].CrusadeActive) ? 1 : 0;
@@ -4653,7 +4652,7 @@ namespace CrittersOfCalamity.Engine
             // the Briar's plants can only be placed or recruited on forest or Fallen Leaves tiles
             if ((unitId == "blooming_briar" || unitId == "thorned_seed") && !IsBriarGround(tile)) return list;
 
-            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => !u.BountyCopy && (u.OwnerPlayerIndex == owner.PlayerIndex || u.HiredFromSeat == owner.PlayerIndex || u.ContractedFromSeat == owner.PlayerIndex) && u.Definition.Id == unitId);
+            int onBoardSupplyUsed = Board.Values.SelectMany(t => t.Units).Count(u => !u.BountyCopy && (u.OwnerPlayerIndex == owner.PlayerIndex || u.HiredFromSeat == owner.PlayerIndex || u.ContractedFromSeat == owner.PlayerIndex) && u.Definition.ModelId == unitId);
             if (unitId == "goat") onBoardSupplyUsed += owner.GoatPurged;   // Purged Goats sit on the Purgatory card, not in the supply
             int availableSupply = Mathf.Max(0, def.SupplyCount - onBoardSupplyUsed);
 

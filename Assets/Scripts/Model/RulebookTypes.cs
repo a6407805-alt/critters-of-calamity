@@ -284,6 +284,10 @@ namespace CrittersOfCalamity.Model
         public int SupplyCount;
         public string SummoningCondition;
         public string AbilitiesText;
+        /// <summary>Set on a Contracted unit's stripped copy (a stolen or Bounty unit): the unit it was made from. It keeps that
+        /// unit's model and supply slot, but none of its abilities (those are all keyed on Id).</summary>
+        public string BaseId;
+        public string ModelId => string.IsNullOrEmpty(BaseId) ? Id : BaseId;
     }
 
     [Serializable]
