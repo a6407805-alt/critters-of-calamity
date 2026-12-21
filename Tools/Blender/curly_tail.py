@@ -25,7 +25,8 @@ PAL = {
     "Bone":    "#E8E0CC",  # Palette.BoneWhite: tusks
     "Ink":     "#2A2320",  # Palette.InkAccent: eyes, bristles, hooves
     "Wood":    "#8A6440",  # Palette.WoodPlank: axe haft
-    "Gold":    "#F2B83B",  # Palette.AuthorityGold: forged Golden Arms and Armor
+    "Gold":    "#F2B83B",
+    "Ruby":    "#B0202A",  # the gauntlet's set gem  # Palette.AuthorityGold: forged Golden Arms and Armor
 }
 MATS = {}
 for name, hx in PAL.items():
@@ -241,11 +242,32 @@ tube([(-0.40, -0.05, 1.12), (-0.20, -0.30, 0.95), (0.20, -0.30, 0.85), (0.40, 0.
 cube((0.0, -0.32, 0.90), (0.045, 0.015, 0.04), "Gold", rot=(0, 20, 0), bevel=0.008, subd=0)                     # strap buckle
 GROUPS["Gear_golden_war_axe"] = parts
 
-parts = []   # Golden Gauntlet over the left fist
-sphere((L[0], L[1] - 0.005, L[2]), (0.12, 0.12, 0.11), "Gold", subd=1)
-cyl((L[0] - 0.02, L[1] + 0.01, L[2] + 0.12), 0.11, 0.12, "Gold", rot=(-15, 0, 10), taper=1.15)
-for k in (-1, 0, 1):
-    cone((L[0] + k * 0.05, L[1] - 0.12, L[2] - 0.02), 0.02, 0.07, "Gold", rot=(90, 0, 0))   # knuckle spikes
+parts = []   # Golden Gauntlet over the left fist: a plated fist with finger lames, a ridge of knuckle spikes,
+             # a thumb guard and a flared, banded cuff up the forearm set with a red gem
+Lv = Vector(L)
+EL = Vector(((0.43 + L[0]) / 2 + 0.06, -0.08, 0.88))
+fa = (EL - Lv).normalized()                                                                  # forearm direction, fist to elbow
+fe = tuple(math.degrees(x) for x in fa.to_track_quat('Z', 'Y').to_euler())
+sphere((L[0], L[1] - 0.005, L[2]), (0.122, 0.12, 0.112), "Gold", subd=1)                    # the plated fist
+for k in range(4):                                                                         # four finger lames curled over the front
+    x = L[0] - 0.066 + k * 0.044
+    torus((x, L[1] - 0.06, L[2] - 0.005), 0.062, 0.02, "Gold", rot=(0, 90, 0), scale=(1, 1.0, 1.15))
+    cone((x, L[1] - 0.135, L[2] + 0.045), 0.024, 0.085, "Gold", rot=(70, 0, 0))             # a knuckle spike on each
+    sphere((x, L[1] - 0.125, L[2] + 0.035), (0.026, 0.02, 0.022), "Blanket", subd=0)        # brass knuckle studs
+sphere((L[0] - 0.11, L[1] - 0.05, L[2] + 0.03), (0.05, 0.06, 0.04), "Gold", subd=1, rot=(0, 0, -25))   # thumb guard
+for i, (t, r) in enumerate(((0.07, 0.112), (0.13, 0.118), (0.19, 0.128))):                 # banded cuff, flaring toward the elbow
+    c = Lv + fa * t
+    cyl(tuple(c), r, 0.055, "Gold", rot=fe, taper=1.08)
+    torus(tuple(c + fa * 0.028), r + 0.004, 0.012, "Blanket", rot=fe)
+c = Lv + fa * 0.25
+torus(tuple(c), 0.15, 0.022, "Gold", rot=fe, scale=(1, 1, 1))                               # rolled lip of the flare
+gem = Lv + fa * 0.13 + Vector((0.0, -0.125, 0.0))
+sphere(tuple(gem), (0.034, 0.016, 0.034), "Ruby", subd=1)
+torus(tuple(gem + Vector((0, 0.004, 0))), 0.038, 0.008, "Blanket", rot=(90, 0, 0))
+for a in (60, 120):                                                                        # two swept fins off the cuff
+    d = Vector((math.cos(math.radians(a)), 0.0, 0.0)) + Vector((0.6, 0.3, 0.2))
+    tip = Lv + fa * 0.2 + d.normalized() * 0.18
+    limb(tuple(Lv + fa * 0.17 + Vector((0.1, 0, 0))), tuple(tip), 0.03, 0.004, "Gold")
 GROUPS["Gear_golden_gauntlet"] = parts
 
 parts = []   # Golden Chest Plate: a ridged breastplate with layered pauldrons, a gorget, belly lames and a boar crest

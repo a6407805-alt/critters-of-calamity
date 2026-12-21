@@ -108,6 +108,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>After a battle: upgrade credits, and Martial Law.</summary>
         void KaiserAfterBattle(PendingBattleState pb)
         {
+            KaiserVeteransAfterBattle(pb);
             var report = pb.Report;
             if (report.IsTie) return;
             var winner = pb.AttackerWon ? pb.Attacker : pb.Defender;
@@ -154,12 +155,31 @@ namespace CrittersOfCalamity.Engine
             p.KaiserCreditsTier1 = p.KaiserCreditsTier2 = 0;
         }
 
-        /// <summary>Tribute: 1 Authority for each Fortress at tier 2 or higher.</summary>
-        void KaiserEndPhase(PlayerState p)
+        /// <summary>(Tribute, the 1 Authority per tier 2+ Fortress each End phase, was removed in 0.8.16.)</summary>
+        void KaiserEndPhase(PlayerState p) { }
+
+        // ---------------- Veterans ----------------
+        /// <summary>A Chicken Consul unit that has used its ability twice or fought in two battles becomes a Veteran (once):
+        /// +1 Attack, +1 Defense and +1 HP, and the Consul's player gains 1 Authority.</summary>
+        void KaiserExperience(UnitInstance u, bool battle)
         {
-            int n = FortressesOf(p.PlayerIndex).Count(t => t.Building.Tier >= 2);
-            if (n > 0) AwardAuthority(p.PlayerIndex, n, $"Tribute: {n} Fortress(es) at tier 2 or higher");
-            else Log("Tribute: no Fortress is at tier 2 or higher yet, so nothing was scored.");
+            if (u == null || u.Veteran) return;
+            var p = Players[u.OwnerPlayerIndex];
+            if (!IsKaiser(p) || u.Contracted || IsHired(u)) return;
+            if (battle) u.VetBattles++; else u.VetAbilities++;
+            if (u.VetBattles < 2 && u.VetAbilities < 2) return;
+            if (FindUnitTile(u) == null || u.CurrentHP <= 0) return;
+            u.Veteran = true;
+            u.BonusAttack += 1; u.BonusDefense += 1; u.MaxHP += 1; u.CurrentHP += 1;
+            AwardAuthority(p.PlayerIndex, 1, $"A {u.Definition.Name} became a Veteran");
+            Log($"{p.DisplayName}'s {u.Definition.Name} became a Veteran: +1 Attack, +1 Defense and +1 HP.");
+        }
+
+        /// <summary>After a battle: every Chicken Consul unit that fought (and is still standing) gains a battle of experience.</summary>
+        void KaiserVeteransAfterBattle(PendingBattleState pb)
+        {
+            foreach (var u in pb.AttackerUnits.Concat(pb.DefenderUnits).Where(x => FindUnitTile(x) != null && x.CurrentHP > 0).ToList())
+                KaiserExperience(u, true);
         }
 
         /// <summary>Volley damage, counted toward a tier 2 Fortress upgrade.</summary>
@@ -250,19 +270,25 @@ namespace CrittersOfCalamity.Engine
                 });
 
             // Volley (Archers, free, once per turn): 1 HP to an enemy unit on a tile next to an Archer
+            // (an Archer can only shoot while another Chicken Consul unit stands on a tile next to it)
+            Func<UnitInstance, bool> supported = u =>
+            {
+                var at = FindUnitTile(u);
+                return at != null && at.Coord.GetNeighbors().Any(n => Board.TryGetValue(n, out var nt) && nt.Units.Any(x => mine(x) && x != u));
+            };
             Func<HexTileState, List<UnitInstance>> readyArchersNear = t =>
                 Uses("volley") > 0 ? new List<UnitInstance>() :
                 t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).SelectMany(n => Board[n].Units)
-                    .Where(u => mine(u) && u.Definition.Id == "archer").ToList();
+                    .Where(u => mine(u) && u.Definition.Id == "archer" && supported(u)).ToList();
             Func<HexTileState, List<UnitInstance>> volleyTargets = t => t.Units.Where(u => !mine(u) && !IsRooted(u)).ToList();
             L.Add(new AbilitySpec
             {
                 Id = "volley", Name = "Volley (Archers)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free (no action), once per turn: an Archer deals 1 HP to an enemy unit on a tile next to it (you choose the unit).",
+                Summary = "Free (no action), once per turn: an Archer that has another of your units on a tile next to it deals 1 HP to an enemy unit on a tile next to it (you choose the unit).",
                 Prompt1 = "Click a tile next to one of your Archers, with an enemy unit.",
                 Check = pl => Uses("volley") > 0 ? "Volley is once per turn and you already used it." :
                               !AllUnits.Any(u => mine(u) && u.Definition.Id == "archer") ? "You have no Archers on the board." :
-                              Board.Values.Any(t => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0) ? null : "No ready Archer is next to an enemy unit.",
+                              Board.Values.Any(t => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0) ? null : "No Archer is next to an enemy unit with another of your units on a tile next to it.",
                 Legal1 = (pl, t) => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0,
                 Choices = (pl, a, b) => volleyTargets(Board[a]).Count > 1
                     ? volleyTargets(Board[a]).Select(u => $"Shoot {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP)").ToList() : null,
@@ -280,25 +306,27 @@ namespace CrittersOfCalamity.Engine
                     Reaction(Players[v.OwnerPlayerIndex], "Volley", $"The Chicken Consul's Archers shot your {v.Definition.Name} at {a} for 1 HP.");
                     KaiserVolleyDamage(pl, 1);
                     if (v.CurrentHP <= 0) RemoveUnitFromBoard(t, v, me);
+                    KaiserExperience(archers[0], false);
                     return true;
                 }
             });
 
             // Siege (Bombard, Main action, once per turn per Bombard): a cone of 3 tiles; on each, 1 HP to one enemy unit or
             // knock down an enemy building (1 Authority, even a guarded one)
+            // (a Bombard fires only with a crew: another Chicken Consul unit, not a Bombard, on its tile)
+            Func<UnitInstance, bool> crewed = u => { var at = FindUnitTile(u); return at != null && at.Units.Any(x => mine(x) && x.Definition.Id != "bombard"); };
             Func<HexTileState, List<UnitInstance>> readyBombardsNear = t =>
                 t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).SelectMany(n => Board[n].Units)
-                    .Where(u => mine(u) && u.Definition.Id == "bombard" && Uses("siege:" + u.InstanceId) == 0).ToList();
+                    .Where(u => mine(u) && u.Definition.Id == "bombard" && Uses("siege:" + u.InstanceId) == 0 && crewed(u)).ToList();
             Func<HexTileState, bool> coneTarget = x => x.Units.Any(u => !mine(u)) || (x.Building != null && x.Building.OwnerPlayerIndex != me);
             L.Add(new AbilitySpec
             {
                 Id = "siege", Name = "Siege (Bombards)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Main action, once per turn per Bombard: pick a tile next to a Bombard to aim its cone (that tile and the 2 tiles next to both it and the Bombard). " +
+                Summary = "Free (no action), once per turn per Bombard, with another of your units (not a Bombard) on the Bombard's tile: pick a tile next to the Bombard to aim its cone (that tile and the 2 tiles next to both it and the Bombard). " +
                           "On each tile of the cone, hit 1 enemy unit for 1 HP or knock down 1 enemy building, even a guarded one (1 Authority). You choose on each tile.",
                 Prompt1 = "Click a tile next to one of your Bombards to aim its cone.",
-                Check = pl => MainPhaseActionsRemaining <= 0 ? "No Main phase actions left." :
-                              !AllUnits.Any(u => mine(u) && u.Definition.Id == "bombard") ? "You have no Bombards on the board." :
-                              Board.Values.Any(t => readyBombardsNear(t).Count > 0 && ArcTiles(t, readyBombardsNear(t)).Any(coneTarget)) ? null : "No ready Bombard has an enemy unit or building in its cone.",
+                Check = pl => !AllUnits.Any(u => mine(u) && u.Definition.Id == "bombard") ? "You have no Bombards on the board." :
+                              Board.Values.Any(t => readyBombardsNear(t).Count > 0 && ArcTiles(t, readyBombardsNear(t)).Any(coneTarget)) ? null : "No ready Bombard (one with another of your non-Bombard units on its tile) has an enemy unit or building in its cone.",
                 Legal1 = (pl, t) => readyBombardsNear(t).Count > 0 && ArcTiles(t, readyBombardsNear(t)).Any(coneTarget),
                 Run = (pl, a, b, o) =>
                 {
@@ -309,7 +337,7 @@ namespace CrittersOfCalamity.Engine
                     if (cone.Count == 0) return false;
                     MarkUsed("siege:" + bombards[0].InstanceId);
                     MarkUsed("siege");
-                    MainPhaseActionsRemaining--;
+                    KaiserExperience(bombards[0], false);
                     BeginRemovalEvent();
                     _siegeQueue.Clear();
                     _siegeQueue.AddRange(cone.Select(x => x.Coord));

@@ -69,9 +69,10 @@ M = {"Millions": cc.parts}
 millions = export_groups(M, OUT_M, decimate_over=250, ratio=0.2)[0]
 millions.location.x = 10   # out of the way while the king is built
 
-# ======================= King of the Millions: the same rabbit, bigger, with a gold crown =======================
+# ======================= King of the Millions: the same rabbit, bigger, with a gold crown and a royal cape =======================
 cc.parts = []
-K = 1.35
+K = 1.62   # 20% bigger than before
+
 rabbit(K)
 ears(K)
 torus((0, -0.07 * K, 0.78 * K), 0.13 * K, 0.025 * K, "Gold")
@@ -80,6 +81,13 @@ for i in range(6):
     cone((0.13 * K * math.cos(a), -0.07 * K + 0.13 * K * math.sin(a), 0.85 * K), 0.03 * K, 0.11 * K, "Gold")
     sphere((0.13 * K * math.cos(a), -0.07 * K + 0.13 * K * math.sin(a), 0.91 * K), (0.018 * K, 0.018 * K, 0.018 * K), "Gold", subd=0)
 sphere((0, -0.20 * K, 0.79 * K), (0.03 * K, 0.018 * K, 0.03 * K), "Royal", subd=0)   # ruby
+# a royal cape: a red mantle round the back and shoulders with an ermine collar, clasped with gold under the chin
+shell((0, 0.08 * K, 0.26 * K), (0.33 * K, 0.34 * K, 0.30 * K), "Royal", [((0, 0.0, 0.26 * K), (0, 1, 0)), ((0, 0, 0.42 * K), (0, 0, -1))], thick=0.02 * K)
+torus((0, -0.04 * K, 0.40 * K), 0.24 * K, 0.045 * K, "Bone", scale=(1, 0.95, 0.75))
+for i in range(7):
+    a = math.radians(20 + i * 23)
+    sphere((0.245 * K * math.cos(a), -0.04 * K + 0.23 * K * math.sin(a), 0.40 * K), (0.012 * K, 0.012 * K, 0.02 * K), "Ink", subd=0)
+sphere((0, -0.27 * K, 0.40 * K), (0.035 * K, 0.02 * K, 0.035 * K), "Gold", subd=0)
 KG = {"KingOfTheMillions": cc.parts}
 king = export_groups(KG, OUT_K, decimate_over=250, ratio=0.35)[0]
 

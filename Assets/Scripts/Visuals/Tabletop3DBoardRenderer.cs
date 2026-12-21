@@ -45,6 +45,14 @@ namespace CrittersOfCalamity.Visuals
         private Dictionary<Color, Material> _matCache = new Dictionary<Color, Material>();
         private Dictionary<HexCoord, GameObject> _tileObjects = new Dictionary<HexCoord, GameObject>();
         private Dictionary<HexCoord, GameObject> _tileDecos = new Dictionary<HexCoord, GameObject>();
+        /// <summary>Tiles whose trees and props are hidden (the title picture clears the coast in front of the camera).</summary>
+        private readonly HashSet<HexCoord> _hiddenDecos = new HashSet<HexCoord>();
+        public void SetHiddenDecos(IEnumerable<HexCoord> tiles)
+        {
+            _hiddenDecos.Clear();
+            if (tiles != null) foreach (var c in tiles) _hiddenDecos.Add(c);
+            foreach (var kv in _tileDecos) if (kv.Value != null && _hiddenDecos.Contains(kv.Key)) kv.Value.SetActive(false);
+        }
         private Dictionary<HexCoord, TileTerrainType> _tileDecoTerrain = new Dictionary<HexCoord, TileTerrainType>();
         private GameObject _selectionRing;
 
@@ -597,7 +605,7 @@ namespace CrittersOfCalamity.Visuals
             go.AddComponent<MeshRenderer>().sharedMaterial = sandMat;
         }
 
-        /// <summary>The board map under the tiles: sand round the outer ring of tiles and in the gaps beside the stream tiles,
+        /// <summary>The board map under the tiles: sand round the outer ring of tiles, a dark blue riverbed gradient under the stream tiles,
         /// mossy green under every other tile, with a fine grain. Sampled in board space so every slope that overlaps a gap
         /// shows the same colour.</summary>
         private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles, List<Vector3> streamTiles, List<Vector3> allTiles)
@@ -607,6 +615,9 @@ namespace CrittersOfCalamity.Visuals
             Color moss = Color.Lerp(Palette.ForestTile, Color.black, 0.30f);
             // a coarse field of "tiles from the edge", sampled smoothly
             var field = new float[C + 1, C + 1];
+            var wet = new float[C + 1, C + 1];
+            var deepField = new float[C + 1, C + 1];   // under and beside the streams: a dark blue riverbed instead of sand
+            Color shallow = Color.Lerp(Palette.RiverTile, Palette.OceanDeep, 0.55f), deep = Color.Lerp(Palette.OceanDeep, Color.black, 0.35f);
             for (int j = 0; j <= C; j++)
                 for (int i = 0; i <= C; i++)
                 {
@@ -614,11 +625,15 @@ namespace CrittersOfCalamity.Visuals
                     foreach (var e in edgeTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestE) bestE = d; }
                     foreach (var e in allTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestA) bestA = d; }
                     // the beach: everything past the outer ring, down to the water, is plain sand (no green creeping in)
-                    if (bestE <= bestA + 0.0001f) { field[i, j] = 1f; continue; }
+                    if (bestE <= bestA + 0.0001f) { field[i, j] = 1f; wet[i, j] = 0f; deepField[i, j] = 0f; continue; }
                     foreach (var e in streamTiles) { float dx = wx - e.x, dz = wz - e.z; float d = dx * dx + dz * dz; if (d < bestS) bestS = d; }
                     float sandE = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.8f, Mathf.Sqrt(bestE) / step));   // the outer ring only
                     float sandS = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.75f, Mathf.Sqrt(bestS) / step));  // under the streams
-                    field[i, j] = Mathf.Max(sandE, sandS);
+                    field[i, j] = sandE;
+                    wet[i, j] = sandS;
+                    // how deep: 1 right under a stream tile's middle, fading out toward its banks
+                    float core = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.75f, Mathf.Sqrt(bestS) / step));
+                    deepField[i, j] = core;
                 }
             var rng = new System.Random(7031);
             const int G = 128;
@@ -632,7 +647,11 @@ namespace CrittersOfCalamity.Visuals
                 {
                     float fx = x * C / (float)N; int x0 = Mathf.Min((int)fx, C - 1); float tx = fx - x0;
                     float d = Mathf.Lerp(Mathf.Lerp(field[x0, y0], field[x0 + 1, y0], tx), Mathf.Lerp(field[x0, y0 + 1], field[x0 + 1, y0 + 1], tx), ty);
-                    var col = Color.Lerp(moss, sand, d);   // d: how sandy (1 by the outer ring and the streams, 0 elsewhere)
+                    var col = Color.Lerp(moss, sand, d);   // d: how sandy (1 by the outer ring, 0 elsewhere)
+                    float w = Mathf.Lerp(Mathf.Lerp(wet[x0, y0], wet[x0 + 1, y0], tx), Mathf.Lerp(wet[x0, y0 + 1], wet[x0 + 1, y0 + 1], tx), ty);
+                    float k = Mathf.Lerp(Mathf.Lerp(deepField[x0, y0], deepField[x0 + 1, y0], tx), Mathf.Lerp(deepField[x0, y0 + 1], deepField[x0 + 1, y0 + 1], tx), ty);
+                    // the riverbed: a blue gradient, darkest under the middle of each stream tile (the beach stays sand)
+                    col = Color.Lerp(col, Color.Lerp(shallow, deep, k), Mathf.Clamp01(w - d * 0.6f));
                     // grain: value noise and a few specks (the same look as the old tiled sand)
                     float gx = x * G / (float)N * 0.9f, gy = y * G / (float)N * 0.9f;
                     int lx = (int)gx % G, ly = (int)gy % G, lx1 = (lx + 1) % G, ly1 = (ly + 1) % G;
@@ -810,7 +829,7 @@ namespace CrittersOfCalamity.Visuals
             bool overlay = tile.Overlay != FactionOverlayTileType.None;
             hexGo.GetComponent<MeshRenderer>().sharedMaterial = overlay ? GetOverlayMaterial(tile.Overlay) : GetTerrainMaterial(tile.BaseTerrain);
             if (_tileDecos.TryGetValue(tile.Coord, out var deco))
-                deco.SetActive(!overlay || tile.Overlay == FactionOverlayTileType.Miasma_Hidden);
+                deco.SetActive((!overlay || tile.Overlay == FactionOverlayTileType.Miasma_Hidden) && !_hiddenDecos.Contains(tile.Coord));
             // Royal Decree: the marked tile turns black until it explodes
             bool decree = _engine.Players.Any(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(tile.Coord));
             if (decree)
@@ -825,6 +844,7 @@ namespace CrittersOfCalamity.Visuals
                     mark.localPosition = tile.Coord.ToWorldPosition(HexRadius) + new Vector3(0f, TileThickness, 0f);
                     TagPiece(mark.gameObject, PieceKind.FactionTile, tile.Coord, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f * K, 0.06f, 1.6f * K));
                 }
+                if (_engine.IsQuarried(tile.Coord)) QuarryMarker(tile.Coord);
                 return;
             }
 
@@ -975,6 +995,7 @@ namespace CrittersOfCalamity.Visuals
                         var held = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                         if (held != null) GemMarker(uGo.transform, held.Gem, true);
                         if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
+                        if (u.Veteran) VeteranMarker(uGo.transform);
                         if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade || u.CockatriceTargeted || u.Bounty) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
                         if (u.Contracted) BlackHat(uGo.transform);
                     }
@@ -1054,6 +1075,32 @@ namespace CrittersOfCalamity.Visuals
         }
 
         /// <summary>Toadstool Apothecaries poison counters: up to 3 sickly green drops over the unit (3 hurt in its Draw phase).</summary>
+        /// <summary>Quarry: a pickaxe leaning on a little heap of cut stone at the edge of the ruin being quarried.</summary>
+        private void QuarryMarker(HexCoord at)
+        {
+            var g = new GameObject("QuarryMark").transform;
+            g.SetParent(_piecesRoot, false);
+            g.localPosition = at.ToWorldPosition(HexRadius) + new Vector3(0.95f * K, TileThickness, -0.55f * K);
+            g.localScale = Vector3.one * K;
+            var stone = Palette.RuinStoneLight;
+            Prop(g, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0f), new Vector3(0.16f, 0.12f, 0.12f), new Vector3(0f, 20f, 0f), stone, 0.85f);
+            Prop(g, PrimitiveType.Cube, new Vector3(0.13f, 0.05f, 0.05f), new Vector3(0.12f, 0.10f, 0.10f), new Vector3(0f, -15f, 0f), Palette.RuinStoneDark, 0.85f);
+            Prop(g, PrimitiveType.Cube, new Vector3(0.05f, 0.16f, 0.02f), new Vector3(0.11f, 0.09f, 0.09f), new Vector3(0f, 40f, 8f), stone, 0.85f);
+            Prop(g, PrimitiveType.Cylinder, new Vector3(-0.12f, 0.18f, 0f), new Vector3(0.025f, 0.18f, 0.025f), new Vector3(0f, 0f, -28f), Palette.WoodPlank, 0.6f);   // the haft
+            Prop(g, PrimitiveType.Cube, new Vector3(-0.04f, 0.34f, 0f), new Vector3(0.26f, 0.035f, 0.035f), new Vector3(0f, 0f, -28f), new Color(0.55f, 0.58f, 0.62f), 0.9f);   // the head
+        }
+
+        /// <summary>A Chicken Consul Veteran: two gold chevrons beside the unit's head.</summary>
+        private void VeteranMarker(Transform parent)
+        {
+            var g = new GameObject("Veteran").transform;
+            g.SetParent(parent, false);
+            g.localPosition = new Vector3(-0.32f, 0.72f, 0f);
+            for (int k = 0; k < 2; k++)
+                for (int sd = -1; sd <= 1; sd += 2)
+                    Prop(g, PrimitiveType.Cube, new Vector3(sd * 0.045f, k * 0.09f, 0f), new Vector3(0.11f, 0.03f, 0.03f), new Vector3(0f, 0f, sd * 35f), Palette.AuthorityGold, 0.9f);
+        }
+
         private void PoisonMarker(Transform parent, int n, bool gemToo)
         {
             var g = new GameObject("Poison").transform;

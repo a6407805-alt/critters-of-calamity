@@ -201,7 +201,7 @@ namespace CrittersOfCalamity.UI
             if (tiles.Any(t => t.BaseTerrain == TileTerrainType.Stream) || Has(FactionId.CapybaraCaravan))
                 sb.Append("\n• <b>Stream:</b> roll a die. Odd: 1 Stone. Even: 1 Gold." + (Has(FactionId.CapybaraCaravan) ? " The Capybaras' Stream Tiles count as streams." : ""));
             if (tiles.Any(t => t.BaseTerrain == TileTerrainType.Ruin))
-                sb.Append("\n• <b>Ruin:</b> roll a die. Odd: draw 1 relic card. Even: 1 Gold.");
+                sb.Append("\n• <b>Ruin:</b> 1 Stone.");
             if (Has(FactionId.TroubleMakingTanukis))
                 sb.Append("\n• <b>Fallen Leaves:</b> 1 Wood.");
             if (Has(FactionId.Necromouser))

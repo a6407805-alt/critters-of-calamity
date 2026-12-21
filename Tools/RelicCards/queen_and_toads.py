@@ -15,12 +15,12 @@ os.makedirs(SVG_DIR, exist_ok=True)
 
 src = open(os.path.join(ROOT, "Assets", "Scripts", "Model", "RulebookDatabase.cs"), encoding="utf-8").read()
 MUTS = re.findall(r'Id = "(mut_[a-z_]+)", Name = "([^"]+)".*?EffectText = "([^"]+)"', src)
-assert len(MUTS) == 7, MUTS
+assert len(MUTS) == 5, MUTS   # Fervor, Membranous Wings, Abdomen, Scaphism, Carapace (since 0.8.16)
 toads = open(os.path.join(ROOT, "Assets", "Scripts", "Engine", "CrittersGameEngine.Toads.cs"), encoding="utf-8").read()
 def potion_text(k):
     m = re.search(r'case "%s": return "([^"]+)"' % k, toads)
     return m.group(1) if m else re.search(r'default: return "([^"]+)"', toads).group(1)
-POTIONS = [("ooze", "Toxic Ooze", 2), ("tonic", "Tonic", 1), ("fungi_rot", "Fungi Rot", 1), ("white_rot", "White Rot", 1)]
+POTIONS = [("ooze", "Toxic Ooze", 2), ("tonic", "Tonic", 1), ("white_rot", "White Rot", 1)]
 
 DEFS = """<defs>
 <radialGradient id="hive" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#6b5a24"/><stop offset="0.55" stop-color="#3a3016"/><stop offset="1" stop-color="#17130a"/></radialGradient>
@@ -61,7 +61,22 @@ HIVE = f"""<rect x="40" y="40" width="670" height="520" fill="url(#hive)"/>{hone
 <ellipse cx="375" cy="505" rx="200" ry="22" fill="#0d0a04" opacity="0.55"/>"""
 
 MUT_ART = {
-"mut_serrated_claws": """
+"mut_fervor": """
+<g stroke="#ede6d6" stroke-width="3" fill="none" opacity="0.7"><path d="M300 40 Q310 120 330 170"/><path d="M450 40 Q440 120 420 170"/><path d="M540 40 Q545 200 560 250"/></g>
+<g transform="translate(375 330)">
+<ellipse cx="0" cy="0" rx="118" ry="175" fill="url(#silk)" stroke="#8a8270" stroke-width="6"/>
+<g stroke="#b8ae96" stroke-width="3" fill="none" opacity="0.8"><path d="M-110 -60 Q0 -20 110 -70"/><path d="M-116 10 Q0 50 116 0"/><path d="M-100 80 Q0 120 100 75"/><path d="M-70 -130 Q0 -105 70 -135"/></g>
+<ellipse cx="0" cy="10" rx="62" ry="96" fill="url(#honey)" opacity="0.85"/>
+<g stroke="#ffef9a" stroke-width="5" fill="none" stroke-linecap="round"><path d="M0 -80 Q-20 -30 0 10 Q20 50 0 95"/><path d="M0 -20 Q-40 0 -50 40"/><path d="M0 30 Q40 50 48 80"/></g>
+<circle cx="0" cy="10" r="26" fill="#fff4c0" opacity="0.9"/>
+<ellipse cx="0" cy="10" rx="140" ry="200" fill="none" stroke="#ffd25a" stroke-width="4" opacity="0.45"/>
+<ellipse cx="0" cy="10" rx="165" ry="228" fill="none" stroke="#ffd25a" stroke-width="3" opacity="0.25"/>
+</g>
+<g transform="translate(560 330) scale(0.45)">
+<ellipse cx="0" cy="0" rx="118" ry="175" fill="url(#silk)" stroke="#8a8270" stroke-width="8"/>
+<ellipse cx="0" cy="10" rx="62" ry="96" fill="url(#honey)" opacity="0.6"/></g>
+<g fill="#5a3a12"><ellipse cx="160" cy="470" rx="30" ry="14"/><ellipse cx="205" cy="485" rx="22" ry="11"/><path d="M150 470 l-12 -24 l20 8Z" fill="#7d8a90"/><path d="M200 484 l8 -22 l10 18Z" fill="#c9a24a"/></g>""",
+"_old_serrated_claws": """
 <g transform="translate(375 300)">
 <path d="M-150 170 Q-170 40 -90 -60 Q-10 -150 120 -170 Q60 -120 30 -60 Q0 0 -40 60 Q-70 110 -60 170Z" fill="url(#chitin)" stroke="#1a240b" stroke-width="7"/>
 <path d="M120 -170 Q40 -100 -5 -20" stroke="#bcd690" stroke-width="5" fill="none" opacity="0.6"/>

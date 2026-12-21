@@ -6,7 +6,7 @@ using CrittersOfCalamity.Model;
 
 namespace CrittersOfCalamity.Engine
 {
-    /// <summary>A Curly Tail road or bridge: it joins two neighbouring tiles. Bridges are the ones that touch a stream.</summary>
+    /// <summary>A Chicken Consul road or bridge: it joins two neighbouring tiles. Bridges are the ones that touch a stream.</summary>
     [Serializable]
     public class RoadPiece
     {
@@ -22,8 +22,8 @@ namespace CrittersOfCalamity.Engine
     }
 
     /// <summary>
-    /// Curly Tail's Warband: Roads and Bridges. After Curly Tail ends a Move on an empty tile, once per turn, pay 1 Wood to lay
-    /// 2 pieces from his tile (6 roads over land, 2 bridges onto or across streams). Curly Tail's units travel along the joined
+    /// The Chicken Consul (Curly Tail's Warband until 0.8.16): Roads and Bridges. After the Consul ends a Move on an empty tile, once per turn, pay 1 Wood to lay
+    /// 2 pieces from his tile (6 roads over land, 2 bridges onto or across streams). the Consul's units travel along the joined
     /// network of roads, bridges and War Parties in one Move action (at most 4 road or bridge steps). A faction tile placed on
     /// either end removes the piece (its placer gains 1 Authority). An enemy unit on an end of an isolated piece can remove it for
     /// any 1 resource, free, for 1 Authority.
@@ -55,15 +55,19 @@ namespace CrittersOfCalamity.Engine
             Log($"{Players[seat].DisplayName} laid a {(bridge ? "bridge" : "road")} between {a} and {b}.");
         }
 
+        /// <summary>A node of a faction's road network: Curly Tail's War Parties, or the Chicken Consul's Fortresses.</summary>
         bool IsWarPartyNode(HexCoord c, int seat) =>
-            Board.TryGetValue(c, out var t) && t.Building != null && t.Building.Type == BuildingType.WarParty && t.Building.OwnerPlayerIndex == seat;
+            Board.TryGetValue(c, out var t) && t.Building != null && (t.Building.Type == BuildingType.WarParty || t.Building.Type == BuildingType.Fortress) && t.Building.OwnerPlayerIndex == seat;
+
+        /// <summary>Whose roads these are, for messages ("the Chicken Consul's").</summary>
+        string RoadOwnerName(int seat) => seat >= 0 && seat < Players.Count && Players[seat].Faction != null ? Players[seat].Faction.Name + "'s" : "the";
 
         /// <summary>A piece with no other road, bridge or War Party on either end.</summary>
         public bool IsIsolatedRoad(RoadPiece r) =>
             !Roads.Any(o => o != r && (o.Touches(r.A) || o.Touches(r.B))) && !IsWarPartyNode(r.A, r.OwnerPlayerIndex) && !IsWarPartyNode(r.B, r.OwnerPlayerIndex);
 
         /// <summary>
-        /// Tiles Curly Tail's units can reach from <paramref name="from"/> in one Move along the network: road and bridge
+        /// Tiles a faction's units can reach from <paramref name="from"/> in one Move along the network: road and bridge
         /// steps (at most 4) and War Party links (War Parties within 2 tiles of each other, no step cost).
         /// </summary>
         public HashSet<HexCoord> RoadReach(HexCoord from, int seat)
@@ -92,7 +96,7 @@ namespace CrittersOfCalamity.Engine
             return new HashSet<HexCoord>(best.Keys);
         }
 
-        /// <summary>After Curly Tail ends a Move on an empty tile: offer to lay roads and bridges (once per turn, 1 Wood for 2).</summary>
+        /// <summary>After the Consul ends a Move on an empty tile: offer to lay roads and bridges (once per turn, 1 Wood for 2).</summary>
         void OfferRoadLaying(PlayerState p, HexTileState tile)
         {
             if (Uses("roads_laid") > 0 || CurrentTurnPlayerIndex != p.PlayerIndex) return;
@@ -100,7 +104,7 @@ namespace CrittersOfCalamity.Engine
             if (!p.ResourcePile.Contains(ResourceType.Wood)) return;
             if (!tile.Coord.GetNeighbors().Any(n => CanLayPiece(p.PlayerIndex, tile.Coord, n))) return;
             var c = NewChoice("road_offer", p.PlayerIndex, "Roads and Bridges",
-                $"Curly Tail ended his move on an empty tile. Pay 1 Wood to lay 2 roads or bridges from {tile.Coord}? (once per turn; you have {RoadsLeft(p.PlayerIndex)} roads and {BridgesLeft(p.PlayerIndex)} bridges left)");
+                $"The Consul ended his move on an empty tile. Pay 1 Wood to lay 2 roads or bridges from {tile.Coord}? (once per turn; you have {RoadsLeft(p.PlayerIndex)} roads and {BridgesLeft(p.PlayerIndex)} bridges left)");
             AddOption(c, "Pay 1 Wood and lay 2 pieces", true);
             c.Coord = tile.Coord;
             c.CanSkip = true;
@@ -114,7 +118,7 @@ namespace CrittersOfCalamity.Engine
             if (!end.Equals(start)) foreach (var n in end.GetNeighbors()) if (CanLayPiece(p.PlayerIndex, end, n)) tiles.Add(n);
             if (tiles.Count == 0 || left <= 0) return;
             var c = NewChoice("road_place", p.PlayerIndex, "Lay a road or bridge",
-                $"Click a green tile to join it to {(end.Equals(start) ? "Curly Tail's tile" : "Curly Tail's tile or your new road")} ({left} piece{(left == 1 ? "" : "s")} left). A piece that touches a stream is a bridge.");
+                $"Click a green tile to join it to {(end.Equals(start) ? "the Consul's tile" : "the Consul's tile or your new road")} ({left} piece{(left == 1 ? "" : "s")} left). A piece that touches a stream is a bridge.");
             c.Tiles = tiles.ToList();
             c.Coord = start;
             c.Coord2 = end;
@@ -137,7 +141,7 @@ namespace CrittersOfCalamity.Engine
                 case "road_place":
                 {
                     if (skip || !c.Tiles.Contains(tile)) return true;
-                    // prefer extending the new road; otherwise branch from Curly Tail's tile
+                    // prefer extending the new road; otherwise branch from the Consul's tile
                     HexCoord from = !c.Coord2.Equals(c.Coord) && CanLayPiece(p.PlayerIndex, c.Coord2, tile) ? c.Coord2 : c.Coord;
                     if (!CanLayPiece(p.PlayerIndex, from, tile)) return true;
                     LayPiece(p.PlayerIndex, from, tile);
@@ -172,11 +176,11 @@ namespace CrittersOfCalamity.Engine
                 }
                 Roads.Remove(r);
                 int placer = covered.OverlayOwnerPlayerIndex;
-                Log($"A faction tile at {covered.Coord} covered Curly Tail's {(r.IsBridge ? "bridge" : "road")}; it is removed.");
+                Log($"A faction tile at {covered.Coord} covered {RoadOwnerName(r.OwnerPlayerIndex)} {(r.IsBridge ? "bridge" : "road")}; it is removed.");
                 if (placer >= 0 && placer < Players.Count && placer != r.OwnerPlayerIndex)
                 {
-                    AwardAuthority(placer, 1, $"Covered a Curly Tail {(r.IsBridge ? "bridge" : "road")}");
-                    Reaction(Players[r.OwnerPlayerIndex], "Road removed", $"{Players[placer].DisplayName} placed a tile over Curly Tail's {(r.IsBridge ? "bridge" : "road")} at {covered.Coord}, removing it.");
+                    AwardAuthority(placer, 1, $"Covered a {(r.IsBridge ? "bridge" : "road")}");
+                    Reaction(Players[r.OwnerPlayerIndex], "Road removed", $"{Players[placer].DisplayName} placed a tile over your {(r.IsBridge ? "bridge" : "road")} at {covered.Coord}, removing it.");
                 }
             }
         }
@@ -192,7 +196,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "remove_road", Name = "Tear up a road or bridge", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
-                Summary = "Free: with a unit on an end of an isolated Curly Tail road or bridge (no other road, bridge or War Party touching it), pay any 1 resource to remove it and gain 1 Authority.",
+                Summary = "Free: with a unit on an end of an isolated Chicken Consul road or bridge (no other road, bridge or War Party touching it), pay any 1 resource to remove it and gain 1 Authority.",
                 Prompt1 = "Click a tile with your unit at the end of an isolated road or bridge.",
                 Check = pl => pl.SpendableCount == 0 ? "Needs 1 resource." : Board.Values.Any(t => removable(t).Count > 0) ? null : "None of your units is at the end of an isolated road or bridge.",
                 Legal1 = (pl, t) => removable(t).Count > 0,
@@ -204,8 +208,8 @@ namespace CrittersOfCalamity.Engine
                     if (list.Count == 0 || pl.SpendableCount == 0) return false;
                     var r = list[Mathf.Clamp(o, 0, list.Count - 1)];
                     Roads.Remove(r);
-                    Log($"{pl.DisplayName} tore up Curly Tail's {(r.IsBridge ? "bridge" : "road")} between {r.A} and {r.B}.");
-                    AwardAuthority(me, 1, $"Removed a Curly Tail {(r.IsBridge ? "bridge" : "road")}");
+                    Log($"{pl.DisplayName} tore up {RoadOwnerName(r.OwnerPlayerIndex)} {(r.IsBridge ? "bridge" : "road")} between {r.A} and {r.B}.");
+                    AwardAuthority(me, 1, $"Removed a Chicken Consul {(r.IsBridge ? "bridge" : "road")}");
                     Reaction(Players[r.OwnerPlayerIndex], "Road removed", $"{pl.DisplayName} tore up your {(r.IsBridge ? "bridge" : "road")} between {r.A} and {r.B}.");
                     if (pl.ResourcePile.Distinct().Count() > 1)
                     {

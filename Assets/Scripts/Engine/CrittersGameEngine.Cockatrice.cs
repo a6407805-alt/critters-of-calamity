@@ -25,7 +25,7 @@ namespace CrittersOfCalamity.Engine
     /// 2 Authority, goes into its Gizzard, and a new shiny jumps to a random enemy unit. Sets of eaten gems are spent for
     /// effects. The Cockatrice is its only unit; if it falls it lays an Egg and hatches again.
     /// </summary>
-    /// <summary>A set of eaten gems the Gizzard can spend (kind 1 Gem Fever, 2 Confounding Glare, 3 Transmutation).</summary>
+    /// <summary>A set of eaten gems the Gizzard can spend (kind 1 Gem Fever, 2 Confounding Glare, 4 Bird Brain).</summary>
     public class GizzardSet { public string label; public int[] gems; public int kind; }
 
     public partial class CrittersGameEngine
@@ -394,7 +394,7 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "oh_shiny", Name = "Oh Shiny!", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
                 Summary = "Move action, once per turn (Gem Fever: twice): within 3 tiles of a shiny, the Cockatrice moves up to 2 tiles and must end closer to the nearest shiny (3 tiles when it charges closer to a Targeted unit). " +
-                          "Enemy units on the tiles it passes through and where it ends are pushed to a random adjacent tile; shiny holders are never pushed. Then Impulsive.",
+                          "You choose its route. Every enemy unit without a shiny on the tiles it passes through and where it ends is pushed to a random adjacent tile. Then Impulsive.",
                 Prompt1 = "Click a tile up to 2 away that is closer to the nearest shiny (3 toward a Targeted unit).",
                 Check = pl =>
                 {
@@ -410,24 +410,10 @@ namespace CrittersOfCalamity.Engine
                     var from = birdTile();
                     var to = Board[a];
                     if (from == null || !ohShinyLegal(to)) return false;
-                    var b0 = CockatriceUnit(pl);
-                    var path = ChargePath(from.Coord, to.Coord, OhShinyMaxReach(pl));
                     MarkUsed("oh_shiny");
                     if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
-                    var at = from;
-                    foreach (var c in path)
-                    {
-                        var mid = Board[c];
-                        PushEnemiesRandomly(mid, me);
-                        RelocateUnits(at, mid, new List<UnitInstance> { b0 });
-                        at = mid;
-                    }
-                    PushEnemiesRandomly(to, me);   // where it lands, too: everyone without a shiny scatters
-                    RelocateUnits(at, to, new List<UnitInstance> { b0 });
-                    b0.HasMovedThisTurn = true;
-                    Log($"Oh Shiny! The Cockatrice charged from {from.Coord} to {a}.");
-                    ApplyFireEntryDamage(to, new List<UnitInstance> { b0 }, me);
-                    CockatriceImpulsive(pl);
+                    _osFrom = from.Coord; _osTo = to.Coord;
+                    OhShinyStep(pl);   // the player picks the route, one tile at a time, when there is more than one
                     return true;
                 }
             });
@@ -436,16 +422,16 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "gizzard", Name = "The Gizzard", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = $"Free, once per Main phase: open the Gizzard and spend a set of eaten gems (their bonuses are lost). 2 different: Gem Fever (one extra Oh Shiny!). 3 different: Confounding Glare (push every enemy unit within 2 tiles of the Cockatrice, not holders). 3 the same: Transmutation (2 Gold). " +
+                Summary = $"Free, once per Main phase: open the Gizzard and spend a set of eaten gems (their bonuses are lost). 2 different: Gem Fever (one extra Oh Shiny!). 3 different: Confounding Glare (push every enemy unit within 2 tiles of the Cockatrice, not holders). 2 the same: Bird Brain (the Cockatrice rampages up to 3 tiles on a route you choose, deals 1 HP to one enemy unit on a tile it enters, and pushes every unit without a shiny off each tile it enters, where you choose). " +
                           $"In the Gizzard: {(p.Gizzard.Count == 0 ? "nothing yet" : string.Join(", ", p.Gizzard.Select(x => GemName((GemType)x))))}.",
-                Check = pl => Uses("gizzard") > 0 ? "Already used the Gizzard this turn." : GizzardSets(pl).Count == 0 ? "No set in the Gizzard yet (2 different gems, 3 different, or 3 the same)." :
-                              bird == null && GizzardSets(pl).All(x => x.kind != 3) ? "The Cockatrice isn't on the board." : null,
+                Check = pl => Uses("gizzard") > 0 ? "Already used the Gizzard this turn." : GizzardSets(pl).Count == 0 ? "No set in the Gizzard yet (2 different gems, 3 different, or 2 the same)." :
+                              bird == null ? "The Cockatrice isn't on the board." : null,
                 Run = (pl, a, b, o) =>
                 {
                     var all = GizzardSets(pl);
                     if (all.Count == 0) return false;
                     var c = NewChoice("gizzard_combine", me, "The Gizzard", "Choose a combination to spend. The gems you spend lose their bonuses.");
-                    foreach (var x in all) { AddOption(c, x.label, x.kind == 3 || CockatriceUnit(pl) != null); c.UnitIds.Add(string.Join(",", x.gems)); }
+                    foreach (var x in all) { AddOption(c, x.label, CockatriceUnit(pl) != null); c.UnitIds.Add(string.Join(",", x.gems)); }
                     c.CanSkip = true;
                     return true;
                 }
@@ -506,8 +492,8 @@ namespace CrittersOfCalamity.Engine
         {
             var l = new List<GizzardSet>();
             var have = pl.Gizzard.Distinct().OrderBy(x => x).ToList();
-            foreach (var g in have.Where(g => pl.Gizzard.Count(x => x == g) >= 3))
-                l.Add(new GizzardSet { label = $"Transmutation: 3 {GemName((GemType)g)} for 2 Gold", gems = new[] { g, g, g }, kind = 3 });
+            foreach (var g in have.Where(g => pl.Gizzard.Count(x => x == g) >= 2))
+                l.Add(new GizzardSet { label = $"Bird Brain: 2 {GemName((GemType)g)} to rampage up to 3 tiles, pecking 1 enemy unit and pushing the rest", gems = new[] { g, g }, kind = 4 });
             for (int i = 0; i < have.Count; i++)
                 for (int j = i + 1; j < have.Count; j++)
                     for (int k = j + 1; k < have.Count; k++)
@@ -564,7 +550,7 @@ namespace CrittersOfCalamity.Engine
             SyncGizzardHp(pl);
             MarkUsed("gizzard");
             if (pick.kind == 1) { MarkUsed("gem_fever"); Log("Gem Fever: the Cockatrice can charge once more this turn."); }
-            else if (pick.kind == 3) { for (int i = 0; i < 2; i++) GainSpecificResourceFromDeck(pl, ResourceType.Gold); Log("Transmutation: 2 Gold."); }
+            else if (pick.kind == 4) { Log("Bird Brain! The Cockatrice goes on a rampage."); _bbSteps = 0; _bbPecked = false; AskBirdBrainStep(pl); }
             else
             {
                 var c0 = FindUnitTile(CockatriceUnit(pl));
@@ -575,8 +561,163 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
+        // ---------------- Oh Shiny! route ----------------
+        HexCoord _osFrom, _osTo;
+
+        /// <summary>The tiles the charge can step into next on a shortest route to its landing tile.</summary>
+        List<HexCoord> OhShinyNextSteps(HexCoord at)
+        {
+            int left = HexCoord.Distance(at, _osTo);
+            return at.GetNeighbors().Where(n => Board.ContainsKey(n) && WallBetween(at, n) == null && HexCoord.Distance(n, _osTo) == left - 1 &&
+                                                (n.Equals(_osTo) || ChargePath(n, _osTo, left - 1) != null || left - 1 == 0)).ToList();
+        }
+
+        /// <summary>Oh Shiny!: move one tile along the charge. Where the route can go two ways, the Cockatrice player picks the
+        /// tile; every enemy unit without a shiny on each tile it enters is pushed to a random adjacent tile.</summary>
+        void OhShinyStep(PlayerState ck)
+        {
+            var bird = CockatriceUnit(ck);
+            var at = bird == null ? null : FindUnitTile(bird);
+            if (at == null) return;
+            while (!at.Coord.Equals(_osTo))
+            {
+                var next = OhShinyNextSteps(at.Coord);
+                if (next.Count == 0) break;
+                if (next.Count > 1)
+                {
+                    var c = NewChoice("shiny_route", ck.PlayerIndex, "Oh Shiny!", $"Choose the Cockatrice's route: click the next tile it charges through on its way to {_osTo}. Enemy units without a shiny there are pushed aside.");
+                    c.Tiles = next; c.Coord = at.Coord; c.CanSkip = false;
+                    return;
+                }
+                at = OhShinyEnter(ck, bird, at, Board[next[0]]);
+            }
+            FinishOhShiny(ck, bird, at);
+        }
+
+        HexTileState OhShinyEnter(PlayerState ck, UnitInstance bird, HexTileState at, HexTileState to)
+        {
+            PushEnemiesRandomly(to, ck.PlayerIndex);   // everyone without a shiny scatters
+            RelocateUnits(at, to, new List<UnitInstance> { bird });
+            return to;
+        }
+
+        void FinishOhShiny(PlayerState ck, UnitInstance bird, HexTileState at)
+        {
+            bird.HasMovedThisTurn = true;
+            Log($"Oh Shiny! The Cockatrice charged from {_osFrom} to {at.Coord}.");
+            ApplyFireEntryDamage(at, new List<UnitInstance> { bird }, ck.PlayerIndex);
+            CockatriceImpulsive(ck);
+        }
+
+        // ---------------- Bird Brain ----------------
+        int _bbSteps; bool _bbPecked;
+
+        /// <summary>Bird Brain: the next step of the rampage (up to 3), or the end of it.</summary>
+        void AskBirdBrainStep(PlayerState ck)
+        {
+            var bird = CockatriceUnit(ck);
+            var at = bird == null ? null : FindUnitTile(bird);
+            if (at == null || _bbSteps >= 3) { FinishBirdBrain(ck); return; }
+            var next = Neighbors(at).Where(n => WallBetween(at.Coord, n.Coord) == null && CanAddUnitToTile(n, ck.PlayerIndex)).Select(n => n.Coord).ToList();
+            if (next.Count == 0) { FinishBirdBrain(ck); return; }
+            var c = NewChoice("bird_brain_step", ck.PlayerIndex, "Bird Brain", $"Step {_bbSteps + 1} of 3: click the next tile for the Cockatrice to charge into.");
+            c.Tiles = next; c.Coord = at.Coord; c.CanSkip = _bbSteps > 0; c.SkipLabel = "Stop the rampage here";
+        }
+
+        void FinishBirdBrain(PlayerState ck)
+        {
+            var bird = CockatriceUnit(ck);
+            var at = bird == null ? null : FindUnitTile(bird);
+            if (bird != null) bird.HasMovedThisTurn = true;
+            if (at != null) ApplyFireEntryDamage(at, new List<UnitInstance> { bird }, ck.PlayerIndex);
+            Log($"Bird Brain: the rampage ends after {_bbSteps} tile(s).");
+        }
+
+        /// <summary>Bird Brain on a tile it just entered: peck (if it hasn't yet), then push.</summary>
+        void BirdBrainOnTile(PlayerState ck, HexTileState t)
+        {
+            var foes = t.Units.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex).ToList();
+            if (!_bbPecked && foes.Count > 0)
+            {
+                var c = NewChoice("bird_brain_peck", ck.PlayerIndex, "Bird Brain", $"Peck 1 enemy unit at {t.Coord} for 1 HP? (once per rampage)");
+                c.Coord = t.Coord; c.CanSkip = false;
+                foreach (var u in foes) { AddOption(c, $"Peck {Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP}/{u.MaxHP} HP){(ShinyOf(u) != null ? ", holding a shiny" : "")}"); c.UnitIds.Add(u.InstanceId); }
+                AddOption(c, "Don't peck here"); c.UnitIds.Add("");
+                return;
+            }
+            BirdBrainPush(ck, t);
+        }
+
+        void BirdBrainPush(PlayerState ck, HexTileState t)
+        {
+            var movers = t.Units.Where(u => u.OwnerPlayerIndex != ck.PlayerIndex && ShinyOf(u) == null && CanBeMovedByEnemyEffect(u) && !IsRooted(u)).ToList();
+            var dests = movers.Count == 0 ? new List<HexCoord>() :
+                Neighbors(t).Where(n => WallBetween(t.Coord, n.Coord) == null && movers.Any(u => RoomOnTile(n, u.OwnerPlayerIndex) > 0) &&
+                                        (!movers.Any(IsPlant) || IsBriarGround(n))).Select(n => n.Coord).ToList();
+            if (dests.Count == 0) { AskBirdBrainStep(ck); return; }
+            var c = NewChoice("bird_brain_push", ck.PlayerIndex, "Bird Brain", $"Click the tile next to {t.Coord} where the {movers.Count} unit(s) without a shiny are pushed.");
+            c.Tiles = dests; c.Coord = t.Coord; c.CanSkip = false;
+        }
+
         bool ResolveCockatriceChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
         {
+            if (c.Kind == "shiny_route")
+            {
+                var bird = CockatriceUnit(p);
+                var at = bird == null ? null : FindUnitTile(bird);
+                if (at == null) return true;
+                var to = c.Tiles.Contains(tile) ? tile : c.Tiles[0];
+                OhShinyEnter(p, bird, at, Board[to]);
+                OhShinyStep(p);
+                return true;
+            }
+            if (c.Kind == "bird_brain_step")
+            {
+                if (skip || !c.Tiles.Contains(tile)) { FinishBirdBrain(p); return true; }
+                var bird = CockatriceUnit(p);
+                var from = bird == null ? null : FindUnitTile(bird);
+                if (from == null) { FinishBirdBrain(p); return true; }
+                RelocateUnits(from, Board[tile], new List<UnitInstance> { bird });
+                _bbSteps++;
+                Log($"Bird Brain: the Cockatrice charged into {tile}.");
+                BirdBrainOnTile(p, Board[tile]);
+                return true;
+            }
+            if (c.Kind == "bird_brain_peck")
+            {
+                var t = Board[c.Coord];
+                string id = option >= 0 && option < c.UnitIds.Count ? c.UnitIds[option] : "";
+                var v = id == "" ? null : t.Units.FirstOrDefault(u => u.InstanceId == id);
+                if (v != null)
+                {
+                    _bbPecked = true;
+                    BeginRemovalEvent();
+                    v.CurrentHP -= 1;
+                    Log($"Bird Brain: the Cockatrice pecked {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} for 1 HP.");
+                    if (v.CurrentHP <= 0)
+                    {
+                        var held = ShinyOf(v);
+                        if (held != null) EatShiny(p, held, v.OwnerPlayerIndex);   // it gulps down the shiny the holder dropped
+                        RemoveUnitFromBoard(t, v, p.PlayerIndex);
+                    }
+                }
+                BirdBrainPush(p, t);
+                return true;
+            }
+            if (c.Kind == "bird_brain_push")
+            {
+                var t = Board[c.Coord];
+                var to = c.Tiles.Contains(tile) ? Board[tile] : Board[c.Tiles[0]];
+                foreach (var seat in t.Units.Where(u => u.OwnerPlayerIndex != p.PlayerIndex).Select(u => u.OwnerPlayerIndex).Distinct().ToList())
+                {
+                    var movers = t.Units.Where(u => u.OwnerPlayerIndex == seat && ShinyOf(u) == null && CanBeMovedByEnemyEffect(u) && !IsRooted(u)).Take(RoomOnTile(to, seat)).ToList();
+                    if (movers.Count == 0) continue;
+                    RelocateUnits(t, to, movers);
+                    Log($"Bird Brain: {movers.Count} of {Players[seat].DisplayName}'s unit(s) were pushed from {t.Coord} to {to.Coord}.");
+                }
+                AskBirdBrainStep(p);
+                return true;
+            }
             if (c.Kind == "gizzard_combine")
             {
                 if (skip || option < 0 || option >= c.UnitIds.Count) return true;

@@ -28,7 +28,7 @@ namespace CrittersOfCalamity.Engine
         public static readonly HexCoord WarParty2 = new HexCoord(-4, 1);
         public static readonly HexCoord BattleTile = new HexCoord(-2, 0);
         public static readonly HexCoord BurrowA = new HexCoord(2, -4);
-        public static readonly HexCoord BurrowB = new HexCoord(4, -4);
+        public static readonly HexCoord BurrowB = new HexCoord(3, -3);
         public static readonly HexCoord ShrineTile = new HexCoord(3, 1);
 
         /// <summary>A fresh 3-player game with an empty board, ready for the tutorial's setup page.</summary>
@@ -142,7 +142,7 @@ namespace CrittersOfCalamity.Engine
                 null, WarParty1));
             s.Add(Page("Action: Loot",
                 "Pick a tile where you have units and no enemy pieces. Each tile can be looted once per turn.\n" +
-                "<b>Forest:</b> draw the top resource. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> roll; odd a relic card, even 1 Gold.\n" +
+                "<b>Forest:</b> draw the top resource. <b>Stream:</b> roll; odd 1 Stone, even 1 Gold. <b>Ruin:</b> 1 Stone.\n" +
                 "<b>Glacier Tile:</b> 1 Stone or 1 Gold, picked at random.\n\n" +
                 "At the end of your turn you keep at most 6 relic cards (crafted ones count) and 6 resources (some factions keep more resources). You choose which relic cards to discard."));
             s.Add(Page("Action: Recruit",

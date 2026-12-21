@@ -220,6 +220,8 @@ namespace CrittersOfCalamity.Engine
         /// if guests are the only other units on a tile with Capybara units, the Capybaras can still loot it and build a Wallow there.</summary>
         public bool HasBlockingEnemyUnits(HexTileState t, PlayerState p) =>
             t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex && !(p.Faction != null && p.Faction.Id == FactionId.CapybaraCaravan && u.IsGuest) &&
+                             u.Definition.Id != "capybara_trader" &&   // Passing Through: the Trader never stops anyone looting or building
+
                              !(IsGuestOn(t, p) && Players[u.OwnerPlayerIndex].Faction?.Id == FactionId.CapybaraCaravan));
         /// <summary>A player with a Guest on this tile: the Capybaras there (and their Wallow) never stop that player looting or building.</summary>
         public bool IsGuestOn(HexTileState t, PlayerState p) => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.IsGuest);
@@ -558,6 +560,7 @@ namespace CrittersOfCalamity.Engine
             AddShinyPassing(L, p, me);
             AddShrewdDeals(L, p, me);
             AddSappers(L, p, me);
+            AddBandits(L, p, me);
             AddStallPurchase(L, p, me);
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
@@ -660,44 +663,38 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // Road March (a Warband, free, once per turn): up to 2 steps along Curly Tail's roads and bridges
-            Func<HexCoord, HashSet<HexCoord>> marchReach = from =>
+            // Loyalty (Warbands, free, once per Main phase): every Warband on one tile steps 1 tile closer to Curly Tail
+            Func<HexTileState> curlyTile = () => TileOf(p, "curly_tail");
+            Func<HexTileState, List<HexTileState>> loyalSteps = t =>
             {
-                var seen = new HashSet<HexCoord>();
-                var frontier = new List<HexCoord> { from };
-                for (int step = 0; step < 2; step++)
-                {
-                    var next = new List<HexCoord>();
-                    foreach (var c in frontier)
-                        foreach (var r in Roads.Where(r => r.OwnerPlayerIndex == me && r.Touches(c)))
-                        {
-                            var o2 = r.Other(c);
-                            if (!o2.Equals(from) && seen.Add(o2)) next.Add(o2);
-                        }
-                    frontier = next;
-                }
-                return seen;
+                var ct = curlyTile();
+                if (ct == null || t == ct) return new List<HexTileState>();
+                int d = HexCoord.Distance(t.Coord, ct.Coord);
+                return t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && HexCoord.Distance(n, ct.Coord) < d && WallBetween(t.Coord, n) == null &&
+                                                         CanAddUnitToTile(Board[n], me))
+                                             .Select(n => Board[n]).ToList();
             };
-            Func<HexTileState, bool> marcher = t => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "warband" && !u.IsTrapped && !u.CannotMoveThisTurn);
+            Func<HexTileState, List<UnitInstance>> loyalWarbands = t => t.Units.Where(u => u.OwnerPlayerIndex == me && u.Definition.Id == "warband" && !u.IsTrapped && !u.CannotMoveThisTurn && u.StimTurns != 1).ToList();
             L.Add(new AbilitySpec
             {
-                Id = "road_march", Name = "Road March (Warband)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                Summary = "Free (no action), once per turn: 1 Warband unit moves up to 2 tiles along your roads and bridges.",
-                Prompt1 = "Click a tile with a Warband on one of your roads or bridges.",
-                Prompt2 = "Click a tile up to 2 road or bridge steps away.",
-                Check = pl => Uses("road_march") > 0 ? "Already used this turn." :
-                              Board.Values.Any(t => marcher(t) && marchReach(t.Coord).Any(c => CanAddUnitToTile(Board[c], me))) ? null : "No Warband stands on a road or bridge with somewhere to go.",
-                Legal1 = (pl, t) => marcher(t) && marchReach(t.Coord).Any(c => CanAddUnitToTile(Board[c], me)),
-                Legal2 = (pl, t1, t2) => marchReach(t1.Coord).Contains(t2.Coord) && CanAddUnitToTile(t2, me),
+                Id = "loyalty", Name = "Loyalty (Warbands)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
+                Summary = "Free (no action), once per Main phase: every Warband on one tile moves 1 tile closer to Curly Tail (never onto an illegal tile or past the stacking limit).",
+                Prompt1 = "Click a tile with Warbands.",
+                Prompt2 = "Click the tile 1 step closer to Curly Tail.",
+                Check = pl => Uses("loyalty") > 0 ? "Already used this Main phase." : curlyTile() == null ? "Curly Tail isn't on the board." :
+                              Board.Values.Any(t => loyalWarbands(t).Count > 0 && loyalSteps(t).Count > 0) ? null : "No Warband can step closer to Curly Tail.",
+                Legal1 = (pl, t) => loyalWarbands(t).Count > 0 && loyalSteps(t).Count > 0,
+                Legal2 = (pl, t1, t2) => loyalSteps(t1).Contains(t2),
                 Run = (pl, a, b, o) =>
                 {
                     var from = Board[a]; var to = Board[b];
-                    var w = from.Units.FirstOrDefault(u => u.OwnerPlayerIndex == me && u.Definition.Id == "warband" && !u.IsTrapped && !u.CannotMoveThisTurn);
-                    if (w == null || !marchReach(a).Contains(b) || !CanAddUnitToTile(to, me)) return false;
-                    MarkUsed("road_march");
-                    RelocateUnits(from, to, new List<UnitInstance> { w });
-                    ApplyFireEntryDamage(to, new List<UnitInstance> { w }, me);
-                    Log($"Road March: a Warband marched along the road from {a} to {b}.");
+                    if (!loyalSteps(from).Contains(to)) return false;
+                    var go = loyalWarbands(from).Take(Mathf.Max(0, RoomOnTile(to, me))).ToList();
+                    if (go.Count == 0) return false;
+                    MarkUsed("loyalty");
+                    foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); }
+                    ApplyFireEntryDamage(to, go, me);
+                    Log($"Loyalty: {go.Count} Warband unit(s) closed ranks from {a} toward Curly Tail ({b}).");
                     return true;
                 }
             });
@@ -804,7 +801,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "alms", Name = "Alms", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase, with the Platy-Pope on the board and 5 Faith: raise the Platy-Pope 1 level, gain 1 Authority, reset Faith to 0 and enter a Crusade for your next 2 turns.",
+                Summary = "Once per Main phase, with the Platy-Pope on the board and 5 Faith: raise the Platy-Pope 1 level, gain 3 Authority, reset Faith to 0 and enter a Crusade for your next 2 turns.",
                 Check = pl => Uses("alms") > 0 ? "Already used this Main phase." :
                               !OnBoard(pl, "platy_pope") ? "Platy-Pope isn't on the board." :
                               pl.PlatypusFaith < 5 ? $"Needs 5 Faith (you have {pl.PlatypusFaith})." :
@@ -815,7 +812,7 @@ namespace CrittersOfCalamity.Engine
                     pl.PlatypusFaith = 0;
                     pl.PlatyPopeLevel = Mathf.Min(5, pl.PlatyPopeLevel + 1);
                     pl.CrusadeTurnsRemaining += 2; // Crusades stack
-                    AwardAuthority(me, 1, $"Alms (Platy-Pope now level {pl.PlatyPopeLevel})");
+                    AwardAuthority(me, 3, $"Alms (Platy-Pope now level {pl.PlatyPopeLevel})");
                     Log($"{pl.DisplayName} enters a Crusade for their next 2 turns ({pl.CrusadeTurnsRemaining} Crusade turns banked).");
                     return true;
                 }
@@ -989,28 +986,7 @@ namespace CrittersOfCalamity.Engine
                 return d >= 1 && d <= 3 && t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "tanuki" && !u.IsTrapped && !u.CannotMoveThisTurn) &&
                        CanAddUnitToTile(bt, me);
             };
-            L.Add(new AbilitySpec
-            {
-                Id = "taiko_drum", Name = "Taiko Drum", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free (no action), once per Main phase: the Band beats the taiko and 1 Tanuki within 3 tiles of the Band runs to the Band's tile.",
-                Prompt1 = "Click a tile within 3 of the Band with a Tanuki.",
-                Check = pl => !OnBoard(pl, "band_of_troublemakers") ? "The Band isn't on the board." :
-                              Uses("taiko_drum") > 0 ? "Already used this Main phase." :
-                              Board.Values.Any(taikoFrom) ? null : "No Tanuki within 3 tiles of the Band can join it (or the Band's tile is full).",
-                Legal1 = (pl, t) => taikoFrom(t),
-                Run = (pl, a, b, o) =>
-                {
-                    var from = Board[a];
-                    var bt = TileOf(pl, "band_of_troublemakers");
-                    var tan = from.Units.FirstOrDefault(u => u.OwnerPlayerIndex == me && u.Definition.Id == "tanuki" && !u.IsTrapped && !u.CannotMoveThisTurn);
-                    if (bt == null || tan == null || !CanAddUnitToTile(bt, me)) return false;
-                    MarkUsed("taiko_drum");
-                    RelocateUnits(from, bt, new List<UnitInstance> { tan });
-                    ApplyFireEntryDamage(bt, new List<UnitInstance> { tan }, me);
-                    Log($"Taiko Drum: a Tanuki ran from {a} to the Band at {bt.Coord}.");
-                    return true;
-                }
-            });
+            // (Taiko Drum is no longer an ability: since 0.8.16 it goes off when the Tanukis attack on the Band's tile)
         }
 
         /// <summary>Bursting Into Bloom's 1 HP hit; removing the unit scores 1 Authority (once per turn).</summary>
@@ -1478,10 +1454,19 @@ namespace CrittersOfCalamity.Engine
         public static readonly (string Id, string Name, ResourceCost Cost, string Text)[] RiverkeeperGearCards =
         {
             ("deluge", "Deluge", new ResourceCost(stone: 1), "Free action, once per Main phase: turn the Riverkeeper's tile into a river tile (any tile, even one with another faction's unique tile)."),
-            ("stomp", "Stomp", new ResourceCost(wood: 1), "Free action, once per Main phase, while the Riverkeeper stands on a stream tile: destroy 1 token on his tile, even a protected one (scores like any removal)."),
+            ("gracious_host", "Gracious Host", new ResourceCost(wood: 1), "Free, once per Main phase: choose a player who has no Guest. They place 1 of their basic units at one of your Wallows (their choice), and it becomes a Guest."),
             ("retribution", "Retribution", new ResourceCost(gold: 1), "Free, once per turn, while the Riverkeeper stands on a stream tile: drown 1 basic Deceiver on his tile (it loses 1 HP) and gain 1 Authority."),
         };
         public static string RiverkeeperGearName(string id) => RiverkeeperGearCards.FirstOrDefault(g => g.Id == id).Name ?? id;
+
+        /// <summary>The basic unit a player sends as a Gracious Host guest (null for a faction without one).</summary>
+        internal string GuestBasicId(PlayerState x) =>
+            x.Faction.Id == FactionId.CarnivorousQueen ? "larvae" : x.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit)?.Id;
+
+        /// <summary>The Capybaras' Wallows where this player's basic unit would fit.</summary>
+        internal List<HexCoord> HostWallows(PlayerState guest) =>
+            Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Wallow && Players[t.Building.OwnerPlayerIndex].Faction.Id == FactionId.CapybaraCaravan &&
+                                    CanAddUnitToTile(t, guest.PlayerIndex)).Select(t => t.Coord).ToList();
 
         private void AddRiverkeeperPact(List<AbilitySpec> L, PlayerState p, int me)
         {
@@ -1491,7 +1476,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "riverkeeper_pact", Name = "The Riverkeeper's Pact", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per turn while the Riverkeeper is on the board: buy 1 of his 3 gear cards (Deluge 1 Stone, Stomp 1 Wood, Retribution 1 Gold). Only the Riverkeeper can wear them, and he loses them if he leaves the board.",
+                Summary = "Once per turn while the Riverkeeper is on the board: buy 1 of his 3 gear cards (Deluge 1 Stone, Gracious Host 1 Wood, Retribution 1 Gold). Only the Riverkeeper can wear them, and he loses them if he leaves the board.",
                 Check = pl =>
                 {
                     if (rkTile() == null) return "The Riverkeeper isn't on the board.";
@@ -1534,23 +1519,26 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
+            // Gracious Host: invite a player with no Guest to send 1 basic unit to a Wallow, as a Guest
+            Func<List<PlayerState>> hostable = () => Players.Where(x => x != p && x.Faction != null && !AllUnits.Any(u => u.OwnerPlayerIndex == x.PlayerIndex && u.IsGuest) &&
+                                                                    GuestBasicId(x) != null && UnitSupplyLeft(x, GuestBasicId(x)) > 0 && HostWallows(x).Count > 0).ToList();
             L.Add(new AbilitySpec
             {
-                Id = "rk_stomp", Name = "Stomp (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Free, once per Main phase, with the Riverkeeper on a stream tile: destroy 1 token on his tile, even a protected one. It scores like any removal.",
-                Check = pl => !hasGear("stomp") ? "The Riverkeeper isn't wearing Stomp." : Uses("rk_stomp") > 0 ? "Already used this Main phase." :
-                              rkTile().EffectiveTerrain != TileTerrainType.Stream ? "Stomp only works with the Riverkeeper on a stream tile." :
-                              StompTargets(rkTile(), me).Count == 0 ? "No other player's token on his tile." : null,
-                Choices = (pl, a, b) => StompTargets(rkTile(), me).Select(x => x.Label).ToList(),
+                Id = "rk_gracious_host", Name = "Gracious Host (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free, once per Main phase: choose a player who has no Guest. They place 1 of their basic units from their supply at one of your Wallows (their choice), and it becomes a Guest.",
+                Check = pl => !hasGear("gracious_host") ? "The Riverkeeper isn't wearing Gracious Host." : Uses("rk_gracious_host") > 0 ? "Already used this Main phase." :
+                              hostable().Count == 0 ? "No player without a Guest can send a basic unit to one of your Wallows." : null,
+                Choices = (pl, a, b) => hostable().Select(x => $"Invite {x.DisplayName}").ToList(),
                 Run = (pl, a, b, o) =>
                 {
-                    var t = rkTile();
-                    var targets = StompTargets(t, me);
-                    if (targets.Count == 0) return false;
-                    var pick = targets[Mathf.Clamp(o, 0, targets.Count - 1)];
-                    RemoveStructureForAuthority(t, pick.Token, false, pl);
-                    MarkUsed("rk_stomp");
-                    Log($"Stomp: the Riverkeeper flattened {pick.Label}.");
+                    var list = hostable();
+                    if (o < 0 || o >= list.Count) return false;
+                    var guest = list[o];
+                    MarkUsed("rk_gracious_host");
+                    var c = NewChoice("gracious_host", guest.PlayerIndex, "Gracious Host",
+                        $"{pl.DisplayName}'s Riverkeeper invites you in: click one of their Wallows. 1 of your basic units comes out there as a Guest (+1 Defense while it stays one).");
+                    c.Tiles = HostWallows(guest); c.CanSkip = false; c.OtherPlayer = me;
+                    Log($"Gracious Host: {pl.DisplayName} invited {guest.DisplayName} to send a Guest to one of their Wallows.");
                     return true;
                 }
             });
@@ -1767,7 +1755,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "sun_eater", Name = "Sun Eater", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn, for a Briar with 1 to 5 Thorns: remove 2 Thorned Saplings on or next to its tile and 3 resources (your choice) to give it 2 Thorns.",
+                Summary = "Once per turn, for a Briar with 1 to 5 Thorns: remove 2 Thorned Saplings on or next to its tile and 2 resources (your choice) to give it 2 Thorns.",
                 Prompt1 = "Click a Blooming Briar.",
                 Check = pl =>
                 {
@@ -1776,7 +1764,7 @@ namespace CrittersOfCalamity.Engine
                     if (briars.Count == 0) return "The Blooming Briar isn't on the board.";
                     if (!briars.Any(br => br.Thorns >= 1)) return "Needs 1 Thorn (at 0 Thorns the Briar is in Frenzied Bloom).";
                     if (!briars.Any(br => br.Thorns >= 1 && br.Thorns < 6)) return "The Briar already has 6 Thorns.";
-                    if (pl.SpendableCount < 3) return "Needs 3 resources.";
+                    if (pl.SpendableCount < 2) return "Needs 2 resources.";
                     return !briars.Any(br => br.Thorns >= 1 && br.Thorns < 6 && saplingsNear(FindUnitTile(br)) >= 2) ? "Needs 2 Thorned Saplings on or next to the Briar's tile." : null;
                 },
                 Legal1 = (pl, t) => t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "blooming_briar" && u.Thorns >= 1 && u.Thorns < 6) && saplingsNear(t) >= 2,
@@ -1789,9 +1777,9 @@ namespace CrittersOfCalamity.Engine
                     foreach (var t in new[] { bt }.Concat(Neighbors(bt)))
                         while (removed < 2 && Has(t, pl, "thorned_seed"))
                         { t.Units.Remove(t.Units.First(u => u.OwnerPlayerIndex == me && u.Definition.Id == "thorned_seed")); removed++; }
-                    var pay = NewChoice("barrage_pay", me, "Sun Eater", "Choose resource 1 of 3 to spend.");
+                    var pay = NewChoice("barrage_pay", me, "Sun Eater", "Choose resource 1 of 2 to spend.");
                     AddResourceOptions(pay, pl);
-                    pay.Number = 3;
+                    pay.Number = 2;
                     br.Thorns = Mathf.Min(6, br.Thorns + 2);
                     MarkUsed("sun_eater");
                     Log($"Sun Eater: the Briar at {a} regrew to {br.Thorns}/6 Thorns.");
@@ -2209,13 +2197,13 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "tg_horse_hair_brush", Name = "Horse Hair Brush (Traded Good)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.None, General = true,
-                    Summary = "In your Excavation phase, discard this card: your next unearth or assemble costs 1 less resource.",
-                    Check = pl => pl.HorseHairBrushReady ? "A brush discount is already waiting." : null,
+                    Summary = "In your Excavation phase, discard this card: your next unearth or assemble is free.",
+                    Check = pl => pl.HorseHairBrushReady ? "A free unearth or assemble is already waiting." : null,
                     Run = (pl, a, b, o) =>
                     {
                         spend("tg_horse_hair_brush");
                         pl.HorseHairBrushReady = true;
-                        Log($"{pl.DisplayName} used the Horse Hair Brush: their next unearth or assemble costs 1 less.");
+                        Log($"{pl.DisplayName} used the Horse Hair Brush: their next unearth or assemble is free.");
                         return true;
                     }
                 });

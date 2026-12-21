@@ -27,20 +27,25 @@
 <path d="M40 470 Q220 430 375 500 Q540 560 710 480"/><path d="M200 40 Q260 90 240 160"/><path d="M560 40 Q520 100 560 170"/></g>
 <ellipse cx="375" cy="300" rx="260" ry="220" fill="url(#hiveglow)"/>
 <ellipse cx="375" cy="505" rx="200" ry="22" fill="#0d0a04" opacity="0.55"/>
-<g transform="translate(375 300)">
-<path d="M-150 170 Q-170 40 -90 -60 Q-10 -150 120 -170 Q60 -120 30 -60 Q0 0 -40 60 Q-70 110 -60 170Z" fill="url(#chitin)" stroke="#1a240b" stroke-width="7"/>
-<path d="M120 -170 Q40 -100 -5 -20" stroke="#bcd690" stroke-width="5" fill="none" opacity="0.6"/>
-<g fill="url(#bone)" stroke="#5a5040" stroke-width="3">
-<path d="M70 -128 l30 6 l-26 18Z"/><path d="M42 -92 l32 4 l-24 20Z"/><path d="M18 -52 l32 2 l-22 22Z"/><path d="M-4 -12 l32 0 l-20 24Z"/><path d="M-26 28 l30 -2 l-16 26Z"/><path d="M-46 70 l30 -4 l-14 26Z"/></g>
-<path d="M-150 170 Q-120 130 -60 170" fill="#2c3c14" stroke="#1a240b" stroke-width="6"/>
-<ellipse cx="-104" cy="190" rx="70" ry="22" fill="#4f6b2e" stroke="#1a240b" stroke-width="6"/>
-<g fill="#7d1f21" opacity="0.9"><circle cx="96" cy="-150" r="7"/><path d="M96 -143 q4 22 -2 34 q-6 -12 2 -34Z"/></g>
-</g><rect x="40" y="40" width="670" height="520" fill="url(#vignette)"/></g>
+<g stroke="#ede6d6" stroke-width="3" fill="none" opacity="0.7"><path d="M300 40 Q310 120 330 170"/><path d="M450 40 Q440 120 420 170"/><path d="M540 40 Q545 200 560 250"/></g>
+<g transform="translate(375 330)">
+<ellipse cx="0" cy="0" rx="118" ry="175" fill="url(#silk)" stroke="#8a8270" stroke-width="6"/>
+<g stroke="#b8ae96" stroke-width="3" fill="none" opacity="0.8"><path d="M-110 -60 Q0 -20 110 -70"/><path d="M-116 10 Q0 50 116 0"/><path d="M-100 80 Q0 120 100 75"/><path d="M-70 -130 Q0 -105 70 -135"/></g>
+<ellipse cx="0" cy="10" rx="62" ry="96" fill="url(#honey)" opacity="0.85"/>
+<g stroke="#ffef9a" stroke-width="5" fill="none" stroke-linecap="round"><path d="M0 -80 Q-20 -30 0 10 Q20 50 0 95"/><path d="M0 -20 Q-40 0 -50 40"/><path d="M0 30 Q40 50 48 80"/></g>
+<circle cx="0" cy="10" r="26" fill="#fff4c0" opacity="0.9"/>
+<ellipse cx="0" cy="10" rx="140" ry="200" fill="none" stroke="#ffd25a" stroke-width="4" opacity="0.45"/>
+<ellipse cx="0" cy="10" rx="165" ry="228" fill="none" stroke="#ffd25a" stroke-width="3" opacity="0.25"/>
+</g>
+<g transform="translate(560 330) scale(0.45)">
+<ellipse cx="0" cy="0" rx="118" ry="175" fill="url(#silk)" stroke="#8a8270" stroke-width="8"/>
+<ellipse cx="0" cy="10" rx="62" ry="96" fill="url(#honey)" opacity="0.6"/></g>
+<g fill="#5a3a12"><ellipse cx="160" cy="470" rx="30" ry="14"/><ellipse cx="205" cy="485" rx="22" ry="11"/><path d="M150 470 l-12 -24 l20 8Z" fill="#7d8a90"/><path d="M200 484 l8 -22 l10 18Z" fill="#c9a24a"/></g><rect x="40" y="40" width="670" height="520" fill="url(#vignette)"/></g>
 <rect x="40" y="40" width="670" height="520" rx="18" fill="none" stroke="#c9a85c" stroke-width="4"/>
 <rect x="560" y="60" width="136" height="34" rx="10" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="2"/><text x="628" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="bold" fill="#f3e6c4">Mutation</text>
 <path d="M50 580 L700 580 L715 620 L700 660 L50 660 L35 620Z" fill="#4f6b2e" stroke="#c9a85c" stroke-width="3"/>
-<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Serrated Claws</text>
+<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Fervor</text>
 <rect x="50" y="680" width="650" height="270" rx="16" fill="url(#panel)" stroke="#8a6a3a" stroke-width="3"/>
-<g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">Effect:</text><text x="375" y="790" text-anchor="middle" font-size="26">When the Queen removes an enemy unit: +2</text><text x="375" y="824" text-anchor="middle" font-size="26">Attack until your End phase, 1 free Move</text><text x="375" y="858" text-anchor="middle" font-size="26">action, and 1 Authority.</text></g>
+<g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">Effect:</text><text x="375" y="790" text-anchor="middle" font-size="26">Once per Excavation phase, you may</text><text x="375" y="824" text-anchor="middle" font-size="26">discard any 2 resources to place 1</text><text x="375" y="858" text-anchor="middle" font-size="26">Chrysalis on a legal tile.</text></g>
 <text x="375" y="995" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-style="italic" fill="#e6d27a">Mutation, grown in the Chrysalis</text>
 </svg>

@@ -248,6 +248,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return; }
             if (_specialWindow != null && _specialKey == null) { CloseSpecialWindow(); ClearTileState(); return; }
+            if (_specialWindow != null && _specialKey == "sheet_gizzard") { CloseSpecialWindow(); RefreshChoicePopup(); return; }
             if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
             if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
             if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
@@ -527,7 +528,7 @@ namespace CrittersOfCalamity.UI
                     var tags = new List<string>();
                     if (u.Definition.Id == "riverkeeper" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Count > 0)
                         tags.Add("<color=#68B5D6><b>Gear:</b></color> " + string.Join(", ", _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Select(CrittersGameEngine.RiverkeeperGearName)));
-                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color>" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
+                    if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color> (+1 Defense)" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
                     var heldShiny = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                     if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
                                                     (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) for 1 Authority." : ""));
@@ -541,8 +542,10 @@ namespace CrittersOfCalamity.UI
                     }
                     if (u.CockatriceTargeted) tags.Add("<color=#F5B21A><b>Status: Targeted</b></color> (amber eye)" + (full ? ": handed a shiny, so until the end of the Cockatrice's turn Oh Shiny! goes 1 tile further when it charges closer to this unit" : ""));
                     if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (when it attacks, it rolls a 4-sided die after the battle dice: +0 to +3 Attack; a 0 breaks the blade)" : ""));
-                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It has only its stats, none of its old abilities. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
+                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It has only its stats (+1 Attack and +1 Defense), none of its old abilities. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
                     if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators and whoever removed it gain 1 Authority each, and it joins the Negotiators' stall" : ""));
+                    if (u.Veteran) tags.Add("<color=#F2B83B><b>Veteran</b></color> (+1 Attack, +1 Defense, +1 HP)" + (full ? ": a Chicken Consul unit that used its ability twice or fought 2 battles" : ""));
+                    if (u.StimTurns > 0) tags.Add(u.StimTurns >= 2 ? "<color=#9CD43A><b>Stimulant</b></color> (+1 movement this turn)" : "<color=#9CD43A><b>Crashing</b></color> (Stimulant: can't move or attack this turn)");
                     if (u.Poison > 0) tags.Add($"<color=#9CD43A><b>{u.Poison} poison counter{(u.Poison == 1 ? "" : "s")}</b></color>" + (full ? " (every 3 deal 1 HP at the start of its owner's Draw phase; a unit removed by poison is worth 2 Authority to the Toadstool Apothecaries)" : ""));
                     if (u.IsDeceiver) tags.Add("<color=#C0392B><b>Deceiver</b></color>" + (full ? " (it broke the Capybaras' hospitality: it can never be a guest again, and the Riverkeeper can drown it with Retribution)" : ""));
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
@@ -582,8 +585,8 @@ namespace CrittersOfCalamity.UI
                     var owner = _engine.Players[b.OwnerPlayerIndex];
                     sb.AppendLine($"<b>{SplitWords(b.Type.ToString())}</b>" + (b.Type == BuildingType.Fortress ? $" <b>tier {b.Tier}</b>" : "") + $" (building, {OwnerLabel(b.OwnerPlayerIndex)})");
                     if (b.Type == BuildingType.Fortress)
-                        sb.AppendLine(b.Tier >= 3 ? "Trains any Chicken Consul unit. Worth 3 Authority to whoever removes it; pays 1 Tribute each Chicken Consul End phase."
-                                    : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it; pays 1 Tribute each Chicken Consul End phase."
+                        sb.AppendLine(b.Tier >= 3 ? "Trains any Chicken Consul unit. Worth 3 Authority to whoever removes it."
+                                    : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it."
                                     : "Trains Legionaries and Centurions. Worth 1 Authority to whoever removes it.");
                     sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building", full));
                     if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
@@ -736,13 +739,13 @@ namespace CrittersOfCalamity.UI
             {
                 case "carnivorous_queen":
                 {
-                    int st = Mathf.Clamp(p.QueenStage, 1, 4);
+                    int st = Mathf.Clamp(p.QueenStage, 1, CrittersGameEngine.QueenTopStage);
                     lines.Add($"Stage {st}, {CrittersGameEngine.QueenStageNames[st]}: it is the Queen's current form.");
-                    lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +{CrittersGameEngine.EnsnareAuthority} Authority, +1 Feeding.");
+                    lines.Add($"Ensnare: 1 Main action and {CrittersGameEngine.EnsnareCost} Voracity. Remove 1 basic enemy unit on her tile and leave an Ensnared there. +1 Feeding.");
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
                     lines.Add("Law of Nature: once per turn, consume a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity.");
-                    if (st < 4) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve, draft a Mutation, gain 5 Voracity and 2 Authority.");
-                    else lines.Add("Apex Predator: she cannot evolve any further.");
+                    if (st < CrittersGameEngine.QueenTopStage) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve (+5% size), draft a Mutation, gain 5 Voracity and {CrittersGameEngine.EvolveAuthority} Authority.");
+                    else lines.Add("Supreme: she cannot evolve any further.");
                     break;
                 }
                 case "platy_pope":
@@ -766,7 +769,7 @@ namespace CrittersOfCalamity.UI
                     {
                         lines.Add("Thistle Barrage: up to twice per Main phase, range 3 (4 from a Prickly Thicket). 1 Thorn and 1 resource per unit hit for 1 HP and spawns a Sapling. +1 Authority per 2 HP dealt. Or spend 1 Thorn to remove isolated enemy buildings and tokens within 3 tiles.");
                         lines.Add("Thorn Armor: spend 1 Thorn to block 1 HP of damage.");
-                        lines.Add("Sun Eater: 2 Saplings and 3 resources for +2 Thorns.");
+                        lines.Add("Sun Eater: 2 Saplings and 2 resources for +2 Thorns.");
                     }
                     else
                     {
@@ -831,8 +834,8 @@ namespace CrittersOfCalamity.UI
                     return $"<color=#F2B83B>Cauldron: {p.NecromouserCauldronDeadCount} Dead</color>";
                 case "carnivorous_queen":
                 {
-                    int st = Mathf.Clamp(p.QueenStage, 1, 4);
-                    string next = st < 4 ? $" (evolves at {CrittersGameEngine.QueenEvolveAt[st + 1]})" : " (fully evolved)";
+                    int st = Mathf.Clamp(p.QueenStage, 1, CrittersGameEngine.QueenTopStage);
+                    string next = st < CrittersGameEngine.QueenTopStage ? $" (evolves at {CrittersGameEngine.QueenEvolveAt[st + 1]})" : " (fully evolved)";
                     return $"<color=#F2B83B>Voracity {p.QueenVoracity}/15 · Feeding {p.QueenFeeding}{next} · Stage {st}</color>";
                 }
                 case "ensnared":
@@ -951,7 +954,7 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.Fortress:
                     return "Fortress: built for 1 Stone on a ruin with no building, held by one of your units with no enemy units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
                            "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more or removing 2 enemy units, " +
-                           "or, at tier 2, after Archers deal 2 HP with Volley. Tribute: 1 Authority per Fortress at tier 2 or higher each End phase. Other players can't loot its ruin.";
+                           "or, at tier 2, after Archers deal 2 HP with Volley. Other players can't loot its ruin.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
             }

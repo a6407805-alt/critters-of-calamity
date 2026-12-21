@@ -108,7 +108,7 @@ namespace CrittersOfCalamity.Visuals
                 case "mole": if (!SculptedModel(body, "Models/Mole", a, b, 0.46f, u)) Capybara(body, a, b); break;
                 case "shrew": if (!SculptedModel(body, "Models/Shrew", a, b, 0.36f, u)) Capybara(body, a, b); break;
                 case "thug": if (!SculptedModel(body, "Models/Thug", a, b, 0.42f, u)) Capybara(body, a, b); break;
-                case "bodyguard": if (!SculptedModel(body, "Models/Bodyguard", a, b, 0.40f, u)) Capybara(body, a, b); break;
+                case "bandit": if (!SculptedModel(body, "Models/Bandit", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 case "sapper": if (!SculptedModel(body, "Models/Sapper", a, b, 0.40f, u)) Capybara(body, a, b); break;
                 case "toad_alchemist": if (!SculptedModel(body, "Models/ToadAlchemist", a, b, 0.66f, u)) Capybara(body, a, b); break;
                 case "kaiser_rolls": if (!SculptedModel(body, "Models/KaiserRolls", a, b, 0.70f, u)) Boar(body, a, b, true); break;
@@ -141,7 +141,7 @@ namespace CrittersOfCalamity.Visuals
                 case "chrysalis": if (!SculptedModel(body, "Models/ChrysalisPupa", a, b, 0.46f, u)) Mouse(body, b, b, a); break;
                 case "carnivorous_queen":
                     // she grows with her stage: spines (2), wings (3) and a crown of horns (4); 0.62 to 0.84 tall
-                    if (!SculptedModel(body, "Models/CarnivorousQueen", a, b, 0.62f + 0.07f * (owner.QueenStage - 1), u, owner.QueenStage)) Mouse(body, a, b, b);
+                    if (!SculptedModel(body, "Models/CarnivorousQueen", a, b, 0.62f * Mathf.Pow(1.05f, owner.QueenStage - 1), u, owner.QueenStage)) Mouse(body, a, b, b);
                     break;
                 case "penguin": if (!SculptedModel(body, "Models/Penguin", a, b, 0.46f, u)) Mouse(body, a, b, b); break;
                 case "emperor_penguin": if (!SculptedModel(body, "Models/EmperorPenguin", a, b, 0.70f, u)) Mouse(body, a, b, b); break;

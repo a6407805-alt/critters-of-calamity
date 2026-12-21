@@ -15,7 +15,7 @@ namespace CrittersOfCalamity.Engine
     public partial class CrittersGameEngine
     {
         public const int SeedTokenSupply = 8, RottenSupply = 8, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
-        public static readonly string[] PotionKinds = { "ooze", "tonic", "fungi_rot", "white_rot" };
+        public static readonly string[] PotionKinds = { "ooze", "tonic", "white_rot" };   // (Fungi Rot was removed in 0.8.16)
         public static string PotionName(string k) => k == "ooze" ? "Toxic Ooze" : k == "tonic" ? "Tonic" : k == "fungi_rot" ? "Fungi Rot" : "White Rot";
         public static int PotionCost(string k) => k == "ooze" ? 2 : 1;
         public static string PotionText(string k)
@@ -88,7 +88,7 @@ namespace CrittersOfCalamity.Engine
                 }
         }
 
-        /// <summary>Frogs that die in a battle (attacking or defending) each put 1 poison counter on a random unit of the
+        /// <summary>Frogs that die in a battle the Toads didn't start (since 0.8.16 Frogs dying in an attack poison nobody) each put 1 poison counter on a random unit of the
         /// player they were fighting: one in the battle if any are left there, otherwise anywhere on the board.</summary>
         void FrogBattleDeaths(HexTileState tile, List<UnitInstance> losses, int enemySeat)
         {
@@ -248,7 +248,7 @@ namespace CrittersOfCalamity.Engine
                 {
                     Id = field ? "field_kit" : "brew", Name = field ? "Brew" : "Brew a potion", Phase = phase, Target = AbilityTarget.None,
                     Summary = (field ? "Free (no action), once per turn while the Herbalist is on the board: brew in your Main phase too. " : "Free, once per Excavation phase: ") +
-                              $"spend mushrooms from your Foraging Bag ({p.ForagingBag}) on a potion: Toxic Ooze 2; Tonic, Fungi Rot or White Rot 1. Potions count toward your 6-card limit.",
+                              $"spend mushrooms from your Foraging Bag ({p.ForagingBag}) on a potion: Toxic Ooze 2; Tonic or White Rot 1. Potions count toward your 6-card limit.",
                     Check = pl => Uses(field ? "field_kit" : "brew") > 0 ? "Already brewed." : brewable(pl).Count == 0 ? "Not enough mushrooms in your Foraging Bag." : null,
                     Choices = (pl, a, b) => brewable(pl).Select(k => $"Brew a {PotionName(k)} ({PotionCost(k)}): {PotionText(k)}").ToList(),
                     Run = (pl, a, b, o) =>

@@ -43,16 +43,16 @@
 <ellipse cx="375" cy="330" rx="230" ry="200" fill="url(#glow)"/>
 <ellipse cx="375" cy="478" rx="190" ry="20" fill="#3a2c1c" opacity="0.55"/>
 
-<rect x="300" y="430" width="150" height="40" rx="6" fill="url(#copper)" stroke="#4a2410" stroke-width="5"/>
-<rect x="318" y="412" width="114" height="24" rx="6" fill="url(#copper)" stroke="#4a2410" stroke-width="4"/>
-<ellipse cx="380" cy="350" rx="95" ry="62" fill="url(#copper)" stroke="#4a2410" stroke-width="5"/>
-<rect x="272" y="268" width="84" height="80" rx="22" fill="url(#copper)" stroke="#4a2410" stroke-width="5"/>
-<rect x="254" y="300" width="50" height="40" rx="14" fill="url(#copper)" stroke="#4a2410" stroke-width="5"/>
-<g fill="#4a2410"><rect x="290" y="292" width="20" height="5" rx="2"/><circle cx="264" cy="318" r="4"/></g>
-<circle cx="326" cy="264" r="12" fill="url(#copper)" stroke="#4a2410" stroke-width="4"/>
-<g fill="url(#copper)" stroke="#4a2410" stroke-width="4"><rect x="318" y="392" width="26" height="26" rx="6"/><rect x="420" y="392" width="26" height="26" rx="6"/></g>
-<g fill="url(#verdigris)" opacity="0.85"><path d="M420 320 q20 -6 30 12 q-14 16 -30 4Z"/><path d="M290 330 q10 -4 16 8 q-8 8 -16 2Z"/><path d="M330 440 q24 -6 40 8 q-20 12 -40 2Z"/></g>
-<path d="M330 312 Q370 300 420 312" stroke="#f6c39a" stroke-width="5" fill="none" opacity="0.7"/><g fill="none" stroke="#e6fbf6" stroke-width="2.5" opacity="0.85"><circle cx="300" cy="250" r="7"/><circle cx="318" cy="222" r="5"/><circle cx="306" cy="200" r="4"/>
+<g transform="rotate(20 375 360)">
+<rect x="362" y="240" width="26" height="270" rx="10" fill="url(#wood)"/>
+<path d="M375 250 L360 285 L392 300" stroke="#4a2c14" stroke-width="3" fill="none"/>
+<path d="M240 238 Q310 200 375 218 L375 262 Q320 252 262 268Z" fill="url(#iron)" stroke="#2e3236" stroke-width="5"/>
+<path d="M375 218 L420 222 L436 210 L428 240 L444 250 L375 262Z" fill="url(#iron)" stroke="#2e3236" stroke-width="5"/>
+<path d="M240 238 L232 270 L262 268" fill="#7c858b" stroke="#2e3236" stroke-width="4"/>
+</g>
+<path d="M470 462 L500 442 L520 470 L492 478Z" fill="url(#iron)" stroke="#2e3236" stroke-width="4"/>
+<path d="M528 480 L548 468 L556 486Z" fill="#7c858b" stroke="#2e3236" stroke-width="3"/>
+<g fill="#8f4a22" opacity="0.7"><circle cx="300" cy="240" r="6"/><circle cx="330" cy="226" r="4"/></g><g fill="none" stroke="#e6fbf6" stroke-width="2.5" opacity="0.85"><circle cx="300" cy="250" r="7"/><circle cx="318" cy="222" r="5"/><circle cx="306" cy="200" r="4"/>
 <circle cx="470" cy="270" r="6"/><circle cx="460" cy="240" r="4"/><circle cx="480" cy="215" r="3"/><circle cx="395" cy="230" r="3"/></g>
 <g fill="#e6fbf6" opacity="0.5"><circle cx="298" cy="248" r="2"/><circle cx="468" cy="268" r="2"/></g>
 <path d="M260 470 Q300 455 330 470" stroke="#bfa47a" stroke-width="4" fill="none" opacity="0.8"/><path d="M430 474 Q470 458 505 474" stroke="#bfa47a" stroke-width="4" fill="none" opacity="0.8"/><rect x="40" y="40" width="670" height="520" fill="url(#vignette)"/></g>
@@ -60,8 +60,8 @@
 <rect x="56" y="56" width="100" height="108" rx="14" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="3"/><text x="106" y="86" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="bold" fill="#f3e6c4">COST</text><circle cx="106" cy="118" r="16" fill="#3f8f97" stroke="#a8dcd6" stroke-width="2"/><text x="106" y="125" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="bold" fill="#fff">1</text><text x="106" y="152" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" fill="#d9ccaa">Any</text>
 
 <path d="M50 580 L700 580 L715 620 L700 660 L50 660 L35 620Z" fill="#2f5357" stroke="#c9a85c" stroke-width="3"/>
-<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Copper Figurine</text>
+<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Broken Pickaxe</text>
 <rect x="50" y="680" width="650" height="270" rx="16" fill="url(#panel)" stroke="#8a6a3a" stroke-width="3"/>
-<g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">Effect:</text><text x="375" y="790" text-anchor="middle" font-size="26">After a die has been rolled, discard</text><text x="375" y="824" text-anchor="middle" font-size="26">this card to re-roll 1 die (can be used</text><text x="375" y="858" text-anchor="middle" font-size="26">during the battle dice roll phase).</text></g>
+<g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">Effect:</text><text x="375" y="745" text-anchor="middle" font-size="23">Use it in your Excavation phase (it</text><text x="375" y="775" text-anchor="middle" font-size="23">stays in your hand until you do): search</text><text x="375" y="805" text-anchor="middle" font-size="23">the relic deck and add any 1 relic card</text><text x="375" y="835" text-anchor="middle" font-size="23">of your choice to your hand, then</text><text x="375" y="865" text-anchor="middle" font-size="23">discard this card. Using this card's</text><text x="375" y="895" text-anchor="middle" font-size="23">effect gives the Capybara player 1</text><text x="375" y="925" text-anchor="middle" font-size="23">Authority.</text></g>
 <text x="375" y="995" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-style="italic" fill="#a8dcd6">Traded Good, dredged from the river</text>
 </svg>

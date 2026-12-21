@@ -1137,13 +1137,13 @@ namespace CrittersOfCalamity.UI
                 case FactionId.CarnivorousQueen:
                 {
                     var q = _engine.QueenUnit(p);
-                    int next = p.QueenStage < 4 ? CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1] : 0;
+                    int next = p.QueenStage < CrittersGameEngine.QueenTopStage ? CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1] : 0;
                     string muts = p.QueenMutations.Count == 0 ? "none yet"
                         : string.Join(", ", p.Faction.Equipment.Where(e => p.QueenMutations.Contains(e.Id)).Select(e => e.Name));
                     return $"<b>Stage {p.QueenStage}:</b> {CrittersGameEngine.QueenStageNames[p.QueenStage]}" +
                            (q == null ? " (off the board: Darwinism brings her back)" : $" ({_engine.DisplayAttack(q)}/{_engine.DisplayDefense(q)}/{q.CurrentHP} of {q.MaxHP} HP)") +
                            $"\n<b>Voracity:</b> {p.QueenVoracity}/{CrittersGameEngine.QueenVoracityMax} | <b>Feeding:</b> {p.QueenFeeding}/{CrittersGameEngine.QueenFeedingMax}" +
-                           (p.QueenStage < 4 ? $" (evolve at {next})" : " (fully evolved)") +
+                           (p.QueenStage < CrittersGameEngine.QueenTopStage ? $" (evolve at {next})" : " (fully evolved)") +
                            $"\n<b>Mutations:</b> {muts}";
                 }
                 case FactionId.Cockatrice:
@@ -1184,7 +1184,7 @@ namespace CrittersOfCalamity.UI
                     string tiers = forts.Count == 0 ? "none on the board" : string.Join(", ", forts.Select(t => $"tier {t.Building.Tier} at {t.Coord}"));
                     return $"<b>Fortresses ({forts.Count}/4):</b> {tiers}" +
                            $"\n<b>Upgrades earned:</b> tier 1 x{p.KaiserCreditsTier1}, tier 2 x{p.KaiserCreditsTier2} | <b>Volley HP toward the next:</b> {p.KaiserVolleyDamage}/2" +
-                           $"\n<b>Tribute:</b> {forts.Count(t => t.Building.Tier >= 2)} Authority next End phase | <b>Martial Law:</b> {(p.KaiserMartialLawCooldown == 0 ? "ready" : "resting")}";
+                           $"\n<b>Veterans:</b> {_engine.Board.Values.Sum(t => t.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Veteran))} | <b>Martial Law:</b> {(p.KaiserMartialLawCooldown == 0 ? "ready" : "resting")}";
                 }
                 case FactionId.GlacierKingdom:
                 {

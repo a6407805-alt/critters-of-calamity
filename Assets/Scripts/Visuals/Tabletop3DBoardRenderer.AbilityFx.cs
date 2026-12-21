@@ -35,6 +35,7 @@ namespace CrittersOfCalamity.Visuals
             float waited = 0f;
             while (HoldRemovals() && waited < 8f) { waited += Time.deltaTime; yield return null; }
             if (id == "capy_forage") { ForageFx(seat); yield break; }
+            if (id == "quarry") { yield return QuarrySequence(seat, a); yield break; }
             var ctx = MakeCtx(seat, id, a, b);
             // the units using it turn toward the target and cast
             int i = 0;
@@ -45,6 +46,23 @@ namespace CrittersOfCalamity.Visuals
                 m.Cast(dir, 0.06f * i++);
             }
             PlayAbilityFx(ctx);
+        }
+
+        /// <summary>Quarry: the player's units on the ruin hack at it three times, and stone chips fly with each strike.</summary>
+        private IEnumerator QuarrySequence(int seat, HexCoord at)
+        {
+            if (!_engine.Board.ContainsKey(at)) yield break;
+            var miners = UnitMotionsOn(at).Where(m => OwnerOf(m) == seat).Take(4).ToList();
+            var top = TileTop(at);
+            for (int strike = 0; strike < 3; strike++)
+            {
+                int i = 0;
+                foreach (var m in miners) m.Cast(top - m.Home, 0.05f * i++);
+                Fx(Burst(top + Vector3.up * 0.15f * K, Palette.RuinStoneLight, 8, 0.45f, 0.35f, 0.5f, 0.05f, cube: true), 0.18f);
+                Fx(Ring(top, Palette.RuinStoneDark, 0.6f, 0.35f), 0.18f);
+                for (float w = 0f; w < 0.5f; w += Time.deltaTime) yield return null;
+            }
+            Fx(Rise(top, Palette.RuinStoneLight, 5, 0.4f, 0.7f, 0.06f), 0.1f);
         }
 
         private class FxCtx
@@ -80,7 +98,7 @@ namespace CrittersOfCalamity.Visuals
             if (id.StartsWith("potion:")) return new[] { "toad_alchemist" };
             switch (id)
             {
-                case "rk_deluge": case "rk_stomp": case "rk_retribution": case "riverkeeper_pact": case "riverkeeper_rejuvenate": return new[] { "riverkeeper" };
+                case "rk_deluge": case "rk_gracious_host": case "rk_retribution": case "riverkeeper_pact": case "riverkeeper_rejuvenate": return new[] { "riverkeeper" };
                 case "dredge": case "peddling": return new[] { "capybara_trader" };
                 case "capy_forage": return new[] { "capybara" };
                 case "taiko_drum": case "belly_drums": return new[] { "band_of_troublemakers" };
@@ -88,7 +106,7 @@ namespace CrittersOfCalamity.Visuals
                 case "oh_shiny": case "gizzard": case "pass_shiny": return new[] { "cockatrice" };
                 case "croak": return new[] { "toad_alchemist" };
                 case "taunt": case "war_axe_battle": return new[] { "curly_tail" };
-                case "road_march": return new[] { "warband" };
+                case "loyalty": return new[] { "warband" };
                 case "volley": return new[] { "archer" };
                 case "siege": return new[] { "bombard" };
                 case "return_kaiser": return new[] { "kaiser_rolls" };
@@ -97,7 +115,7 @@ namespace CrittersOfCalamity.Visuals
                 case "alms": case "indulgences": case "faith_authority": return new[] { "platy_pope" };
                 case "crucifixion": return new[] { "pilgrim" };
                 case "convert": return new[] { "crusader" };
-                case "ensnare": case "evolve": case "mandibles": case "law_of_nature": case "scaphism": case "verdant_voracity": return new[] { "carnivorous_queen" };
+                case "ensnare": case "evolve": case "hinges_egg": case "law_of_nature": case "scaphism": case "verdant_voracity": return new[] { "carnivorous_queen" };
                 case "deep_sea_fishing": case "cascade": return new[] { "emperor_penguin" };
                 case "slide": return new[] { "penguin" };
                 case "abduction": return new[] { "mole_and_shrew", "mole" };
@@ -177,7 +195,7 @@ namespace CrittersOfCalamity.Visuals
                 case "belly_drums":   for (int k = 0; k < 3; k++) Fx(Ring(c.At, Palette.TableOak, 0.9f, 0.45f), 0.3f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.6f, 0.05f, leafy: true), 0.9f); break;
                 case "summon_band":   Fx(Rise(c.At, Palette.RuinStoneLight, 8, 0.6f, 0.8f, 0.09f)); break;
                 case "taiko_drum":    for (int k = 0; k < 3; k++) Fx(Ring(c.Caster, Palette.TableOak, 1.1f, 0.4f), 0.22f * k); Fx(Trail(c.At, c.Caster, Palette.FallenLeafTile, 0.6f), 0.3f); break;
-                case "road_march":    Fx(Trail(c.At, c.At2, Palette.WoodPlank, 0.6f)); Fx(Burst(c.At2, Palette.RuinStoneLight, 6, 0.4f, 0.3f, 0.4f, 0.05f), 0.5f); break;
+                case "loyalty":       Fx(Ring(c.At, c.Own, 0.9f, 0.6f)); Fx(Sparkle(c.At, Palette.AuthorityGold), 0.3f); break;
                 case "compost":       Fx(Burst(c.Caster, new Color(0.45f, 0.32f, 0.20f), 10, 0.5f, 0.4f, 0.6f, 0.06f)); Fx(Sprout(c.Caster, new Color(0.76f, 0.15f, 0.18f), 3, 0.15f, 0.5f, false), 0.3f); break;
                 case "bounty":        Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Ring(c.At, Palette.TrapLeafRed, 0.8f, 0.7f), 0.45f); Fx(Sparkle(c.At, gold), 0.5f); break;
                 case "sapper":        Fx(Spiral(c.Caster, ink, 6, 0.3f, 0.6f, 0.7f)); break;
@@ -223,8 +241,7 @@ namespace CrittersOfCalamity.Visuals
                 case "verdant_voracity": Fx(Sprout(c.At, leaf, 6, 0.32f, 0.7f, false)); Fx(Burst(c.At, own, 6, 0.4f, 0.3f, 0.5f, 0.05f), 0.4f); break;
                 case "law_of_nature": Fx(Ring(c.Caster, leaf, 1.4f, 0.8f)); Fx(Ring(c.Caster, own, 1.1f, 0.8f), 0.25f); break;
                 case "darwinism":     Fx(Spiral(c.At, leaf, 8, 0.4f, 0.8f, 0.8f)); break;
-                case "nesting":       Fx(Sprout(c.At, silk, 4, 0.25f, 0.5f, true)); Fx(Ring(c.At, leaf, 0.7f, 0.6f), 0.2f); break;
-                case "mandibles":     Fx(Burst(c.Caster, Palette.TrapLeafRed, 10, 0.6f, 0.3f, 0.4f, 0.06f, cone: true)); break;
+                case "hinges_egg": case "fervor": Fx(Sprout(c.At, silk, 4, 0.25f, 0.5f, true)); Fx(Ring(c.At, leaf, 0.7f, 0.6f), 0.2f); break;
                 case "scaphism":      Fx(Rise(c.At, purple, 8, 0.7f, 0.9f, 0.08f)); Fx(Bolt(c.At, c.Caster, own, 0.4f, 0.6f, 0.07f), 0.5f); break;
                 // ---- Glacier Kingdom
                 case "ice_age":       Fx(Flash(c.At, ice, 1.0f, 0.5f)); Fx(Sprout(c.At, ice, 6, 0.35f, 0.7f, false), 0.1f); Fx(Drop(c.At, snow, 6, 0.6f, 0.05f, false), 0.2f); break;
@@ -248,7 +265,7 @@ namespace CrittersOfCalamity.Visuals
                 case "riverkeeper_rejuvenate": Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); Fx(Flash(c.Caster, water, 0.6f, 0.4f), 0.3f); break;
                 case "riverkeeper_pact": Fx(Spiral(c.Caster, water, 8, 0.35f, 0.8f, 0.9f)); Fx(Sparkle(c.Caster, gold), 0.8f); break;
                 case "rk_deluge":     Fx(Drop(c.Caster, water, 18, 1.0f, 0.07f, false)); Fx(Ring(c.Caster, water, 1.3f, 0.9f), 0.4f); Fx(Ring(c.Caster, Palette.SnowWhite, 1.0f, 0.7f), 0.6f); break;
-                case "rk_stomp":      for (int k = 0; k < 2; k++) Fx(Ring(c.Caster, Palette.CharredGround, 1.2f, 0.45f), 0.25f * k); Fx(Burst(c.Caster, stone, 12, 0.7f, 0.4f, 0.6f, 0.07f, cube: true), 0.1f); break;
+                case "rk_gracious_host": Fx(Ring(c.Caster, water, 1.0f, 0.7f)); Fx(Sparkle(c.Caster, gold), 0.3f); break;
                 case "rk_retribution": DrownFx(c.Caster, water); break;
                 // ---- Kaiser
                 case "volley":
@@ -382,7 +399,7 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>Title art: every unit on the given tiles freezes mid-strike (attacks and casts, each at its own moment),
         /// turned part-way toward the nearest enemy group but still showing its face, and the factions' powers fly
         /// between them (fire, thorns, soul-fire and a gold war cry).</summary>
-        public void TitleBattlePose(IList<HexCoord> tiles)
+        public void TitleBattlePose(IList<HexCoord> tiles, bool newCast = false)
         {
             var centers = tiles.Select(TileTop).ToList();
             int k = 0;
@@ -402,6 +419,20 @@ namespace CrittersOfCalamity.Visuals
             }
             if (tiles.Count < 4) return;
             Vector3 lift = Vector3.up * 0.35f * K;
+            if (newCast)
+            {
+                // the Negotiators' Bandit swipes at Curly Tail, Curly Tail's golden war cry, the Queen spits silk at the
+                // Goat Cabal, and the Midian's gold and Faust's runes fly back at her
+                Fx(Bolt(centers[0] + lift, centers[1] + lift, Palette.AuthorityGold, 0.10f, 0.9f, 0.06f));
+                Fx(Sparkle(centers[0] + lift, Palette.AuthorityGold), 0.2f);
+                Fx(Ring(centers[1], Palette.AuthorityGold, 1.0f, 0.9f));
+                Fx(Burst(centers[1] + lift, Palette.EmberYellow, 12, 0.5f, 0.5f, 0.9f, 0.05f), 0.35f);
+                Fx(Bolt(centers[2] + lift, centers[3] + lift, new Color(0.93f, 0.92f, 0.85f), 0.12f, 0.9f, 0.08f));
+                Fx(Burst(centers[3] + lift, new Color(0.55f, 0.72f, 0.30f), 10, 0.5f, 0.4f, 0.9f, 0.06f, leafy: true), 0.3f);
+                for (int j = 0; j < 4; j++) Fx(Bolt(centers[3] + lift, centers[2] + lift + Jitter(j), Palette.AuthorityGold, 0.2f, 0.9f, 0.05f), 0.05f * j);
+                Fx(Rise(centers[3], new Color(0.97f, 0.79f, 0.28f), 8, 0.7f, 1.0f, 0.08f));
+                return;
+            }
             // the Squirrels' fire at Curly Tail's Warband, Curly Tail's war cry, the Necromouser's soul-fire at the Briar,
             // and the Briar's thorns at the Necromouser
             Fx(Bolt(centers[1] + lift, centers[0] + lift, Palette.FireGround, 0.12f, 0.9f, 0.10f));

@@ -315,9 +315,13 @@ namespace CrittersOfCalamity.Engine
             }
 
             var payable = left.Where(id => CanMeetBinding(p, id, p.Authority, Count(p, ResourceType.Gold), p.RelicHand.Count, p.GoatPurged)).ToList();
-            if (payable.Count == 0)
+            if (payable.Count == 0 || _bindingsGiveUp)
             {
-                foreach (var id in left) { _bindingsHandled.Add(id); UnbindDemon(p, id, TileOf(p, id)); }
+                foreach (var id in left)
+                {
+                    if (AskAppeasement(p, id)) return true;   // waiting: pay 2 purged Goats to keep it bound?
+                    _bindingsHandled.Add(id); UnbindDemon(p, id, TileOf(p, id));
+                }
                 return false;
             }
             if (payable.Count == 1 && left.Count == 1)
@@ -329,6 +333,22 @@ namespace CrittersOfCalamity.Engine
                 "You can't meet every demon's binding. Choose a binding to pay; demons whose bindings go unpaid become unbound.");
             foreach (var id in payable) { c.UnitIds.Add(id); AddOption(c, $"Keep {DemonName(p, id)} bound"); }
             c.UnitIds.Add(""); AddOption(c, "Pay no more bindings");
+            return true;
+        }
+
+        bool _bindingsGiveUp;
+        readonly HashSet<string> _appeaseAsked = new HashSet<string>();
+
+        /// <summary>Appeasement: a demon about to become unbound can stay bound if 2 Goats leave Purgatory.</summary>
+        bool AskAppeasement(PlayerState p, string id)
+        {
+            if (p.GoatPurged < 2 || _appeaseAsked.Contains(id)) return false;
+            _appeaseAsked.Add(id);
+            var c = NewChoice("appeasement", p.PlayerIndex, "Appeasement",
+                $"{DemonName(p, id)} is about to become unbound. Remove 2 Goats from Purgatory to keep it bound? (you have {p.GoatPurged} there)");
+            AddOption(c, $"Remove 2 Goats from Purgatory: {DemonName(p, id)} stays bound");
+            AddOption(c, $"Let {DemonName(p, id)} go");
+            c.UnitIds.Add(id); c.CanSkip = false;
             return true;
         }
 
@@ -381,9 +401,9 @@ namespace CrittersOfCalamity.Engine
                 case "horned_beast":
                 {
                     var c = NewChoice("subservience", p.PlayerIndex, "Subservience", "Choose a restriction for every other player during their next two turns.");
-                    AddOption(c, "1: Movements cost 1 more action");
-                    AddOption(c, "2: No unearthing, assembling or disassembling relic cards");
-                    AddOption(c, "3: In their Draw phase they give you 1 random resource (if they can't, you gain 1 Authority)");
+                    // (the movement restriction was removed in 0.8.16)
+                    AddOption(c, "No unearthing, assembling or disassembling relic cards");
+                    AddOption(c, "In their Draw phase they give you 1 random resource (if they can't, you gain 1 Authority)");
                     break;
                 }
             }
@@ -407,12 +427,21 @@ namespace CrittersOfCalamity.Engine
                 case "binding_pick":
                 {
                     string id = c.UnitIds[Mathf.Clamp(option, 0, c.UnitIds.Count - 1)];
-                    if (id == "")
-                    {
-                        foreach (var d in DemonIds.Where(d => DemonState(p, d) == DemonBound && TileOf(p, d) != null && !_bindingsHandled.Contains(d)).ToList())
-                        { _bindingsHandled.Add(d); UnbindDemon(p, d, TileOf(p, d)); }
-                    }
+                    if (id == "") _bindingsGiveUp = true;   // the rest go unpaid (Appeasement can still keep each one)
                     else PayBinding(p, id);
+                    ContinueEndPhase();
+                    return true;
+                }
+                case "appeasement":
+                {
+                    string id = c.UnitIds[0];
+                    _bindingsHandled.Add(id);
+                    if (option == 0 && p.GoatPurged >= 2)
+                    {
+                        ReturnPurged(p, 2);
+                        Log($"Appeasement: 2 Goats left Purgatory and {DemonName(p, id)} stays bound.");
+                    }
+                    else if (TileOf(p, id) != null) UnbindDemon(p, id, TileOf(p, id));
                     ContinueEndPhase();
                     return true;
                 }
@@ -436,7 +465,7 @@ namespace CrittersOfCalamity.Engine
                 }
                 case "subservience":
                 {
-                    int r = option + 1;
+                    int r = option + 2;   // restriction 2 or 3
                     foreach (var o in Players.Where(o => o.PlayerIndex != p.PlayerIndex))
                     {
                         o.SubservienceRestriction = r;

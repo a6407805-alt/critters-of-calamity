@@ -157,7 +157,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[c.PlayerIndex];
             bool skip = option == ChooseSkip;
 
-            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip) || ResolveRoadChoice(c, p, option, tile, skip) || ResolveKaiserChoice(c, p, option, tile, skip) || ResolveCockatriceChoice(c, p, option, tile, skip) || ResolveNegotiatorChoice(c, p, option, tile, skip))
+            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip) || ResolveRoadChoice(c, p, option, tile, skip) || ResolveKaiserChoice(c, p, option, tile, skip) || ResolveCockatriceChoice(c, p, option, tile, skip) || ResolveNegotiatorChoice(c, p, option, tile, skip) || ResolveQuarryChoice(c, p, option))
             { OpenNextQueuedChoice(); OnStateChanged?.Invoke(); return true; }
 
             switch (c.Kind)
@@ -178,6 +178,19 @@ namespace CrittersOfCalamity.Engine
                     FinishDrawPhaseDraw(p);
                     break;
 
+                case "gracious_host":
+                {
+                    var at = c.Tiles.Contains(tile) ? tile : c.Tiles[0];
+                    var id = GuestBasicId(p);
+                    var made = id == null ? null : SpawnUnit(at, id, p, 1);
+                    if (made != null && made.Count > 0)
+                    {
+                        made[0].IsGuest = true;
+                        Log($"Gracious Host: {p.DisplayName}'s {made[0].Definition.Name} arrived at the Wallow at {at} as a Guest.");
+                    }
+                    break;
+                }
+
                 case "martyrdom":
                 {
                     var t = Board[c.Coord];
@@ -187,8 +200,8 @@ namespace CrittersOfCalamity.Engine
                         var pil = t.Units.FirstOrDefault(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "pilgrim");
                         if (pil == null) break;
                         t.Units.Remove(pil);
-                        p.PlatypusFaith = Mathf.Min(5, p.PlatypusFaith + 1);
-                        AwardAuthority(p.PlayerIndex, 1, "Martyrdom (+1 Faith)");
+                        p.PlatypusFaith = Mathf.Min(5, p.PlatypusFaith + 1);   // (Martyrdom scores no Authority since 0.8.16: Alms does)
+                        Log($"Martyrdom: a Pilgrim gave its life (+1 Faith).");
                     }
                     if (n == 0) Log($"{p.DisplayName}'s Pilgrims chose to live another day.");
                     break;
@@ -266,6 +279,9 @@ namespace CrittersOfCalamity.Engine
                     break;
                 case "necro_cowardice":
                     ResolveCowardice(p, tile);
+                    break;
+                case "cowardice_place":
+                    ResolveCowardicePlace(p, c, tile);
                     break;
                 case "cowardice_miasma":
                     if (!skip) ResolveCowardiceMiasma(p, c, tile);
@@ -727,13 +743,13 @@ namespace CrittersOfCalamity.Engine
             return true;
         }
 
-        /// <summary>Martyrdom: Pilgrims that end a Move action on a tile with enemy units may be removed for 1 Faith and 1 Authority each.</summary>
+        /// <summary>Martyrdom: Pilgrims that end a Move action on a tile with enemy units may be removed for 1 Faith each.</summary>
         private void OfferMartyrdom(PlayerState p, HexTileState t)
         {
             int n = t.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Definition.Id == "pilgrim");
             if (n == 0) return;
             var c = NewChoice("martyrdom", p.PlayerIndex, "Martyrdom",
-                $"{n} Pilgrim(s) reached enemy units at {t.Coord}. Each one you remove gives 1 Faith and 1 Authority.");
+                $"{n} Pilgrim(s) reached enemy units at {t.Coord}. Each one you remove gives 1 Faith.");
             c.Coord = t.Coord;
             c.Number = n;
             for (int k = n; k >= 1; k--) AddOption(c, $"Martyr {k} Pilgrim{(k > 1 ? "s" : "")}");
@@ -831,16 +847,11 @@ namespace CrittersOfCalamity.Engine
             OnPrivateNotice?.Invoke(buyer.PlayerIndex, "Visit a Wallow", why);
         }
 
-        /// <summary>A relic card's cost, with the Horse Hair Brush discount (1 less, Gold first) once the brush has been used.</summary>
+        /// <summary>A relic card's cost: free once the Horse Hair Brush has been used (its next unearth or assemble costs nothing).</summary>
         public ResourceCost RelicCostFor(PlayerState p, RelicCardDef card)
         {
-            var c = new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
-            if (!p.HorseHairBrushReady) return c;
-            if (c.Gold > 0) c.Gold--;
-            else if (c.Stone > 0) c.Stone--;
-            else if (c.Wood > 0) c.Wood--;
-            else if (c.AnyResource > 0) c.AnyResource--;
-            return c;
+            if (p.HorseHairBrushReady) return new ResourceCost();
+            return new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
         }
 
         private void UseHorseHairBrushIfDiscounted(PlayerState p, RelicCardDef card)
@@ -849,7 +860,7 @@ namespace CrittersOfCalamity.Engine
             var full = card.Cost;
             if (full.Wood + full.Stone + full.Gold + full.AnyResource + full.Charcoal == 0) return;
             p.HorseHairBrushReady = false;
-            Log($"{p.DisplayName}'s Horse Hair Brush discount: {card.Name} cost 1 less.");
+            Log($"{p.DisplayName}'s Horse Hair Brush: {card.Name} cost nothing.");
         }
 
         private bool OfferIgnite(PlayerState p)

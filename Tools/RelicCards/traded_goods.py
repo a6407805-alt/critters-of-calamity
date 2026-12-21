@@ -1,6 +1,6 @@
 # Card art for the Capybara Caravan's Traded Goods: the same frame, banner and text panel as the relic cards
 # (Art/RelicCards), but each good lies on a riverbed, dredged up from the bottom of the stream.
-#   python3 Tools/RelicCards/traded_goods.py   (writes Art/RelicCards/22-29_*.svg and Assets/Resources/RelicCards/tg_*.png)
+#   python3 Tools/RelicCards/traded_goods.py   (writes Art/RelicCards/22-28_*.svg and Assets/Resources/RelicCards/tg_*.png)
 import os, re, subprocess, sys, textwrap
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -9,12 +9,12 @@ SVG_DIR = os.path.join(ROOT, "Art", "RelicCards")
 PNG_DIR = os.path.join(ROOT, "Assets", "Resources", "RelicCards")
 FONT = "Georgia, 'Times New Roman', serif"
 
-# the 8 goods (id, title, cost, effect), in the same words as RulebookDatabase.BuildCapybaraTradedGoodsDeck8
+# the 7 goods (id, title, cost, effect), in the same words as RulebookDatabase.BuildCapybaraTradedGoodsDeck8
 src = open(os.path.join(ROOT, "Assets", "Scripts", "Model", "RulebookDatabase.cs"), encoding="utf-8").read()
 GOODS = []
 for m in re.finditer(r'Id = "(tg_[a-z_]+)", DeckName = "Traded Goods", Title = "([^"]+)".*?any: (\d)\).*?EffectText = "([^"]+)"', src):
     GOODS.append(m.groups())
-assert len(GOODS) == 8, GOODS
+assert len(GOODS) == 7, GOODS
 
 DEFS = """<defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9ecd0"/><stop offset="1" stop-color="#8fb98a"/></linearGradient>

@@ -116,13 +116,14 @@ namespace CrittersOfCalamity.UI
         }
 
         // ---------------- THE SHREW'S SHOP ----------------
-        static readonly string[] DealPrices = { "1 resource", "2 resources", "2 resources", "1 resource", "1 resource" };
+        static readonly string[] DealPrices = { "1 resource", "2 resources", "2 resources", "1 resource", "1 resource", "1 resource" };
         static readonly string[] DealTexts =
         {
-            "A Thug, a Bodyguard or a Sapper (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
-            "Any 2 of them (Thugs, Bodyguards, Sappers) come up through the Mole's tunnels and fight for you for 2 of your turns.",
+            "A Thug, a Bandit or a Sapper (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
+            "Any 2 of them (Thugs, Bandits, Sappers) come up through the Mole's tunnels and fight for you for 2 of your turns.",
             "Mark an enemy unit with a Weak Point: in its next battle it takes 1 extra HP.",
-            "Look at another player's hand, take 1 card of your choice and give them 1 of yours.",
+            "One of your units gets +1 movement this turn. On your next turn it crashes: it can't move or attack.",
+            "All your hired mercenaries stay 2 more of your turns.",
             "Equip one of your units. Whenever it attacks, it rolls a 4-sided die (0 to 3) after the battle dice and adds it to its Attack. A 0 breaks the blade.",
         };
 
@@ -147,7 +148,7 @@ namespace CrittersOfCalamity.UI
             var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
             grid.transform.SetParent(win, false);
             var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.62f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
-            const int cols = 2, rowsN = 3;
+            const int cols = 2, rowsN = 4;   // 6 deals and the stall
             var gl = grid.GetComponent<GridLayoutGroup>();
             gl.spacing = new Vector2(10f, 10f);
             float w = grt.rect.width > 1f ? grt.rect.width : 560f, h = grt.rect.height > 1f ? grt.rect.height : 420f;
@@ -216,7 +217,7 @@ namespace CrittersOfCalamity.UI
                 raw.texture = UnitSnapshot.Get(item.Def, from);
                 raw.enabled = raw.texture != null;
                 if (why != null) raw.color = new Color(1f, 1f, 1f, 0.55f);
-                var nm = CreateText(go.transform, "Unit", $"<b>{item.Def.Name}</b> <size=10>{item.Def.BaseAttack}/{item.Def.BaseDefense}/{item.Def.BaseMaxHP}</size>", 12, TextAnchor.MiddleCenter,
+                var nm = CreateText(go.transform, "Unit", $"<b>{item.Def.Name}</b> <size=10>{item.Def.BaseAttack + 1}/{item.Def.BaseDefense + 1}/{item.Def.BaseMaxHP}</size>", 12, TextAnchor.MiddleCenter,
                     new Vector2(0f, 0.19f), new Vector2(1f, 0.37f), new Vector2(3f, 0f), new Vector2(-3f, 0f), why == null ? RuinTheme.Cream : RuinTheme.Muted);
                 nm.raycastTarget = false; nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 8; nm.resizeTextMaxSize = 12;
                 var pr = CreateText(go.transform, "Price", why == null ? CrittersGameEngine.StallPrice(item) : $"<color=#E0A060>{why}</color>", 11, TextAnchor.MiddleCenter,
@@ -439,7 +440,7 @@ namespace CrittersOfCalamity.UI
             {
                 ("Gem Fever", "Any 2 different gems", new[] { GemType.Ruby, GemType.Lapis }, "One extra Oh Shiny! this turn."),
                 ("Confounding Glare", "Any 3 different gems", new[] { GemType.Ruby, GemType.Emerald, GemType.Topaz }, "Push every enemy unit within 2 tiles of the Cockatrice 1 tile away (not shiny holders)."),
-                ("Transmutation", "3 of the same gem", new[] { GemType.Emerald, GemType.Emerald, GemType.Emerald }, "Gain 2 Gold. Works even when the Cockatrice is off the board."),
+                ("Bird Brain", "2 of the same gem", new[] { GemType.Topaz, GemType.Topaz }, "Rampage up to 3 tiles on a route you choose: peck 1 enemy unit for 1 HP once, push non-shiny enemy units aside, eat a shiny whose holder it removes."),
             };
             for (int i = 0; i < combos.Length; i++)
             {
@@ -456,7 +457,8 @@ namespace CrittersOfCalamity.UI
             // what is in the Gizzard now
             string now = ck == null || ck.Gizzard.Count == 0 ? "nothing yet" : string.Join(", ", ck.Gizzard.Select(x => CrittersGameEngine.GemName((GemType)x)));
             CreateText(win, "Now", $"In the Gizzard now: <b>{now}</b>", 16, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.14f), new Vector2(0.97f, 0.22f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), CloseSpecialWindow);
+            // closing the sheet brings the Gizzard window back if its choice is still waiting (otherwise the turn would be stuck)
+            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
         }
 
         void GemDiamond(RectTransform parent, GemType g, Vector2 min, Vector2 max)

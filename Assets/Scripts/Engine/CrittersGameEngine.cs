@@ -43,6 +43,9 @@ namespace CrittersOfCalamity.Engine
         public bool IsTrapped;             // held by a Trap Leaf (a debuff): can't move or be moved by effects
         public bool CleansedThisTurn;      // Papacy Level 2: debuffs removed (ignores Gluttony this turn)
         public int ClayEdictTurns;         // Traded Good Clay Edict: +1 tile movement while above 0
+        public bool Veteran;               // the Chicken Consul's Veterans: +1 Attack, +1 Defense, +1 HP (once)
+        public int VetBattles, VetAbilities; // toward Veteran: 2 battles or 2 ability uses
+        public int StimTurns;              // the Shrew's Stimulant: 2 on the turn it's bought, 1 on the owner's next turn (no moving or attacking)
         public bool Frozen;                // (retired: the Glacier Kingdom no longer freezes units)
         public string EnsnaredFromUnitId;  // an Ensnared: the unit it was before the Queen caught it
         public int EnsnaredFromSeat = -1;  // an Ensnared: the player who controlled that unit
@@ -133,14 +136,16 @@ namespace CrittersOfCalamity.Engine
         public List<RelicCardDef> RelicHand = new List<RelicCardDef>();
         public List<RelicCardDef> TableRelics = new List<RelicCardDef>();
         public List<FactionSubDeckCardDef> PurchasedTradedGoods = new List<FactionSubDeckCardDef>();
-        /// <summary>The Riverkeeper's Pact gear the Capybaras have bought ("deluge", "stomp", "retribution"); lost if he leaves the board.</summary>
+        /// <summary>The Riverkeeper's Pact gear the Capybaras have bought ("deluge", "gracious_host", "retribution"); lost if he leaves the board.</summary>
         public List<string> RiverkeeperGear = new List<string>();
 
-        public bool HorseHairBrushReady;   // Traded Good discarded in an Excavation phase: the next unearth or assemble costs 1 less
+        public bool HorseHairBrushReady;   // Traded Good discarded in an Excavation phase: the next unearth or assemble is free
 
         // Faction 1: Curly Tail's Warband Meters & State
         public int CurlyTailThirstForGlory = 0; // 0-4
         public int CurlyTailHunger = 0;         // 0-4
+        public bool Quarrying;                 // Quarry: a ruin marked in your last End phase
+        public HexCoord QuarryTile;
         public int CurlyTailMomentum = 0;       // 0-4
         public int CurlyTailMomentumHp;         // the +1 HP Momentum 3+ currently gives Curly Tail (0 or 1)
         public bool CurlyTailWonBattleThisTurn = false;
@@ -619,27 +624,20 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>
-        /// Generates the canonical 108-Tile Hexagonal Continent Map specified in Part 2 Line 43:
-        /// Exactly 108 tiles: 90 Forest tiles (green), 14 Stream tiles (light blue), and 4 Ruin tiles (gray).
-        /// Built from a Radius-6 hex island (127 hexes) with the 6 corner tips trimmed (3 tiles per corner = 18)
-        /// and 1 coastal inlet trimmed (127 - 19 = 108 tiles).
+        /// Generates the Continent: a radius-4 hex island (61 hexes) with its 6 corner tips trimmed, so the coast is round
+        /// and six-fold symmetric: 55 tiles (since 0.8.16; it was a radius-5 island of 77 tiles).
         /// </summary>
-        public const int BoardRadius = 5;
+        public const int BoardRadius = 4;
         /// <summary>The outer ring of the map: the coastal tiles (any tile with water on at least one side).</summary>
         public bool IsOuterRing(HexCoord c) => Board.TryGetValue(c, out var t) && t.IsBoardEdge;
 
         private void GenerateCanonical108TileBoard()
         {
-            const int radius = BoardRadius;   // 77 tiles (was 90)
-            // A radius-5 hex (91 tiles) with its 6 corners and one ring tile beside each corner trimmed (turning the same
-            // way, so the coast keeps a six-fold swirl), plus two small bays where the stream meets the sea: 77 tiles.
+            const int radius = BoardRadius;   // 55 tiles
             var excluded = new HashSet<HexCoord>
             {
-                new HexCoord(5, 0), new HexCoord(0, 5), new HexCoord(-5, 5),
-                new HexCoord(-5, 0), new HexCoord(0, -5), new HexCoord(5, -5),
-                new HexCoord(5, -1), new HexCoord(1, 4), new HexCoord(-4, 5),
-                new HexCoord(-5, 1), new HexCoord(-1, -4), new HexCoord(4, -5),
-                new HexCoord(5, -3), new HexCoord(-5, 3)
+                new HexCoord(radius, 0), new HexCoord(0, radius), new HexCoord(-radius, radius),
+                new HexCoord(-radius, 0), new HexCoord(0, -radius), new HexCoord(radius, -radius)
             };
 
             // 11 Stream tiles winding across the Continent (the branches at (0,2), (-1,3) and (1,-2) became forest)
@@ -653,8 +651,8 @@ namespace CrittersOfCalamity.Engine
             // Exactly 4 Ruin tiles symmetrically placed in the 4 regions of the Continent
             var ruinCoords = new HashSet<HexCoord>
             {
-                new HexCoord(-2, -1),
-                new HexCoord(2, 1),
+                new HexCoord(-1, -1),   // (the left and right ruins sit one tile closer to the middle since 0.8.16)
+                new HexCoord(1, 1),
                 new HexCoord(-1, 2),
                 new HexCoord(1, -3)
             };
@@ -868,13 +866,12 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.FirestartingSquirrels:
-                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, and 3 Charcoal (no Acorn Firestarter)
+                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, and 2 Charcoal in all (no Acorn Firestarter)
                     PlaceBuilding(homeCoord, BuildingType.Bunker, p);
                     SpawnUnit(homeCoord, "squirrel", p, 2, ignoreStackingLimit: true);
                     if (picks.Count > 1) SpawnUnit(picks[1], "squirrel", p, 1, ignoreStackingLimit: true);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     p.ResourcePile.Add(ResourceType.Charcoal);
-                    p.ResourcePile.Add(ResourceType.Charcoal);   // 1 free Charcoal in place of the old crafted Acorn Firestarter
                     break;
 
                 case FactionId.CapybaraCaravan:
@@ -1014,6 +1011,7 @@ namespace CrittersOfCalamity.Engine
         {
             if (WinnerPlayerIndex >= 0) return;   // the game ended during the Draw phase (a Grimoire card won it): stay at GameOver
             CurrentPhase = TurnPhase.ExcavationPhase;
+            CollectQuarry(p);   // a ruin you quarried last turn and still hold pays 1 relic card
 
             // Platypus Papacy: Platy-Pope Return at the start of Excavation Phase (Part 15 Faction 3 Line 561)
             if (p.Faction.Id == FactionId.PlatypusPapacy)
@@ -1269,6 +1267,9 @@ namespace CrittersOfCalamity.Engine
             _gluttonyLureAsked = false;
             _endPhaseEffectsDone = false;
             _bindingsHandled.Clear();
+            _bindingsGiveUp = false;
+            _appeaseAsked.Clear();
+            _quarryAsked = false;
             ContinueEndPhase();
         }
 
@@ -1277,6 +1278,7 @@ namespace CrittersOfCalamity.Engine
         {
             var p = Players[CurrentTurnPlayerIndex];
             if (_endPhaseEffectsDone) { FinishEndPhase(p); return; }   // resuming after a hand-limit discard
+            if (AskQuarry(p)) return;   // Quarry (free, every faction): asked first, then the End phase carries on
             bool resumingAfterIgnite = _endPhaseIgniteAsked;
 
             // Step 1: Resolve "start of your end phase" effects (Part 6 Line 152)
@@ -1807,6 +1809,22 @@ namespace CrittersOfCalamity.Engine
                     if (millionsPlayer != null)
                         GainSpecificResourceFromDeck(millionsPlayer, ResourceType.Gold);
                     break;
+                case "rummage_pilfer":
+                    if (millionsPlayer != null)
+                    {
+                        int h = millionsPlayer.PlayerIndex;
+                        var marks = Players.Where(x => x.PlayerIndex != h && x.ResourcePile.Count > 0 &&
+                                                       Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == x.PlayerIndex) && t.Units.Any(u => u.OwnerPlayerIndex == h && u.Definition.Id == "millions"))).ToList();
+                        if (marks.Count == 0) { Log("Rummage: Pilfer: nobody with a unit next to the Millions had a resource to take."); break; }
+                        var mark = marks.Contains(drawingPlayer) ? drawingPlayer : marks[_rng.Next(marks.Count)];
+                        int i = _rng.Next(mark.ResourcePile.Count);
+                        var r = mark.ResourcePile[i];
+                        mark.ResourcePile.RemoveAt(i);
+                        millionsPlayer.ResourcePile.Add(r);
+                        Log($"Rummage: Pilfer: the Millions took 1 {r} from {mark.DisplayName}.");
+                        Reaction(mark, "Pilfered!", $"The Horde of Millions rummaged through your things and took 1 {r}.");
+                    }
+                    break;
             }
         }
 
@@ -1897,10 +1915,12 @@ namespace CrittersOfCalamity.Engine
             OfferGuestPlacement(buyer, capyPlayer);
         }
 
-        /// <summary>Using a Traded Good's effect gives its owner 1 Authority.</summary>
+        /// <summary>Using a Traded Good's effect gives the Capybara player 1 Authority (not the player who used it).</summary>
         internal void TradedGoodUsed(PlayerState p, FactionSubDeckCardDef g)
         {
-            AwardAuthority(p.PlayerIndex, 1, $"Used Traded Good '{g.Title}'");
+            var capy = Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CapybaraCaravan);
+            if (capy == null) return;
+            AwardAuthority(capy.PlayerIndex, 1, $"{p.DisplayName} used the Traded Good '{g.Title}'");
         }
 
         /// <summary>
@@ -2524,6 +2544,7 @@ namespace CrittersOfCalamity.Engine
             movableUnits = fromTile.Units.Where(u =>
                 u.OwnerPlayerIndex == p.PlayerIndex &&
                 !u.CannotMoveThisTurn &&
+                u.StimTurns != 1 &&                // a Stimulant crash: no moving this turn
                 u.Definition.Id != "platy_pope" && // Platy-Pope is Unyielding (cannot move)
                 !(u.Definition.Id == "blooming_briar" && u.HasMovedThisTurn) && // Rooted in Place: 1 tile per turn
                 !IsRooted(u) &&                                                  // the Chrysalis and Ensnared never move themselves
@@ -2607,10 +2628,13 @@ namespace CrittersOfCalamity.Engine
             {
                 if (p.CurlyTailThirstForGlory >= 2 && movableUnits.Any(u => u.Definition.Id == "curly_tail"))
                     maxDist = 2;
-                // Roads, bridges and War Parties: one network, travelled in a single Move (at most 4 road or bridge steps)
+                // linked War Parties (within 2 tiles of each other): one Move
                 if (!fromTile.Coord.Equals(toTile.Coord) && RoadReach(fromCoord, p.PlayerIndex).Contains(toCoord))
                     maxDist = 99;
             }
+            // the Chicken Consul's roads, bridges and Fortresses: one network, travelled in a single Move (at most 4 road or bridge steps)
+            if (p.Faction.Id == FactionId.Kaiser && !fromTile.Coord.Equals(toTile.Coord) && RoadReach(fromCoord, p.PlayerIndex).Contains(toCoord))
+                maxDist = 99;
             // A Topaz shiny: its holder moves 2 tiles when it moves alone
             if (movableUnits.Count == 1 && Shinies.Count > 0 && ShinyOf(movableUnits[0]) is Shiny ts && ts.Gem == GemType.Topaz)
                 maxDist = Math.Max(maxDist, 2);
@@ -2708,8 +2732,8 @@ namespace CrittersOfCalamity.Engine
                 movableUnits.Any(u => u.Definition.Id == "capybara_trader" && toTile.Units.Contains(u)))
                 OfferTraderVisit(p, toTile);
 
-            // Roads and Bridges: Curly Tail ended his Move on an empty tile
-            if (p.Faction.Id == FactionId.CurlyTail && movableUnits.Any(u => u.Definition.Id == "curly_tail" && toTile.Units.Contains(u)))
+            // Roads and Bridges (the Chicken Consul since 0.8.16): the Consul ended his Move on an empty tile
+            if (p.Faction.Id == FactionId.Kaiser && movableUnits.Any(u => u.Definition.Id == "kaiser_rolls" && toTile.Units.Contains(u)))
                 OfferRoadLaying(p, toTile);
 
             // Moving onto the Capybara Trader's tile opens his stall to the mover
@@ -2774,8 +2798,18 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Tanukis carry up to 2 Coin Tokens with them; a tile still holds at most 2 tokens.</summary>
+        /// <summary>A Coin Token guarded by 3 or more units of one enemy faction can't be picked up by the Tanukis.</summary>
+        public bool CoinGuarded(HexTileState t, int tanukiPlayerIndex) =>
+            t.Units.Where(u => u.OwnerPlayerIndex != tanukiPlayerIndex).GroupBy(u => u.OwnerPlayerIndex).Any(g => g.Count() >= 3);
+
         private void MoveAndScoreTanukiCoin(HexTileState fromTile, HexTileState toTile, int tanukiPlayerIndex)
         {
+            if (CoinGuarded(fromTile, tanukiPlayerIndex))
+            {
+                if (fromTile.Tokens.Any(t => t.Type == TokenType.Coin))
+                    Log($"The Coin Token at {fromTile.Coord} is guarded by 3 or more enemy units of one faction: the Tanukis can't pick it up.");
+                return;
+            }
             for (int carried = 0; carried < 2; carried++)
             {
                 var coin = fromTile.Tokens.FirstOrDefault(t => t.Type == TokenType.Coin);
@@ -2898,7 +2932,7 @@ namespace CrittersOfCalamity.Engine
             // - Fallen Leaves tile (flipped or unflipped): gain 1 Wood (only Wood) (Line 147 & Line 624)
             // - Forest tile: draw the top card of the resource deck into your Resource Pile (Line 144)
             // - Stream tile: roll a d6 -> Odd: gain 1 Stone. Even: gain 1 Gold (Line 145)
-            // - Ruin tile: roll a d6 -> Odd: draw the top card of the relic deck into your Hand. Even: gain 1 Gold (Line 146)
+            // - Ruin tile: 1 Stone
             if (tile.EffectiveTerrain == TileTerrainType.Miasma)
             {
                 // a Miasma Tile (anyone can loot it): 1 Wood, 1 Stone or 1 Gold at random
@@ -2935,21 +2969,9 @@ namespace CrittersOfCalamity.Engine
             }
             else if (tile.EffectiveTerrain == TileTerrainType.Ruin)
             {
-                int roll = EffectRoll(p.PlayerIndex, "Looting a ruin: odd = 1 relic card, even = 1 Gold");
-                if (roll % 2 == 1)
-                {
-                    var relic = DrawRelicCard();
-                    if (relic != null)
-                    {
-                        p.RelicHand.Add(relic);
-                        Log($"{p.DisplayName} looted Ruin Tile {coord} (rolled {roll} - Odd) -> Drew Relic '{relic.Name}' into Hand.");
-                    }
-                }
-                else
-                {
-                    GainSpecificResourceFromDeck(p, ResourceType.Gold);
-                    Log($"{p.DisplayName} looted Ruin Tile {coord} (rolled {roll} - Even) -> Gained 1 Gold.");
-                }
+                // a ruin always gives Stone (since 0.8.16; relic cards come from Quarrying it instead)
+                GainSpecificResourceFromDeck(p, ResourceType.Stone);
+                Log($"{p.DisplayName} looted Ruin Tile {coord} -> Gained 1 Stone.");
             }
 
             tile.LootedThisTurn = true;
@@ -3044,7 +3066,7 @@ namespace CrittersOfCalamity.Engine
 
             var attacker = Players[CurrentTurnPlayerIndex];
             // The Chrysalis and Ensnared never attack
-            var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex && !IsRooted(u)).ToList();
+            var attackerUnits = tile.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex && !IsRooted(u) && u.StimTurns != 1).ToList();   // (a Stimulant crash: no attacking)
             // Peaceful (Capybara Caravan): the Capybara Trader never attacks (the other capybaras still can)
             if (attacker.Faction.Id == FactionId.CapybaraCaravan)
             {
@@ -3177,6 +3199,8 @@ namespace CrittersOfCalamity.Engine
                 OnStateChanged?.Invoke();
                 return null;
             }
+
+            TaikoDrum(tile, attacker, attackerUnits);
 
             // Part 12: 5-Phase Unit Battle (Phase 1: Attack Declaration is complete at this point)
             PendingBattle = new PendingBattleState
@@ -3436,6 +3460,23 @@ namespace CrittersOfCalamity.Engine
             OnStateChanged?.Invoke();
         }
 
+        /// <summary>Taiko Drum (Trouble Making Tanukis): when they attack on the Band's tile, before the dice, 1 Tanuki from the
+        /// supply comes in from a neighbouring forest or Fallen Leaves tile and joins the battle (never past the 6-unit cap).</summary>
+        void TaikoDrum(HexTileState tile, PlayerState attacker, List<UnitInstance> attackerUnits)
+        {
+            if (attacker.Faction.Id != FactionId.TroubleMakingTanukis) return;
+            if (!attackerUnits.Any(u => u.Definition.Id == "band_of_troublemakers")) return;
+            if (UnitSupplyLeft(attacker, "tanuki") <= 0 || !CanAddUnitToTile(tile, attacker.PlayerIndex)) return;
+            var froms = tile.Coord.GetNeighbors().Where(n => Board.TryGetValue(n, out var t) && (IsFallenLeaves(t) || (t.EffectiveTerrain == TileTerrainType.Forest && t.Overlay == FactionOverlayTileType.None))).ToList();
+            if (froms.Count == 0) return;
+            var from = froms[0];
+            var added = SpawnUnit(tile.Coord, "tanuki", attacker, 1);
+            if (added == null || added.Count == 0) return;
+            attackerUnits.Add(added[0]);
+            Log($"Taiko Drum: the Band beat the drum and a Tanuki ran in from {from} to join the attack at {tile.Coord}.");
+            OnAbilityUsed?.Invoke(attacker.PlayerIndex, "taiko_drum", tile.Coord, tile.Coord);   // the Band drums
+        }
+
         /// <summary>Phase 3 inputs: Attack and Defense Points of the participating units (Part 12 Lines 197-202).</summary>
         private void RecomputeBattlePoints(PendingBattleState pb)
         {
@@ -3586,7 +3627,7 @@ namespace CrittersOfCalamity.Engine
                             report.WinnerDamageDealt = 1;
                             report.MandatoryLoserDamageDealt = 1;
                             pb.DamageToAttacker = pb.DamageToDefender = 1;
-                            if (MellowDefence(pb)) { pb.DamageToAttacker = 0; Log(pb.DefenderUnits.Any(u => u.Definition.Id == "chrysalis") ? "The Chrysalis deals no damage back." : "Mellow: the Capybara Trader deals no damage back."); }
+                            if (MellowDefence(pb)) { pb.DamageToAttacker = 0; Log(MellowLine(pb)); }
                             break;
                         }
 
@@ -3612,7 +3653,7 @@ namespace CrittersOfCalamity.Engine
 
                         pb.DamageToAttacker = pb.AttackerWon ? pb.MandatoryLoserDamage : pb.FinalWinnerDamage;
                         pb.DamageToDefender = pb.AttackerWon ? pb.FinalWinnerDamage : pb.MandatoryLoserDamage;
-                        if (MellowDefence(pb) && pb.DamageToAttacker > 0) { pb.DamageToAttacker = 0; Log(pb.DefenderUnits.Any(u => u.Definition.Id == "chrysalis") ? "The Chrysalis deals no damage back." : "Mellow: the Capybara Trader deals no damage back."); }
+                        if (MellowDefence(pb) && pb.DamageToAttacker > 0) { pb.DamageToAttacker = 0; Log(MellowLine(pb)); }
                         break;
 
                     // Brass Shield: either side may use it in any battle to reduce the damage its units take by 2. Attacker first.
@@ -3723,8 +3764,9 @@ namespace CrittersOfCalamity.Engine
                 ? ApplyBattleDamageToSide(tile, pb.DefenderUnits, pb.DamageToDefender, attacker.PlayerIndex, report, allow2Def, pb.DefenderDamageOrder)
                 : new List<UnitInstance>();
 
-            // Toadstool Apothecaries: every Frog that dies in a battle, attacking or defending, poisons the other side
-            FrogBattleDeaths(tile, attackerLosses, defender.PlayerIndex);
+            // Toadstool Apothecaries: every Frog that dies defending poisons the attacker
+            if (attacker.Faction.Id != FactionId.ToadstoolApothecaries)   // Frogs that die attacking don't poison (0.8.16)
+                FrogBattleDeaths(tile, attackerLosses, defender.PlayerIndex);
             FrogBattleDeaths(tile, defenderLosses, attacker.PlayerIndex);
 
             // Carnivorous Queen feeds on what her side removes while she fights
@@ -4002,6 +4044,11 @@ namespace CrittersOfCalamity.Engine
                 var loot = DrawRandomResourceCard();
                 winner.ResourcePile.Add(loot);
                 Log($"Pillage (Momentum Level 1+): {winner.DisplayName} drew 1 resource ({loot}).");
+                if (winner.CurlyTailHunger > 0)
+                {
+                    winner.CurlyTailHunger--;   // a good pillage feeds him: Hunger drops by 1
+                    Log($"Pillage: Curly Tail ate well. Hunger drops to {winner.CurlyTailHunger}.");
+                }
             }
             if (!winner.CurlyTailWonBattleThisTurn)
             {
@@ -4069,11 +4116,6 @@ namespace CrittersOfCalamity.Engine
                     if (foes.Count == 1) atk += 2;
                 }
             }
-            else if (owner.Faction.Id == FactionId.CapybaraCaravan && u.Definition.Id == "capybara" &&
-                     tile.Units.Any(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "riverkeeper"))
-            {
-                atk += 1; // Don't Wallow: Capybaras on the Riverkeeper's tile
-            }
             return atk;
         }
 
@@ -4105,6 +4147,8 @@ namespace CrittersOfCalamity.Engine
             {
                 def += 1;
             }
+            // Guests of the Capybara Caravan: +1 Defense (a Deceiver is never a guest, so it loses it)
+            if (u.IsGuest) def += 1;
             // Fear: enemy units on the Lord of War's tile lose 1 Defense
             if (tile.Units.Any(x => x.Definition.Id == "lord_of_war" && x.OwnerPlayerIndex != owner.PlayerIndex))
                 def = Mathf.Max(0, def - 1);
@@ -4116,7 +4160,12 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>Mellow (the Capybara Trader) and the Queen's Chrysalis deal no damage back when they are the ones attacked.</summary>
         private static bool MellowDefence(PendingBattleState pb) =>
-            pb.DefenderUnits.Count > 0 && pb.DefenderUnits.All(u => u.Definition.Id == "capybara_trader" || u.Definition.Id == "chrysalis");
+            pb.DefenderUnits.Count > 0 && pb.DefenderUnits.All(u => u.Definition.Id == "capybara_trader" || u.Definition.Id == "chrysalis" || u.Definition.Id == "ensnared");
+
+        /// <summary>The log line when a defence of only Traders, Chrysalises or Ensnared deals no damage back.</summary>
+        private static string MellowLine(PendingBattleState pb) =>
+            pb.DefenderUnits.Any(u => u.Definition.Id == "capybara_trader") ? "Mellow: the Capybara Trader deals no damage back." :
+            pb.DefenderUnits.Any(u => u.Definition.Id == "chrysalis") ? "The Chrysalis deals no damage back." : "The Ensnared deal no damage back.";
 
         /// <summary>The rolls, the points and the damage each side is about to take, for battle prompts.</summary>
         private string BattleSummaryForPrompt(PendingBattleState pb)
@@ -4144,7 +4193,7 @@ namespace CrittersOfCalamity.Engine
             int dmg = attackerSide ? pb.DamageToAttacker : pb.DamageToDefender;
             if (dmg <= 0 || units.Count <= 1 || units.Count <= dmg || order.Count >= dmg) return false;
             var left = units.Where(u => !order.Contains(u)).ToList();
-            if (left.Count > 0) { int minP = left.Min(DamagePriority); left = left.Where(u => DamagePriority(u) == minP).ToList(); }   // Bodyguards first, hired Snatchlings last
+            if (left.Count > 0) { int minP = left.Min(DamagePriority); left = left.Where(u => DamagePriority(u) == minP).ToList(); }   // hired Snatchlings last, Ensnared after everything
             var d = new BattleDecision
             {
                 Kind = BattleDecisionKind.AssignDamage, PlayerIndex = player.PlayerIndex, Title = "Assign damage",
@@ -4204,22 +4253,43 @@ namespace CrittersOfCalamity.Engine
             return removed;
         }
 
-        /// <summary>Cowardice, once the Necromouser has fled to escapeTile: up to 3 Miasma Tiles around him there.</summary>
+        /// <summary>Cowardice, once the Necromouser has fled to escapeTile: up to 3 Miasma Tiles around him there, on the
+        /// adjacent tiles his player chooses.</summary>
         void FinishCowardice(PlayerState owner, HexTileState escapeTile)
         {
-            var free = escapeTile.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None).Take(3).ToList();
-            int mPlaced = 0;
-            foreach (var n in free)
+            Log($"Cowardice! Necromouser fled to {escapeTile.Coord} at 1 HP.");
+            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled to {escapeTile.Coord} at 1 HP. Up to 3 Miasma Tiles go around him there, on the tiles you choose.");
+            AskCowardicePlace(owner, escapeTile.Coord, 3);
+        }
+
+        /// <summary>Places the next Cowardice Miasma Tile: the player clicks which adjacent tile (automatic when there is no
+        /// real choice). When the supply runs out, Miasma Tiles from elsewhere on the board can be moved in instead.</summary>
+        void AskCowardicePlace(PlayerState owner, HexCoord at, int left)
+        {
+            var free = at.GetNeighbors().Where(n => Board.ContainsKey(n) && Board[n].Overlay == FactionOverlayTileType.None).ToList();
+            if (left <= 0 || free.Count == 0) return;
+            if (MiasmaTilesLeft(owner) <= 0) { OfferCowardiceMiasma(owner, at, Mathf.Min(left, free.Count)); return; }
+            if (free.Count <= left)
             {
-                if (MiasmaTilesLeft(owner) <= 0) break;   // the supply never goes below 0
-                PlaceOverlayTile(n, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
-                mPlaced++;
+                PlaceOverlayTile(free[0], FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
+                Log($"Cowardice: a Miasma Tile went on {free[0]}.");
+                AskCowardicePlace(owner, at, left - 1);
+                return;
             }
-            int shortfall = free.Count - mPlaced;
-            Log($"Cowardice! Necromouser fled to {escapeTile.Coord}, placing {mPlaced} adjacent Miasma Tiles!");
-            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled to {escapeTile.Coord} at 1 HP and placed {mPlaced} Miasma Tiles around himself." +
-                (shortfall > 0 ? $" His supply ran out, so he may move {shortfall} Miasma Tile{(shortfall == 1 ? "" : "s")} from elsewhere on the board." : ""));
-            if (shortfall > 0) OfferCowardiceMiasma(owner, escapeTile.Coord, shortfall);
+            var c = NewChoice("cowardice_place", owner.PlayerIndex, "Cowardice",
+                $"Click a tile next to the Necromouser for a Miasma Tile ({left} left to place).");
+            c.Tiles = free; c.Coord = at; c.Number = left; c.CanSkip = false;
+        }
+
+        void ResolveCowardicePlace(PlayerState owner, PendingChoiceState c, HexCoord tile)
+        {
+            var pick = c.Tiles.Contains(tile) ? tile : c.Tiles[0];
+            if (Board[pick].Overlay == FactionOverlayTileType.None && MiasmaTilesLeft(owner) > 0)
+            {
+                PlaceOverlayTile(pick, FactionOverlayTileType.Miasma_Revealed, owner.PlayerIndex);
+                Log($"Cowardice: {owner.DisplayName} placed a Miasma Tile on {pick}.");
+            }
+            AskCowardicePlace(owner, c.Coord, c.Number - 1);
         }
 
         /// <summary>Cowardice with too few Miasma Tiles in supply: the Necromouser player picks Miasma Tiles on the board to move next to him.</summary>
@@ -4274,14 +4344,14 @@ namespace CrittersOfCalamity.Engine
                                 Players[removerPlayerIndex].Faction.Id == FactionId.PlatypusPapacy &&
                                 Players[removerPlayerIndex].CrusadeActive) ? 1 : 0;
 
-            // 1. Necro-mouser Cowardice: when isolated and removed, he moves 2 tiles away and places 3 adjacent Miasma Tiles; the remover scores 2 Authority
+            // 1. Necro-mouser Cowardice: when isolated and removed, he moves 2 tiles away and places 3 adjacent Miasma Tiles; the remover scores 1 Authority
             if (u.Definition.Id == "necromouser")
             {
                 u.CurrentHP = 1;
                 tile.Units.Remove(u);
                 // the player who knocked him down scores 2 Authority
                 if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
-                    AwardAuthority(removerPlayerIndex, 2 + crusadeBonus, "Reduced the Necromouser to 0 HP (Cowardice)");
+                    AwardAuthority(removerPlayerIndex, 1 + crusadeBonus, "Reduced the Necromouser to 0 HP (Cowardice)");
                 // the Necromouser player picks where he flees: any tile 2 away he can stand on
                 var escapes = Board.Values.Where(t => HexCoord.Distance(t.Coord, tile.Coord) == 2 && CanAddUnitToTile(t, owner.PlayerIndex)).Select(t => t.Coord).ToList();
                 var escapeTile = escapes.Count > 0 ? Board[escapes[0]] : tile;
@@ -4413,12 +4483,11 @@ namespace CrittersOfCalamity.Engine
                         authGain = 1;
                         Players[removerPlayerIndex].ResourcePile.Add(DrawRandomResourceCard());
                     }
-                    else if (u.Definition.Id == "the_vanguard") authGain = 2;
-                    else if (u.Definition.Id == "the_brute") authGain = 2;
+                    else authGain = 1;   // every summon the Necromouser raises is worth 1
                 }
-                else if (u.Definition.Id == "capybara_trader" || u.Definition.Id == "mole_and_shrew")
+                else if (u.Definition.Id == "capybara_trader" || u.Definition.Id == "mole_and_shrew" || u.Definition.Id == "mole" || u.Definition.Id == "shrew")
                 {
-                    authGain = 1;   // the Trader; splitting the Mole and Shrew
+                    authGain = 1;   // the Trader; the Mole or the Shrew (splitting the duo removes one of them)
                 }
                 AwardAuthority(removerPlayerIndex, authGain + crusadeBonus, $"Removed {u.Definition.Name}");
                 // Necro-mouser: an attacker who removes an equipped special unit may loot 1 material from its equipment
@@ -4698,11 +4767,7 @@ namespace CrittersOfCalamity.Engine
         {
             var capy = Players.FirstOrDefault(pl => pl.Faction != null && pl.Faction.Id == FactionId.CapybaraCaravan);
             if (capy == null) return false;
-            if (capy.PlayerIndex == unitOwner && unitId != "riverkeeper" && unitId != "capybara_trader") return false;   // of the Capybaras' own units, only these two can be Guests
-            // the Capybara Trader is a guest wherever he walks in among enemy units
-            if (unitId == "capybara_trader" && capy.PlayerIndex == unitOwner && tile.Units.Any(u => u.OwnerPlayerIndex != capy.PlayerIndex)) return true;
-            if (unitId == "riverkeeper" && capy.PlayerIndex == unitOwner)
-                return tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "capybara");
+            if (capy.PlayerIndex == unitOwner) return false;   // the Capybaras' own units (the Riverkeeper and the Trader too) are never Guests
             bool wallow = tile.Building != null && tile.Building.Type == BuildingType.Wallow && tile.Building.OwnerPlayerIndex == capy.PlayerIndex;
             bool capybara = tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "capybara");
             bool riverkeeper = tile.Units.Any(u => u.OwnerPlayerIndex == capy.PlayerIndex && u.Definition.Id == "riverkeeper");
@@ -4714,7 +4779,7 @@ namespace CrittersOfCalamity.Engine
         {
             var rk = tile.Units.FirstOrDefault(u => u.Definition.Id == "riverkeeper");
             if (rk == null) return;
-            foreach (var u in tile.Units.Where(u => u.OwnerPlayerIndex != rk.OwnerPlayerIndex || u.Definition.Id == "capybara_trader")) u.IsGuest = true;
+            foreach (var u in tile.Units.Where(u => u.OwnerPlayerIndex != rk.OwnerPlayerIndex)) u.IsGuest = true;
         }
 
         /// <summary>Watering Hole: guests that attack the Trader or the Riverkeeper, or destroy a Wallow, stop being guests.</summary>

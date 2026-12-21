@@ -109,43 +109,115 @@ candle((h[-1][0], h[-1][1] - 0.02, h[-1][2] + 0.02))
 for s in (-1, 1): sphere((s * 0.12, -0.25, 0.03), (0.05, 0.07, 0.03), "Ink", subd=0)   # cloven hooves under the hem
 done("Goat", ratio=0.22)
 
-# ======================= Faust: a gaunt horned scholar with an open Grimoire =======================
+# ======================= Faust: the goat scholar who signed the first pact =======================
+# A stooped old goat in a high-collared scholar's gown with red facings and a gold sigil chain, wire spectacles on
+# his long muzzle and a white beard to his chest. His left hand holds open a glowing Grimoire with a pentagram on its
+# page; his right holds up the signed contract, a quill dripping red, while runes drift round him.
 cc.parts = []
-h = robed(1.1, robe="Cloth", sash="Gold", height=0.90)
-sphere((0, -0.05, 1.12), (0.13, 0.14, 0.15), "Hell")                               # long face
-cone((0, -0.10, 0.96), 0.06, 0.14, "Hell", rot=(180, 0, 0))                        # pointed beard
+H = 0.92
+cyl((0, 0, H * 0.5), 0.30, H, "Cloth", taper=0.6, subd=1)                           # the gown
+for s in (-1, 1):                                                                  # red facings down the front
+    cube((s * 0.065, -0.205, 0.42), (0.035, 0.012, 0.40), "Body", rot=(-9, 0, s * -6), bevel=0.006, subd=0)
+torus((0, 0, 0.06), 0.285, 0.03, "Body", scale=(1, 1, 0.6))                         # red hem
+sphere((0, 0.0, H), (0.22, 0.18, 0.12), "Cloth")                                    # stooped shoulders
+shell((0, 0.06, H + 0.02), (0.21, 0.13, 0.11), "Body", [((0, -0.08, 0), (0, 1, 0)), ((0, 0, H), (0, 0, 1))], thick=0.025)   # high collar
+tube([(-0.17, -0.12, H - 0.02), (-0.08, -0.20, H - 0.16), (0, -0.21, H - 0.20), (0.08, -0.20, H - 0.16), (0.17, -0.12, H - 0.02)], 0.014, "Gold")   # sigil chain
+cyl((0, -0.225, H - 0.22), 0.045, 0.014, "Gold", rot=(90, 0, 0), subd=0)
+sphere((0, -0.235, H - 0.22), (0.02, 0.008, 0.02), "Blanket", subd=0)
+HC = (0, -0.10, 1.10)
+goat_head(HC, 0.95, horns=False, eyes="Flame")
 for s in (-1, 1):
-    sphere((s * 0.05, -0.17, 1.15), (0.025, 0.012, 0.016), "Flame", subd=0)
-    straight_horn((s * 0.06, -0.02, 1.24), s, 0.22, lean=18, back=25)
-shell((0, -0.02, 1.10), (0.17, 0.18, 0.19), "Cloth", [((0, -0.10, 0), (0, 1, 0)), ((0, 0, 0.98), (0, 0, 1))], thick=0.025)
-L, R = h[1], h[-1]
-book = (0.0, -0.33, 0.70)
+    curled_horn((s * 0.05, -0.08, 1.20), s, 0.10, turns=1.25)                      # big ram horns of an old goat
+    torus((s * 0.07, -0.18, 1.14), 0.032, 0.006, "Gold", rot=(90, 0, 0))            # spectacles
+tube([(-0.04, -0.19, 1.14), (0.04, -0.19, 1.14)], 0.005, "Gold")
+cone((0, -0.22, 0.92), 0.075, 0.24, "Bone", rot=(185, 0, 0))                        # long white beard
+for s in (-1, 1):                                                                  # sleeves
+    sh, el, hd = (s * 0.21, -0.02, H - 0.02), (s * 0.28, -0.14, H - 0.20), (s * 0.22, -0.30, H - 0.14)
+    limb(sh, el, 0.07, 0.075, "Cloth"); limb(el, hd, 0.075, 0.095, "Cloth")
+    torus(hd, 0.085, 0.015, "Body", rot=(70, 0, s * 20))
+    sphere((hd[0], hd[1] - 0.04, hd[2]), (0.04, 0.04, 0.04), "Fur", subd=0)
+L, R = (-0.22, -0.34, H - 0.14), (0.22, -0.34, H - 0.14)
+book = (L[0] + 0.02, L[1] - 0.06, L[2] + 0.02)                                     # the Grimoire, open on the left hand
 for s in (-1, 1):
-    cube((book[0] + s * 0.09, book[1], book[2]), (0.09, 0.12, 0.012), "Leather", rot=(-30, s * -12, 0), bevel=0.005, subd=0)
-    cube((book[0] + s * 0.085, book[1] - 0.005, book[2] + 0.012), (0.08, 0.11, 0.006), "Bone", rot=(-30, s * -12, 0), bevel=0, subd=0)
-sphere((book[0], book[1] - 0.04, book[2] + 0.10), (0.05, 0.05, 0.05), "Flame", subd=1)   # a glimmer of forbidden knowledge
-limb((R[0] - 0.02, R[1], R[2] - 0.05), (R[0] - 0.08, R[1] - 0.05, R[2] + 0.22), 0.008, 0.004, "Bone")   # quill
+    cube((book[0] + s * 0.085, book[1], book[2]), (0.085, 0.11, 0.012), "Leather", rot=(-55, s * -14, 0), bevel=0.005, subd=0)
+    cube((book[0] + s * 0.08, book[1] - 0.008, book[2] + 0.01), (0.075, 0.10, 0.005), "Bone", rot=(-55, s * -14, 0), bevel=0, subd=0)
+for i in range(5):                                                                 # a burning pentagram on the page
+    a1, a2 = math.radians(90 + i * 144), math.radians(90 + (i + 1) * 144)
+    tube([(book[0] + 0.08 + 0.05 * math.cos(a1), book[1] - 0.025 + 0.025 * math.sin(a1), book[2] + 0.025 + 0.035 * math.sin(a1)),
+          (book[0] + 0.08 + 0.05 * math.cos(a2), book[1] - 0.025 + 0.025 * math.sin(a2), book[2] + 0.025 + 0.035 * math.sin(a2))], 0.005, "Blanket")
+flame((book[0], book[1] - 0.03, book[2] + 0.06), 0.8)
+cube((R[0], R[1] - 0.03, R[2] + 0.12), (0.06, 0.006, 0.12), "Rope", rot=(-10, 0, 8), bevel=0.003, subd=0)   # the contract
+for z in (0.16, 0.13, 0.10, 0.07):
+    cube((R[0], R[1] - 0.04, R[2] + z), (0.045, 0.002, 0.004), "Ink", rot=(-10, 0, 8), bevel=0, subd=0)
+sphere((R[0] + 0.02, R[1] - 0.042, R[2] + 0.03), (0.014, 0.004, 0.014), "Body", subd=0)   # sealed in red
+limb((R[0] + 0.07, R[1] - 0.05, R[2] - 0.02), (R[0] + 0.16, R[1] - 0.08, R[2] + 0.22), 0.012, 0.003, "Bone")   # quill
+sphere((R[0] + 0.07, R[1] - 0.05, R[2] - 0.04), (0.01, 0.01, 0.016), "Body", subd=0)   # a drop of red ink
+for i, (x, y, z) in enumerate(((-0.34, -0.05, 1.18), (0.36, 0.02, 1.05), (-0.30, 0.10, 0.70), (0.33, -0.12, 0.62))):
+    torus((x, y, z), 0.035, 0.007, "Flame", rot=(70, 0, i * 40))                    # drifting runes
+    cube((x, y, z), (0.022, 0.004, 0.004), "Flame", rot=(70, 0, i * 40 + 45), bevel=0, subd=0)
+for s in (-1, 1): sphere((s * 0.12, -0.25, 0.03), (0.05, 0.07, 0.03), "Ink", subd=0)   # hooves under the hem
 done("Faust")
 
-# ======================= The Midian: a gold-hoarding demon with gilded hands =======================
+# ======================= The Midian: a squat gold-gorged demon on its hoard =======================
+# A pot-bellied red demon crouched on a heap of coins: goat legs and black hooves, little bat wings, great gilded ram
+# horns and a crown, a gold-toothed grin, gold chains slung over its belly, gilded clawed hands (one biting-tests a
+# coin held up to its mouth) and a spade-tipped tail curled round a sack of loot.
 cc.parts = []
-for i in range(14):                                                               # a spill of gold coins at its feet
-    a = i * 2.4; r = 0.18 + 0.12 * (i % 3) / 2
-    cyl((r * math.cos(a), -0.05 + r * math.sin(a), 0.015 + 0.012 * (i % 4)), 0.05, 0.015, "Gold", rot=(8 * (i % 3), 0, 0), subd=0)
-h = robed(1.15, robe="Hell", sash="Gold", height=0.80)
-sphere((0, 0.02, 0.62), (0.30, 0.27, 0.30), "Hell")                                # big belly
-sphere((0, -0.02, 1.07), (0.15, 0.15, 0.14), "Hell")
+for i in range(34):                                                               # the hoard: a mound of coins
+    a = i * 2.4; r = 0.05 + 0.36 * ((i * 7) % 11) / 11
+    z = 0.05 + 0.10 * (1 - r / 0.42) + 0.012 * (i % 3)
+    cyl((r * math.cos(a), 0.04 + r * math.sin(a), z), 0.05, 0.016, "Gold", rot=(12 * ((i % 5) - 2), 10 * ((i % 3) - 1), 0), subd=0)
+sphere((0, 0.04, 0.02), (0.38, 0.36, 0.07), "Leather", subd=1)                          # the heap under the coins
+for x, y in ((0.30, -0.22), (-0.32, -0.18), (0.20, 0.30)):                           # spilled gems
+    sphere((x, y, 0.10), (0.03, 0.03, 0.03), "Blanket", subd=0)
+for s in (-1, 1):                                                                  # crouched goat legs
+    limb((s * 0.15, 0.05, 0.38), (s * 0.24, -0.12, 0.24), 0.10, 0.07, "Hell")
+    limb((s * 0.24, -0.12, 0.24), (s * 0.20, -0.05, 0.12), 0.06, 0.045, "Hell")
+    sphere((s * 0.20, -0.08, 0.10), (0.06, 0.08, 0.04), "Ink", subd=0)
+sphere((0, 0.04, 0.55), (0.30, 0.27, 0.27), "Hell")                                 # the gorged belly
+sphere((0, -0.08, 0.50), (0.21, 0.14, 0.19), "Cloth")                              # dark belly
+sphere((0, 0.04, 0.80), (0.24, 0.20, 0.16), "Hell")                                 # chest and shoulders
+for k, (z, r) in enumerate(((0.62, 0.27), (0.52, 0.29))):                          # gold chains slung over the belly
+    torus((0, 0.0, z), r, 0.016, "Gold", rot=(12 - 8 * k, 0, 0), scale=(1, 0.95, 1))
+sphere((0, 0.0, 0.94), (0.10, 0.10, 0.06), "Hell")
+HC = (0, -0.04, 1.05)
+sphere(HC, (0.15, 0.14, 0.13), "Hell")                                               # head
+sphere((0, -0.15, 1.01), (0.09, 0.06, 0.06), "Hell")                                 # snout
 for s in (-1, 1):
-    sphere((s * 0.06, -0.14, 1.10), (0.028, 0.012, 0.018), "Flame", subd=0)
-    curled_horn((s * 0.07, 0.0, 1.17), s, 0.08, mat="Gold")
-cube((0, -0.15, 1.02), (0.06, 0.01, 0.012), "Gold", bevel=0, subd=0)               # golden grin
-torus((0, -0.01, 1.19), 0.10, 0.02, "Gold")                                        # crown band
+    sphere((s * 0.06, -0.15, 1.10), (0.03, 0.012, 0.018), "Flame", subd=0)          # burning eyes
+    cube((s * 0.06, -0.17, 1.135), (0.035, 0.008, 0.008), "Ink", rot=(0, s * -20, 0), bevel=0, subd=0)   # greedy brows
+    curled_horn((s * 0.08, 0.0, 1.14), s, 0.11, mat="Gold", turns=1.2)
+    cone((s * 0.16, 0.0, 1.07), 0.03, 0.10, "Hell", rot=(0, s * 70, 0))              # pointed ears
+tube([(-0.07, -0.20, 0.99), (0, -0.215, 0.975), (0.07, -0.20, 0.99)], 0.012, "Ink")   # wide grin
+for x in (-0.04, 0.0, 0.04):
+    cone((x, -0.212, 0.988), 0.012, 0.025, "Bone" if x else "Gold", rot=(180, 0, 0))   # teeth, one of gold
+torus((0, -0.03, 1.17), 0.10, 0.02, "Gold")                                          # crown
 for i in range(5):
     a = i / 5 * 2 * math.pi
-    cone((0.10 * math.cos(a), -0.01 + 0.10 * math.sin(a), 1.24), 0.02, 0.07, "Gold")
-for s in (-1, 1): sphere(h[s], (0.06, 0.06, 0.055), "Gold", subd=1)               # everything they touch turns to gold
-cyl((h[-1][0], h[-1][1] - 0.04, h[-1][2] + 0.07), 0.05, 0.015, "Gold", rot=(70, 0, 0), subd=0)   # an offered coin
-sphere((0.30, 0.15, 0.12), (0.12, 0.10, 0.13), "Rope")                             # coin sack
+    cone((0.10 * math.cos(a), -0.03 + 0.10 * math.sin(a), 1.22), 0.022, 0.08, "Gold")
+    sphere((0.10 * math.cos(a), -0.03 + 0.10 * math.sin(a), 1.265), (0.013, 0.013, 0.013), "Blanket", subd=0)
+for s in (-1, 1):                                                                  # little bat wings
+    root = (s * 0.12, 0.18, 0.86)
+    tips = [(s * (0.12 + 0.30 * math.cos(math.radians(a))), 0.28, 0.86 + 0.26 * math.sin(math.radians(a))) for a in (15, 45, 75)]
+    for t in tips: limb(root, t, 0.014, 0.005, "Ink")                                   # wing fingers
+    for t1, t2 in zip(tips, tips[1:]):                                                 # webbing between them
+        mid = tuple((root[i] + t1[i] + t2[i]) / 3 for i in range(3))
+        ang = math.degrees(math.atan2(t1[2] + t2[2] - 2 * root[2], abs(t1[0] + t2[0] - 2 * root[0])))
+        cube(mid, (0.10, 0.006, 0.05), "Cloth", rot=(0, -s * ang, 0), bevel=0.004, subd=0)
+# arms: the left gilded hand rests on the hoard, the right holds a coin up to the grin
+limb((-0.22, 0.02, 0.80), (-0.33, -0.10, 0.55), 0.07, 0.06, "Hell")
+limb((-0.33, -0.10, 0.55), (-0.32, -0.14, 0.26), 0.06, 0.05, "Gold")
+sphere((-0.32, -0.15, 0.22), (0.065, 0.07, 0.05), "Gold", subd=1)
+limb((0.22, 0.02, 0.80), (0.30, -0.14, 0.80), 0.07, 0.06, "Hell")
+limb((0.30, -0.14, 0.80), (0.14, -0.22, 0.96), 0.06, 0.05, "Gold")
+sphere((0.12, -0.23, 0.97), (0.05, 0.05, 0.05), "Gold", subd=1)
+for k in (-1, 0, 1):
+    cone((0.08, -0.25 + 0.02 * k, 0.99 + 0.02 * k), 0.01, 0.04, "Ink", rot=(0, -90, 0))   # claws
+cyl((0.07, -0.25, 1.00), 0.045, 0.012, "Gold", rot=(80, 0, 20), subd=0)             # the coin being tested
+tube([(0.0, 0.28, 0.40), (0.20, 0.40, 0.30), (0.38, 0.30, 0.20), (0.40, 0.10, 0.18)], 0.025, "Hell")   # tail
+cone((0.40, 0.02, 0.18), 0.05, 0.09, "Hell", rot=(90, 0, 0))                         # spade tip
+sphere((0.36, 0.22, 0.20), (0.11, 0.10, 0.12), "Rope")                              # a sack of loot
+torus((0.36, 0.22, 0.31), 0.04, 0.012, "Leather")
 done("TheMidian")
 
 # ======================= Serpentine Sovereign: a crowned cobra rising from its coils =======================

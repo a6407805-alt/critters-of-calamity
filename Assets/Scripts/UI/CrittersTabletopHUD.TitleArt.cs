@@ -9,7 +9,7 @@ using CrittersOfCalamity.Model;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// Editor only: renders the title picture (Curly Tail, the Squirrels, the Necromouser and the Briar fighting) with the
+    /// Editor only: renders the title picture (the newest miniatures fighting on the 55-tile Continent) with the
     /// game's own board and models. In Play mode, drop a file at Builds/render-request.txt; the picture is written
     /// to Builds/TitleArt.png (1920x1080) and the game goes back to the menu.
     /// </summary>
@@ -54,7 +54,7 @@ namespace CrittersOfCalamity.UI
                 e.SpawnUnit(new HexCoord(-2, 0), "mole_and_shrew", S, 1, true); e.SpawnUnit(new HexCoord(-2, 0), "thug", S, 1, true);
                 e.SpawnUnit(new HexCoord(-1, 0), "mole", S, 1, true); e.SpawnUnit(new HexCoord(-1, 0), "shrew", S, 1, true);
                 e.PlaceBuilding(new HexCoord(0, 0), BuildingType.BlackMarket, S);
-                e.SpawnUnit(new HexCoord(0, 0), "bodyguard", S, 1, true); e.SpawnUnit(new HexCoord(0, 0), "sapper", S, 1, true);
+                e.SpawnUnit(new HexCoord(0, 0), "bandit", S, 1, true); e.SpawnUnit(new HexCoord(0, 0), "sapper", S, 1, true);
                 e.Board[new HexCoord(0, 0)].Tokens.Add(new TokenInstance { Type = TokenType.Tunnel, OwnerPlayerIndex = 0, Faction = S.Faction.Id });
                 var w = e.SpawnUnit(new HexCoord(1, 0), "warband", e.Players[1], 1, true); w[0].WeakPoint = true; w[0].CockatriceTargeted = true;
                 // sizes side by side: the Mole next to Frogs and the Herbalist, the Cockatrice by a Shiny Token
@@ -139,66 +139,64 @@ namespace CrittersOfCalamity.UI
             Directory.CreateDirectory("Builds");
             File.WriteAllBytes("Builds/Shot.png", tex.EncodeToPNG());
             Destroy(rt); Destroy(tex);
-            foreach (var c in canvases) c.gameObject.SetActive(true);
+            foreach (var c in canvases) if (c != null) c.gameObject.SetActive(true);
             _boardRenderer.ResetCameraToOverview();
             if (lineup) ShowMainMenu();
         }
 
         private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, float fov, float lift)
         {
-            // Curly Tail's Warband, the Firestarting Squirrels, the Necromouser and the Briared Flower brawling across four
-            // tiles in a row, each on its own ground (War Party, Fire Tiles, Miasma, the Briar's forest), all facing the camera.
-            var e = new CrittersGameEngine(20261212);
-            e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.CurlyTail, FactionId.FirestartingSquirrels, FactionId.Necromouser, FactionId.BriaredFlower },
-                            new System.Collections.Generic.List<string> { "Curly Tail", "Squirrels", "Necromouser", "Briar" });
+            // Since 0.8.16: the real 55-tile Continent, round and six-fold, with the newest miniatures brawling in a row along
+            // its near coast: the Shrewd Negotiators (the Mole and Shrew in their black-market getup, a Bandit and a Thug),
+            // Curly Tail in his golden gauntlet, the Carnivorous Queen and the Goat Cabal's Faust and Midian. Behind them
+            // the King of the Millions in his royal cape and the slimmer Blooming Briar hold the island.
+            var e = new CrittersGameEngine(20261220);
+            e.StartNewMatch(new System.Collections.Generic.List<FactionId> { FactionId.ShrewdNegotiators, FactionId.CurlyTail, FactionId.CarnivorousQueen, FactionId.GoatCabal, FactionId.HordeOfTheMillions, FactionId.BriaredFlower },
+                            new System.Collections.Generic.List<string> { "Negotiators", "Curly Tail", "Queen", "Goat Cabal", "Horde", "Briar" });
             foreach (var t in e.Board.Values) { t.Units.Clear(); t.Tokens.Clear(); t.Building = null; t.Overlay = FactionOverlayTileType.None; t.OverlayOwnerPlayerIndex = -1; }
-            var ct = e.Players[0]; var sq = e.Players[1]; var nm = e.Players[2]; var br = e.Players[3];
-            System.Action<HexCoord, TileTerrainType, FactionOverlayTileType, int> ground = (c, terr, ov, owner) =>
-            {
-                if (!e.Board.TryGetValue(c, out var t)) return;
-                t.BaseTerrain = terr; t.Overlay = ov; t.OverlayOwnerPlayerIndex = ov == FactionOverlayTileType.None ? -1 : owner;
-            };
-            // front row (r = 0), left to right
-            var curly = new HexCoord(-2, 0); var fire = new HexCoord(-1, 0); var miasma = new HexCoord(0, 0); var thorns = new HexCoord(1, 0);
-            ground(curly, TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
-            ground(fire, TileTerrainType.Forest, FactionOverlayTileType.Fire, sq.PlayerIndex);
-            ground(miasma, TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
-            ground(thorns, TileTerrainType.Forest, FactionOverlayTileType.None, -1);
-            // the back row (r = 1) carries each faction's ground and buildings behind the fight
-            ground(new HexCoord(-3, 1), TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
-            ground(new HexCoord(-2, 1), TileTerrainType.Forest, FactionOverlayTileType.Fire, sq.PlayerIndex);
-            ground(new HexCoord(-1, 1), TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
-            ground(new HexCoord(0, 1), TileTerrainType.Forest, FactionOverlayTileType.Miasma_Revealed, nm.PlayerIndex);
-            ground(new HexCoord(1, 1), TileTerrainType.Forest, FactionOverlayTileType.None, -1);
-            // the row in front of the fight is open ruin ground, so no trees stand between the camera and the brawl
-            for (int q = -3; q <= 3; q++) ground(new HexCoord(q, -1), TileTerrainType.Ruin, FactionOverlayTileType.None, -1);
-            e.PlaceBuilding(new HexCoord(-3, 1), BuildingType.WarParty, ct);
-            e.PlaceBuilding(new HexCoord(-2, 1), BuildingType.Bunker, sq);
-            e.PlaceBuilding(new HexCoord(1, 1), BuildingType.PricklyThicket, br);
-
+            e.Roads.Clear();
+            var sn = e.Players[0]; var ct = e.Players[1]; var qn = e.Players[2]; var gc = e.Players[3]; var hd = e.Players[4]; var br = e.Players[5];
+            // the fight: row r = -2, left to right
+            var shrew = new HexCoord(-2, -2); var curly = new HexCoord(-1, -2); var queen = new HexCoord(0, -2); var goats = new HexCoord(1, -2);
+            e.PlaceBuilding(new HexCoord(-3, -1), BuildingType.BlackMarket, sn);
+            e.Board[new HexCoord(-3, -1)].Tokens.Add(new TokenInstance { Type = TokenType.Tunnel, OwnerPlayerIndex = sn.PlayerIndex, Faction = sn.Faction.Id });
+            e.PlaceBuilding(new HexCoord(-2, -1), BuildingType.WarParty, ct);
+            e.PlaceBuilding(new HexCoord(0, -1), BuildingType.Chrysalis, qn);
+            e.PlaceBuilding(new HexCoord(2, -2), BuildingType.SummoningCircle, gc);
+            e.SpawnUnit(shrew, "mole_and_shrew", sn, 1, true);
+            e.SpawnUnit(shrew, "bandit", sn, 1, true);
+            e.SpawnUnit(shrew, "thug", sn, 1, true);
             var cu = e.SpawnUnit(curly, "curly_tail", ct, 1, true);
             foreach (var u in cu)
-                foreach (var eq in ct.Faction.Equipment.Where(x => x.Id == "golden_sword" || x.Id == "golden_chest_plate" || x.Id == "tyrants_crown"))
+                foreach (var eq in ct.Faction.Equipment.Where(x => x.Id == "golden_gauntlet" || x.Id == "golden_sword" || x.Id == "golden_chestplate" || x.Id == "tyrants_crown"))
                     u.EquippedItems.Add(eq);
-            e.SpawnUnit(curly, "warband", ct, 3, true);
-            e.SpawnUnit(fire, "pyromaniac", sq, 1, true);
-            e.SpawnUnit(fire, "squirrel", sq, 3, true);
-            e.SpawnUnit(miasma, "necromouser", nm, 1, true);
-            e.SpawnUnit(miasma, "the_brute", nm, 1, true);
-            e.SpawnUnit(miasma, "skeleton", nm, 2, true);
-            e.SpawnUnit(thorns, "blooming_briar", br, 1, true);
-            e.SpawnUnit(thorns, "thorned_seed", br, 2, true);
+            e.SpawnUnit(curly, "warband", ct, 2, true);
+            qn.QueenStage = 4;
+            e.SpawnUnit(queen, "carnivorous_queen", qn, 1, true);
+            e.SpawnUnit(queen, "larvae", qn, 2, true);
+            e.SpawnUnit(goats, "faust", gc, 1, true);
+            e.SpawnUnit(goats, "the_midian", gc, 1, true);
+            e.SpawnUnit(goats, "goat", gc, 1, true);
+            // the island behind them
+            e.PlaceBuilding(new HexCoord(-4, 1), BuildingType.Burrow, hd);
+            e.SpawnUnit(new HexCoord(-3, 1), "king_of_the_millions", hd, 1, true);
+            e.SpawnUnit(new HexCoord(-3, 1), "millions", hd, 3, true);
+            e.SpawnUnit(new HexCoord(2, 0), "blooming_briar", br, 1, true);
+            e.SpawnUnit(new HexCoord(2, 0), "thorned_seed", br, 2, true);
+            e.PlaceBuilding(new HexCoord(3, 0), BuildingType.PricklyThicket, br);
 
             BindToEngine(e);
+            // the coast in front of the fight is cleared of trees so nothing stands between the camera and the brawl
+            _boardRenderer.SetHiddenDecos(e.Board.Keys.Where(c => c.r <= -3));
             var canvases = GetComponentsInChildren<Canvas>(true).Where(c => c.gameObject.activeSelf).ToList();
             foreach (var c in canvases) c.gameObject.SetActive(false);
             // centred between the middle two tiles; yaw 0 looks the way the miniatures face, so they all face the camera
-            var mid = (new HexCoord(-1, 0).ToWorldPosition(_boardRenderer.HexRadius) + new HexCoord(0, 0).ToWorldPosition(_boardRenderer.HexRadius)) * 0.5f
+            var mid = (curly.ToWorldPosition(_boardRenderer.HexRadius) + queen.ToWorldPosition(_boardRenderer.HexRadius)) * 0.5f
                       + new Vector3(0f, lift * _boardRenderer.HexRadius, 0.05f * _boardRenderer.HexRadius);
             _boardRenderer.SetCameraView(mid, distance, yaw, pitch);
             for (int i = 0; i < 20; i++) yield return null;
             // mid-battle: every unit frozen part-way through an attack or a cast, their powers in the air between them
-            _boardRenderer.TitleBattlePose(new[] { curly, fire, miasma, thorns });
+            _boardRenderer.TitleBattlePose(new[] { shrew, curly, queen, goats }, true);
             for (float w = 0f; w < 0.45f; w += Time.deltaTime) yield return null;
 
             // rendered at twice the size (downscaled afterwards) so it stays sharp
@@ -222,7 +220,8 @@ namespace CrittersOfCalamity.UI
             Destroy(rt); Destroy(tex);
             Debug.Log("[TitleArt] Wrote Builds/TitleArt.png");
 
-            foreach (var c in canvases) c.gameObject.SetActive(true);
+            foreach (var c in canvases) if (c != null) c.gameObject.SetActive(true);
+            _boardRenderer.SetHiddenDecos(null);
             _boardRenderer.ResetCameraToOverview();
             ShowMainMenu();
         }

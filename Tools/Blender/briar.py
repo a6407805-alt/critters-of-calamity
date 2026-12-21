@@ -160,10 +160,10 @@ for j in range(3):                                                              
     for i in range(12):
         t = i / 11
         a = t * 4.0 + j * 2.09
-        pts.append((0.09 * math.cos(a) * (1 - 0.3 * t), 0.09 * math.sin(a) * (1 - 0.3 * t), 0.14 + 1.0 * t))
-    tube(smooth(pts, 3), 0.075, "Blanket")
-leaf((0.15, 0.05, 0.55), 0.15, -60, -30)                                            # a couple of trunk leaves
-leaf((-0.15, 0.05, 0.75), 0.15, 60, -30)
+        pts.append((0.063 * math.cos(a) * (1 - 0.3 * t), 0.063 * math.sin(a) * (1 - 0.3 * t), 0.14 + 1.0 * t))
+    tube(smooth(pts, 3), 0.0525, "Blanket")   # 30% slimmer stem
+leaf((0.11, 0.04, 0.55), 0.15, -60, -30)                                            # a couple of trunk leaves
+leaf((-0.11, 0.04, 0.75), 0.15, 60, -30)
 C = (0, -0.06, 1.24)
 M, f = bloom(C, (0, -1, 0.55), 10, 0.25, 0.20)
 bloom(tuple(Vector(C) + f * 0.03), (0, -1, 0.55), 6, 0.13, 0.12, "Flame")          # golden inner star
@@ -180,7 +180,7 @@ for i in range(6):
     cc.parts = []
     a = math.radians(30 + i * 60)
     z = 0.40 + (i % 3) * 0.18
-    base = Vector((0.08 * math.cos(a), 0.08 * math.sin(a), z))
+    base = Vector((0.056 * math.cos(a), 0.056 * math.sin(a), z))
     d = Vector((math.cos(a), math.sin(a), 0.35)).normalized()
     limb(base, base + d * 0.24, 0.045, 0.004, "Thorn")
     BR["Count_%d" % (i + 1)] = cc.parts

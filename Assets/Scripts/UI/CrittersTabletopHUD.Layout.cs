@@ -67,9 +67,9 @@ namespace CrittersOfCalamity.UI
                 }
                     break;
                 case FactionId.CarnivorousQueen:
-                    m.Add(new MeterInfo("Stage", p.QueenStage, 4, CrittersGameEngine.QueenStageNames[p.QueenStage]));
+                    m.Add(new MeterInfo("Stage", p.QueenStage, CrittersGameEngine.QueenTopStage, CrittersGameEngine.QueenStageNames[p.QueenStage]));
                     m.Add(new MeterInfo("Feeding", p.QueenFeeding, CrittersGameEngine.QueenFeedingMax,
-                        p.QueenStage < 4 ? $"Evolves at {CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1]}." : "Fully evolved."));
+                        p.QueenStage < CrittersGameEngine.QueenTopStage ? $"Evolves at {CrittersGameEngine.QueenEvolveAt[p.QueenStage + 1]}." : "Fully evolved."));
                     m.Add(new MeterInfo("Voracity", p.QueenVoracity, CrittersGameEngine.QueenVoracityMax));
                     break;
             }

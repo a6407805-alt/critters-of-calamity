@@ -1,7 +1,7 @@
 # Scripted Shrewd Negotiators units (Blender 5.x, headless bpy), redone in the same chunky upright style as the Consul's
 # chickens: the Mole (a plump velvet-grey mole in a waistcoat and bowler hat, round spectacles, pink spade hands rubbed
 # together), the Shrew (a slim bookkeeper in a green eyeshade with a ledger and a quill), the Mole and Shrew duo side by
-# side, and the three Snatchlings (rats in bandit masks and faction neckerchiefs): Thug, Bodyguard and Sapper.
+# side, and the three Snatchlings (rats in bandit masks and faction neckerchiefs): Thug, Bandit and Sapper.
 # These replace the unit models from negotiators.py and ref_units.py.
 #   python3 negotiators_units.py <models dir> <preview.png>
 import bpy, math, sys, os
@@ -103,6 +103,16 @@ def mole(f, hat=True):
         f.cyl((0, 0.0, 0.86), 0.21, 0.018, "Ink", rot=(-8, 0, 0))
         f.shell((0, 0.0, 0.86), (0.145, 0.145, 0.15), "Ink", [((0, 0, 0.86), (0, 0, 1))], thick=0.02)
         f.torus((0, 0.0, 0.885), 0.147, 0.022, "Body", scale=(1, 1, 0.9))
+    # the black market under the respectable front: a fat cigar, a gold ring, and a long dark coat held open on
+    # one side, its lining hung with smuggled watches, a vial and a knife
+    f.limb((0.05, -0.33, 0.585), (0.15, -0.40, 0.57), 0.012, 0.012, "Leather")
+    f.sphere((0.155, -0.405, 0.57), (0.014, 0.014, 0.014), "Ember", subd=0)
+    f.torus((0.10, -0.34, 0.42), 0.02, 0.007, "Gold", rot=(90, 0, 0))
+    f.shell((0.0, 0.05, 0.36), (BR[0] + 0.04, BR[1] + 0.03, BR[2] + 0.05), "Ink", [((0.06, -0.2, 0.36), (-1, -0.6, 0)), ((0, 0, 0.58), (0, 0, -1))], thick=0.02)
+    f.cube((0.25, -0.20, 0.36), (0.012, 0.09, 0.15), "Body", bevel=0.005, subd=0, rot=(0, 0, -35))      # the coat's indigo lining
+    for k, (z, m) in enumerate(((0.44, "Gold"), (0.37, "Gold"), (0.30, "Iron"))):
+        f.sphere((0.27, -0.26 + 0.02 * k, z), (0.024, 0.01, 0.024), m, subd=0)
+    f.cyl((0.24, -0.25, 0.24), 0.014, 0.05, "Leaf")                                                      # a vial
 
 # ======================= the Shrew =======================
 def shrew(f, book=True):
@@ -138,6 +148,16 @@ def shrew(f, book=True):
         f.cube((-0.02, -0.24, 0.31), (0.05, 0.003, 0.006), "Ink", bevel=0.0, subd=0, rot=(-10, 0, 0))
         f.cone((0.10, -0.22, 0.43), 0.022, 0.20, "Bone", rot=(-15, 20, 0))                       # the quill
     f.tube([(0, 0.17, 0.14), (0.05, 0.30, 0.10), (0.14, 0.38, 0.14), (0.20, 0.40, 0.24), (0.22, 0.34, 0.30)], 0.014, "Nose")   # long tail
+    # the books are cooked: a fat coin purse and a key ring on the hip, a stiletto tucked in the waistcoat at the back
+    f.sphere((-0.15, -0.04, 0.22), (0.05, 0.045, 0.06), "Leather")
+    f.torus((-0.15, -0.04, 0.275), 0.025, 0.007, "Gold")
+    f.sphere((-0.15, -0.085, 0.215), (0.016, 0.008, 0.016), "Gold", subd=0)
+    f.torus((0.16, -0.03, 0.22), 0.03, 0.005, "Iron", rot=(90, 0, 90))
+    f.cone((0.16, -0.035, 0.17), 0.01, 0.05, "Iron", rot=(180, 0, 0))
+    f.limb((0.06, 0.17, 0.38), (0.10, 0.20, 0.52), 0.012, 0.004, "Iron")
+    f.cube((0.055, 0.165, 0.37), (0.03, 0.01, 0.008), "Gold", bevel=0, subd=0)
+    # one eyebrow cocked under the eyeshade
+    f.limb((0.04, front(HC, HR, 0.04, 0.66, 0.01), 0.66), (0.10, front(HC, HR, 0.10, 0.675, 0.01), 0.675), 0.006, 0.005, "Ink")
 
 # ======================= Snatchlings: rats in bandit masks =======================
 def rat(f, fat=1.0):
@@ -203,15 +223,21 @@ def thug():
     f.cube((-0.02, -0.25, 0.44), (0.04, 0.01, 0.01), "Bone", bevel=0, subd=0, rot=(0, 30, 0))        # a scar plaster
 build("Thug", thug, 0.6)
 
-def bodyguard():
-    f = Fig(); h = rat(f, 1.05)
-    L = h[-1]
-    f.cyl((L[0] + 0.02, L[1] - 0.06, 0.33), 0.19, 0.035, "Iron", rot=(90, 0, 0), verts=28)          # round shield
-    f.torus((L[0] + 0.02, L[1] - 0.08, 0.33), 0.18, 0.016, "Body", rot=(90, 0, 0))
-    f.sphere((L[0] + 0.02, L[1] - 0.09, 0.33), (0.045, 0.025, 0.045), "Gold", subd=0)
-    f.shell((0, -0.04, 0.63), (0.152, 0.152, 0.14), "Iron", [((0, 0, 0.66), (0, 0, 1))], thick=0.015)  # pot helm over the ears' roots
-    f.torus((0, -0.04, 0.665), 0.152, 0.01, "Iron")
-build("Bodyguard", bodyguard, 1.4)
+def bandit():
+    """A lean rat pickpocket: a wide-brimmed slouch hat, a dark cape, a stolen relic card held up in one hand
+    and a swag sack over the other shoulder."""
+    f = Fig(); h = rat(f, 0.95)
+    R, L = h[1], h[-1]
+    f.cyl((0, -0.03, 0.70), 0.22, 0.014, "Ink", rot=(-12, 0, 0))                                          # brim
+    f.shell((0, -0.03, 0.70), (0.13, 0.13, 0.12), "Ink", [((0, 0, 0.70), (0, 0, 1))], thick=0.015)
+    f.torus((0, -0.03, 0.725), 0.13, 0.014, "Body")
+    f.shell((0, 0.06, 0.33), (0.21, 0.19, 0.30), "Ink", [((0, 0.06, 0.33), (0, 1, 0)), ((0, 0, 0.46), (0, 0, -1))], thick=0.015)   # cape
+    f.cube((R[0] + 0.01, R[1] - 0.03, R[2] + 0.12), (0.05, 0.006, 0.07), "Bone", bevel=0.004, subd=0, rot=(0, 15, 0))   # a stolen card
+    f.cube((R[0] + 0.01, R[1] - 0.037, R[2] + 0.12), (0.035, 0.002, 0.05), "Blanket", bevel=0, subd=0, rot=(0, 15, 0))
+    f.limb(L, (L[0] - 0.02, 0.10, 0.62), 0.012, 0.012, "Fur")
+    f.sphere((L[0] - 0.03, 0.18, 0.62), (0.10, 0.09, 0.11), "Leather")                                    # swag sack
+    f.torus((L[0] - 0.025, 0.12, 0.66), 0.03, 0.01, "Wood")
+build("Bandit", bandit, 1.4)
 
 def sapper():
     f = Fig(); h = rat(f, 1.0)

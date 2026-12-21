@@ -8,24 +8,25 @@ namespace CrittersOfCalamity.Engine
 {
     /// <summary>
     /// Part 15 Faction 10: Carnivorous Queen. A lone predator with a Voracity meter (spent on her abilities) and a
-    /// Feeding meter (her evolution through four stages, each with a drafted Mutation). The Chrysalis is a 0/2/2 unit that
+    /// Feeding meter (her evolution through five stages, each with a drafted Mutation). The Chrysalis is a 0/2/2 unit that
     /// works like a building; Ensnare removes an enemy unit and leaves an Ensnared in its place.
     /// </summary>
     public partial class CrittersGameEngine
     {
         public const int QueenVoracityMax = 15;
-        public const int QueenFeedingMax = 7;
+        public const int QueenFeedingMax = 9;
         public const int QueenVoracityPerEvolution = 5;
         // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
-        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
-                          MandiblesCost = 1, WingsCost = 1;
-        public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7 };          // Feeding needed to reach Stage 2, 3, 4
-        public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator" };
+        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 0, EvolveAuthority = 3, FervorCost = 2, HingesCost = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
+                          WingsCost = 1;
+        public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7, 9 };       // Feeding needed to reach Stage 2, 3, 4, 5
+        public const int QueenTopStage = 5;
+        public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator", "Supreme" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
         static readonly string[] LawFoods = { "larvae" };
-        static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5 };
-        static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2 };
-        static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5 };
+        static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5, 6 };
+        static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2, 3 };
+        static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5, 6 };
 
         PlayerState QueenPlayer => Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen);
 
@@ -44,7 +45,7 @@ namespace CrittersOfCalamity.Engine
         void ApplyQueenStage(UnitInstance q, PlayerState p, bool keepDamage = true)
         {
             int damage = q.MaxHP - q.CurrentHP;
-            int s = Mathf.Clamp(p.QueenStage, 1, 4);
+            int s = Mathf.Clamp(p.QueenStage, 1, QueenTopStage);
             q.BonusAttack = QueenStageAtk[s] - q.Definition.BaseAttack;
             q.BonusDefense = QueenStageDef[s] - q.Definition.BaseDefense + p.QueenScaphismDefense;
             q.MaxHP = QueenStageHp[s] + (HasMutation(p, "mut_carapace") ? 1 : 0);
@@ -60,7 +61,7 @@ namespace CrittersOfCalamity.Engine
             if (q.QueenVoracity != before) Log($"{q.DisplayName}'s Voracity +{q.QueenVoracity - before} ({why}): {q.QueenVoracity}/{QueenVoracityMax}.");
         }
 
-        /// <summary>Feeding and Serrated Claws when the Queen removes or ensnares enemy units.</summary>
+        /// <summary>Feeding when the Queen removes or ensnares enemy units.</summary>
         void QueenFed(PlayerState q, IEnumerable<UnitInstance> victims, bool ensnared)
         {
             foreach (var v in victims)
@@ -69,13 +70,6 @@ namespace CrittersOfCalamity.Engine
                 int feed = v.Definition.IsSpecialUnit ? 2 : 1;
                 q.QueenFeeding = Mathf.Min(QueenFeedingMax, q.QueenFeeding + feed);
                 Log($"{q.DisplayName}'s Feeding +{feed}: {q.QueenFeeding}/{QueenFeedingMax}.");
-                if (!ensnared && HasMutation(q, "mut_serrated_claws"))
-                {
-                    q.QueenTempAttack += 2;
-                    FreeMoveActions++;
-                    AwardAuthority(q.PlayerIndex, 1, "Serrated Claws");
-                    Log("Serrated Claws: the Queen gains +2 Attack until the End phase and 1 free Move action.");
-                }
             }
         }
 
@@ -196,7 +190,7 @@ namespace CrittersOfCalamity.Engine
             foreach (var e in SpawnUnit(t.Coord, "ensnared", q, 1, ignoreStackingLimit: true))
             { e.EnsnaredFromUnitId = victim.Definition.Id; e.EnsnaredFromSeat = victim.OwnerPlayerIndex; }
             Log($"{q.DisplayName}'s Queen ensnared {owner.DisplayName}'s {victim.Definition.Name} at {t.Coord}.");
-            AwardAuthority(q.PlayerIndex, EnsnareAuthority, "Ensnare");
+            if (EnsnareAuthority > 0) AwardAuthority(q.PlayerIndex, EnsnareAuthority, "Ensnare");
             QueenFed(q, new[] { victim }, true);
             OfferMembranousWings(q);
         }
@@ -221,7 +215,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Survival of the Fittest: move up a stage and draft a Mutation.</summary>
         void EvolveQueen(PlayerState p, string mutationId)
         {
-            p.QueenStage = Mathf.Min(4, p.QueenStage + 1);
+            p.QueenStage = Mathf.Min(QueenTopStage, p.QueenStage + 1);
             // each Mutation can be drafted only once: a repeat id is ignored (no second bonus)
             if (!string.IsNullOrEmpty(mutationId) && p.QueenMutations.Contains(mutationId)) mutationId = null;
             if (!string.IsNullOrEmpty(mutationId)) p.QueenMutations.Add(mutationId);
@@ -233,13 +227,36 @@ namespace CrittersOfCalamity.Engine
             }
             if (mutationId == "mut_carapace") AwardAuthority(p.PlayerIndex, 2, "Carapace drafted");
             GainVoracity(p, QueenVoracityPerEvolution, "she evolved");
-            AwardAuthority(p.PlayerIndex, 2, "The Queen levelled up");
+            AwardAuthority(p.PlayerIndex, EvolveAuthority, "The Queen evolved");
             var mut = p.Faction.Equipment.FirstOrDefault(e => e.Id == mutationId);
             Log($"{p.DisplayName}'s Queen evolved to Stage {p.QueenStage}, {QueenStageNames[p.QueenStage]}" + (mut != null ? $", and drafted {mut.Name}." : "."));
             Announce($"The Queen evolves: Stage {p.QueenStage}, {QueenStageNames[p.QueenStage]}",
-                $"{QueenStageAtk[p.QueenStage]}/{QueenStageDef[p.QueenStage]}/{QueenStageHp[p.QueenStage]}\n+{QueenVoracityPerEvolution} Voracity and +2 Authority" +
+                $"{QueenStageAtk[p.QueenStage]}/{QueenStageDef[p.QueenStage]}/{QueenStageHp[p.QueenStage]}\n+{QueenVoracityPerEvolution} Voracity and +{EvolveAuthority} Authority" +
                 (mut != null ? $"\n<b>{mut.Name}</b>: {mut.EffectText}" : ""));
         }
+
+        /// <summary>Every different way to pay "any n resources" from what the player holds (Rotten never counts).</summary>
+        static List<List<ResourceType>> AnyResourceCombos(PlayerState pl, int n)
+        {
+            var res = new List<List<ResourceType>>();
+            ComboWalk(pl, n, 0, new List<ResourceType>(), res);
+            return res;
+        }
+
+        static readonly ResourceType[] ComboKinds = { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal };
+        static void ComboWalk(PlayerState pl, int n, int from, List<ResourceType> cur, List<List<ResourceType>> res)
+        {
+            if (cur.Count == n) { res.Add(new List<ResourceType>(cur)); return; }
+            for (int i = from; i < ComboKinds.Length; i++)
+            {
+                var k = ComboKinds[i];
+                if (pl.ResourcePile.Count(r => r == k) <= cur.Count(r => r == k)) continue;
+                cur.Add(k); ComboWalk(pl, n, i, cur, res); cur.RemoveAt(cur.Count - 1);
+            }
+        }
+
+        static string ComboText(List<ResourceType> c) =>
+            string.Join(" and ", c.GroupBy(r => r).Select(g => $"{g.Count()} {g.Key}"));
 
         void HealQueen(PlayerState p, int n)
         {
@@ -256,7 +273,7 @@ namespace CrittersOfCalamity.Engine
             Func<string> needQueen = () => QueenUnit(p) == null ? "The Queen isn't on the board." : QueenUnit(p).Frozen ? "The Queen is frozen." : null;
 
             // ---- Draw phase ----
-            if (p.QueenStage < 4)
+            if (p.QueenStage < QueenTopStage)
             {
                 int need = QueenEvolveAt[p.QueenStage + 1];
                 L.Add(new AbilitySpec
@@ -282,9 +299,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "swarm", Name = "Swarm (hatch an Egg)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn, in your Draw phase: remove 1 of your Egg Tokens and place 1 Larvae where it was.",
+                Summary = "Twice per turn (Thoracic Hinges), in your Draw phase: remove 1 of your Egg Tokens and place 1 Larvae where it was.",
                 Prompt1 = "Click a tile with one of your Egg Tokens.",
-                Check = pl => Uses("swarm") > 0 ? "You already used Swarm this turn." : UnitSupplyLeft(pl, "larvae") <= 0 ? "All 6 Larvae are on the board." : null,
+                Check = pl => Uses("swarm") >= 2 ? "You already used Swarm twice this turn." : UnitSupplyLeft(pl, "larvae") <= 0 ? "All 6 Larvae are on the board." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Egg && k.OwnerPlayerIndex == me) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
@@ -297,42 +314,82 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            if (HasMutation(p, "mut_thoracic_hinges"))
+            // Thoracic Hinges (replaces Nesting): pay any 1 resource to lay 1 Egg Token on the Queen's own tile, once per turn in
+            // the Draw or the Excavation phase (and Swarm hatches a second Egg each turn, above)
+            L.Add(new AbilitySpec
+            {
+                Id = "hinges_egg", Name = "Thoracic Hinges (lay an Egg)", Phase = TurnPhase.DrawPhase, Phase2 = TurnPhase.ExcavationPhase, Target = AbilityTarget.None,
+                Summary = $"Once per turn, in your Draw or Excavation phase: discard any {HingesCost} resource to place 1 Egg Token on the Queen's tile.",
+                Check = pl => needQueen() ?? (Uses("hinges_egg") > 0 ? "Already used this turn." :
+                              pl.SpendableCount < HingesCost ? $"Needs {HingesCost} resource." :
+                              TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." :
+                              !CanPlaceTokenOn(qTile(), TokenType.Egg) ? "The Queen's tile can't take another token." : null),
+                Choices = (pl, a, b) => AnyResourceCombos(pl, HingesCost).Select(c => "Discard " + ComboText(c)).ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var t = qTile();
+                    var combos = AnyResourceCombos(pl, HingesCost);
+                    if (t == null || combos.Count == 0 || !CanPlaceTokenOn(t, TokenType.Egg)) return false;
+                    foreach (var r in combos[Mathf.Clamp(o, 0, combos.Count - 1)]) RemoveResources(pl, r, 1);
+                    PlaceToken(t.Coord, TokenType.Egg, pl);
+                    MarkUsed("hinges_egg");
+                    Log($"{pl.DisplayName}'s Queen laid an Egg Token on her own tile at {t.Coord} (Thoracic Hinges).");
+                    return true;
+                }
+            });
+
+            // Fervor (mutation): once per Excavation phase, discard any 2 resources to place 1 Chrysalis on a legal tile
+            if (HasMutation(p, "mut_fervor"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "swarm_eggs", Name = "Swarm: lay 2 Eggs (Thoracic Hinges)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                    Summary = "Once in your Draw phase: discard 1 relic card from your Hand to place 2 Egg Tokens on Chrysalis tiles (the second goes on another Chrysalis if this one is full) and gain 1 Authority.",
-                    Prompt1 = "Click one of your Chrysalis tiles.",
-                    Check = pl => Uses("swarm_eggs") > 0 ? "Already used this Draw phase." : pl.RelicHand.Count < 1 ? "Needs 1 relic card in your Hand." :
-                                  TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
-                    Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Egg),
-                    Choices = (pl, a, b) =>
-                    {
-                        return pl.RelicHand.Select(c => $"Discard {c.Name}").ToList();
-                    },
+                    Id = "fervor", Name = "Fervor (place a Chrysalis)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                    Summary = $"Once per Excavation phase: discard any {FervorCost} resources to place 1 Chrysalis on a legal tile (a forest tile at least 2 tiles from every enemy unit).",
+                    Prompt1 = "Click a forest tile for the Chrysalis.",
+                    Check = pl => Uses("fervor") > 0 ? "Already used this Excavation phase." : pl.SpendableCount < FervorCost ? $"Needs {FervorCost} resources." :
+                                  BuildingSupplyLeft(pl, BuildingType.Chrysalis) <= 0 ? "All your Chrysalises are on the board." :
+                                  !Board.Values.Any(t => IsLegalBuildingTile(pl, t, out _)) ? "No tile can take a Chrysalis right now." : null,
+                    Legal1 = (pl, t) => IsLegalBuildingTile(pl, t, out _),
+                    Choices = (pl, a, b) => AnyResourceCombos(pl, FervorCost).Select(c => "Discard " + ComboText(c)).ToList(),
                     Run = (pl, a, b, o) =>
                     {
-                        var c1 = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
-                        pl.RelicHand.Remove(c1);
-                        RelicDiscardPile.Add(c1);
-                        int placed = 0;
-                        var spots = new List<HexTileState> { Board[a] };
-                        spots.AddRange(Board.Values.Where(t => !t.Coord.Equals(a) && t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me));
-                        foreach (var t in spots)
-                            while (placed < 2 && TokenSupplyLeft(pl, TokenType.Egg) > 0 && CanPlaceTokenOn(t, TokenType.Egg)) { PlaceToken(t.Coord, TokenType.Egg, pl); placed++; }
-                        MarkUsed("swarm_eggs");
-                        Log($"{pl.DisplayName} discarded {c1.Name} to lay {placed} Egg Token(s) (Thoracic Hinges).");
-                        AwardAuthority(me, 1, "Thoracic Hinges");
+                        var combos = AnyResourceCombos(pl, FervorCost);
+                        if (combos.Count == 0 || !IsLegalBuildingTile(pl, Board[a], out _)) return false;
+                        foreach (var r in combos[Mathf.Clamp(o, 0, combos.Count - 1)]) RemoveResources(pl, r, 1);
+                        PlaceBuilding(a, BuildingType.Chrysalis, pl);
+                        MarkUsed("fervor");
+                        Log($"{pl.DisplayName} placed a Chrysalis at {a} (Fervor).");
                         return true;
                     }
                 });
+
+            // Mend the Chrysalis: 1 resource heals a Chrysalis 1 HP (Excavation phase, as often as you pay)
+            Func<UnitInstance, bool> hurtChrysalis = u => u.OwnerPlayerIndex == me && u.Definition.Id == "chrysalis" && u.CurrentHP < u.MaxHP;
+            L.Add(new AbilitySpec
+            {
+                Id = "mend_chrysalis", Name = "Mend a Chrysalis", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                Summary = "In your Excavation phase: pay any 1 resource to repair one of your damaged Chrysalises by 1 HP (as often as you can pay).",
+                Prompt1 = "Click a damaged Chrysalis.",
+                Check = pl => pl.SpendableCount < 1 ? "Needs 1 resource." : AllUnits.Any(hurtChrysalis) ? null : "None of your Chrysalises is damaged.",
+                Legal1 = (pl, t) => t.Units.Any(hurtChrysalis),
+                Choices = (pl, a, b) => new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold }.Where(r => pl.ResourcePile.Contains(r)).Select(r => $"Pay 1 {r}").ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var c = Board[a].Units.FirstOrDefault(hurtChrysalis);
+                    var kinds = new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold }.Where(r => pl.ResourcePile.Contains(r)).ToList();
+                    if (c == null || kinds.Count == 0) return false;
+                    RemoveResources(pl, kinds[Mathf.Clamp(o, 0, kinds.Count - 1)], 1);
+                    c.CurrentHP = Mathf.Min(c.MaxHP, c.CurrentHP + 1);
+                    Log($"{pl.DisplayName} mended the Chrysalis at {a} ({c.CurrentHP}/{c.MaxHP} HP).");
+                    return true;
+                }
+            });
 
             // ---- Main phase ----
             L.Add(new AbilitySpec
             {
                 Id = "ensnare", Name = "Ensnare", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
                 Summary = (HasMutation(p, "mut_abdomen") && Uses("abdomen_free") == 0 ? "Free this time (Abdomen, once per turn)" : "1 Main phase action") +
-                          $" and {EnsnareCost} Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain {EnsnareAuthority} Authority and 1 Feeding.",
+                          $" and {EnsnareCost} Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain 1 Feeding.",
                 Check = pl =>
                 {
                     var why = needQueen(); if (why != null) return why;
@@ -444,75 +501,6 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
             });
-
-            L.Add(new AbilitySpec
-            {
-                Id = "nesting", Name = "Nesting", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Once per turn in your Main phase: discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
-                Prompt1 = "Click one of your Chrysalis tiles.",
-                Check = pl => Uses("nesting") > 0 ? "Already used this turn." : pl.RelicHand.Count == 0 ? "Needs a relic card in your Hand." :
-                              TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
-                Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Egg),
-                Choices = (pl, a, b) => pl.RelicHand.Select(r => $"Discard {r.Name}").ToList(),
-                Run = (pl, a, b, o) =>
-                {
-                    var card = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
-                    pl.RelicHand.Remove(card);
-                    RelicDiscardPile.Add(card);
-                    PlaceToken(a, TokenType.Egg, pl);
-                    MarkUsed("nesting");
-                    Log($"{pl.DisplayName} discarded a relic card to lay an Egg Token at {a} (Nesting).");
-                    return true;
-                }
-            });
-
-            if (HasMutation(p, "mut_mandibles"))
-                L.Add(new AbilitySpec
-                {
-                    Id = "mandibles", Name = "Mandibles", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = $"Once per Main phase, spend {MandiblesCost} Voracity and 1 Gold (or 2 other resources): deal 1 HP to an enemy unit on the Queen's tile, ignoring Defense, with no battle, and gain 1 Authority.",
-                    Check = pl => needQueen() ?? (Uses("mandibles") > 0 ? "Already used this Main phase." : pl.QueenVoracity < MandiblesCost ? $"Needs {MandiblesCost} Voracity." :
-                                  !pl.ResourcePile.Contains(ResourceType.Gold) && pl.SpendableCount < 2 ? "Needs 1 Gold or 2 resources." :
-                                  !qTile().Units.Any(u => u.OwnerPlayerIndex != me) ? "No enemy unit is on the Queen's tile." : null),
-                    Choices = (pl, a, b) =>
-                    {
-                        var o = new List<string>();
-                        var t = qTile(); if (t == null) return o;
-                        foreach (var u in t.Units.Where(x => x.OwnerPlayerIndex != me))
-                        {
-                            string who = $"{Players[u.OwnerPlayerIndex].DisplayName}'s {u.Definition.Name} ({u.CurrentHP} HP)";
-                            if (pl.ResourcePile.Contains(ResourceType.Gold)) o.Add($"Bite {who}, pay 1 Gold");
-                            if (pl.ResourcePile.Count(r => r != ResourceType.Gold) >= 2) o.Add($"Bite {who}, pay 2 other resources");
-                        }
-                        return o;
-                    },
-                    Run = (pl, a, b, o) =>
-                    {
-                        var t = qTile();
-                        var opts = new List<KeyValuePair<UnitInstance, bool>>();
-                        foreach (var u in t.Units.Where(x => x.OwnerPlayerIndex != me))
-                        {
-                            if (pl.ResourcePile.Contains(ResourceType.Gold)) opts.Add(new KeyValuePair<UnitInstance, bool>(u, true));
-                            if (pl.ResourcePile.Count(r => r != ResourceType.Gold) >= 2) opts.Add(new KeyValuePair<UnitInstance, bool>(u, false));
-                        }
-                        if (opts.Count == 0) return false;
-                        var pick = opts[Mathf.Clamp(o, 0, opts.Count - 1)];
-                        if (pick.Value) RemoveResources(pl, ResourceType.Gold, 1);
-                        else for (int i = 0; i < 2; i++) ReturnResourceToDeck(pl.ResourcePile, pl.ResourcePile.FindIndex(r => r != ResourceType.Gold));
-                        pl.QueenVoracity -= MandiblesCost;
-                        MarkUsed("mandibles");
-                        var v = pick.Key;
-                        v.CurrentHP -= 1;
-                        Log($"{pl.DisplayName}'s Queen bit {Players[v.OwnerPlayerIndex].DisplayName}'s {v.Definition.Name} for 1 HP (Mandibles).");
-                        AwardAuthority(me, 1, "Mandibles");
-                        if (v.CurrentHP <= 0)
-                        {
-                            RemoveUnitFromBoard(t, v, me);
-                            QueenFed(pl, new[] { v }, false);
-                        }
-                        return true;
-                    }
-                });
 
             if (HasMutation(p, "mut_scaphism"))
                 L.Add(new AbilitySpec
