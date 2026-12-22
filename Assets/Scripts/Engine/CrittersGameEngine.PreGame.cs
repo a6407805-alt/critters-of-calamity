@@ -267,9 +267,7 @@ namespace CrittersOfCalamity.Engine
             CurrentPhase = TurnPhase.PreGame_ReverseFactionSetup;
             SetupOrder.Clear();
             SetupKinds.Clear();
-            // Capybara Caravan places its 10 streams before anyone sets up (Faction 7 Special Setup)
-            foreach (var capy in Players.Where(pl => pl.Faction.Id == FactionId.CapybaraCaravan))
-            { SetupOrder.Add(capy.PlayerIndex); SetupKinds.Add(SetupStepKind.CapybaraStreams); }
+            // (The Capybara Caravan's special stream setup was removed in 0.8.17: it sets up on the map's own streams.)
             for (int k = Players.Count - 1; k >= 0; k--)
             {
                 int seat = (FirstPlayerIndex + k) % Players.Count;   // last player in turn order first
@@ -296,7 +294,6 @@ namespace CrittersOfCalamity.Engine
             {
                 case FactionId.HordeOfTheMillions: return 2;     // 2 Burrows
                 case FactionId.Necromouser: return 3;            // 3 Miasma Tiles
-                case FactionId.FirestartingSquirrels: return 2;  // the Bunker tile (2 Squirrels), then an adjacent forest tile (1 Squirrel)
                 case FactionId.CarnivorousQueen: return 2;       // the Queen's tile (Queen, Chrysalis, Larvae), then an adjacent forest tile (1 Egg)
                 case FactionId.GlacierKingdom: return 2;         // 2 Glacier Tiles next to each other, 2 Penguins on each, an Igloo on the first
                 default: return 1;
@@ -313,7 +310,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile at least 3 tiles from every other player's units for 3 Tanukis, a Shrine and a random Fallen Leaves tile. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your Miasma Tiles.";
-                case FactionId.FirestartingSquirrels: return "Click a forest tile at least 4 tiles from every other player's units and buildings for your Bunker and 2 Squirrels. Then click a forest tile next to it for 1 more Squirrel. No one else may set up within 3 tiles of your pieces.";
+                case FactionId.FirestartingSquirrels: return "Click a forest tile at least 4 tiles from every other player's units and buildings for your Bunker and 3 Squirrels. No one else may set up within 3 tiles of your pieces.";
                 case FactionId.CapybaraCaravan: return "Click a stream tile with no enemy units for 3 Capybaras, the Capybara Trader and a Wallow.";
                 case FactionId.BriaredFlower: return "Click a forest tile with no enemy units within 4 tiles for the Blooming Briar, 2 Thorned Saplings and a Prickly Thicket.";
                 case FactionId.CarnivorousQueen: return "Click a forest tile at least 3 tiles from every other player's units for the Queen, a Chrysalis and 1 Larvae. Then click a forest tile next to it with no enemy units for 1 Egg Token.";
@@ -528,7 +525,6 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.FirestartingSquirrels:
                     if (terrain != TileTerrainType.Forest) { reason = "Must be a forest tile."; return false; }
                     if (enemyUnitsHere) { reason = "That tile has enemy units."; return false; }
-                    if (picksSoFar.Count > 0 && HexCoord.Distance(picksSoFar[0], c) != 1) { reason = "Your second tile must be next to your Bunker tile."; return false; }
                     return true;
 
                 case FactionId.CapybaraCaravan:
@@ -690,7 +686,7 @@ namespace CrittersOfCalamity.Engine
                 int removedAt = SetupPicks.IndexOf(c);
                 SetupPicks.Remove(c);
                 // Squirrels and the Queen: the second tile has to touch the first, so taking the first back starts over.
-                if ((p.Faction.Id == FactionId.FirestartingSquirrels || p.Faction.Id == FactionId.CarnivorousQueen) && removedAt == 0)
+                if (p.Faction.Id == FactionId.CarnivorousQueen && removedAt == 0)
                     SetupPicks.Clear();
                 OnStateChanged?.Invoke();
                 return true;
@@ -740,16 +736,28 @@ namespace CrittersOfCalamity.Engine
             BeginFirstTurn();
         }
 
-        /// <summary>When a player has no legal setup tile, their pieces go as far from everyone else's as the board allows.</summary>
+        /// <summary>When a player has no legal setup tile, their pieces go on the free tile that suits their faction (forest,
+        /// stream, ruin...) farthest from every other faction's pieces; the outer ring only if nothing inland is free.</summary>
         HexCoord FarthestSetupHome(PlayerState p)
         {
-            bool needsForest = p.Faction.Id != FactionId.GlacierKingdom && p.Faction.Id != FactionId.CapybaraCaravan;
-            var best = Board.Values
-                .Where(t => t.Units.Count == 0 && t.Building == null && t.Overlay == FactionOverlayTileType.None && t.Tokens.Count == 0 && !IsOuterRing(t.Coord) &&
-                            (!needsForest || t.BaseTerrain == TileTerrainType.Forest))
-                .OrderByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex))
-                .ThenBy(t => t.Coord.q).ThenBy(t => t.Coord.r)
-                .FirstOrDefault();
+            Func<HexTileState, bool> suits = t =>
+            {
+                var terr = t.BaseTerrain;
+                switch (p.Faction.Id)
+                {
+                    case FactionId.CapybaraCaravan: return terr == TileTerrainType.Stream;
+                    case FactionId.PlatypusPapacy: return terr == TileTerrainType.Forest || terr == TileTerrainType.Stream;
+                    case FactionId.GlacierKingdom: return terr != TileTerrainType.Ruin;
+                    case FactionId.Kaiser: return terr == TileTerrainType.Ruin;
+                    case FactionId.CurlyTail: case FactionId.GoatCabal: return terr == TileTerrainType.Forest || terr == TileTerrainType.Ruin;
+                    default: return terr == TileTerrainType.Forest;
+                }
+            };
+            Func<HexTileState, bool> free = t => t.Units.Count == 0 && t.Building == null && t.Overlay == FactionOverlayTileType.None && t.Tokens.Count == 0;
+            var pool = Board.Values.Where(t => free(t) && suits(t) && !IsOuterRing(t.Coord)).ToList();
+            if (pool.Count == 0) pool = Board.Values.Where(t => free(t) && suits(t)).ToList();
+            if (pool.Count == 0) pool = Board.Values.Where(t => free(t) && t.BaseTerrain == TileTerrainType.Forest).ToList();
+            var best = pool.OrderByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex)).ThenBy(t => t.Coord.q).ThenBy(t => t.Coord.r).FirstOrDefault();
             return best != null ? best.Coord : AutoSetupAnchors[p.PlayerIndex % AutoSetupAnchors.Length];
         }
 

@@ -234,7 +234,7 @@ namespace CrittersOfCalamity.Model
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
                     S("Disruption", "At most 3 times per game: burn 1 of your resources and 1 Excavation card."),
-                    S("Pyromaniac", "Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
+                    S("Pyromaniac", "Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
                 {
@@ -376,13 +376,14 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
                     S("Survival of the Fittest", "At 2, 4, 7 or 9 Feeding: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation."),
-                    S("Swarm", "Twice: an Egg Token becomes a Larvae."),
-                    S("Thoracic Hinges", "Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.")
+                    S("Swarm", "Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae."),
+                    S("Thoracic Hinges (mutation)", "Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.")
                 },
                 Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile at least 2 tiles away from every enemy unit. You can't Unearth or Assemble relics."), S("Fervor (mutation)", "Once: discard any 2 resources to place a Chrysalis on a legal tile.") },
                 Main = new[]
                 {
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
+                    S("Nesting", "Once per turn: discard a relic card for an Egg Token on a Chrysalis tile (until you draft Thoracic Hinges)."),
                     S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Feeding."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
                     S("Law of Nature", "Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity."),
@@ -448,7 +449,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "The Consul, a rooster of the Republic, turns the old ruins into legion forts. The harder a fortress's legions fight, the stronger the troops it trains.",
                 Objective = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and turn your units into Veterans (1 Authority each). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more, or 2 enemy units removed) to earn its upgrade. Higher tiers train stronger troops, units that keep fighting become Veterans, and the Consul lays roads and bridges your units travel along.",
+                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier: once they have dealt HP or removed enemy units equal to its tier, over any number of turns, it earns its upgrade. Higher tiers train stronger troops, units that keep fighting become Veterans, and the Consul lays roads and bridges your units travel along.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
@@ -470,7 +471,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Earning an upgrade", "Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more or removed 2 or more enemy units, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress."),
+                    S("Earning an upgrade", "Units of a Fortress's tier deal HP or remove enemy units equal to its tier (1 for tier 1, 2 for tier 2), added up over one or many turns. Volley counts for tier 2. An earned upgrade waits until you use it."),
                     S("Eagle Standard", "Your other units on the Consul's tile get +1 Attack."),
                     S("Veterans", "A unit that has used its ability twice or fought 2 battles becomes a Veteran, once: +1 Attack, +1 Defense, +1 HP, and 1 Authority to you."),
                     S("Shield Wall and Command", "A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary."),
@@ -481,7 +482,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Roads under attack", "A faction tile placed on an end of a road or bridge removes it (its placer gains 1 Authority). An enemy unit on an end of an isolated piece can tear it up for any 1 resource (1 Authority)."),
-                    S("Winning on defense", "A battle another player starts still earns a Fortress its upgrade if your side wins."),
+                    S("Fighting on defense", "HP your units deal in a battle another player starts still counts toward Fortress upgrades."),
                     S("Fortress falls", "An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.")
                 },
                 Watch = "Fortresses only go on ruins, and there are only a few. Archers and Bombards are 0/0/1: keep Legionaries in front of them.",

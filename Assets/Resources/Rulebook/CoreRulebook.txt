@@ -87,7 +87,7 @@ Pieces and words
  • Remove: take a piece off the board, back to its owner's supply.
 
 If you're wiped out
-If you have no basic units and no buildings at the start of your Excavation phase (special units still on the board don't count), you may place your building and 2 basic units on a forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).
+If you have no units at all on the board (no basic units and no special units; your buildings don't matter) in your Excavation phase, you may place your building and 2 basic units on a forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, the Cockatrice hatches from its Egg, and the Necro-mouser has no building).
 
 When a deck runs out, its discards are shuffled into a new deck.
 
@@ -356,7 +356,7 @@ A turn, phase by phase
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
  • Disruption: At most 3 times per game: burn 1 of your resources and 1 Excavation card.
- • Pyromaniac: Once per game: 1 Stone and 1 Charcoal. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
+ • Pyromaniac: Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
@@ -546,8 +546,8 @@ A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Hatching: Every Ensnared becomes one of your Larvae.
  • Survival of the Fittest: At 2, 4, 7 or 9 Feeding: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation.
- • Swarm: Twice: an Egg Token becomes a Larvae.
- • Thoracic Hinges: Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.
+ • Swarm: Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae.
+ • Thoracic Hinges (mutation): Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Place a Chrysalis: 2 Wood and 1 Stone on a forest tile at least 2 tiles away from every enemy unit. You can't Unearth or Assemble relics.
@@ -555,6 +555,7 @@ A turn, phase by phase
 
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Move: 1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1.
+ • Nesting: Once per turn: discard a relic card for an Egg Token on a Chrysalis tile (until you draft Thoracic Hinges).
  • Ensnare: 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Feeding.
  • Verdant Voracity: 2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used.
  • Law of Nature: Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity.
@@ -643,7 +644,7 @@ Objective
 Reach 30 Authority first. Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and turn your units into Veterans (1 Authority each). Removing enemy buildings, tokens and special units scores too.
 
 How it fits together
-March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier and win big (2 HP or more, or 2 enemy units removed) to earn its upgrade. Higher tiers train stronger troops, units that keep fighting become Veterans, and the Consul lays roads and bridges your units travel along.
+March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier: once they have dealt HP or removed enemy units equal to its tier, over any number of turns, it earns its upgrade. Higher tiers train stronger troops, units that keep fighting become Veterans, and the Consul lays roads and bridges your units travel along.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -666,12 +667,12 @@ A turn, phase by phase
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Roads under attack: A faction tile placed on an end of a road or bridge removes it (its placer gains 1 Authority). An enemy unit on an end of an isolated piece can tear it up for any 1 resource (1 Authority).
- • Winning on defense: A battle another player starts still earns a Fortress its upgrade if your side wins.
+ • Fighting on defense: HP your units deal in a battle another player starts still counts toward Fortress upgrades.
  • Fortress falls: An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.
 
 
 Words to know
- • Earning an upgrade: Since your previous Excavation phase: your side won a battle (attacking or defending), dealt 2 HP or more or removed 2 or more enemy units, and at least 2 of your units in it were of the Fortress's tier. For a tier 2 Fortress, Archers dealing 2 HP in total with Volley also counts. Each one upgrades only one Fortress.
+ • Earning an upgrade: Units of a Fortress's tier deal HP or remove enemy units equal to its tier (1 for tier 1, 2 for tier 2), added up over one or many turns. Volley counts for tier 2. An earned upgrade waits until you use it.
  • Eagle Standard: Your other units on the Consul's tile get +1 Attack.
  • Veterans: A unit that has used its ability twice or fought 2 battles becomes a Veteran, once: +1 Attack, +1 Defense, +1 HP, and 1 Authority to you.
  • Shield Wall and Command: A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary.

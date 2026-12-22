@@ -8,8 +8,8 @@ namespace CrittersOfCalamity.Engine
 {
     /// <summary>
     /// Faction 12: The Kaiser. Kaiser Rolls builds Fortresses on ruins; each Fortress recruits units of its tier or lower,
-    /// and is upgraded (to tier 3) after units of its tier win a battle dealing 2 HP or more or removing 2 enemy units (or Archers deal 2 HP with
-    /// Volley, for a tier 2 Fortress). Tribute: 1 Authority each End phase per Fortress at tier 2 or higher.
+    /// and is upgraded (to tier 3 at most) once units of its tier have dealt HP or removed enemy units equal to its tier, added up
+    /// over any number of turns (Volley counts for tier 2).
     /// </summary>
     public partial class CrittersGameEngine
     {
@@ -95,7 +95,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- Fortress upgrades ----------------
-        /// <summary>Upgrade credits earned since the Kaiser's last Excavation phase, per Fortress tier (index 1 and 2).</summary>
+        /// <summary>Upgrades earned and not yet used, per Fortress tier (1 and 2).</summary>
         void KaiserEarnCredit(PlayerState p, int tier, string why)
         {
             if (tier < 1 || tier >= FortressMaxTier) return;
@@ -105,23 +105,43 @@ namespace CrittersOfCalamity.Engine
 
         int KaiserCredits(PlayerState p, int tier) => tier == 1 ? p.KaiserCreditsTier1 : tier == 2 ? p.KaiserCreditsTier2 : 0;
 
-        /// <summary>After a battle: upgrade credits, and Martial Law.</summary>
+        /// <summary>Fortress upgrade progress: HP dealt or enemy units removed by units of a tier add up over any number of
+        /// turns; every time a tier's total reaches that tier (1 for a tier 1 Fortress, 2 for tier 2) it earns one upgrade.</summary>
+        void KaiserAddProgress(PlayerState p, int tier, int amount, string why)
+        {
+            if (tier < 1 || tier >= FortressMaxTier || amount <= 0) return;
+            if (tier == 1) p.KaiserProgressTier1 += amount; else p.KaiserProgressTier2 += amount;
+            while ((tier == 1 ? p.KaiserProgressTier1 : p.KaiserProgressTier2) >= tier)
+            {
+                if (tier == 1) p.KaiserProgressTier1 -= 1; else p.KaiserProgressTier2 -= 2;
+                KaiserEarnCredit(p, tier, why);
+            }
+        }
+
+        public int KaiserProgress(PlayerState p, int tier) => tier == 1 ? p.KaiserProgressTier1 : tier == 2 ? p.KaiserProgressTier2 : 0;
+
+        /// <summary>After a battle: upgrade progress for every tier that fought, and Martial Law.</summary>
         void KaiserAfterBattle(PendingBattleState pb)
         {
             KaiserVeteransAfterBattle(pb);
             var report = pb.Report;
+            foreach (var k in new[] { pb.Attacker, pb.Defender }.Where(IsKaiser).Distinct())
+            {
+                bool atk = k == pb.Attacker;
+                var mineUnits = atk ? pb.AttackerUnits : pb.DefenderUnits;
+                var foes = atk ? pb.DefenderUnits : pb.AttackerUnits;
+                int dealt = atk ? pb.DamageToDefender : pb.DamageToAttacker;
+                int removed = foes.Count(u => !pb.Tile.Units.Contains(u));
+                int amount = Mathf.Max(dealt, removed);
+                for (int tier = 1; tier < FortressMaxTier; tier++)
+                    if (mineUnits.Any(u => u.OwnerPlayerIndex == k.PlayerIndex && KaiserUnitTier(u.Definition.Id) == tier))
+                        KaiserAddProgress(k, tier, amount, $"tier {tier} units dealt {dealt} HP and removed {removed} units in a battle");
+            }
             if (report.IsTie) return;
             var winner = pb.AttackerWon ? pb.Attacker : pb.Defender;
             if (!IsKaiser(winner)) return;
             var winnerUnits = pb.AttackerWon ? pb.AttackerUnits : pb.DefenderUnits;
             var loserUnits = pb.AttackerWon ? pb.DefenderUnits : pb.AttackerUnits;
-            // a big win: 2 HP or more dealt, or 2 or more enemy units removed (Frogs burst before they take the damage)
-            int removed = loserUnits.Count(u => !pb.Tile.Units.Contains(u));
-            if (report.WinnerDamageDealt >= 2 || removed >= 2)
-                for (int tier = 1; tier < FortressMaxTier; tier++)
-                    if (winnerUnits.Count(u => u.OwnerPlayerIndex == winner.PlayerIndex && KaiserUnitTier(u.Definition.Id) == tier) >= 2)
-                        KaiserEarnCredit(winner, tier, report.WinnerDamageDealt >= 2 ? $"tier {tier} units won a battle dealing {report.WinnerDamageDealt} HP"
-                                                                                       : $"tier {tier} units won a battle removing {removed} enemy units");
 
             // Martial Law: the Consul's side won: 1 extra HP to one enemy unit in the battle (no cap), then a turn of rest
             if (winner.KaiserMartialLawCooldown == 0 && winnerUnits.Any(u => u.Definition.Id == "consul" && u.CurrentHP > 0 && pb.Tile.Units.Contains(u)))
@@ -148,12 +168,8 @@ namespace CrittersOfCalamity.Engine
             }
         }
 
-        /// <summary>The Kaiser's Excavation phase ends: unused upgrade credits expire.</summary>
-        void KaiserEndOfExcavation(PlayerState p)
-        {
-            if (!IsKaiser(p)) return;
-            p.KaiserCreditsTier1 = p.KaiserCreditsTier2 = 0;
-        }
+        /// <summary>(Earned upgrades no longer expire at the end of the Excavation phase since 0.8.17.)</summary>
+        void KaiserEndOfExcavation(PlayerState p) { }
 
         /// <summary>(Tribute, the 1 Authority per tier 2+ Fortress each End phase, was removed in 0.8.16.)</summary>
         void KaiserEndPhase(PlayerState p) { }
@@ -182,16 +198,8 @@ namespace CrittersOfCalamity.Engine
                 KaiserExperience(u, true);
         }
 
-        /// <summary>Volley damage, counted toward a tier 2 Fortress upgrade.</summary>
-        void KaiserVolleyDamage(PlayerState p, int hp)
-        {
-            p.KaiserVolleyDamage += hp;
-            while (p.KaiserVolleyDamage >= 2)
-            {
-                p.KaiserVolleyDamage -= 2;
-                KaiserEarnCredit(p, 2, "Archers dealt 2 HP with Volley");
-            }
-        }
+        /// <summary>Volley damage (Archers are tier 2), counted toward a tier 2 Fortress upgrade.</summary>
+        void KaiserVolleyDamage(PlayerState p, int hp) => KaiserAddProgress(p, 2, hp, "Archers dealt HP with Volley");
 
         // ---------------- comeback (wiped out) ----------------
         bool KaiserComebackTile(PlayerState p, HexTileState t, out string reason)
@@ -228,12 +236,13 @@ namespace CrittersOfCalamity.Engine
             {
                 Id = "fortress_upgrade", Name = "Upgrade a Fortress", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
                 Summary = "Once per Excavation phase (not your Craft action): pay 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. " +
-                          $"Earned since your last Excavation: tier 1 x{KaiserCredits(p, 1)}, tier 2 x{KaiserCredits(p, 2)}.",
+                          "A tier N Fortress earns its upgrade once units of tier N have dealt N HP or removed N enemy units in all, over any number of turns. " +
+                          $"Earned: tier 1 x{KaiserCredits(p, 1)}, tier 2 x{KaiserCredits(p, 2)} (tier 2 progress {KaiserProgress(p, 2)}/2).",
                 Prompt1 = "Click a Fortress that has earned its upgrade.",
                 Check = pl => Uses("fortress_upgrade") > 0 ? "Already upgraded a Fortress this Excavation phase." :
                               Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." :
                               !FortressesOf(me).Any(t => t.Building.Tier < FortressMaxTier && KaiserCredits(pl, t.Building.Tier) > 0)
-                                  ? "No Fortress has earned an upgrade: units of its tier must win a battle dealing 2 HP or more or removing 2 enemy units (at least 2 of them in it), or Archers deal 2 HP with Volley (tier 2)." : null,
+                                  ? "No Fortress has earned an upgrade: units of its tier must deal HP or remove enemy units equal to its tier (1 for tier 1, 2 for tier 2), added up over any number of turns." : null,
                 Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == me &&
                                     t.Building.Tier < FortressMaxTier && KaiserCredits(pl, t.Building.Tier) > 0,
                 Run = (pl, a, b, o) =>

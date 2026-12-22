@@ -209,8 +209,8 @@ namespace CrittersOfCalamity.Engine
         public bool BlizzardActive;         // until the Glacier player's next Draw phase
         public bool GlacierMovedEnemy;      // Cold Shoulder: a Glacier piece moved an enemy unit since your last End phase
         // Faction 12: The Kaiser
-        public int KaiserCreditsTier1, KaiserCreditsTier2;   // Fortress upgrades earned since the last Excavation phase
-        public int KaiserVolleyDamage;                       // Volley HP toward the next tier 2 credit
+        public int KaiserCreditsTier1, KaiserCreditsTier2;   // Fortress upgrades earned and not yet used
+        public int KaiserProgressTier1, KaiserProgressTier2; // HP dealt or units removed toward the next upgrade of each tier
         public int KaiserMartialLawCooldown;                 // 0 ready, 1 used (rests next turn), 2 resting this turn
         // Faction 13: the Cockatrice
         public List<int> Gizzard = new List<int>();          // eaten gems (GemType), up to 4
@@ -766,6 +766,13 @@ namespace CrittersOfCalamity.Engine
                                     .OrderBy(t => HexCoord.Distance(t.Coord, home)).FirstOrDefault();
                 if (f != null) home = f.Coord;
             }
+            if (p.Faction.Id == FactionId.CapybaraCaravan && Board[home].EffectiveTerrain != TileTerrainType.Stream)
+            {
+                // the Capybaras start on the map's own streams (no special stream setup since 0.8.17): the free stream nearest the anchor
+                var st = Board.Values.Where(t => t.EffectiveTerrain == TileTerrainType.Stream && t.Building == null && !t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex))
+                                     .OrderBy(t => HexCoord.Distance(t.Coord, home)).ThenByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex)).FirstOrDefault();
+                if (st != null) home = st.Coord;
+            }
             if (p.Faction.Id == FactionId.Kaiser)
             {
                 // the Kaiser starts on the free ruin nearest the anchor (farthest from everyone else among equals)
@@ -797,23 +804,11 @@ namespace CrittersOfCalamity.Engine
                             picks.Add(n);
                     break;
                 case FactionId.CarnivorousQueen:
-                case FactionId.FirestartingSquirrels:
                     foreach (var n in home.GetNeighbors())
                         if (picks.Count < 2 && Board.ContainsKey(n) && Board[n].EffectiveTerrain == TileTerrainType.Forest && Board[n].Units.Count == 0 &&
                             Board[n].Overlay == FactionOverlayTileType.None)
                             picks.Add(n);
                     break;
-                case FactionId.CapybaraCaravan:
-                {
-                    // The Capybara home tile must be a stream; make the anchor one if needed.
-                    var homeTile = Board[home];
-                    if (homeTile.EffectiveTerrain != TileTerrainType.Stream && homeTile.Overlay == FactionOverlayTileType.None && StreamTilesLeft(p) > 0)
-                    {
-                        homeTile.Overlay = FactionOverlayTileType.CapybaraStream;
-                        homeTile.OverlayOwnerPlayerIndex = p.PlayerIndex;
-                    }
-                    break;
-                }
             }
             return picks;
         }
@@ -866,10 +861,9 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.FirestartingSquirrels:
-                    // 2 Squirrels and the Bunker on one forest tile, 1 Squirrel on an adjacent forest tile, and 2 Charcoal in all (no Acorn Firestarter)
+                    // 3 Squirrels and the Bunker on one forest tile, and 2 Charcoal in all (no Acorn Firestarter)
                     PlaceBuilding(homeCoord, BuildingType.Bunker, p);
-                    SpawnUnit(homeCoord, "squirrel", p, 2, ignoreStackingLimit: true);
-                    if (picks.Count > 1) SpawnUnit(picks[1], "squirrel", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "squirrel", p, 3, ignoreStackingLimit: true);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     p.ResourcePile.Add(ResourceType.Charcoal);
                     break;
@@ -1640,7 +1634,10 @@ namespace CrittersOfCalamity.Engine
 
                 // 2. Burn structures: remove 1 building or token (never Oil Tokens, never Coins); doubles burn every one on every Fire Tile
                 if (ft.Building != null && !(ft.Building.Type == BuildingType.Bunker && ft.Building.OwnerPlayerIndex == me))
+                {
+                    if (ft.Building.OwnerPlayerIndex != me) NoteBuildingDestroyed(ft);   // a round 1 loss is rebuilt
                     ft.Building = null;
+                }
                 else
                 {
                     var tk = ft.Tokens.FirstOrDefault(k => k.Type != TokenType.Oil && k.Type != TokenType.Coin && k.OwnerPlayerIndex != me);
@@ -2217,12 +2214,12 @@ namespace CrittersOfCalamity.Engine
             Log($"Looted Vault: {p.DisplayName} disassembled '{card.Name}' for {DisassembleLabel(card)}.");
         }
 
-        /// <summary>Part 8 Comeback Mechanic: no basic units and no buildings on the board (special units, like Curly Tail
-        /// or a summoned demon, don't stop it; not the Papacy, which rebuilds its Citadel instead).</summary>
+        /// <summary>Part 8 Comeback Mechanic (since 0.8.17): the same check for every faction, no basic units and no special
+        /// units of yours on the board (buildings don't matter). The Papacy rebuilds its Citadel and the Cockatrice hatches
+        /// from its Egg instead, so they have their own way back.</summary>
         public bool QualifiesForComeback(PlayerState p) =>
-            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.Id != FactionId.Cockatrice && p.Faction.Id != FactionId.ToadstoolApothecaries && p.Faction.PrimaryBuilding != BuildingType.None &&
-            !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !u.Definition.IsSpecialUnit) ||
-                                   (t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex));
+            p.Faction.Id != FactionId.PlatypusPapacy && p.Faction.Id != FactionId.Cockatrice && p.Faction.PrimaryBuilding != BuildingType.None &&
+            !Board.Values.Any(t => t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex));
 
         /// <summary>Whether the player's recruitment building can be crafted on this tile now (Part 4 and Part 15 "Building").</summary>
         public bool IsLegalBuildingTile(PlayerState p, HexTileState t, out string reason)

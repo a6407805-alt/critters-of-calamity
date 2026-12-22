@@ -24,9 +24,9 @@ namespace CrittersOfCalamity.Engine
         public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator", "Supreme" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
         static readonly string[] LawFoods = { "larvae" };
-        static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5, 6 };
-        static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2, 3 };
-        static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5, 6 };
+        public static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5, 6 };
+        public static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2, 3 };
+        public static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5, 6 };
 
         PlayerState QueenPlayer => Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen);
 
@@ -299,9 +299,9 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "swarm", Name = "Swarm (hatch an Egg)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Twice per turn (Thoracic Hinges), in your Draw phase: remove 1 of your Egg Tokens and place 1 Larvae where it was.",
+                Summary = "Once per turn (twice with Thoracic Hinges), in your Draw phase: remove 1 of your Egg Tokens and place 1 Larvae where it was.",
                 Prompt1 = "Click a tile with one of your Egg Tokens.",
-                Check = pl => Uses("swarm") >= 2 ? "You already used Swarm twice this turn." : UnitSupplyLeft(pl, "larvae") <= 0 ? "All 6 Larvae are on the board." : null,
+                Check = pl => Uses("swarm") >= (HasMutation(pl, "mut_thoracic_hinges") ? 2 : 1) ? "You already used Swarm this turn." : UnitSupplyLeft(pl, "larvae") <= 0 ? "All 6 Larvae are on the board." : null,
                 Legal1 = (pl, t) => t.Tokens.Any(k => k.Type == TokenType.Egg && k.OwnerPlayerIndex == me) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
@@ -314,8 +314,32 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // Thoracic Hinges (replaces Nesting): pay any 1 resource to lay 1 Egg Token on the Queen's own tile, once per turn in
-            // the Draw or the Excavation phase (and Swarm hatches a second Egg each turn, above)
+            // Nesting: the Queen's base way to lay Eggs, until Thoracic Hinges is drafted (it replaces Nesting)
+            if (!HasMutation(p, "mut_thoracic_hinges"))
+            L.Add(new AbilitySpec
+            {
+                Id = "nesting", Name = "Nesting", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                Summary = "Once per turn in your Main phase: discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile.",
+                Prompt1 = "Click one of your Chrysalis tiles.",
+                Check = pl => Uses("nesting") > 0 ? "Already used this turn." : pl.RelicHand.Count == 0 ? "Needs a relic card in your Hand." :
+                              TokenSupplyLeft(pl, TokenType.Egg) <= 0 ? "All 8 Egg Tokens are on the board." : null,
+                Legal1 = (pl, t) => t.Building != null && t.Building.Type == BuildingType.Chrysalis && t.Building.OwnerPlayerIndex == me && CanPlaceTokenOn(t, TokenType.Egg),
+                Choices = (pl, a, b) => pl.RelicHand.Select(r => $"Discard {r.Name}").ToList(),
+                Run = (pl, a, b, o) =>
+                {
+                    var card = pl.RelicHand[Mathf.Clamp(o, 0, pl.RelicHand.Count - 1)];
+                    pl.RelicHand.Remove(card);
+                    RelicDiscardPile.Add(card);
+                    PlaceToken(a, TokenType.Egg, pl);
+                    MarkUsed("nesting");
+                    Log($"{pl.DisplayName} discarded a relic card to lay an Egg Token at {a} (Nesting).");
+                    return true;
+                }
+            });
+
+            // Thoracic Hinges (mutation, replaces Nesting once drafted): pay any 1 resource to lay 1 Egg Token on the Queen's own
+            // tile, once per turn in the Draw or the Excavation phase (and Swarm hatches a second Egg each turn, above)
+            if (HasMutation(p, "mut_thoracic_hinges"))
             L.Add(new AbilitySpec
             {
                 Id = "hinges_egg", Name = "Thoracic Hinges (lay an Egg)", Phase = TurnPhase.DrawPhase, Phase2 = TurnPhase.ExcavationPhase, Target = AbilityTarget.None,

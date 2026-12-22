@@ -461,6 +461,47 @@ namespace CrittersOfCalamity.UI
             CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
         }
 
+        /// <summary>The Carnivorous Queen's evolution cheat sheet: every stage with its stats, the Feeding it needs, the
+        /// Voracity and Authority it gives and how many Mutations she has by then. Anyone can open it from the Turn Guide.</summary>
+        void ShowQueenEvolutionSheet(PlayerState q)
+        {
+            var win = SpecialWindow("QueenSheet", new Vector2(0.20f, 0.14f), new Vector2(0.80f, 0.88f));
+            _specialKey = "sheet_queen";
+            Crest(win, FactionId.CarnivorousQueen, new Vector2(0.03f, 0.85f), new Vector2(0.12f, 0.97f));
+            var title = CreateText(win, "Title", "Evolution cheat sheet", 30, TextAnchor.MiddleLeft, new Vector2(0.14f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            title.font = RuinTheme.Display;
+            CreateText(win, "Sub", "Survival of the Fittest: in your Draw phase, once the Queen has the Feeding a stage needs, she evolves. Each evolution makes her 5% bigger.",
+                14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            string[] heads = { "Stage", "Attack / Defense / HP", "Feeding needed", "Voracity", "Authority", "Mutations" };
+            float[] cols = { 0.04f, 0.33f, 0.53f, 0.68f, 0.79f, 0.89f, 0.97f };
+            for (int c = 0; c < heads.Length; c++)
+                CreateText(win, "Head" + c, $"<b>{heads[c]}</b>", 14, TextAnchor.MiddleLeft, new Vector2(cols[c] + 0.01f, 0.73f), new Vector2(cols[c + 1], 0.79f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            int cur = q == null ? 0 : q.QueenStage;
+            for (int st = 1; st <= CrittersGameEngine.QueenTopStage; st++)
+            {
+                float y1 = 0.72f - (st - 1) * 0.105f, y0 = y1 - 0.095f;
+                var row = CreatePanel(win, "Stage" + st, new Vector2(0.04f, y0), new Vector2(0.97f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
+                    st == cur ? Color.Lerp(RuinTheme.PanelRaised, Palette.AuthorityGold, 0.25f) : RuinTheme.PanelRaised);
+                string[] cells =
+                {
+                    $"<b>{st}. {CrittersGameEngine.QueenStageNames[st]}</b>" + (st == cur ? " <color=#E9C46A>(now)</color>" : ""),
+                    $"{CrittersGameEngine.QueenStageAtk[st]} / {CrittersGameEngine.QueenStageDef[st]} / {CrittersGameEngine.QueenStageHp[st]}",
+                    st == 1 ? "start" : CrittersGameEngine.QueenEvolveAt[st].ToString(),
+                    st == 1 ? $"{CrittersGameEngine.QueenStartVoracity} to start" : $"+{CrittersGameEngine.QueenVoracityPerEvolution}",
+                    st == 1 ? "-" : $"+{CrittersGameEngine.EvolveAuthority}",
+                    st == 1 ? "0" : $"+1 ({st - 1} in all)",
+                };
+                for (int c = 0; c < cells.Length; c++)
+                {
+                    float x0 = (cols[c] - 0.04f) / 0.93f + 0.01f, x1 = (cols[c + 1] - 0.04f) / 0.93f;
+                    CreateText(row, "Cell" + c, cells[c], 15, TextAnchor.MiddleLeft, new Vector2(x0, 0f), new Vector2(x1, 1f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                }
+            }
+            CreateText(win, "Note", $"Feeding: +1 for each basic unit she removes or ensnares, +2 for a special unit (meter 0 to {CrittersGameEngine.QueenFeedingMax}). Voracity tops out at {CrittersGameEngine.QueenVoracityMax}.",
+                14, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.13f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
+        }
+
         void GemDiamond(RectTransform parent, GemType g, Vector2 min, Vector2 max)
         {
             var stone = CreatePanel(parent, "Stone", min, max, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, GemColor(g));

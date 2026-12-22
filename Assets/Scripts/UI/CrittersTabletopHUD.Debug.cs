@@ -65,6 +65,7 @@ namespace CrittersOfCalamity.UI
                     RefreshTraderWindow(fake, true); return;
                 }
                 if (parts[0] == "gizzardsheet") { var ck = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.Cockatrice); if (ck != null) ShowGizzardCheatsheet(ck); return; }
+                if (parts[0] == "queensheet") { var qn = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen); ShowQueenEvolutionSheet(qn); return; }
                 if (parts[0] == "uishot") { ScreenCapture.CaptureScreenshot("Builds/UiShot.png"); return; }
                 if (parts[0] == "select" && _boardRenderer != null && parts.Length > 2) { int q, r; if (int.TryParse(parts[1], out q) && int.TryParse(parts[2], out r)) _boardRenderer.SelectHex(new HexCoord(q, r)); return; }
                 if (parts[0] == "actions") { int n = 40; if (parts.Length > 1) int.TryParse(parts[1], out n); StartCoroutine(DebugRandomActions(n)); return; }

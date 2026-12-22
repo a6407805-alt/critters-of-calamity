@@ -96,8 +96,8 @@ namespace CrittersOfCalamity.Model
                 " • <b>Remove:</b> take a piece off the board, back to its owner's supply."),
 
             new Section("If you're wiped out",
-                "If you have no basic units and no buildings at the start of your Excavation phase (special units still on the board don't count), you may place your building and 2 basic units on a " +
-                "forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, and the Necro-mouser has no building).\n\n" +
+                "If you have no units at all on the board (no basic units and no special units; your buildings don't matter) in your Excavation phase, you may place your building and 2 basic units on a " +
+                "forest tile with no enemy units for 1 Wood and 1 Stone, whatever your faction (the Papacy rebuilds its Citadel for the same cost instead, the Cockatrice hatches from its Egg, and the Necro-mouser has no building).\n\n" +
                 "When a deck runs out, its discards are shuffled into a new deck.")
         };
     }

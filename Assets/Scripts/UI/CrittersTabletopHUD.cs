@@ -1183,7 +1183,7 @@ namespace CrittersOfCalamity.UI
                     var forts = _engine.Board.Values.Where(t => t.Building != null && t.Building.Type == BuildingType.Fortress && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList();
                     string tiers = forts.Count == 0 ? "none on the board" : string.Join(", ", forts.Select(t => $"tier {t.Building.Tier} at {t.Coord}"));
                     return $"<b>Fortresses ({forts.Count}/4):</b> {tiers}" +
-                           $"\n<b>Upgrades earned:</b> tier 1 x{p.KaiserCreditsTier1}, tier 2 x{p.KaiserCreditsTier2} | <b>Volley HP toward the next:</b> {p.KaiserVolleyDamage}/2" +
+                           $"\n<b>Upgrades earned:</b> tier 1 x{p.KaiserCreditsTier1}, tier 2 x{p.KaiserCreditsTier2} | <b>Tier 2 progress:</b> {p.KaiserProgressTier2}/2" +
                            $"\n<b>Veterans:</b> {_engine.Board.Values.Sum(t => t.Units.Count(u => u.OwnerPlayerIndex == p.PlayerIndex && u.Veteran))} | <b>Martial Law:</b> {(p.KaiserMartialLawCooldown == 0 ? "ready" : "resting")}";
                 }
                 case FactionId.GlacierKingdom:

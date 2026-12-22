@@ -15,7 +15,7 @@ os.makedirs(SVG_DIR, exist_ok=True)
 
 src = open(os.path.join(ROOT, "Assets", "Scripts", "Model", "RulebookDatabase.cs"), encoding="utf-8").read()
 MUTS = re.findall(r'Id = "(mut_[a-z_]+)", Name = "([^"]+)".*?EffectText = "([^"]+)"', src)
-assert len(MUTS) == 5, MUTS   # Fervor, Membranous Wings, Abdomen, Scaphism, Carapace (since 0.8.16)
+assert len(MUTS) == 6, MUTS   # Fervor, Thoracic Hinges, Membranous Wings, Abdomen, Scaphism, Carapace
 toads = open(os.path.join(ROOT, "Assets", "Scripts", "Engine", "CrittersGameEngine.Toads.cs"), encoding="utf-8").read()
 def potion_text(k):
     m = re.search(r'case "%s": return "([^"]+)"' % k, toads)

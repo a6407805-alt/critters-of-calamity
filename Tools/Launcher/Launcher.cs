@@ -23,8 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyFileVersion("1.4.2.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 4, 1);
+        public static readonly Version LauncherVersion = new Version(1, 4, 2);
         public const string PatchNotesUrl = RawBase + "patchnotes.txt";
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");
@@ -172,8 +172,22 @@ namespace CrittersOfCalamity.Launcher
                 MessageBox.Show(this, "The patch notes couldn't be downloaded. Check your internet connection and try again.", "Patch Notes");
                 return;
             }
-            var f = new PatchNotesForm(text);
-            f.Show(this);
+            try
+            {
+                var f = new PatchNotesForm(text);
+                f.Show(this);
+            }
+            catch (Exception ex)
+            {
+                // Never lose the notes to a display problem: fall back to a plain text window
+                try
+                {
+                    var f = new Form { Text = "Critters of Calamity: Patch Notes", ClientSize = new Size(820, 720), StartPosition = FormStartPosition.CenterParent };
+                    f.Controls.Add(new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, Text = text.Replace("\r\n", "\n").Replace("\n", "\r\n") });
+                    f.Show(this);
+                }
+                catch { MessageBox.Show(this, "The patch notes couldn't be shown: " + ex.Message, "Patch Notes"); }
+            }
         }
 
         /// <summary>The title picture with the game's name drawn across a dark band at the top.</summary>
@@ -623,9 +637,10 @@ namespace CrittersOfCalamity.Launcher
             {
                 Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, DetectUrls = false,
                 BackColor = Theme.Moss850, ForeColor = Theme.Text,
-                Font = Theme.Body(11f)
+                Font = SafeFont("Segoe UI", 11f, FontStyle.Regular)
             };
-            var heading = Theme.Heading(16f);
+            // A RichTextBox draws with GDI, which can't see the fonts embedded in the exe, so the reader uses installed fonts
+            var heading = SafeFont("Georgia", 16f, FontStyle.Bold);
             foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
             {
                 string line = raw.TrimEnd();
@@ -641,6 +656,12 @@ namespace CrittersOfCalamity.Launcher
             var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16), BackColor = Theme.Moss850 };
             pad.Controls.Add(box);
             Controls.Add(pad);
+        }
+
+        static Font SafeFont(string family, float size, FontStyle style)
+        {
+            try { return new Font(family, size, style); }
+            catch { return new Font(FontFamily.GenericSansSerif, size, style); }
         }
     }
 

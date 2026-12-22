@@ -590,7 +590,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Aggressive early game faction that burns down the forest and profits from the chaos, forcing enemies off tiles with fire and disrupting their resources.",
                     HowToScoreAuthority = "Flames of War (after your Fire Tiles resolve in your End phase): 1 Authority for every 1 HP of fire damage to enemy units and for every 2 enemy units the fire moved, at most 3 per End phase. Burning Gold (Disruption or Burn the Deck burns a Gold card): 1 Authority each. Burning a relic card that costs Gold to craft (Disruption, Flameweaver, Ignite): 1 Authority each. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "The Squirrels use Acorn Firestarters to create Fire Tiles that damage enemy units, drive enemies out, and burn the Continent's resources.",
-                    SetupInstructions = "Place 1 Bunker and 2 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Then place 1 Squirrel Unit on a forest tile adjacent to the Bunker tile. Place 2 Charcoal resources in your resource pile. During setup, no other player may place units within 3 tiles of a Bunker.",
+                    SetupInstructions = "Place 1 Bunker and 3 Squirrel Units on a forest tile at least 4 tiles from every other player's units and buildings (no one else may set up within 3 tiles of a Squirrel piece either). Place 2 Charcoal resources in your resource pile. During setup, no other player may place units within 3 tiles of a Bunker.",
                     PrimaryColor = Palette.FromHex("#E85E1C"),   // a slightly more orange take on the Fire Tile color
                     SecondaryColor = Palette.FromHex("#3B322C"),
                     PrimaryBuilding = BuildingType.Bunker,
@@ -614,7 +614,7 @@ namespace CrittersOfCalamity.Model
                     Units = new List<UnitDef>
                     {
                         new UnitDef { Id = "squirrel", Name = "Squirrel", Faction = FactionId.FirestartingSquirrels, IsSpecialUnit = false, BaseAttack = 1, BaseDefense = 0, BaseMaxHP = 1, SupplyCount = 15, SummoningCondition = "Recruit at Bunkers", AbilitiesText = "Acorn Firestarter (Excavation phase, uses your Craft action and your whole Excavation phase: no unearthing, assembling or Bunker that turn): Discard 1 Charcoal + 1 Wood to craft; it sits with your crafted cards; discard 1 crafted Firestarter to place a Fire Tile on a Squirrel's forest tile or a tile with an Oil Token. Fire Tiles (on any turn): when enemies move onto one of your Fire Tiles, 1 of the units that entered takes 1 HP. Unquenchable Spirit: once per Main phase, a Squirrel on a Fire Tile can use 1 Main action to loot it for 1 Charcoal. Flames of War: in your End phase, 1 Authority per 1 HP your fire deals to enemies and per 2 enemy units it drives out (up to 3)." },
-                        new UnitDef { Id = "pyromaniac", Name = "Pyromaniac", Faction = FactionId.FirestartingSquirrels, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Once/game (Main phase): Burn 1 Stone, 1 Charcoal -> Summon on a Fire Tile.", AbilitiesText = "Affinity: Immune to Fire Tiles. Flameweaver: Burn 1 hand card of your choice -> move 1 Fire Tile to an adjacent tile that can take one. Pyromancy: Burn 1W+1G -> place Fire Tile on Pyromaniac's tile. Oil Spill: Burn 1 Charcoal -> place an Oil Token on a tile next to the Pyromaniac, even one with other factions' units, a stream, a ruin or a faction's unique tile. Any tile with an Oil Token can become a Fire Tile (Flameweaver, an Acorn Firestarter, or a fire spreading onto it)." }
+                        new UnitDef { Id = "pyromaniac", Name = "Pyromaniac", Faction = FactionId.FirestartingSquirrels, IsSpecialUnit = true, BaseAttack = 2, BaseDefense = 0, BaseMaxHP = 2, SupplyCount = 1, SummoningCondition = "Main phase, while there are 2 or more Fire Tiles on the board: summon on a Fire Tile (no cost).", AbilitiesText = "Affinity: Immune to Fire Tiles. Flameweaver: Burn 1 hand card of your choice -> move 1 Fire Tile to an adjacent tile that can take one. Pyromancy: Burn 1W+1G -> place Fire Tile on Pyromaniac's tile. Oil Spill: Burn 1 Charcoal -> place an Oil Token on a tile next to the Pyromaniac, even one with other factions' units, a stream, a ruin or a faction's unique tile. Any tile with an Oil Token can become a Fire Tile (Flameweaver, an Acorn Firestarter, or a fire spreading onto it)." }
                     }
                 },
 
@@ -628,7 +628,7 @@ namespace CrittersOfCalamity.Model
                     ShortSummary = "Peaceful economic faction that expands the stream network and profits from enemy movements through guests and trade.",
                     HowToScoreAuthority = "Customary Greeting (once in your End phase, if any player has a Guest unit): 1 Authority (at most 1 per turn). Traveling Caravan (another player buys a Traded Good from your Trader's stall): 1 Authority each sale, and 1 more each time a Traded Good's effect is used. Removing enemy buildings, tokens and special units.",
                     LoreDescription = "At the bottom of the stream are remnants of the Ananke, and the capybaras dredge that memory up one relic at a time and sell those relics using their merchants.",
-                    SetupInstructions = "Special Setup (before any other player sets up): Place 4 Stream Tiles one at a time onto forest tiles (the other 8 stay in your supply), each adjacent to another Stream Tile and never on the outer ring of the map. Regular Setup: Place 3 Capybara units, the Capybara Trader, and 1 Wallow on a stream tile.",
+                    SetupInstructions = "Place 3 Capybara units, the Capybara Trader, and 1 Wallow on a stream tile.",
                     PrimaryColor = Palette.FromHex("#68B5D6"),
                     SecondaryColor = Palette.FromHex("#5BC0BE"),
                     PrimaryBuilding = BuildingType.Wallow,
@@ -651,7 +651,7 @@ namespace CrittersOfCalamity.Model
                     {
                         "3 Wallows", "Traded Goods Deck (7 cards)", "Riverkeeper's Pact gear (3 cards: Deluge, Gracious Host, Retribution)",
                         "1 Riverkeeper special unit", "1 Capybara Trader special unit",
-                        "15 Capybara units", "12 Stream Tiles (4 placed at setup, 8 left in the supply; a Stream Tile never goes on a tile that is already a stream)"
+                        "15 Capybara units", "12 Stream Tiles (all start in the supply; a Stream Tile never goes on a tile that is already a stream)"
                     },
                     Units = new List<UnitDef>
                     {
@@ -778,8 +778,8 @@ namespace CrittersOfCalamity.Model
                     SpeciesTraits = new List<string>
                     {
                         "Darwinism: In your Main phase, if the Queen is off the board, remove 1 Egg Token and 1 Larvae to place her on a Chrysalis tile at her current Stage, with half her maximum HP (rounded up).",
-                        "Thoracic Hinges: Once per turn, in your Draw or Excavation phase, discard any 1 resource to place 1 Egg Token on the Queen's tile. Swarm can hatch 2 Eggs each turn.",
-                        "Swarm: Twice per turn (Thoracic Hinges), in your Draw phase, remove 1 Egg Token and place 1 Larvae where it was.",
+                        "Nesting: Once per turn in your Main phase, discard 1 relic card from your Hand to place an Egg Token on a Chrysalis tile. (Drafting the Thoracic Hinges mutation replaces Nesting.)",
+                        "Swarm: Once per turn (twice with Thoracic Hinges), in your Draw phase, remove 1 Egg Token and place 1 Larvae where it was.",
                         "Lack of Humanity: You cannot use the Assemble action or unearth relics.",
                         "Stalker: when the Queen moves on her own (not with her Larvae), one Move action can cover 2 forest tiles (the tile in between must be forest too).",
                         "Voracity Meter (max 15): +5 every time the Queen evolves. It is spent on her abilities (Ensnare 1, Verdant Voracity 2, Membranous Wings 1); Law of Nature gives 2 back. She starts with 6. Every evolution also gives 3 Authority and makes the Queen 5% bigger.",
@@ -794,7 +794,7 @@ namespace CrittersOfCalamity.Model
                     },
                     MaterialsManifest = new List<string>
                     {
-                        "1 Voracity and Feeding Meter", "5 Carnivorous Queen Stage Cards", "Equipment Mutation Deck (5 cards)",
+                        "1 Voracity and Feeding Meter", "5 Carnivorous Queen Stage Cards", "Equipment Mutation Deck (6 cards)",
                         "1 Carnivorous Queen Special Unit Piece", "6 Larvae Unit Pieces", "8 Ensnared Unit Pieces", "8 Egg Tokens", "3 Chrysalis Unit Pieces"
                     },
                     Units = new List<UnitDef>
@@ -807,6 +807,7 @@ namespace CrittersOfCalamity.Model
                     Equipment = new List<EquipmentDef>
                     {
                         new EquipmentDef { Id = "mut_fervor", Name = "Fervor", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once per Excavation phase, you may discard any 2 resources to place 1 Chrysalis on a legal tile." },
+                        new EquipmentDef { Id = "mut_thoracic_hinges", Name = "Thoracic Hinges", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Replaces Nesting. Once per turn, in your Draw or Excavation phase, discard any 1 resource to place 1 Egg Token on the Queen's tile. Swarm can hatch 2 Eggs each turn." },
                         new EquipmentDef { Id = "mut_membranous_wings", Name = "Membranous Wings", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "After the Queen attacks or Ensnares (never when she is attacked), you may spend 1 Voracity to move her up to 2 tiles. Each time she flies, gain 1 Authority." },
                         new EquipmentDef { Id = "mut_abdomen", Name = "Abdomen", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Once per turn, Ensnare without using a Main phase action (it still costs 1 Voracity and still gives 1 Feeding)." },
                         new EquipmentDef { Id = "mut_scaphism", Name = "Scaphism", Faction = FactionId.CarnivorousQueen, TargetUnitId = "carnivorous_queen", MaxPerUnit = 1, SupplyCount = 1, Cost = new ResourceCost(), EffectText = "Spend 1 Main phase action to remove 1 Ensnared or 1 Larvae from the board: the Queen gains 2 Voracity and you gain 1 Authority." },
@@ -878,7 +879,7 @@ namespace CrittersOfCalamity.Model
                     BuildingRules = "Fortress: Craft (1 Stone) on a ruin tile that has no building, with any of your units on it and no enemy units (the Consul needn't be there); it starts at tier 1 and you gain 2 Authority. Only on ruins, one per ruin. Recruit (Dictator): each Fortress places 1 unit of your choice from its tier or any lower tier (tier 1: Legionary, Centurion; tier 2: also Archer, Cavalry; tier 3: also Bombard, Praetor). Upgrade a Fortress: once per Excavation phase (not your Craft action), pay 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. A Fortress on a ruin stops other players from looting it.",
                     SpeciesTraits = new List<string>
                     {
-                        "Fortress tiers: a Fortress has earned an upgrade when, since your previous Excavation phase, your side won a battle (attacking or defending), dealt 2 HP or more or removed 2 or more enemy units, and at least 2 of your units in it were of that Fortress's tier; or, for a tier 2 Fortress, your Archers dealt 2 HP or more in total with Volley. Each qualifying battle or Volley total upgrades only one Fortress of that tier.",
+                        "Fortress tiers: a tier 1 Fortress earns its upgrade once your tier 1 units have dealt 1 HP or removed 1 enemy unit, and a tier 2 Fortress once your tier 2 units have dealt 2 HP or removed 2 enemy units, added up over one or many turns (in any battle they fight, attacking or defending; Archers' Volley counts for tier 2). Each upgrade earned is used on one Fortress of that tier, and it stays until you use it.",
                         "Veterans: the first time one of your units has used its ability twice or fought 2 battles, it becomes a Veteran: +1 Attack, +1 Defense and +1 HP (once) and you gain 1 Authority.",
                         "Roads and Bridges (6 roads, 2 bridges): once per turn, after the Consul ends a Move on an empty tile (no enemy units, no building), you may pay 1 Wood to lay 2 pieces, each joining his tile, or the end of the first piece, to a neighbouring tile. A piece that touches a stream is a bridge; the others are roads. The Consul's units (only his) travel along the joined network of roads, bridges and Fortresses (Fortresses within 2 tiles of each other are linked) in one Move action, at most 4 road or bridge steps.",
                         "Return the Consul: in your Excavation phase, if the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.",

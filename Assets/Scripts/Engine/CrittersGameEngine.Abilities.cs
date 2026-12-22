@@ -1233,15 +1233,13 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "summon_pyromaniac", Name = "Summon the Pyromaniac", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "When the Pyromaniac isn't on the board: burn 1 Stone and 1 Charcoal to summon the Pyromaniac on a Fire Tile.",
+                Summary = "When the Pyromaniac isn't on the board and there are 2 or more Fire Tiles on the board: summon the Pyromaniac on a Fire Tile (no cost).",
                 Prompt1 = "Click a Fire Tile.",
                 Check = pl => OnBoard(pl, "pyromaniac") ? "The Pyromaniac is already on the board." :
-                              !CanAfford(pl, new ResourceCost(stone: 1, charcoal: 1)) ? "Needs 1 Stone and 1 Charcoal." : null,
+                              Board.Values.Count(t => t.Overlay == FactionOverlayTileType.Fire) < 2 ? "Needs 2 or more Fire Tiles on the board." : null,
                 Legal1 = (pl, t) => fire(t) && CanAddUnitToTile(t, me),
                 Run = (pl, a, b, o) =>
                 {
-                    pl.ResourcePile.Remove(ResourceType.Stone); BurnedResources.Add(ResourceType.Stone);
-                    pl.ResourcePile.Remove(ResourceType.Charcoal);   // spent Charcoal goes back to the Charcoal supply
                     pl.PyromaniacSummonedOnce = true;
                     SpawnUnit(a, "pyromaniac", pl, 1);
                     Log($"{pl.DisplayName} summoned the Pyromaniac at {a}.");

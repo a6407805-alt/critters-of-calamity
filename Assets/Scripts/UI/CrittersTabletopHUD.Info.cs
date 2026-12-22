@@ -248,7 +248,7 @@ namespace CrittersOfCalamity.UI
         {
             if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return; }
             if (_specialWindow != null && _specialKey == null) { CloseSpecialWindow(); ClearTileState(); return; }
-            if (_specialWindow != null && _specialKey == "sheet_gizzard") { CloseSpecialWindow(); RefreshChoicePopup(); return; }
+            if (_specialWindow != null && (_specialKey == "sheet_gizzard" || _specialKey == "sheet_queen")) { CloseSpecialWindow(); RefreshChoicePopup(); return; }
             if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
             if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
             if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
@@ -953,8 +953,8 @@ namespace CrittersOfCalamity.UI
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
                     return "Fortress: built for 1 Stone on a ruin with no building, held by one of your units with no enemy units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
-                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) after at least 2 units of its tier win a battle dealing 2 HP or more or removing 2 enemy units, " +
-                           "or, at tier 2, after Archers deal 2 HP with Volley. Other players can't loot its ruin.";
+                           "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) once units of its tier have dealt HP or removed enemy units equal to its tier, added up over any number of turns, " +
+                           "Volley counts for tier 2. Other players can't loot its ruin.";
                 case BuildingType.Bunker:
                     return "Bunker: craft for 2 Stone on a tile with a Squirrel. Fire Tiles can never damage or burn the Bunker, and the Squirrel units on the Bunker's tile can't be damaged or moved by a Fire Tile. Recruit places 1 Squirrel at each Bunker.";
             }

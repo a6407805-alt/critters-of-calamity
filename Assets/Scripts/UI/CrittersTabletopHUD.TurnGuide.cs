@@ -578,6 +578,10 @@ namespace CrittersOfCalamity.UI
             if (p.Faction.Id == FactionId.Cockatrice && abilities.Any(x => x.Id == "gizzard"))
                 GuideButton("   <b>Gizzard cheatsheet</b> <size=14>(which gems each combination needs)</size>", new Color(0.22f, 0.26f, 0.34f, 1f),
                     () => ShowGizzardCheatsheet(p), 40f);
+            // the Carnivorous Queen: every stage of her evolution at a glance
+            if (p.Faction.Id == FactionId.CarnivorousQueen)
+                GuideButton("   <b>Evolution cheat sheet</b> <size=14>(stages, stats, Feeding, Voracity, Mutations)</size>", new Color(0.22f, 0.26f, 0.34f, 1f),
+                    () => ShowQueenEvolutionSheet(p), 40f);
         }
 
         /// <summary>The Turn Guide's colors for a faction's own abilities: its faction color, kept bright enough to read as
@@ -696,7 +700,7 @@ namespace CrittersOfCalamity.UI
                 {
                     _guideHint.text = _moveSelection.Count == 0
                         ? $"<b>Move</b> from {_tileActionOrigin}: tick the box [  ] next to each unit you want to move, then click a green tile."
-                        : $"<b>Move</b> from {_tileActionOrigin}: {_moveSelection.Count} unit{(_moveSelection.Count == 1 ? "" : "s")} ticked. Tick more, or click a green tile.";
+                        : $"<b>Move</b> from {_tileActionOrigin}: {_moveSelection.Count} unit{(_moveSelection.Count == 1 ? "" : "s")} going (all start ticked). Untick any that should stay, then click a green tile.";
                     var tile = _engine.Board[_tileActionOrigin];
                     var movable = tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(x) && !x.CannotMoveThisTurn).ToList();
                     if (movable.Count > 1)
@@ -712,7 +716,7 @@ namespace CrittersOfCalamity.UI
                     foreach (var u in tile.Units.Where(x => x.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(x)))
                     {
                         var unit = u;
-                        bool on = _moveSelection.Contains(u.InstanceId);   // nothing is ticked to start: tick the ones that go
+                        bool on = _moveSelection.Contains(u.InstanceId);   // every movable unit starts ticked
                         string state = u.CannotMoveThisTurn ? " <size=13>(can't move this turn)</size>" : "";
                         GuideButton($"{(on ? "[x]" : "[  ]")} {u.Definition.Name} ({u.CurrentHP} HP){state}", on ? new Color(0.20f, 0.32f, 0.44f, 1f) : new Color(0.18f, 0.18f, 0.22f, 1f),
                             () => ToggleMoveUnit(unit, tile, p), 32f, !u.CannotMoveThisTurn);
@@ -860,10 +864,9 @@ namespace CrittersOfCalamity.UI
                     if (!_engine.Board[coord].Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u))) return true;
                     _tileActionOrigin = coord;
                     _moveSelection.Clear();
-                    {   // a lone unit that can move is ticked for you
-                        var lone = _engine.Board[coord].Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u) && !u.CannotMoveThisTurn).ToList();
-                        if (lone.Count == 1) _moveSelection.Add(lone[0].InstanceId);
-                    }
+                    // every unit there that can move starts ticked; untick the ones that stay
+                    foreach (var u in _engine.Board[coord].Units.Where(u => u.OwnerPlayerIndex == p.PlayerIndex && !NeverMoves(u) && !u.CannotMoveThisTurn))
+                        _moveSelection.Add(u.InstanceId);
                     _tileAction = TileAction.MoveTo;
                     RefreshTurnGuide();
                     return true;
