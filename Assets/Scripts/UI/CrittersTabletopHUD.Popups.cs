@@ -156,6 +156,8 @@ namespace CrittersOfCalamity.UI
             var pope = _engine != null && !_engine.IsPreGame
                 ? _engine.Players.FirstOrDefault(p => p.Faction != null && (p.Faction.Id == FactionId.PlatypusPapacy || _debugCrusadeAny) && (p.CrusadeActive || p.CrusadeTurnsRemaining > 0))
                 : null;
+            // with the UI Toolkit HUD the Crusade shows as a box beside Purgatory and the Cauldron instead
+            if (ToolkitOn) pope = null;
             _crusadePanel.SetActive(pope != null);
             if (pope == null) return;
             int crusadeTurns = pope.CrusadeActive ? pope.CrusadeTurnsRemaining + 1 : pope.CrusadeTurnsRemaining;
@@ -190,8 +192,8 @@ namespace CrittersOfCalamity.UI
                 " • +1 extra Authority for removing an enemy building, token or special unit.",
                 " • Winning a battle gives 1 Faith."
             };
-            if (pope.PlatyPopeLevel >= 4)
-                lines.Add(" • Level 4: each enemy unit Crusaders remove gives 1 Authority (and enemies gain 1 per Crusader they remove).");
+            if (pope.PlatyPopeLevel >= 2)
+                lines.Add(" • Level 2+: each enemy unit Crusaders remove gives 1 Authority (and enemies gain 1 per Crusader they remove).");
             _crusadeText.text = string.Join("\n", lines);
         }
     }

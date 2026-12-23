@@ -308,6 +308,8 @@ namespace CrittersOfCalamity.Engine
             if (p == null || p.Faction == null) return null;
             if (p.Faction.Id == FactionId.CarnivorousQueen) return $"Egg Tokens left: {TokenSupplyLeft(p, TokenType.Egg)} of 8";
             if (p.Faction.Id == FactionId.Kaiser) return "Each Fortress trains 1 unit of its tier or lower (you choose).";
+            if (p.Faction.Id == FactionId.Cockatrice) return CockatriceUnit(p) != null ? "The Cockatrice is on the board: nothing to hatch." :
+                Board.Values.Any(t => t.Building != null && t.Building.Type == BuildingType.CockatriceEgg && t.Building.OwnerPlayerIndex == p.PlayerIndex) ? "Your Egg is ready to hatch." : "No Egg yet: lay one in your Excavation phase.";
             var ids = p.Faction.Id == FactionId.PlatypusPapacy ? new[] { "pilgrim", "crusader" }
                     : p.Faction.Units.Where(u => !u.IsSpecialUnit).Take(1).Select(u => u.Id).ToArray();
             var parts = ids.Select(id => { var d = p.Faction.Units.First(u => u.Id == id); return $"{d.Name}: {UnitSupplyLeft(p, id)} of {d.SupplyCount}"; });
@@ -555,6 +557,7 @@ namespace CrittersOfCalamity.Engine
                 case FactionId.ToadstoolApothecaries: AddApothecary(L, p, me); break;
                 case FactionId.ShrewdNegotiators: AddNegotiators(L, p, me); break;
             }
+            AddBorrowedAbilities(L, p, me);
             AddGeneral(L, p, me);
             AddRoadRemoval(L, p, me);
             AddShinyPassing(L, p, me);
@@ -565,6 +568,73 @@ namespace CrittersOfCalamity.Engine
             AddWallAttack(L, p, me);
             AddTradedGoods(L, p, me);
             return L;
+        }
+
+        // ---------------- stolen units' own abilities ----------------
+        /// <summary>The abilities a unit carries with it when another player owns it (a Contracted unit from the stall).</summary>
+        static readonly Dictionary<string, string[]> UnitAbilityIds = new Dictionary<string, string[]>
+        {
+            { "warband", new[] { "loyalty" } }, { "curly_tail", new[] { "taunt", "war_axe_battle" } },
+            { "millions", new[] { "gluttony" } }, { "king_of_the_millions", new[] { "rabbit_hill" } },
+            { "crusader", new[] { "holy_relic" } },
+            { "tanuki", new[] { "scampering" } }, { "band_of_troublemakers", new[] { "belly_drums" } },
+            { "skeleton", new[] { "bad_news" } }, { "the_bloat", new[] { "necrosis" } },
+            { "squirrel", new[] { "craft_firestarter", "firestarter" } }, { "pyromaniac", new[] { "flameweaver", "pyromancy" } },
+            { "capybara", new[] { "capy_forage" } }, { "capybara_trader", new[] { "peddling", "dredge" } },
+            { "riverkeeper", new[] { "riverkeeper_rejuvenate", "riverkeeper_pact", "rk_deluge", "rk_gracious_host", "rk_retribution" } },
+            { "thorned_seed", new[] { "bloom", "half_bloom" } }, { "blooming_briar", new[] { "barrage", "barrage_clear", "lashing", "wither" } },
+            { "goat", new[] { "invocation", "canto_inferno" } }, { "faust", new[] { "bargain" } }, { "the_midian", new[] { "all_turns_to_gold" } },
+            { "serpentine_sovereign", new[] { "royal_decree" } }, { "lord_of_war", new[] { "onslaught" } },
+            { "carnivorous_queen", new[] { "ensnare" } },
+            { "penguin", new[] { "slide" } }, { "emperor_penguin", new[] { "deep_sea_fishing" } },
+            { "archer", new[] { "volley" } }, { "bombard", new[] { "siege" } },
+            { "cockatrice", new[] { "oh_shiny" } }, { "toad_alchemist", new[] { "croak" } },
+            { "mole", new[] { "abduction" } }, { "shrew", new[] { "bounty" } },
+        };
+
+        /// <summary>A Contracted unit (bought from the stall) keeps its own abilities. Its old faction's abilities are built for
+        /// its new owner and only that unit's ones are kept; each still checks every requirement (its own pieces, tiles, costs),
+        /// so it works only when the new owner meets them.</summary>
+        private void AddBorrowedAbilities(List<AbilitySpec> L, PlayerState p, int me)
+        {
+            var mine = AllUnits.Where(u => u.OwnerPlayerIndex == me && u.Contracted && u.Definition.Faction != p.Faction.Id).ToList();
+            if (mine.Count == 0) return;
+            foreach (var grp in mine.GroupBy(u => u.Definition.Faction))
+            {
+                var want = new HashSet<string>(grp.SelectMany(u => UnitAbilityIds.TryGetValue(u.Definition.Id, out var ids) ? ids : new string[0]));
+                if (want.Count == 0) continue;
+                var tmp = new List<AbilitySpec>();
+                try
+                {
+                    switch (grp.Key)
+                    {
+                        case FactionId.CurlyTail: AddCurlyTail(tmp, p, me); break;
+                        case FactionId.HordeOfTheMillions: AddHorde(tmp, p, me); break;
+                        case FactionId.PlatypusPapacy: AddPapacy(tmp, p, me); break;
+                        case FactionId.TroubleMakingTanukis: AddTanukis(tmp, p, me); break;
+                        case FactionId.Necromouser: AddNecromouser(tmp, p, me); break;
+                        case FactionId.FirestartingSquirrels: AddSquirrels(tmp, p, me); break;
+                        case FactionId.CapybaraCaravan: AddCapybara(tmp, p, me); AddRiverkeeperPact(tmp, p, me); break;
+                        case FactionId.BriaredFlower: AddBriar(tmp, p, me); break;
+                        case FactionId.GoatCabal: AddGoat(tmp, p, me); break;
+                        case FactionId.CarnivorousQueen: AddQueen(tmp, p, me); break;
+                        case FactionId.GlacierKingdom: AddGlacier(tmp, p, me); break;
+                        case FactionId.Kaiser: AddKaiser(tmp, p, me); break;
+                        case FactionId.Cockatrice: AddCockatrice(tmp, p, me); break;
+                        case FactionId.ToadstoolApothecaries: AddApothecary(tmp, p, me); break;
+                        case FactionId.ShrewdNegotiators: AddNegotiators(tmp, p, me); break;
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning($"[Abilities] Couldn't build a stolen unit's abilities: {e.Message}"); continue; }
+                foreach (var s in tmp)
+                {
+                    if (!want.Contains(s.Id) || L.Any(x => x.Id == s.Id)) continue;
+                    var check = s.Check;
+                    s.Check = pl => { try { return check?.Invoke(pl); } catch { return "This stolen unit can't use that right now."; } };
+                    s.Name += " (stolen)";
+                    L.Add(s);
+                }
+            }
         }
 
         // ---------------- Curly Tail's Warband ----------------

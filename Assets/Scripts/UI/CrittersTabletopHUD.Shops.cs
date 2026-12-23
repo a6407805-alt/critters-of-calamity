@@ -119,8 +119,8 @@ namespace CrittersOfCalamity.UI
         static readonly string[] DealPrices = { "1 resource", "2 resources", "2 resources", "1 resource", "1 resource", "1 resource" };
         static readonly string[] DealTexts =
         {
-            "A Thug, a Bandit or a Sapper (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
-            "Any 2 of them (Thugs, Bandits, Sappers) come up through the Mole's tunnels and fight for you for 2 of your turns.",
+            "A Thug, a Thief or a Snitch (your choice) comes up through the Mole's tunnels onto one of your tiles and fights for you for 2 of your turns.",
+            "Any 2 of them (Thugs, Thieves, Snitches) come up through the Mole's tunnels and fight for you for 2 of your turns.",
             "Mark an enemy unit with a Weak Point: in its next battle it takes 1 extra HP.",
             "One of your units gets +1 movement this turn. On your next turn it crashes: it can't move or attack.",
             "All your hired mercenaries stay 2 more of your turns.",
@@ -167,6 +167,12 @@ namespace CrittersOfCalamity.UI
                     RefreshTurnGuide();
                 });
             }
+            // the mercenaries for hire, with their stats and abilities, so a buyer knows what each one does
+            var mercBox = CreatePanel(win, "Mercs", new Vector2(0.64f, 0.11f), new Vector2(0.97f, 0.50f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.06f, 0.05f, 0.04f, 0.86f));
+            var mercText = CreateText(mercBox, "MercText", "<b><color=#F2B83B>MERCENARIES FOR HIRE</color></b>\n" +
+                string.Join("\n", CrittersGameEngine.MercIds.Select(id => $"{CrittersGameEngine.MercCard(neg, id)} ({_engine.MercsForHire(neg, id)} left)")),
+                13, TextAnchor.UpperLeft, Vector2.zero, Vector2.one, new Vector2(10f, 8f), new Vector2(-10f, -8f), RuinTheme.Cream);
+            mercText.resizeTextForBestFit = true; mercText.resizeTextMinSize = 9; mercText.resizeTextMaxSize = 13;
             CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
         }
@@ -463,13 +469,60 @@ namespace CrittersOfCalamity.UI
 
         /// <summary>The Carnivorous Queen's evolution cheat sheet: every stage with its stats, the Feeding it needs, the
         /// Voracity and Authority it gives and how many Mutations she has by then. Anyone can open it from the Turn Guide.</summary>
-        void ShowQueenEvolutionSheet(PlayerState q)
+        void ShowQueenEvolutionSheet(PlayerState q) => ShowQueenEvolutionSheet(q, false);
+
+        /// <summary>The Queen's cheat sheet, with two tabs: the 5 stages, and the Mutation cards she can draft when she evolves.</summary>
+        void ShowQueenEvolutionSheet(PlayerState q, bool mutationsTab)
         {
             var win = SpecialWindow("QueenSheet", new Vector2(0.20f, 0.14f), new Vector2(0.80f, 0.88f));
             _specialKey = "sheet_queen";
             Crest(win, FactionId.CarnivorousQueen, new Vector2(0.03f, 0.85f), new Vector2(0.12f, 0.97f));
-            var title = CreateText(win, "Title", "Evolution cheat sheet", 30, TextAnchor.MiddleLeft, new Vector2(0.14f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            var title = CreateText(win, "Title", mutationsTab ? "Evolution cheat sheet: Mutation cards" : "Evolution cheat sheet", 30, TextAnchor.MiddleLeft, new Vector2(0.14f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             title.font = RuinTheme.Display;
+            // tabs along the bottom, either side of Close: Stages and Mutation cards
+            CreateButton(win, "TabStages", "Stages", new Vector2(0.12f, 0.03f), new Vector2(0.36f, 0.11f),
+                mutationsTab ? Palette.UIPanelMid : Palette.UIButtonWarm, () => ShowQueenEvolutionSheet(q, false));
+            CreateButton(win, "TabMutations", "Mutation cards", new Vector2(0.64f, 0.03f), new Vector2(0.88f, 0.11f),
+                mutationsTab ? Palette.UIButtonWarm : Palette.UIPanelMid, () => ShowQueenEvolutionSheet(q, true));
+            if (mutationsTab)
+            {
+                var queenFaction = q != null ? q.Faction : RulebookDatabase.GetAllFactions().First(f => f.Id == FactionId.CarnivorousQueen);
+                var muts = queenFaction.Equipment.ToList();
+                CreateText(win, "SubM", "Each evolution drafts 1 of these Mutation cards (the ones she already grew can't be drafted again). Look ahead and plan which you want.",
+                    14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+                int n = muts.Count, perRow = 3;
+                for (int i = 0; i < n; i++)
+                {
+                    var m = muts[i];
+                    bool had = q != null && q.QueenMutations.Contains(m.Id);
+                    int col = i % perRow, rowN = i / perRow;
+                    float x0 = 0.04f + col * 0.315f, x1 = x0 + 0.30f;
+                    float y1 = 0.79f - rowN * 0.335f, y0 = y1 - 0.32f;
+                    var cell = CreatePanel(win, "Mut" + i, new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
+                        had ? Color.Lerp(RuinTheme.PanelRaised, Palette.AuthorityGold, 0.25f) : RuinTheme.PanelRaised);
+                    var tex = RelicArt.Get(m.Id);
+                    if (tex != null)
+                    {
+                        // the card art keeps its shape inside a holder on the left of the box (the fitter sizes to its parent)
+                        var holder = new GameObject("ArtHolder", typeof(RectTransform));
+                        holder.transform.SetParent(cell, false);
+                        var hr = holder.GetComponent<RectTransform>();
+                        hr.anchorMin = new Vector2(0.02f, 0.04f); hr.anchorMax = new Vector2(0.38f, 0.96f); hr.offsetMin = Vector2.zero; hr.offsetMax = Vector2.zero;
+                        var artGo = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
+                        artGo.transform.SetParent(holder.transform, false);
+                        var art = artGo.GetComponent<RectTransform>();
+                        art.anchorMin = Vector2.zero; art.anchorMax = Vector2.one; art.offsetMin = Vector2.zero; art.offsetMax = Vector2.zero;
+                        var img = artGo.GetComponent<RawImage>(); img.texture = tex; img.raycastTarget = false;
+                        artGo.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                        artGo.GetComponent<AspectRatioFitter>().aspectRatio = RelicArt.Aspect;
+                    }
+                    var txt = CreateText(cell, "Text", $"<b>{m.Name}</b>" + (had ? " <color=#E9C46A>(grown)</color>" : "") + $"\n{m.EffectText}", 13, TextAnchor.UpperLeft,
+                        new Vector2(tex != null ? 0.41f : 0.04f, 0.04f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                    txt.resizeTextForBestFit = true; txt.resizeTextMinSize = 9; txt.resizeTextMaxSize = 13;
+                }
+                CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
+                return;
+            }
             CreateText(win, "Sub", "Survival of the Fittest: in your Draw phase, once the Queen has the Feeding a stage needs, she evolves. Each evolution makes her 5% bigger.",
                 14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             string[] heads = { "Stage", "Attack / Defense / HP", "Feeding needed", "Voracity", "Authority", "Mutations" };

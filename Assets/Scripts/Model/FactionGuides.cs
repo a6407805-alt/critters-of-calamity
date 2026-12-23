@@ -142,7 +142,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Faith", "A meter from 0 to 5. Anything above 5 is lost, so spend it."),
-                    S("Crusade", "Lasts your next 2 turns: Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith."),
+                    S("Crusade", "Lasts your next 2 turns (a box beside the board counts the turns left): Crusaders get +1 Attack, removing enemy buildings, tokens and specials gives 1 extra Authority, and wins give Faith. From Platy-Pope Level 2, each enemy unit your Crusaders remove scores 1 Authority (and enemies score 1 per Crusader they remove)."),
                     S("Unyielding", "Platy-Pope never moves. Removing him gives the remover 2 Authority and costs you 1.")
                 },
                 OffTurn = new[]
@@ -259,7 +259,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.CapybaraCaravan] = new Guide
             {
                 Description = "Peaceful hosts and traders who grow the river network and profit from everyone passing through.",
-                Objective = "Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader and every one used.",
+                Objective = "Score 1 Authority each End phase when any player has a Guest at your Wallows (Customary Greeting, at most 1 per turn) and 1 for every Traded Good sold by your Trader.",
                 Engine = "Wallows on busy streams turn visitors into Guests, and each turn a Guest is on the board scores you Customary Greeting. The Trader walks to other players so they can buy, and each sale also places their unit at your Wallow as a Guest. Dredge keeps the stall stocked with goods people want.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
@@ -283,7 +283,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Peaceful", "The Capybara Trader never attacks. Your other capybaras can still start battles. A guest you attack stops being a guest, but isn't a Deceiver."),
                     S("Guest", "An enemy unit at a Wallow with a Capybara, on the Riverkeeper's tile, or placed after buying. Your own units are never Guests. A Guest has +1 Defense (a Deceiver loses it). You score Customary Greeting for it. Guests don't stop you from looting their tile or building a Wallow there."),
-                    S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale, and 1 more whenever anyone uses a Traded Good's effect."),
+                    S("Traded Goods Stall", "3 cards the Trader sells. You gain 1 Authority for each sale."),
                     S("Semiaquatic", "One Move action carries Capybaras across 2 stream tiles.")
                 },
                 OffTurn = new[]
@@ -371,7 +371,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through five stages as she feeds.",
                 Objective = "Ensnare enemy basic units on the Queen's tile (1 Feeding each) and evolve (3 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.",
-                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger (and 5% bigger) and drafts a Mutation. Stage 5 is Supreme. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
+                Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger (and 5% bigger) and drafts a Mutation. Stage 5 is Pinnacle. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
                 Draw = new[]
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
@@ -379,12 +379,12 @@ namespace CrittersOfCalamity.Model
                     S("Swarm", "Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae."),
                     S("Thoracic Hinges (mutation)", "Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.")
                 },
-                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile at least 2 tiles away from every enemy unit. You can't Unearth or Assemble relics."), S("Fervor (mutation)", "Once: discard any 2 resources to place a Chrysalis on a legal tile.") },
+                Excavation = new[] { S("Place a Chrysalis", "2 Wood and 1 Stone on a forest tile at least 2 tiles away from every enemy unit. You can't Unearth or Assemble relics."), S("Pupate (mutation)", "Once: discard any 2 resources to place a Chrysalis on a legal tile.") },
                 Main = new[]
                 {
                     S("Move", "1 action: the Queen moving on her own can go 2 tiles if both are forest. Larvae move 1."),
                     S("Nesting", "Once per turn: discard a relic card for an Egg Token on a Chrysalis tile (until you draft Thoracic Hinges)."),
-                    S("Ensnare", "1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Feeding."),
+                    S("Ensnare", "Once per turn, 1 action and 1 Voracity: remove a basic enemy unit on her tile for 1 Feeding. The Abdomen mutation lifts the once-per-turn limit and makes the first Ensnare each turn free."),
                     S("Verdant Voracity", "2 Voracity: jump to a tile with one of your Larvae (it is removed), no action used."),
                     S("Law of Nature", "Once per turn: eat a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity."),
                     S("Darwinism", "If she was removed: an Egg and a Larvae bring her back at a Chrysalis."),
@@ -400,7 +400,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Membranous Wings", "If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
-                    S("Ensnared turn back", "If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to.")
+                    S("Ensnared turn back", "If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to. Someone attacking a tile with Ensnared and your other units picks one: battle the Ensnared to free them, or attack your other units.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
                 BuildWhere = "Chrysalis: on a forest tile at least 2 tiles away from every enemy unit."
@@ -449,7 +449,7 @@ namespace CrittersOfCalamity.Model
             {
                 Description = "The Consul, a rooster of the Republic, turns the old ruins into legion forts. The harder a fortress's legions fight, the stronger the troops it trains.",
                 Objective = "Build Fortresses on ruins (2 Authority each), upgrade them (2 Authority per tier) and turn your units into Veterans (1 Authority each). Removing enemy buildings, tokens and special units scores too.",
-                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier: once they have dealt HP or removed enemy units equal to its tier, over any number of turns, it earns its upgrade. Higher tiers train stronger troops, units that keep fighting become Veterans, and the Consul lays roads and bridges your units travel along.",
+                Engine = "March the Consul from ruin to ruin and build a Fortress on each. Fight with units of a Fortress's tier: once they have dealt HP or removed enemy units equal to its tier, over any number of turns, it earns its upgrade. Higher tiers train stronger troops and units that keep fighting become Veterans.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
@@ -460,10 +460,9 @@ namespace CrittersOfCalamity.Model
                 Main = new[]
                 {
                     S("Recruit (Dictator)", "Each Fortress trains 1 unit of your choice from its tier or lower: tier 1 Legionary or Centurion; tier 2 also Archer or Cavalry; tier 3 also Bombard or Praetor."),
-                    S("Volley (Archers)", "Free, once per turn: an Archer with another of your units on a tile next to it deals 1 HP to an enemy unit on a tile next to it."),
+                    S("Volley (Archers)", "Free, once per turn for each Archer: an Archer with another of your units on a tile next to it deals 1 HP to an enemy unit on a tile next to it."),
                     S("Siege (Bombards)", "Free, once per turn per Bombard, with another of your units (not a Bombard) on its tile: aim a cone of 3 tiles next to it. On each tile, 1 HP to one enemy unit or knock down one enemy building, even a guarded one (1 Authority)."),
-                    S("Move, Battle, Loot", "As normal. Cavalry moving on their own go 2 tiles. Your units travel along your roads, bridges and Fortresses in one Move."),
-                    S("Roads and Bridges", "Once per turn, after the Consul ends a Move on an empty tile: 1 Wood lays 2 road or bridge pieces from his tile.")
+                    S("Move, Battle, Loot", "As normal. Cavalry moving on their own go 2 tiles."),
                 },
                 End = new[]
                 {
@@ -471,7 +470,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Earning an upgrade", "Units of a Fortress's tier deal HP or remove enemy units equal to its tier (1 for tier 1, 2 for tier 2), added up over one or many turns. Volley counts for tier 2. An earned upgrade waits until you use it."),
+                    S("Earning an upgrade", "Units of a Fortress's tier deal HP or remove enemy units equal to its tier (1 for tier 1, 2 for tier 2), added up over one or many turns. Either one counts: HP dealt or units removed, whichever is more in a battle (Frogs popped by Fragile count as removed). Volley counts for tier 2. An earned upgrade waits until you use it."),
                     S("Eagle Standard", "Your other units on the Consul's tile get +1 Attack."),
                     S("Veterans", "A unit that has used its ability twice or fought 2 battles becomes a Veteran, once: +1 Attack, +1 Defense, +1 HP, and 1 Authority to you."),
                     S("Shield Wall and Command", "A Legionary gets +1 Defense while 3 or more Legionaries share its tile. A Centurion gets +1 Attack on a tile with a Legionary."),
@@ -481,7 +480,6 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("Roads under attack", "A faction tile placed on an end of a road or bridge removes it (its placer gains 1 Authority). An enemy unit on an end of an isolated piece can tear it up for any 1 resource (1 Authority)."),
                     S("Fighting on defense", "HP your units deal in a battle another player starts still counts toward Fortress upgrades."),
                     S("Fortress falls", "An enemy removing a Fortress scores its tier in Authority. It goes back to your supply at tier 1.")
                 },
@@ -491,7 +489,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.Cockatrice] = new Guide
             {
                 Description = "A lone bird that charges across the board after anything that glitters. It doesn't know the shinies are Ananke gemstones, but it eats them all the same.",
-                Objective = "Every shiny the Cockatrice eats is worth 2 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.",
+                Objective = "Every shiny the Cockatrice eats is worth 3 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.",
                 Engine = "Shinies start on streams and ruins. Each time the Cockatrice eats one, a new shiny jumps to a random enemy unit, so there is always a fresh target, and that target can fight back. Oh Shiny! charges toward the nearest shiny; Impulsive fights for it; the Gizzard spends sets of eaten gems.",
                 Draw = new[] { S("Draw", "You draw 1 relic card."), S("Growing back", "A Cockatrice that hatched from an Egg and is below 3/3/3 gains +1 Attack and +1 Defense.") },
                 Excavation = new[]
@@ -515,7 +513,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Dropped shinies", "A holder removed by anyone but the Cockatrice passes its shiny to another unit on its tile, or drops it as a Shiny Token. A holder that removes itself sends its shiny to a random unit of another faction."),
-                    S("Picking up and passing", "Other players pick up Shiny Tokens (1 Authority) and can pass a shiny to another player's unit next to them once per turn (1 Authority).")
+                    S("Picking up and passing", "Other players pick up Shiny Tokens (1 Authority) and can pass a shiny to another player's unit next to them once per turn (no Authority: it just makes that unit the target).")
                 },
                 Watch = "The Cockatrice is your only unit. If it falls, the remover scores 2 Authority and you spend turns laying, hatching and growing it back.",
                 BuildWhere = "Egg: on a forest tile with no enemy units, 3+ tiles from every shiny, while the Cockatrice is off the board."
@@ -546,12 +544,12 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Poison counters", "At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Herbalist are immune."),
-                    S("Rotten cards", "8 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost."),
+                    S("Rotten cards", "14 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost."),
                     S("Rotten Relics in the Excavation Area", "Each one that turns up there is worth 1 Authority to you. Nobody can unearth it; it rots away at the end of the round.")
                 },
                 OffTurn = new[]
                 {
-                    S("Fragile", "When a battle is declared on a tile with your Frogs, 3 of them (never the Herbalist) burst at once and the battle ends. Each puts 1 poison counter on a random attacking unit there. It counts as a battle the attacker won."),
+                    S("Fragile", "When a battle is declared on a tile with your Frogs, 3 of them (never the Herbalist) burst at once and the battle ends. Each puts 1 poison counter on a random attacking unit there. It counts as a battle you lost and the attacker won (Momentum, Pillage, the Crusade's +1 Faith, the Consul's Fortress upgrades)."),
                     S("Death Throes", "A Frog that dies defending puts 1 poison counter on a random unit of the player it was fighting. Frogs that die while you attack poison nobody."),
                     S("Toxic Hide", "Each time the Toad Herbalist takes HP damage in a battle, 1 poison counter goes on a random unit of the faction that dealt it.")
                 },
@@ -560,9 +558,9 @@ namespace CrittersOfCalamity.Model
             },
             [FactionId.ShrewdNegotiators] = new Guide
             {
-                Description = "A mole and a shrew who run the forest's black market. The Mole tunnels in, steals critters for his stall and hires out Thugs, Bandits and Sappers. The Shrew puts prices on heads and peddles junk. Everyone hates them, and everyone buys from them.",
+                Description = "A mole and a shrew who run the forest's black market. The Mole tunnels in, steals critters for his stall and hires out Thugs, Thieves and Snitches. The Shrew puts prices on heads and peddles junk. Everyone hates them, and everyone buys from them.",
                 Objective = "Every deal another player makes with you is worth 1 Authority: hiring mercenaries, buying a stolen unit from your stall or buying from the Shrew's Ledger. A special unit sold from the stall is worth 2 (and 1 more when it dies), a Bounty unit that dies 1, every hired Snatchling that comes back alive 1 (Debt Collected) and every Knockoff Blade that breaks 1. Removing enemy buildings, tokens and special units scores too.",
-                Engine = "The Mole steals enemy basic units for his 3-slot stall, and the other players buy copies of them: each is a Contracted unit in a brown hat, with only its stats (+1 Attack and +1 Defense), that turns back to you if it ever hurts you. Thugs, Bandits and Sappers are hired out through your tunnels, and you profit when the contract ends. The Shrew puts Bounties on special units (a dead one joins the stall) and sells Weak Points, Stimulants, Extended Contracts and Knockoff Blades. Your Tunnel Tokens grow into a network your units travel in one move.",
+                Engine = "The Mole steals enemy basic units for his 3-slot stall, and the other players buy copies of them: each is a Contracted unit in a brown hat, with +1 Attack and +1 Defense that keeps its abilities (usable only when its new owner meets their requirements) and turns back to you if it ever hurts you. Thugs, Thieves and Snitches are hired out through your tunnels, and you profit when the contract ends. The Shrew puts Bounties on special units (a dead one joins the stall) and sells Weak Points, Stimulants, Extended Contracts and Knockoff Blades. Your Tunnel Tokens grow into a network your units travel in one move.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
@@ -571,24 +569,24 @@ namespace CrittersOfCalamity.Model
                 },
                 Main = new[]
                 {
-                    S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; steal 1 enemy basic unit there. It joins your stall (3 slots: when it's full, you choose which one it replaces, or keep the stall as it is). The faction you took from is safe on your next turn."),
-                    S("Bounty", "The Shrew, free, once per Main phase: put a Bounty on 1 enemy special unit. When it dies, you and whoever removed it gain 1 Authority each, and it joins your stall: copies sell for 1 Gold (2 Authority to you, and 1 more when the copy dies)."),
+                    S("Abduction", "The Mole, Main action, once per turn: Tunnel Tokens on the Mole's tile and a non-stream tile up to 3 away; steal 1 enemy basic unit there (not a Chrysalis). It joins your stall (3 slots: when it's full, you choose which one it replaces, or keep the stall as it is). The faction you took from is safe on your next turn."),
+                    S("Bounty", "The Shrew, free, once per Main phase: put a Bounty on 1 enemy special unit (not a hired mercenary). When it dies, you gain 1 Authority and whoever removed it gains 1 Gold, and it joins your stall: copies sell for 1 Gold (2 Authority to you, and 1 more when the copy dies)."),
                     S("Tunnel Network", "Move action, needs the Mole: your units on a Tunnel tile move to any other Tunnel tile."),
-                    S("Sapper", "Free, once per turn while you control a Sapper: look at another player's hand of your choice."),
-                    S("Bandit", "Free, once per Main phase while you control a Bandit: Swipe 1 relic card of your choice from a player whose hand you looked at with a Sapper this turn. That player is safe from your Swipes for the next two rounds."),
-                    S("Recruit", "1 Thug at one Black Market, as often as you have actions. Bandits and Sappers are never recruited: they only come out to be hired.")
+                    S("Snitch", "Free, once per turn while you control a Snitch: look at another player's hand of your choice."),
+                    S("Thief", "Free, once per Main phase while you control a Thief: Swipe 1 relic card of your choice from a player whose hand you looked at with a Snitch this turn. That player is safe from your Swipes for the next two rounds."),
+                    S("Recruit", "1 Thug at one Black Market, or a copy of a unit in the Mole's stall (a special one costs 1 Gold, and only one special unit recruited this way can be on the board at a time). Thieves and Snitches are never recruited: they only come out to be hired.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
                 Mechanics = new[]
                 {
-                    S("Snatchlings", "Thug 1/0/1 (basic), pure muscle, the only one you recruit. Bandit 0/0/1 (special), Swipes a relic card from a hand you snooped on. Sapper 0/0/1 (special), lets its controller look at another player's hand once per turn."),
-                    S("Contracted", "A unit bought from your stall wears a brown hat and has only its stats, +1 Attack and +1 Defense, and none of its old abilities. If it deals damage to your units, it runs to the nearest Mole or Shrew after the battle and works for you. A Bounty copy's controller may pay 1 Gold or 2 resources to keep it."),
+                    S("Snatchlings", "Thug 1/0/1 (basic), pure muscle, the only one you recruit. Thief 0/0/1 (special), Swipes a relic card from a hand you snooped on. Snitch 0/0/1 (special), lets its controller look at another player's hand once per turn."),
+                    S("Contracted", "A unit bought from your stall wears a brown hat and has +1 Attack and +1 Defense and keeps its abilities, usable only when its new owner meets every requirement (a stolen Archer can Volley with a friendly unit next to it; a stolen Emperor Penguin can't fish without its own Frozen Harbor). If it deals damage to your units, it runs to the nearest Mole or Shrew after the battle and works for you. A Bounty copy's controller may pay 1 Gold or 2 resources to keep it."),
                     S("The Shrew's Ledger", "Weak Point (2): the marked unit takes 1 extra HP in its next battle. Stimulant (1): a unit gets +1 movement this turn, then can't move or attack next turn. Extended Contract (1): your hired mercenaries stay 2 more turns. Knockoff Blade (1): equip a unit; when it attacks it rolls a 4-sided die (0 to 3) for extra Attack, and a 0 breaks the blade (1 Authority to you)."),
                     S("Exploit", "Your own Snatchlings deal 1 extra HP to a unit with a Weak Point.")
                 },
                 OffTurn = new[]
                 {
-                    S("One deal per turn", "Each other player may make one deal with you in their Main phase while you have a Black Market: hire mercenaries (needs the Mole: 1 resource for a Thug, Bandit or Sapper, 2 for any two) or buy one Ledger item (needs the Shrew). Payments go to you, and each deal is 1 Authority."),
+                    S("One deal per turn", "Each other player may make one deal with you in their Main phase while you have a Black Market: hire mercenaries (needs the Mole: 1 resource for a Thug, Thief or Snitch, 2 for any two) or buy one Ledger item (needs the Shrew). Payments go to you, and each deal is 1 Authority."),
                     S("The stall", "Once per turn in their Main phase, any other player may buy a copy of a unit in your stall: 1 resource for a basic unit (1 Authority to you), 1 Gold for a special one (2 Authority to you). It stays in the stall, and it doesn't count as their deal."),
                     S("Contracts", "Hired Snatchlings act as the buyer's units, take damage after the buyer's own units, and go home after 2 of the buyer's turns (Fine Print): 1 Authority each (Debt Collected)."),
                     S("The Split", "When the Mole and Shrew take HP damage, keep one (the remover gains 1 Authority). The Mole escapes through a Tunnel and comes up at any of your Tunnel Tokens; the Shrew runs to the nearest Black Market (or an adjacent tile if you have none).")

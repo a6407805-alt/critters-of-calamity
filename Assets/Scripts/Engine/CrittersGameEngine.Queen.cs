@@ -21,12 +21,12 @@ namespace CrittersOfCalamity.Engine
                           WingsCost = 1;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7, 9 };       // Feeding needed to reach Stage 2, 3, 4, 5
         public const int QueenTopStage = 5;
-        public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator", "Supreme" };
+        public static readonly string[] QueenStageNames = { "", "Lurker", "Stalker", "Cryptid Nightmare", "Apex Predator", "Pinnacle" };
         /// <summary>What Law of Nature can consume on the Queen's tile.</summary>
         static readonly string[] LawFoods = { "larvae" };
         public static readonly int[] QueenStageAtk = { 0, 2, 3, 4, 5, 6 };
-        public static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2, 3 };
-        public static readonly int[] QueenStageHp = { 0, 3, 3, 4, 5, 6 };
+        public static readonly int[] QueenStageDef = { 0, 1, 1, 2, 2, 4 };
+        public static readonly int[] QueenStageHp = { 0, 3, 4, 5, 5, 5 };
 
         PlayerState QueenPlayer => Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen);
 
@@ -362,11 +362,11 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
-            // Fervor (mutation): once per Excavation phase, discard any 2 resources to place 1 Chrysalis on a legal tile
+            // Pupate (mutation): once per Excavation phase, discard any 2 resources to place 1 Chrysalis on a legal tile
             if (HasMutation(p, "mut_fervor"))
                 L.Add(new AbilitySpec
                 {
-                    Id = "fervor", Name = "Fervor (place a Chrysalis)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
+                    Id = "fervor", Name = "Pupate (place a Chrysalis)", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
                     Summary = $"Once per Excavation phase: discard any {FervorCost} resources to place 1 Chrysalis on a legal tile (a forest tile at least 2 tiles from every enemy unit).",
                     Prompt1 = "Click a forest tile for the Chrysalis.",
                     Check = pl => Uses("fervor") > 0 ? "Already used this Excavation phase." : pl.SpendableCount < FervorCost ? $"Needs {FervorCost} resources." :
@@ -381,7 +381,7 @@ namespace CrittersOfCalamity.Engine
                         foreach (var r in combos[Mathf.Clamp(o, 0, combos.Count - 1)]) RemoveResources(pl, r, 1);
                         PlaceBuilding(a, BuildingType.Chrysalis, pl);
                         MarkUsed("fervor");
-                        Log($"{pl.DisplayName} placed a Chrysalis at {a} (Fervor).");
+                        Log($"{pl.DisplayName} placed a Chrysalis at {a} (Pupate).");
                         return true;
                     }
                 });
@@ -412,11 +412,12 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "ensnare", Name = "Ensnare", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = (HasMutation(p, "mut_abdomen") && Uses("abdomen_free") == 0 ? "Free this time (Abdomen, once per turn)" : "1 Main phase action") +
+                Summary = (HasMutation(p, "mut_abdomen") ? (Uses("abdomen_free") == 0 ? "Abdomen: no limit, and this first one is free" : "Abdomen: no limit; 1 Main phase action") : "Once per turn, 1 Main phase action") +
                           $" and {EnsnareCost} Voracity: remove 1 basic enemy unit on the Queen's tile (it returns to its owner's supply) and put an Ensnared in its place. Gain 1 Feeding.",
                 Check = pl =>
                 {
                     var why = needQueen(); if (why != null) return why;
+                    if (!HasMutation(pl, "mut_abdomen") && Uses("ensnare") > 0) return "Ensnare is once per turn (the Abdomen mutation lifts the limit).";
                     if (pl.QueenVoracity < EnsnareCost) return $"Needs {EnsnareCost} Voracity.";
                     if (!(HasMutation(pl, "mut_abdomen") && Uses("abdomen_free") == 0) && MainPhaseActionsRemaining <= 0) return "You have no Main phase actions left.";
                     if (UnitSupplyLeft(pl, "ensnared") <= 0) return "All 8 Ensnared pieces are on the board.";
@@ -440,6 +441,7 @@ namespace CrittersOfCalamity.Engine
                     if (groups.Count == 0) return false;
                     var victim = groups[Mathf.Clamp(o, 0, groups.Count - 1)].First();
                     pl.QueenVoracity -= EnsnareCost;
+                    MarkUsed("ensnare");
                     if (HasMutation(pl, "mut_abdomen") && Uses("abdomen_free") == 0) MarkUsed("abdomen_free");
                     else MainPhaseActionsRemaining--;
                     Ensnare(pl, t, victim);
@@ -565,6 +567,14 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Choices the Queen opens. Returns true when handled.</summary>
         bool ResolveQueenChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
         {
+            if (c.Kind == "ensnared_battle")
+            {
+                if (skip || option < 0) { Log($"{p.DisplayName} called off the battle at {c.Coord}."); return true; }
+                _ensnaredBattleMode = option == 0 ? 1 : 2;
+                TryBattleOnTile(c.Coord, c.Number, c.UnitIds.Count > 0 && c.UnitIds[0] == "1");
+                _ensnaredBattleMode = 0;
+                return true;
+            }
             if (c.Kind != "queen_wings") return false;
             if (!skip && p.QueenVoracity >= WingsCost)
             {

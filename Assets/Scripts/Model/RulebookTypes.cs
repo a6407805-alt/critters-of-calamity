@@ -68,7 +68,7 @@ namespace CrittersOfCalamity.Model
         Miasma_Hidden,       // Necro-mouser facedown setup
         Miasma_Revealed,     // Necro-mouser faceup
         Fire,                // Firestarting Squirrels (6 tiles)
-        FallenLeaf_Unflipped,// Trouble Making Tanukis facedown (13 stack: 8 Prank, 5 Trap)
+        FallenLeaf_Unflipped,// Trouble Making Tanukis facedown (15 stack: 9 Prank, 6 Trap, plus the free one under the starting Shrine)
         FallenLeaf_Trap,     // Flipped Trap Leaf
         FallenLeaf_Prank,    // Flipped Prank Leaf
         CapybaraStream,      // Capybara Caravan Stream Tile overlay (8 tiles)
@@ -284,8 +284,8 @@ namespace CrittersOfCalamity.Model
         public int SupplyCount;
         public string SummoningCondition;
         public string AbilitiesText;
-        /// <summary>Set on a Contracted unit's stripped copy (a stolen or Bounty unit): the unit it was made from. It keeps that
-        /// unit's model and supply slot, but none of its abilities (those are all keyed on Id).</summary>
+        /// <summary>Set on a Contracted unit's card (a stolen or Bounty unit): the unit it was made from. It keeps that unit's
+        /// id, model and supply slot, so its abilities still find it (it uses them only when it meets their requirements).</summary>
         public string BaseId;
         public string ModelId => string.IsNullOrEmpty(BaseId) ? Id : BaseId;
     }

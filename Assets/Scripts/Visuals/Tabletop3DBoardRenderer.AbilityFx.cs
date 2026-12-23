@@ -421,7 +421,7 @@ namespace CrittersOfCalamity.Visuals
             Vector3 lift = Vector3.up * 0.35f * K;
             if (newCast)
             {
-                // the Negotiators' Bandit swipes at Curly Tail, Curly Tail's golden war cry, the Queen spits silk at the
+                // the Negotiators' Thief swipes at Curly Tail, Curly Tail's golden war cry, the Queen spits silk at the
                 // Goat Cabal, and the Midian's gold and Faust's runes fly back at her
                 Fx(Bolt(centers[0] + lift, centers[1] + lift, Palette.AuthorityGold, 0.10f, 0.9f, 0.06f));
                 Fx(Sparkle(centers[0] + lift, Palette.AuthorityGold), 0.2f);

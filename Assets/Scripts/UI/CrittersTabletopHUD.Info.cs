@@ -531,7 +531,7 @@ namespace CrittersOfCalamity.UI
                     if (u.IsGuest) tags.Add("<color=#68B5D6><b>Guest</b></color> (+1 Defense)" + (full ? " (the Capybaras score Customary Greeting while it is one; it doesn't stop the Capybaras from looting this tile or building a Wallow here)" : ""));
                     var heldShiny = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                     if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
-                                                    (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) for 1 Authority." : ""));
+                                                    (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) to make another unit the target (no Authority)." : ""));
                     if (u.HiredFromSeat >= 0) tags.Add($"<color=#D9B26A><b>hired from {_engine.Players[u.HiredFromSeat].DisplayName}</b></color> ({u.HireTurnsLeft} turn(s) left)" + (full ? ". It fights for its hirer, taking damage after their own units (a Bodyguard still goes first), then goes home (Fine Print) and the Negotiators score Debt Collected." : ""));
                     if (u.WeakPoint) tags.Add("<color=#D93A3A><b>Status: Weak Point</b></color> (red bullseye)" + (full ? ": takes 1 extra HP in its next battle, 2 if the Negotiators' own Snatchlings are fighting it" : ""));
                     if (def.Id == "cockatrice" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].Gizzard.Count > 0)
@@ -542,8 +542,8 @@ namespace CrittersOfCalamity.UI
                     }
                     if (u.CockatriceTargeted) tags.Add("<color=#F5B21A><b>Status: Targeted</b></color> (amber eye)" + (full ? ": handed a shiny, so until the end of the Cockatrice's turn Oh Shiny! goes 1 tile further when it charges closer to this unit" : ""));
                     if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (when it attacks, it rolls a 4-sided die after the battle dice: +0 to +3 Attack; a 0 breaks the blade)" : ""));
-                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It has only its stats (+1 Attack and +1 Defense), none of its old abilities. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
-                    if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators and whoever removed it gain 1 Authority each, and it joins the Negotiators' stall" : ""));
+                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It gets +1 Attack and +1 Defense and keeps its abilities, but can only use one when it meets every requirement. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
+                    if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators gain 1 Authority, whoever removed it gains 1 Gold, and it joins the Negotiators' stall" : ""));
                     if (u.Veteran) tags.Add("<color=#F2B83B><b>Veteran</b></color> (+1 Attack, +1 Defense, +1 HP)" + (full ? ": a Chicken Consul unit that used its ability twice or fought 2 battles" : ""));
                     if (u.StimTurns > 0) tags.Add(u.StimTurns >= 2 ? "<color=#9CD43A><b>Stimulant</b></color> (+1 movement this turn)" : "<color=#9CD43A><b>Crashing</b></color> (Stimulant: can't move or attack this turn)");
                     if (u.Poison > 0) tags.Add($"<color=#9CD43A><b>{u.Poison} poison counter{(u.Poison == 1 ? "" : "s")}</b></color>" + (full ? " (every 3 deal 1 HP at the start of its owner's Draw phase; a unit removed by poison is worth 2 Authority to the Toadstool Apothecaries)" : ""));
@@ -662,7 +662,7 @@ namespace CrittersOfCalamity.UI
                                       "• Plague and Spread the Bad News place more Miasma Tiles (9 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
                     foreach (var sh in _engine.ShinyTokensOn(tile.Coord))
-                        sb.AppendLine("• <color=#E9C46A><b>Shiny Token</b></color>" + (full ? ": a hidden gem. Another faction's unit that ends a move here (with no Cockatrice) picks it up for 1 Authority; the Cockatrice eats it (2 Authority)." : ""));
+                        sb.AppendLine("• <color=#E9C46A><b>Shiny Token</b></color>" + (full ? ": a hidden gem. Another faction's unit that ends a move here (with no Cockatrice) picks it up for 1 Authority; the Cockatrice eats it (3 Authority)." : ""));
                     foreach (var road in _engine.Roads.Where(r => r.Touches(tile.Coord)))
                         sb.AppendLine($"• Curly Tail's {(road.IsBridge ? "bridge" : "road")} to {road.Other(tile.Coord)}" +
                                       (full ? ": his units travel the roads, bridges and War Parties in one Move (up to 4 steps)." +
@@ -745,7 +745,7 @@ namespace CrittersOfCalamity.UI
                     lines.Add($"Verdant Voracity: once per turn, {CrittersGameEngine.VerdantCost} Voracity. Move her to a tile with one of your Larvae, free. That Larvae is removed.");
                     lines.Add("Law of Nature: once per turn, consume a Larvae on her tile to heal 1 HP and gain 1 Feeding and 2 Voracity.");
                     if (st < CrittersGameEngine.QueenTopStage) lines.Add($"Survival of the Fittest: Draw phase, at {CrittersGameEngine.QueenEvolveAt[st + 1]} Feeding. Evolve (+5% size), draft a Mutation, gain 5 Voracity and {CrittersGameEngine.EvolveAuthority} Authority.");
-                    else lines.Add("Supreme: she cannot evolve any further.");
+                    else lines.Add("Pinnacle: she cannot evolve any further.");
                     break;
                 }
                 case "platy_pope":

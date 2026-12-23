@@ -90,10 +90,26 @@ namespace CrittersOfCalamity.Engine
             PlaceOverlayTile(at, FactionOverlayTileType.Glacier, g.PlayerIndex);
             if (!IsGlacier(t)) return;
             Log($"{g.DisplayName} froze {at} into a Glacier Tile.");
-            foreach (var seat in t.Units.Where(u => u.OwnerPlayerIndex != g.PlayerIndex).Select(u => u.OwnerPlayerIndex)
+            var seats = t.Units.Where(u => u.OwnerPlayerIndex != g.PlayerIndex && CanBeMovedByEnemyEffect(u)).Select(u => u.OwnerPlayerIndex)
                                        .Concat(t.Tokens.Where(k => k.OwnerPlayerIndex != g.PlayerIndex).Select(k => k.OwnerPlayerIndex))
-                                       .Distinct().OrderBy(x => x).ToList())
-                OfferGlacierShove(g, t, seat);
+                                       .Distinct().OrderBy(x => x).ToList();
+            foreach (var seat in seats) OfferGlacierShove(g, t, seat);
+            // Shiny Tokens with no one else's pieces to ride along with slide to a free tile next to the ice
+            if (seats.Count == 0 && ShinyTokensOn(at).Any())
+            {
+                var spots = Neighbors(t).Where(n => !IsGlacier(n) && WallBetween(t.Coord, n.Coord) == null).ToList();
+                if (spots.Count > 0) PushShinyTokens(t, spots[_rng.Next(spots.Count)]);
+            }
+        }
+
+        /// <summary>The Cockatrice's Shiny Tokens slide off the ice with everything else (they belong to no one).</summary>
+        void PushShinyTokens(HexTileState from, HexTileState to)
+        {
+            foreach (var sh in ShinyTokensOn(from.Coord).ToList())
+            {
+                sh.At = to.Coord;
+                Log($"A Shiny Token slid from {from.Coord} to {to.Coord}.");
+            }
         }
 
         void OfferGlacierShove(PlayerState g, HexTileState t, int seat)
@@ -118,7 +134,8 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Moves a player's movable units (and, for a Glacier shove, their tokens) between tiles, as many as fit.</summary>
         List<UnitInstance> ShoveUnits(HexTileState from, HexTileState to, int seat, IEnumerable<UnitInstance> only = null, bool tokensToo = false)
         {
-            var movers = (only ?? from.Units.Where(u => u.OwnerPlayerIndex == seat)).Where(u => u.OwnerPlayerIndex == seat && !u.IsTrapped && u.Definition.Id != "chrysalis").ToList();
+            // the Platy-Pope is Unyielding (never moved), and Trap Leaves and the War Axe hold their units in place too
+            var movers = (only ?? from.Units.Where(u => u.OwnerPlayerIndex == seat)).Where(u => u.OwnerPlayerIndex == seat && !u.IsTrapped && u.Definition.Id != "chrysalis" && CanBeMovedByEnemyEffect(u)).ToList();
             int room = RoomOnTile(to, seat);
             if (movers.Count > room) movers = movers.Take(Mathf.Max(0, room)).ToList();
             if (movers.Count > 0) RelocateUnits(from, to, movers);
@@ -129,6 +146,7 @@ namespace CrittersOfCalamity.Engine
                     if (k.Type == TokenType.ThornSeed && !IsBriarGround(to)) continue;   // Thorn Seeds only sit on forest or Fallen Leaves
                     if (to.Tokens.Count < 2) { from.Tokens.Remove(k); to.Tokens.Add(k); tokensMoved++; }
                 }
+            if (tokensToo) PushShinyTokens(from, to);
             var g = GlacierPlayer;
             if (g != null && seat != g.PlayerIndex && movers.Count + tokensMoved > 0) ColdShoulder(g, seat, movers.Count, from.Coord, tokensMoved);
             return movers;

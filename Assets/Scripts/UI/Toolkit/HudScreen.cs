@@ -293,7 +293,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _oppCard.Add(Ui.Text("Click to open their faction board.", "opponent-card__section"));
         }
 
-        /// <summary>A box for each Goat Cabal's Purgatory, each Necromouser's dead units and each Toads' Foraging Bag, for everyone to see.</summary>
+        /// <summary>A box for each Goat Cabal's Purgatory, each Necromouser's dead units, each Toads' Foraging Bag and the Papacy's Crusade (turns left), for everyone to see.</summary>
         void RefreshPileBoxes(CrittersGameEngine e)
         {
             if (_pileBoxes == null) return;
@@ -310,6 +310,11 @@ namespace CrittersOfCalamity.UI.Toolkit
                     rows.Add(("The Cauldron", (mice > 1 ? x.DisplayName + ": " : "") + "dead units brewing", x.NecromouserCauldronDeadCount, "cauldron"));
                 else if (x.Faction.Id == FactionId.ToadstoolApothecaries)
                     rows.Add(("Foraging Bag", (toads > 1 ? x.DisplayName + ": " : "") + "mushrooms for potions", x.ForagingBag, "foraging"));
+                else if (x.Faction.Id == FactionId.PlatypusPapacy && (x.CrusadeActive || x.CrusadeTurnsRemaining > 0))
+                {
+                    int turns = x.CrusadeActive ? x.CrusadeTurnsRemaining + 1 : x.CrusadeTurnsRemaining;
+                    rows.Add(("Crusade!", x.CrusadeActive ? "turns left" : "starts next turn", turns, "crusade"));
+                }
             }
             string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n));
             if (key == _pileKey) return;

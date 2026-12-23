@@ -117,9 +117,6 @@ namespace CrittersOfCalamity.UI
                 e.SpawnUnit(new HexCoord(1, 0), "curly_tail", e.Players[1], 1, true);
                 e.SpawnUnit(new HexCoord(-2, 0), "blooming_briar", e.Players[3], 1, true);
                 e.Board[new HexCoord(2, 0)].BaseTerrain = TileTerrainType.Stream;
-                e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(2, 0), IsBridge = true, OwnerPlayerIndex = 1 });
-                e.Roads.Add(new RoadPiece { A = new HexCoord(1, 0), B = new HexCoord(1, -1), OwnerPlayerIndex = 1 });
-                e.Roads.Add(new RoadPiece { A = new HexCoord(1, -1), B = new HexCoord(0, -1), OwnerPlayerIndex = 1 });
                 BindToEngine(e);
                 for (int i = 0; i < 20; i++) yield return null;
             }
@@ -147,7 +144,7 @@ namespace CrittersOfCalamity.UI
         private IEnumerator RenderTitleArt(float yaw, float pitch, float distance, float fov, float lift)
         {
             // Since 0.8.16: the real 55-tile Continent, round and six-fold, with the newest miniatures brawling in a row along
-            // its near coast: the Shrewd Negotiators (the Mole and Shrew in their black-market getup, a Bandit and a Thug),
+            // its near coast: the Shrewd Negotiators (the Mole and Shrew in their black-market getup, a Thief and a Thug),
             // Curly Tail in his golden gauntlet, the Carnivorous Queen and the Goat Cabal's Faust and Midian. Behind them
             // the King of the Millions in his royal cape and the slimmer Blooming Briar hold the island.
             var e = new CrittersGameEngine(20261220);

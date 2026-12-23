@@ -23,8 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
+[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyFileVersion("1.4.3.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 4, 2);
+        public static readonly Version LauncherVersion = new Version(1, 4, 3);
         public const string PatchNotesUrl = RawBase + "patchnotes.txt";
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");
@@ -77,9 +77,6 @@ namespace CrittersOfCalamity.Launcher
         readonly Button _settings = new Button();
         readonly Button _notes = new Button();
         readonly PictureBox _banner = new PictureBox();
-        readonly Button _music = new Button();
-        System.Media.SoundPlayer _player;
-        bool _musicOn = true;
         ReleaseInfo _latest;
         bool _busy;
 
@@ -124,24 +121,19 @@ namespace CrittersOfCalamity.Launcher
             _notes.Text = "Patch Notes";
             _notes.Click += async (s, e) => await OpenPatchNotes();
 
-            _settings.SetBounds(291, 414, 90, 52);
+            _settings.SetBounds(291, 414, 110, 52);
             StyleButton(_settings, Panel, 11f);
             _settings.Text = "Settings";
             _settings.Click += (s, e) => { using (var f = new SettingsForm()) f.ShowDialog(this); };
 
-            _music.SetBounds(389, 414, 100, 52);
-            StyleButton(_music, Panel, 11f);
-            _music.Click += (s, e) => ToggleMusic();
-
-            _play.SetBounds(497, 414, 203, 52);
+            _play.SetBounds(409, 414, 291, 52);
             StyleButton(_play, Orange, 14f);
             _play.ForeColor = Theme.TextOnGold;
             _play.Font = Theme.Heading(15f);
             _play.Click += async (s, e) => await PlayOrUpdate();
 
-            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _notes, _settings, _music });
-            Shown += async (s, e) => { StartMusic(); await CheckForUpdates(); };
-            FormClosing += (s, e) => StopMusic();
+            Controls.AddRange(new Control[] { _banner, _versions, _status, _progress, _play, _check, _notes, _settings });
+            Shown += async (s, e) => { await CheckForUpdates(); };   // (the launcher has no music since 1.4.3)
         }
 
         /// <summary>Downloads the latest patch notes (falling back to the cached copy offline) and shows them in a reader window.</summary>
@@ -221,35 +213,6 @@ namespace CrittersOfCalamity.Launcher
                 }
             }
             return bmp;
-        }
-
-        // ---------------- music ----------------
-        void StartMusic()
-        {
-            try { _musicOn = !File.Exists(Config.MusicFile) || File.ReadAllText(Config.MusicFile).Trim() != "off"; } catch { }
-            _music.Text = _musicOn ? "Music: On" : "Music: Off";
-            if (!_musicOn) return;
-            try
-            {
-                var wav = Assembly.GetExecutingAssembly().GetManifestResourceStream("music.wav");
-                if (wav == null) return;
-                _player = new System.Media.SoundPlayer(wav);
-                _player.PlayLooping();
-            }
-            catch { /* no sound device: play silently */ }
-        }
-
-        void StopMusic()
-        {
-            try { if (_player != null) { _player.Stop(); _player.Dispose(); _player = null; } } catch { }
-        }
-
-        void ToggleMusic()
-        {
-            _musicOn = !_musicOn;
-            try { Directory.CreateDirectory(Config.InstallRoot); File.WriteAllText(Config.MusicFile, _musicOn ? "on" : "off"); } catch { }
-            StopMusic();
-            if (_musicOn) StartMusic(); else _music.Text = "Music: Off";
         }
 
         internal static void StyleButton(Button b, Color bg, float size)

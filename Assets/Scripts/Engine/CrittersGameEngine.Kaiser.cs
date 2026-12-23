@@ -278,7 +278,7 @@ namespace CrittersOfCalamity.Engine
                     }
                 });
 
-            // Volley (Archers, free, once per turn): 1 HP to an enemy unit on a tile next to an Archer
+            // Volley (free, once per turn per Archer): 1 HP to an enemy unit on a tile next to an Archer
             // (an Archer can only shoot while another Chicken Consul unit stands on a tile next to it)
             Func<UnitInstance, bool> supported = u =>
             {
@@ -286,17 +286,17 @@ namespace CrittersOfCalamity.Engine
                 return at != null && at.Coord.GetNeighbors().Any(n => Board.TryGetValue(n, out var nt) && nt.Units.Any(x => mine(x) && x != u));
             };
             Func<HexTileState, List<UnitInstance>> readyArchersNear = t =>
-                Uses("volley") > 0 ? new List<UnitInstance>() :
                 t.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).SelectMany(n => Board[n].Units)
-                    .Where(u => mine(u) && u.Definition.Id == "archer" && supported(u)).ToList();
+                    .Where(u => mine(u) && u.Definition.Id == "archer" && Uses("volley:" + u.InstanceId) == 0 && supported(u)).ToList();
             Func<HexTileState, List<UnitInstance>> volleyTargets = t => t.Units.Where(u => !mine(u) && !IsRooted(u)).ToList();
             L.Add(new AbilitySpec
             {
                 Id = "volley", Name = "Volley (Archers)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                Summary = "Free (no action), once per turn: an Archer that has another of your units on a tile next to it deals 1 HP to an enemy unit on a tile next to it (you choose the unit).",
+                Summary = "Free (no action), once per turn for each Archer: an Archer that has another of your units on a tile next to it deals 1 HP to an enemy unit on a tile next to it (you choose the unit). " +
+                          $"Archers ready to shoot: {AllUnits.Count(u => mine(u) && u.Definition.Id == "archer" && Uses("volley:" + u.InstanceId) == 0)}.",
                 Prompt1 = "Click a tile next to one of your Archers, with an enemy unit.",
-                Check = pl => Uses("volley") > 0 ? "Volley is once per turn and you already used it." :
-                              !AllUnits.Any(u => mine(u) && u.Definition.Id == "archer") ? "You have no Archers on the board." :
+                Check = pl => !AllUnits.Any(u => mine(u) && u.Definition.Id == "archer") ? "You have no Archers on the board." :
+                              !AllUnits.Any(u => mine(u) && u.Definition.Id == "archer" && Uses("volley:" + u.InstanceId) == 0) ? "Every Archer has already shot this turn." :
                               Board.Values.Any(t => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0) ? null : "No Archer is next to an enemy unit with another of your units on a tile next to it.",
                 Legal1 = (pl, t) => volleyTargets(t).Count > 0 && readyArchersNear(t).Count > 0,
                 Choices = (pl, a, b) => volleyTargets(Board[a]).Count > 1
@@ -308,6 +308,7 @@ namespace CrittersOfCalamity.Engine
                     var archers = readyArchersNear(t);
                     if (targets.Count == 0 || archers.Count == 0) return false;
                     var v = targets[Mathf.Clamp(o, 0, targets.Count - 1)];
+                    MarkUsed("volley:" + archers[0].InstanceId);
                     MarkUsed("volley");
                     BeginRemovalEvent();
                     v.CurrentHP -= 1;

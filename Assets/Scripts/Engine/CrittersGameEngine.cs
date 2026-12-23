@@ -56,11 +56,12 @@ namespace CrittersOfCalamity.Engine
         public bool CockatriceTargeted;    // handed a shiny: the Cockatrice charges 1 tile further toward it until its turn ends
         public int HiredFromSeat = -1;     // a Shrewd Negotiators Snatchling under contract: the Negotiators' seat (owner is the buyer)
         public int HireTurnsLeft;          // Fine Print: buyer's turns left on the contract
-        public bool SapperUsed;            // a Sapper's blast this turn (hired: this contract)
+        public bool SapperUsed;            // a Snitch's blast this turn (hired: this contract)
         public bool WeakPoint;             // marked by the Shrew: 1 extra HP in its next battle
         public bool KnockoffBlade;         // the Shrew's Knockoff Blade: when it attacks, +0 to +3 Attack (a 4-sided die); a 0 breaks it
         public int KnockoffRoll = -1;      // this battle's Knockoff Blade roll (-1: none)
-        public bool Contracted;            // bought from the Shrewd Negotiators' stall: wears a brown hat, has only its stats
+        public bool Contracted;            // bought from the Shrewd Negotiators' stall: wears a brown hat, keeps its abilities (if it meets their requirements)
+        public bool StallRecruit;          // the Negotiators recruited it from their own stall
         public int ContractedFromSeat = -1; // a stolen unit: the player it was taken from (it still counts in their supply)
         public bool Bounty;                // marked by the Shrew: when it dies, the Negotiators sell copies of it
         public bool BountyCopy;            // a copy bought from the Bounty board (not part of anyone's supply)
@@ -102,6 +103,7 @@ namespace CrittersOfCalamity.Engine
         public bool HasStatueOfGoddessBuff = false;
         /// <summary>For an unflipped Fallen Leaves tile: whether it is a Trap Leaf (known only to the Tanuki player).</summary>
         public bool LeafIsTrap = false;
+        public bool LeafIsStarter = false;   // the Tanukis' free starting Fallen Leaves tile under the Shrine (not part of their supply of 15)
         /// <summary>A Fire Tile can burn on top of a Fallen Leaves tile: the leaves come back when the fire is put out.</summary>
         public FactionOverlayTileType UnderFireOverlay = FactionOverlayTileType.None;
         public int UnderFireOwner = -1;
@@ -591,9 +593,9 @@ namespace CrittersOfCalamity.Engine
                 p.RelicHand.Clear();
                 p.FallenLeavesStack.Clear();
 
-                // Tanukis' 13 Fallen Leaves (8 Prank = false, 5 Trap = true)
-                for (int pr = 0; pr < 8; pr++) p.FallenLeavesStack.Add(false);
-                for (int tr = 0; tr < 5; tr++) p.FallenLeavesStack.Add(true);
+                // Tanukis' 15 Fallen Leaves (9 Prank = false, 6 Trap = true); the one under the starting Shrine is extra
+                for (int pr = 0; pr < 9; pr++) p.FallenLeavesStack.Add(false);
+                for (int tr = 0; tr < 6; tr++) p.FallenLeavesStack.Add(true);
                 Shuffle(p.FallenLeavesStack);
 
                 // Part 5: Draw 2 cards from resource deck into Resource Pile, 1 card from relic deck into Hand
@@ -640,12 +642,13 @@ namespace CrittersOfCalamity.Engine
                 new HexCoord(-radius, 0), new HexCoord(0, -radius), new HexCoord(radius, -radius)
             };
 
-            // 11 Stream tiles winding across the Continent (the branches at (0,2), (-1,3) and (1,-2) became forest)
+            // 9 Stream tiles: one single line that swerves from edge to edge through the middle of the Continent
+            // (since 0.8.19 there are no side branches: (0,1) and (1,-1) became forest)
             var streamCoords = new HashSet<HexCoord>
             {
                 new HexCoord(-4, 2), new HexCoord(-3, 2), new HexCoord(-2, 1), new HexCoord(-1, 1),
                 new HexCoord(0, 0),  new HexCoord(1, 0),  new HexCoord(2, -1), new HexCoord(3, -1),
-                new HexCoord(4, -2), new HexCoord(0, 1),  new HexCoord(1, -1)
+                new HexCoord(4, -2)
             };
 
             // Exactly 4 Ruin tiles symmetrically placed in the 4 regions of the Continent
@@ -850,7 +853,10 @@ namespace CrittersOfCalamity.Engine
                     // 3 Tanuki units and 1 Shrine on a forest tile with no enemy units (Coins are placed after everyone's setup)
                     PlaceBuilding(homeCoord, BuildingType.Shrine, p);
                     SpawnUnit(homeCoord, "tanuki", p, 3, ignoreStackingLimit: true);
-                    PlaceOverlayTile(homeCoord, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex);   // a random Fallen Leaves tile
+                    // a random Fallen Leaves tile under the Shrine: an extra one, so the supply stays at 15
+                    p.FallenLeavesStack.Add(_rng.Next(15) < 6);
+                    PlaceOverlayTile(homeCoord, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex);
+                    Board[homeCoord].LeafIsStarter = true;
                     break;
 
                 case FactionId.Necromouser:
@@ -913,12 +919,11 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.Kaiser:
-                    // the Consul, a Legionary and a Centurion, with a tier 1 Fortress if it is a free ruin (no Authority for it)
+                    // the Consul and 3 Legionaries, with a tier 1 Fortress if it is a free ruin (no Authority for it)
                     if (Board[homeCoord].EffectiveTerrain == TileTerrainType.Ruin && Board[homeCoord].Building == null)
                         PlaceBuilding(homeCoord, BuildingType.Fortress, p);
                     SpawnUnit(homeCoord, "kaiser_rolls", p, 1, ignoreStackingLimit: true);   // the Consul
-                    SpawnUnit(homeCoord, "legionary", p, 1, ignoreStackingLimit: true);
-                    SpawnUnit(homeCoord, "centurion", p, 1, ignoreStackingLimit: true);
+                    SpawnUnit(homeCoord, "legionary", p, 3, ignoreStackingLimit: true);
                     break;
 
                 case FactionId.GlacierKingdom:
@@ -1912,12 +1917,10 @@ namespace CrittersOfCalamity.Engine
             OfferGuestPlacement(buyer, capyPlayer);
         }
 
-        /// <summary>Using a Traded Good's effect gives the Capybara player 1 Authority (not the player who used it).</summary>
+        /// <summary>A Traded Good was used. (Using one no longer gives the Capybara player Authority, since 0.8.19.)</summary>
         internal void TradedGoodUsed(PlayerState p, FactionSubDeckCardDef g)
         {
-            var capy = Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CapybaraCaravan);
-            if (capy == null) return;
-            AwardAuthority(capy.PlayerIndex, 1, $"{p.DisplayName} used the Traded Good '{g.Title}'");
+            Log($"{p.DisplayName} used the Traded Good '{g.Title}'.");
         }
 
         /// <summary>
@@ -2729,9 +2732,7 @@ namespace CrittersOfCalamity.Engine
                 movableUnits.Any(u => u.Definition.Id == "capybara_trader" && toTile.Units.Contains(u)))
                 OfferTraderVisit(p, toTile);
 
-            // Roads and Bridges (the Chicken Consul since 0.8.16): the Consul ended his Move on an empty tile
-            if (p.Faction.Id == FactionId.Kaiser && movableUnits.Any(u => u.Definition.Id == "kaiser_rolls" && toTile.Units.Contains(u)))
-                OfferRoadLaying(p, toTile);
+            // (Roads and Bridges were removed from the Chicken Consul in 0.8.19: nobody lays them any more.)
 
             // Moving onto the Capybara Trader's tile opens his stall to the mover
             if (p.Faction.Id != FactionId.CapybaraCaravan && movableUnits.Any(u => toTile.Units.Contains(u)))
@@ -3053,6 +3054,9 @@ namespace CrittersOfCalamity.Engine
         /// and waits for RespondToBattleDecision(bool). Returns the report if the battle finished synchronously,
         /// otherwise null (watch OnBattleResolved).
         /// </summary>
+        /// <summary>Set while re-starting a battle after the attacker chose whom to attack on a tile with Ensnared: 1 = the Ensnared, 2 = the others.</summary>
+        int _ensnaredBattleMode;
+
         public BattleReport TryBattleOnTile(HexCoord coord, int targetDefenderPlayerIndex = -1, bool consumesMainPhaseAction = true)
         {
             if (PendingBattle != null) return NopeBattle("finish the battle first.");
@@ -3100,6 +3104,25 @@ namespace CrittersOfCalamity.Engine
             if (defender.Faction.Id == FactionId.Necromouser && defenderUnits.Count > 1)
             {
                 defenderUnits.RemoveAll(u => u.Definition.Id == "necromouser");
+            }
+
+            // The Queen's Ensnared: the attacker chooses to battle the Ensnared (freeing them) or the Queen's other units there
+            if (defender.Faction.Id == FactionId.CarnivorousQueen && defenderUnits.Any(u => u.Definition.Id == "ensnared") && defenderUnits.Any(u => u.Definition.Id != "ensnared"))
+            {
+                int mode = _ensnaredBattleMode; _ensnaredBattleMode = 0;
+                if (mode == 0)
+                {
+                    var ch = NewChoice("ensnared_battle", attacker.PlayerIndex, "Who do you attack?",
+                        $"{defender.DisplayName}'s Ensnared are on {coord}. Battle the Ensnared to free them (HP dealt to one turns it back into the unit it was), or attack the Queen's other units there and leave the Ensnared alone.");
+                    ch.Coord = coord; ch.Number = defender.PlayerIndex; ch.UnitIds.Add(consumesMainPhaseAction ? "1" : "0");
+                    AddOption(ch, $"Battle the Ensnared and free them ({defenderUnits.Count(u => u.Definition.Id == "ensnared")})");
+                    AddOption(ch, $"Attack the other units ({string.Join(", ", defenderUnits.Where(u => u.Definition.Id != "ensnared").GroupBy(u => u.Definition.Name).Select(g => g.Count() > 1 ? $"{g.Count()} {g.Key}" : g.Key))})");
+                    ch.CanSkip = true; ch.SkipLabel = "Cancel the battle";
+                    OnStateChanged?.Invoke();
+                    return null;
+                }
+                if (mode == 1) defenderUnits.RemoveAll(u => u.Definition.Id != "ensnared");
+                else defenderUnits.RemoveAll(u => u.Definition.Id == "ensnared");
             }
 
             // Vanguard Devotion (Line 688): only when the Necromouser himself is the one defending in this battle
@@ -3177,7 +3200,8 @@ namespace CrittersOfCalamity.Engine
                     if (defender.Faction.Id == FactionId.TroubleMakingTanukis &&
                         (oldOverlay == FactionOverlayTileType.FallenLeaf_Trap || oldOverlay == FactionOverlayTileType.FallenLeaf_Prank))
                     {
-                        defender.FallenLeavesStack.Add(wasTrap); // back to the Tanuki player's supply
+                        if (!tile.LeafIsStarter) defender.FallenLeavesStack.Add(wasTrap); // back to the Tanuki player's supply (the starting tile isn't part of it)
+                        tile.LeafIsStarter = false;
                     }
                 }
 
@@ -3790,8 +3814,8 @@ namespace CrittersOfCalamity.Engine
         /// <summary>
         /// Platypus Papacy Crusader scoring for one direction of a battle (remover's units removed victim's units):
         /// - Removing 2 or more Crusaders in one battle: remover gains 1 Authority (Ways Enemies Can Score Authority).
-        /// - Level 4, during a Crusade: when an enemy removes one of your Crusaders, that enemy gains 1 Authority (per Crusader).
-        /// - Level 4, during a Crusade: when one of your Crusaders removes an enemy unit, gain 1 Authority (per unit removed,
+        /// - Level 2+, during a Crusade: when an enemy removes one of your Crusaders, that enemy gains 1 Authority (per Crusader).
+        /// - Level 2+, during a Crusade: when one of your Crusaders removes an enemy unit, gain 1 Authority (per unit removed,
         ///   when Crusaders took part in the battle).
         /// </summary>
         private void ScoreCrusaderBattleRemovals(PlayerState remover, List<UnitInstance> removerUnits, PlayerState victim, List<UnitInstance> victimLosses)
@@ -3803,16 +3827,16 @@ namespace CrittersOfCalamity.Engine
                 int crusadersRemoved = victimLosses.Count(u => u.OwnerPlayerIndex == victim.PlayerIndex && u.Definition.Id == "crusader");
                 if (crusadersRemoved >= 2)
                     AwardAuthority(remover.PlayerIndex, 1, "Removed 2+ Platypus Crusaders in one battle");
-                if (victim.PlatyPopeLevel >= 4 && victim.CrusadeActive && crusadersRemoved > 0)
-                    AwardAuthority(remover.PlayerIndex, crusadersRemoved, $"Removed {crusadersRemoved} Crusader(s) during a Level 4 Crusade");
+                if (victim.PlatyPopeLevel >= 2 && victim.CrusadeActive && crusadersRemoved > 0)
+                    AwardAuthority(remover.PlayerIndex, crusadersRemoved, $"Removed {crusadersRemoved} Crusader(s) during a Level 2+ Crusade");
             }
 
-            if (remover.Faction.Id == FactionId.PlatypusPapacy && remover.PlatyPopeLevel >= 4 && remover.CrusadeActive &&
+            if (remover.Faction.Id == FactionId.PlatypusPapacy && remover.PlatyPopeLevel >= 2 && remover.CrusadeActive &&
                 removerUnits.Any(u => u.Definition.Id == "crusader"))
             {
                 int enemyUnitsRemoved = victimLosses.Count(u => u.OwnerPlayerIndex != remover.PlayerIndex);
                 if (enemyUnitsRemoved > 0)
-                    AwardAuthority(remover.PlayerIndex, enemyUnitsRemoved, $"Crusaders removed {enemyUnitsRemoved} enemy unit(s) during a Level 4 Crusade");
+                    AwardAuthority(remover.PlayerIndex, enemyUnitsRemoved, $"Crusaders removed {enemyUnitsRemoved} enemy unit(s) during a Level 2+ Crusade");
             }
         }
 
@@ -4897,6 +4921,7 @@ namespace CrittersOfCalamity.Engine
                 }
                 int pick = _rng.Next(leaves.Count);
                 tile.LeafIsTrap = leaves[pick];
+                tile.LeafIsStarter = false;
                 leaves.RemoveAt(pick);
             }
             tile.Overlay = overlay;

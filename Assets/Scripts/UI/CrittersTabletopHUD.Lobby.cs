@@ -128,8 +128,8 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.14f, 0.89f), new Vector2(0.34f, 0.97f));
             _playerNameInput.characterLimit = 20;
 
-            string[] keys = { "local", "host", "join", "load", "rules", "notes", "tutorial" };
-            string[] labels = { "Play on this computer", "Host an online game", "Join a friend's game", "Load a saved game", "Rulebook", "Patch notes", "Tutorial" };
+            string[] keys = { "local", "host", "join", "load", "rules", "notes" };
+            string[] labels = { "Play on this computer", "Host an online game", "Join a friend's game", "Load a saved game", "Rulebook", "Patch notes" };
             for (int i = 0; i < keys.Length; i++)
             {
                 string key = keys[i];
@@ -227,17 +227,6 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             CreateButton(rules, "BtnOpenRulebook", "Open the rulebook", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
                 Palette.UIButtonWarm, () => { if (!_infoModal.activeSelf) ToggleInfoModal(); });
-
-            var tut = Panel("tutorial");
-            CreateText(tut, "TutTitle", "TUTORIAL", 22, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateText(tut, "TutBody",
-                "New to Critters of Calamity? The tutorial plays a full turn of Curly Tail's Warband for you, step by step: " +
-                "picking factions, setup, every phase of a turn, a battle against the Horde of Millions, and the rules around them.\n\n" +
-                "A popup explains each step. Read it, then click Next whenever you're ready. You can leave at any time.", 16, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            CreateButton(tut, "BtnStartTutorial", "Start the tutorial", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
-                Palette.UIButtonWarm, () => _mpManager.StartTutorial());
 
             ShowPlayPanel("local");
 

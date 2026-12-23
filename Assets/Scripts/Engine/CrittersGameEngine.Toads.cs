@@ -14,7 +14,7 @@ namespace CrittersOfCalamity.Engine
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int SeedTokenSupply = 8, RottenSupply = 8, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
+        public const int SeedTokenSupply = 8, RottenSupply = 8, RottenRelicSupply = 14, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
         public static readonly string[] PotionKinds = { "ooze", "tonic", "white_rot" };   // (Fungi Rot was removed in 0.8.16)
         public static string PotionName(string k) => k == "ooze" ? "Toxic Ooze" : k == "tonic" ? "Tonic" : k == "fungi_rot" ? "Fungi Rot" : "White Rot";
         public static int PotionCost(string k) => k == "ooze" ? 2 : 1;
@@ -116,9 +116,32 @@ namespace CrittersOfCalamity.Engine
             for (int i = 0; i < frogs.Count; i++) PoisonRandomUnit(attacker.PlayerIndex, "Fragile", t);
             Log($"Fragile! {frogs.Count} Frog(s) at {t.Coord} burst into poison and the battle is over before it began.");
             Announce("Fragile!", $"{attacker.DisplayName} attacked the Frogs at {t.Coord}: {frogs.Count} of them burst at once, poisoning {attacker.DisplayName}'s units there, and the battle ends.");
-            // the Frogs popping counts as a won battle for the attacker (Curly Tail's Momentum and Pillage)
-            if (attacker.Faction.Id == FactionId.CurlyTail) { CurlyMomentumUp(attacker); CurlyWinEffects(attacker); }
+            // the Frogs popping counts as a lost battle for the Apothecaries and a won one for the attacker
+            FragileWinEffects(t, attacker, frogs.Count);
             return true;
+        }
+
+        /// <summary>Fragile counts as a won battle for the attacker: Curly Tail's Momentum and Pillage, the Crusade's +1 Faith,
+        /// the Lord of War's Greed, and the popped Frogs count as removed units toward the Chicken Consul's Fortress upgrades.</summary>
+        void FragileWinEffects(HexTileState t, PlayerState attacker, int popped)
+        {
+            var units = t.Units.Where(u => u.OwnerPlayerIndex == attacker.PlayerIndex).ToList();
+            if (attacker.Faction.Id == FactionId.CurlyTail) { CurlyMomentumUp(attacker); CurlyWinEffects(attacker); }
+            if (attacker.Faction.Id == FactionId.PlatypusPapacy && attacker.CrusadeActive)
+            {
+                attacker.PlatypusFaith = Mathf.Min(5, attacker.PlatypusFaith + 1);
+                Log($"Crusade: {attacker.DisplayName} won the battle against the Frogs (+1 Faith).");
+            }
+            if (attacker.Faction.Id == FactionId.GoatCabal && units.Any(u => u.Definition.Id == "lord_of_war"))
+            {
+                var greed = NewChoice("greed", attacker.PlayerIndex, "Greed (Lord of War)", "The Lord of War won the battle. Take 1 Authority or 1 Gold.");
+                AddOption(greed, "Gain 1 Authority");
+                AddOption(greed, "Gain 1 Gold");
+            }
+            if (IsKaiser(attacker))
+                for (int tier = 1; tier < FortressMaxTier; tier++)
+                    if (units.Any(u => KaiserUnitTier(u.Definition.Id) == tier))
+                        KaiserAddProgress(attacker, tier, popped, $"tier {tier} units popped {popped} Frogs");
         }
 
         /// <summary>Croak landing: each Frog that lands on a tile with enemy units bursts, leaving 1 poison counter on a random enemy unit there.</summary>
@@ -141,7 +164,7 @@ namespace CrittersOfCalamity.Engine
         void ShuffleRottenPair(PlayerState ap, string why)
         {
             bool any = false;
-            if (RottenRelicsOut < RottenSupply) { RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), RottenRelicCard); any = true; }
+            if (RottenRelicsOut < RottenRelicSupply) { RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), RottenRelicCard); any = true; }
             if (RottenResourcesOut < RottenSupply) { ResourceDeck.Insert(_rng.Next(ResourceDeck.Count + 1), ResourceType.Rotten); any = true; }
             if (any) Log($"{why}: a Rotten Relic and a Rotten Resource were shuffled into their decks.");
         }
@@ -420,7 +443,7 @@ namespace CrittersOfCalamity.Engine
                             case "ooze": return toadTile() == null ? "The Herbalist isn't on the board." : Board.Values.Any(t => victims(t).Count > 0) ? null : "No enemy unit within 2 tiles of the Herbalist.";
                             case "tonic": { var h = AllUnits.FirstOrDefault(u => mine(u) && u.Definition.Id == "toad_alchemist"); return h == null ? "The Herbalist isn't on the board." : h.CurrentHP >= h.MaxHP ? "The Herbalist isn't hurt." : null; }
                             case "fungi_rot": return RottenResourcesOut >= RottenSupply ? "All 8 Rotten Resources are already out." : null;
-                            default: return RottenRelicsOut >= RottenSupply ? "All 8 Rotten Relics are already out." : null;
+                            default: return RottenRelicsOut >= RottenRelicSupply ? $"All {RottenRelicSupply} Rotten Relics are already out." : null;
                         }
                     },
                     Legal1 = (pl, t) => victims(t).Count > 0,
@@ -458,7 +481,7 @@ namespace CrittersOfCalamity.Engine
                             {
                                 if (!pl.Potions.Remove(k)) return false;
                                 int n = 0;
-                                for (int i = 0; i < 2 && RottenRelicsOut < RottenSupply; i++) { RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), RottenRelicCard); n++; }
+                                for (int i = 0; i < 2 && RottenRelicsOut < RottenRelicSupply; i++) { RelicDeck.Insert(_rng.Next(RelicDeck.Count + 1), RottenRelicCard); n++; }
                                 Log($"White Rot: {n} Rotten Relic(s) shuffled into the relic deck.");
                                 return true;
                             }

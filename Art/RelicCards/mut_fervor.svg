@@ -44,7 +44,7 @@
 <rect x="40" y="40" width="670" height="520" rx="18" fill="none" stroke="#c9a85c" stroke-width="4"/>
 <rect x="560" y="60" width="136" height="34" rx="10" fill="#3b2a1a" opacity="0.9" stroke="#c9a85c" stroke-width="2"/><text x="628" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="bold" fill="#f3e6c4">Mutation</text>
 <path d="M50 580 L700 580 L715 620 L700 660 L50 660 L35 620Z" fill="#4f6b2e" stroke="#c9a85c" stroke-width="3"/>
-<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Fervor</text>
+<text x="375" y="633" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="bold" fill="#f3e6c4" letter-spacing="1">Pupate</text>
 <rect x="50" y="680" width="650" height="270" rx="16" fill="url(#panel)" stroke="#8a6a3a" stroke-width="3"/>
 <g font-family="Georgia, 'Times New Roman', serif" fill="#2b1d10"><text x="375" y="725" text-anchor="middle" font-size="30" font-weight="bold">Effect:</text><text x="375" y="790" text-anchor="middle" font-size="26">Once per Excavation phase, you may</text><text x="375" y="824" text-anchor="middle" font-size="26">discard any 2 resources to place 1</text><text x="375" y="858" text-anchor="middle" font-size="26">Chrysalis on a legal tile.</text></g>
 <text x="375" y="995" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-style="italic" fill="#e6d27a">Mutation, grown in the Chrysalis</text>

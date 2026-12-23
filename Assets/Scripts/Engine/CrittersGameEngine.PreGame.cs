@@ -76,9 +76,15 @@ namespace CrittersOfCalamity.Engine
                     case SetupStepKind.TanukiCoins:
                         return "Everyone has set up. Click 12 different forest tiles for your Coin Tokens. Coins must be at least 2 tiles apart, at least 2 tiles from your Shrine, and not on a tile with another player's pieces.";
                 }
+                if (SetupFallbackSeat == seat && SetupFallbackTiles.Count > 0)
+                    return $"No tile passes the setup rules for you, so you set up on the free tile farthest from everyone else's pieces. {SetupFallbackTiles.Count} tiles tie for farthest: click the one you want.";
                 return SetupInstructions(Players[seat].Faction.Id);
             }
         }
+
+        /// <summary>A player with no legal setup tile whose farthest free tiles tie: they pick one of these.</summary>
+        public List<HexCoord> SetupFallbackTiles = new List<HexCoord>();
+        public int SetupFallbackSeat = -1;
 
         public bool IsPreGame => CurrentPhase == TurnPhase.PreGame_DraftRoll ||
                                  CurrentPhase == TurnPhase.PreGame_FactionPick ||
@@ -191,8 +197,8 @@ namespace CrittersOfCalamity.Engine
             var tied = BanCandidates.Where(f => counts[f] == top).ToList();
             string tally = string.Join(", ", BanCandidates.Where(f => counts[f] > 0).Select(f => $"{FactionName(f)} {counts[f]}"));
             if (tied.Count == 2) BanTwoWayTies++;
-            // the last two options drawing twice (or a tie that drags on for 5 votes): chance decides
-            bool coinFlip = tied.Count > 1 && (BanTwoWayTies >= 2 || BanRound + 1 >= DraftTieRevotes);
+            // a second tie (the revote drew again): one of the tied factions is banned at random
+            bool coinFlip = tied.Count > 1 && BanRound >= 1;
             if (tied.Count > 1 && !coinFlip)
             {
                 // a tie: the options with fewer votes drop out and everyone votes again between the tied ones
@@ -207,7 +213,7 @@ namespace CrittersOfCalamity.Engine
             BannedFaction = banned;
             DraftPool.Remove(banned);
             BanCandidates.Clear();
-            Log($"Ban vote: {tally}. {FactionName(banned)} is banned" + (tied.Count > 1 ? (BanTwoWayTies >= 2 ? " (the last two drew twice, so it was banned at random)." : " (still tied after 5 votes, so it was banned at random).") : ".") +
+            Log($"Ban vote: {tally}. {FactionName(banned)} is banned" + (tied.Count > 1 ? " (the vote tied twice, so one of the tied factions was banned at random)." : ".") +
                 $" Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first from {string.Join(", ", DraftPool.Select(FactionName))}.");
             Announce("Faction banned", $"{FactionName(banned)} is banned ({tally}). Now the reverse draft: {Players[FactionPickOrder[0]].DisplayName} picks first.");
         }
@@ -306,7 +312,7 @@ namespace CrittersOfCalamity.Engine
             switch (faction)
             {
                 case FactionId.CurlyTail: return "Click a forest or ruin tile at least 4 tiles away from every other player's pieces, for Curly Tail, 4 Warband units and a War Party.";
-                case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units, at least 3 tiles from every enemy building. Each gets a Burrow and 2 Millions units.";
+                case FactionId.HordeOfTheMillions: return "Click 2 different forest tiles with no enemy units, at least 3 tiles from every enemy building and more than 2 tiles from every other player's pieces. Each gets a Burrow and 2 Millions units. No one else may set up within 2 tiles of yours.";
                 case FactionId.PlatypusPapacy: return "Click a forest or stream tile with no enemy units for the Citadel, 3 Pilgrims and the Platy-Pope.";
                 case FactionId.TroubleMakingTanukis: return "Click a forest tile at least 3 tiles from every other player's units for 3 Tanukis, a Shrine and a random Fallen Leaves tile. Your 12 Coin Tokens are placed after everyone else sets up.";
                 case FactionId.Necromouser: return "Everyone else has set up. Click 3 tiles anywhere on the board (ignoring other factions' setup limits, next to each other is fine) for your Miasma Tiles.";
@@ -420,13 +426,14 @@ namespace CrittersOfCalamity.Engine
             { reason = "The Squirrels must set up at least 4 tiles away from every other player's units."; return false; }
 
             // Keep-away rings, both ways: the Chicken Consul, the Cockatrice and the Toadstool Apothecaries keep 3 tiles from
-            // other factions' pieces, the Shrewd Negotiators 2 (nobody else may set up that close to them either).
+            // other factions' pieces, the Shrewd Negotiators and the Horde 2 (nobody else may set up that close to them either).
             foreach (var kv in new[] { new KeyValuePair<FactionId, int>(FactionId.ToadstoolApothecaries, 3), new KeyValuePair<FactionId, int>(FactionId.Kaiser, 3),
-                                       new KeyValuePair<FactionId, int>(FactionId.Cockatrice, 3), new KeyValuePair<FactionId, int>(FactionId.ShrewdNegotiators, 2) })
+                                       new KeyValuePair<FactionId, int>(FactionId.Cockatrice, 3), new KeyValuePair<FactionId, int>(FactionId.ShrewdNegotiators, 2),
+                                       new KeyValuePair<FactionId, int>(FactionId.HordeOfTheMillions, 2) })
             {
                 if (_kaiserRuinFallback && p.Faction.Id == FactionId.Kaiser) continue;   // no legal ruin: the Consul picks any free ruin
                 string who = kv.Key == FactionId.ToadstoolApothecaries ? "Toadstool Apothecaries" : kv.Key == FactionId.Kaiser ? "Chicken Consul" :
-                             kv.Key == FactionId.Cockatrice ? "Cockatrice" : "Shrewd Negotiators";
+                             kv.Key == FactionId.Cockatrice ? "Cockatrice" : kv.Key == FactionId.HordeOfTheMillions ? "Horde of Millions" : "Shrewd Negotiators";
                 Func<HexTileState, int, bool> owns = (t, seat) => t.Units.Any(u => u.OwnerPlayerIndex == seat) || (t.Building != null && t.Building.OwnerPlayerIndex == seat);
                 if (p.Faction.Id == kv.Key)
                 {
@@ -634,6 +641,11 @@ namespace CrittersOfCalamity.Engine
                     { reason = "Coins must be at least 2 tiles apart."; return false; }
                     return true;
             }
+            if (SetupFallbackSeat == p.PlayerIndex && SetupFallbackTiles.Count > 0)
+            {
+                if (SetupFallbackTiles.Contains(c)) return true;
+                reason = "Pick one of the tiles tied for farthest from everyone else's pieces."; return false;
+            }
             if (!IsLegalSetupTile(p, c, SetupPicks, out reason)) return false;
             // A first pick that leaves no legal tile for the rest of the pieces is a dead end: don't offer it (matches PlaceSetupTile's guard).
             if (CurrentSetupKind == SetupStepKind.Faction && !SetupPicks.Contains(c) && SetupPicks.Count + 1 < SetupTilesNeeded(p.Faction.Id))
@@ -681,6 +693,18 @@ namespace CrittersOfCalamity.Engine
                 return true;
             }
 
+            if (SetupFallbackSeat == seat && SetupFallbackTiles.Contains(c))
+            {
+                SetupFallbackTiles.Clear(); SetupFallbackSeat = -1;
+                Log($"{p.DisplayName} had no legal setup tile and chose {c}, one of the tiles farthest from everyone else.");
+                ApplyFactionSetup(p, AutoSetupPicks(p, c));
+                SetupPicks.Clear();
+                SetupCursor++;
+                SkipSetupPlayersWithNoLegalTile();
+                OnStateChanged?.Invoke();
+                return true;
+            }
+
             if (SetupPicks.Contains(c))
             {
                 int removedAt = SetupPicks.IndexOf(c);
@@ -722,11 +746,20 @@ namespace CrittersOfCalamity.Engine
             while (SetupCursor < SetupOrder.Count)
             {
                 var p = Players[SetupOrder[SetupCursor]];
+                if (SetupFallbackSeat != p.PlayerIndex) { SetupFallbackTiles.Clear(); SetupFallbackSeat = -1; }
                 if (LegalSetupTiles().Count > 0) return;
                 if (CurrentSetupKind == SetupStepKind.Faction)
                 {
-                    Log($"{p.DisplayName} had no legal setup tile, so their pieces were placed automatically.");
-                    ApplyFactionSetup(p, AutoSetupPicks(p, FarthestSetupHome(p)));
+                    var homes = FarthestSetupHomes(p);
+                    if (homes.Count > 1)
+                    {
+                        // a tie for farthest: the player picks which of those tiles to set up on
+                        SetupFallbackTiles = homes; SetupFallbackSeat = p.PlayerIndex;
+                        Log($"{p.DisplayName} has no legal setup tile; {homes.Count} free tiles tie for farthest from everyone else, so they choose.");
+                        return;
+                    }
+                    Log($"{p.DisplayName} had no legal setup tile, so their pieces went on the free tile farthest from everyone else's.");
+                    ApplyFactionSetup(p, AutoSetupPicks(p, homes.Count == 1 ? homes[0] : FarthestSetupHome(p)));
                 }
                 else Log($"{p.DisplayName} has no legal tile left for {(CurrentSetupKind == SetupStepKind.TanukiCoins ? "Coin Tokens" : "streams")} ({SetupPicks.Count} placed).");
                 SetupPicks.Clear();
@@ -759,6 +792,19 @@ namespace CrittersOfCalamity.Engine
             if (pool.Count == 0) pool = Board.Values.Where(t => free(t) && t.BaseTerrain == TileTerrainType.Forest).ToList();
             var best = pool.OrderByDescending(t => DistanceToOtherPieces(t.Coord, p.PlayerIndex)).ThenBy(t => t.Coord.q).ThenBy(t => t.Coord.r).FirstOrDefault();
             return best != null ? best.Coord : AutoSetupAnchors[p.PlayerIndex % AutoSetupAnchors.Length];
+        }
+
+        /// <summary>Every free tile tied for farthest from the other factions' pieces (the same pool as FarthestSetupHome).</summary>
+        List<HexCoord> FarthestSetupHomes(PlayerState p)
+        {
+            var first = FarthestSetupHome(p);
+            if (!Board.ContainsKey(first)) return new List<HexCoord>();
+            int d = DistanceToOtherPieces(first, p.PlayerIndex);
+            var t0 = Board[first];
+            bool outer = IsOuterRing(first);
+            return Board.Values.Where(t => t.Units.Count == 0 && t.Building == null && t.Overlay == FactionOverlayTileType.None && t.Tokens.Count == 0 &&
+                                           t.BaseTerrain == t0.BaseTerrain && IsOuterRing(t.Coord) == outer && DistanceToOtherPieces(t.Coord, p.PlayerIndex) == d)
+                               .Select(t => t.Coord).OrderBy(c => c.q).ThenBy(c => c.r).ToList();
         }
 
         public static string Ordinal(int n) => n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th";

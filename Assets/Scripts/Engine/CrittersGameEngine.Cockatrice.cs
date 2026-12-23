@@ -30,7 +30,7 @@ namespace CrittersOfCalamity.Engine
 
     public partial class CrittersGameEngine
     {
-        public const int ShinyTokensAtStart = 6, GizzardSize = 4, OhShinyRange = 3;
+        public const int ShinyTokensAtStart = 6, GizzardSize = 4, OhShinyRange = 3, ShinyEatAuthority = 3;
         public List<Shiny> Shinies = new List<Shiny>();
         public List<GemType> GemBag = new List<GemType>();
 
@@ -160,7 +160,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- eating ----------------
-        /// <summary>The Cockatrice eats a shiny: 2 Authority, the gem goes in the Gizzard and back to the bag, and a new shiny
+        /// <summary>The Cockatrice eats a shiny: 3 Authority, the gem goes in the Gizzard and back to the bag, and a new shiny
         /// jumps to a random unit (never the Cockatrice, never the faction that held this one).</summary>
         void EatShiny(PlayerState ck, Shiny s, int heldBySeat)
         {
@@ -168,7 +168,7 @@ namespace CrittersOfCalamity.Engine
             if (holder != null) TakeShiny(s, holder);
             Shinies.Remove(s);
             Log($"The Cockatrice ate a shiny: {GemName(s.Gem)}!");
-            AwardAuthority(ck.PlayerIndex, 2, $"Ate a shiny ({GemName(s.Gem)})");
+            AwardAuthority(ck.PlayerIndex, ShinyEatAuthority, $"Ate a shiny ({GemName(s.Gem)})");
             GemBag.Add(s.Gem);
             AddToGizzard(ck, s.Gem);
 
@@ -459,7 +459,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "pass_shiny", Name = "Pass the shiny", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
-                Summary = "Free, once per turn: your unit holding a shiny passes it to another player's unit on the same or an adjacent tile (not the Cockatrice, and not back to whoever passed it to you). You gain 1 Authority.",
+                Summary = "Free, once per turn: your unit holding a shiny passes it to another player's unit on the same or an adjacent tile (not the Cockatrice, and not back to whoever passed it to you). It scores nothing: that unit becomes the Cockatrice's target.",
                 Prompt1 = "Click the tile of the unit that takes the shiny.",
                 Check = pl => Uses("pass_shiny") > 0 ? "Already passed a shiny this turn." : AllUnits.Where(myHolder).Any(h => receivers(h).Count > 0) ? null : "No other player's unit is next to your shiny holder.",
                 Legal1 = (pl, t) => AllUnits.Where(myHolder).Any(h => receivers(h).Any(u => t.Units.Contains(u))),
@@ -480,7 +480,6 @@ namespace CrittersOfCalamity.Engine
                     s.LastGiverSeat = me;
                     GiveShiny(s, r);
                     MarkUsed("pass_shiny");
-                    AwardAuthority(me, 1, "Passed a shiny");
                     Reaction(Players[r.OwnerPlayerIndex], "Shiny passed", $"{pl.DisplayName} passed their shiny ({GemName(s.Gem)}) to your {r.Definition.Name}. The Cockatrice will come for it.");
                     return true;
                 }

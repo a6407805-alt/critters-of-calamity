@@ -9,7 +9,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 {
     /// <summary>
     /// The lobby: create a game (on this computer or online), enter a join code, then the seats, the code and Start.
-    /// The faction grid shows the eleven factions with a difficulty rating and a one-line playstyle; factions are
+    /// The faction grid shows every faction with a difficulty rating and a one-line playstyle; factions are
     /// picked once the game starts (the rulebook's draft order), on the faction pick screen.
     /// </summary>
     internal class LobbyScreen
@@ -58,7 +58,6 @@ namespace CrittersOfCalamity.UI.Toolkit
             _start.clicked += () => _ui.Session.StartMatch();
             root.Q<Button>("room-leave").clicked += () => { _ = _ui.Session.LeaveAsync(); };
             root.Q<Button>("link-load").clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("load"); };
-            root.Q<Button>("link-tutorial").clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("tutorial"); };
             root.Q<Button>("link-rules").clicked += () => _ui.Hud.ToolkitOpenFactions();
             var notes = root.Q<Button>("link-notes");
             if (notes != null) notes.clicked += () => { _ui.CloseLobby(); _ui.Hud.ToolkitShowMenuPanel("notes"); };
@@ -91,10 +90,19 @@ namespace CrittersOfCalamity.UI.Toolkit
             Ui.Hide(_root, true);
         }
 
+        static string NumberWord(int n)
+        {
+            string[] w = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty" };
+            return n >= 0 && n < w.Length ? w[n] : n.ToString();
+        }
+
         void BuildGrid()
         {
             if (_gridBuilt) return;
             _gridBuilt = true;
+            // the heading counts the factions, so it stays right as factions are added
+            var title = _root.Q<Label>("factions-title");
+            if (title != null) title.text = $"The {NumberWord(RulebookDatabase.GetAllFactions().Count)} factions";
             // easiest first, hardest last (top to bottom)
             foreach (var f in RulebookDatabase.GetAllFactions().OrderBy(x => FactionDifficulty.For(x.Id)))
             {
@@ -264,7 +272,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             int voter = BanVoter(e);
             int voted = e.Players.Count - e.SeatsToBanVote.Count;
             bool mine = voter >= 0;
-            string round = e.BanRound > 0 ? $" (revote {e.BanRound}: only the tied factions are left)" : "";
+            string round = e.BanRound > 0 ? " (revote: only the tied factions are left, and another tie bans one of them at random)" : "";
             _title.text = mine ? $"{e.Players[voter].DisplayName}, vote to ban a faction" : "Waiting for the ban vote";
             _sub.text = $"Draft: these 6 factions were drawn. Everyone has 1 secret ban vote; the most votes is banned{round}. " +
                         $"Then the reverse draft: {string.Join(", ", e.FactionPickOrder.Select(x => e.Players[x].DisplayName))}. {voted} of {e.Players.Count} have voted.";

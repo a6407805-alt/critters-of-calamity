@@ -157,8 +157,9 @@ namespace CrittersOfCalamity.Engine
                 t.FireBurns = 0; t.FireSpread = false;
                 return;
             }
-            if (IsLeaves(t) && owner >= 0)
+            if (IsLeaves(t) && owner >= 0 && !t.LeafIsStarter)
                 Players[owner].FallenLeavesStack.Add(t.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped ? t.LeafIsTrap : t.Overlay == FactionOverlayTileType.FallenLeaf_Trap);
+            t.LeafIsStarter = false;
             t.Overlay = FactionOverlayTileType.None;
             t.OverlayOwnerPlayerIndex = -1;
         }

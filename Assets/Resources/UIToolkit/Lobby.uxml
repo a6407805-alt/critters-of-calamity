@@ -50,14 +50,13 @@
                         <ui:Label name="lobby-status" class="lobby__status" text="" />
                         <ui:VisualElement class="button-row button-row--links">
                             <ui:Button name="link-load" class="btn btn--small" text="Load a saved game" />
-                            <ui:Button name="link-tutorial" class="btn btn--small" text="Tutorial" />
                             <ui:Button name="link-rules" class="btn btn--small" text="Rulebook" />
                             <ui:Button name="link-notes" class="btn btn--small" text="Patch notes" />
                             <ui:Button name="link-back" class="btn btn--small btn--ember" text="Back" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="lobby-right" class="lobby__right">
-                        <ui:Label class="section-title t-strong" text="The eleven factions" />
+                        <ui:Label name="factions-title" class="section-title t-strong" text="The factions" />
                         <ui:Label class="section-sub" text="Factions are picked once the game starts, in reverse turn order." />
                         <ui:ScrollView class="faction-grid-scroll">
                             <ui:VisualElement name="lobby-grid" class="faction-grid" />

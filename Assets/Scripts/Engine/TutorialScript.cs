@@ -182,7 +182,7 @@ namespace CrittersOfCalamity.Engine
                 "If a deck is empty, shuffle its discard pile to make a new one.\n\n" +
                 "If you lose every unit and building, the <b>comeback</b> rule lets you rebuild so you are never out of the game for good."));
             s.Add(Page("Every faction plays differently",
-                "There are 11 factions, each with its own scoring, species traits and units. For example the Horde swarms with cheap Millions, the Penguins build Glacier Tiles and Iceberg Walls, " +
+                "There are 15 factions, each with its own scoring, species traits and units. For example the Horde swarms with cheap Millions, the Penguins build Glacier Tiles and Iceberg Walls, " +
                 "and the Carnivorous Queen grows Larvae into Chrysalises and evolves, spending Voracity on her powers.\n\n" +
                 "Open <b>Factions</b> in the top bar for how each one at the table plays, phase by phase, and how to score off them.\n\n" +
                 "That's everything. Click <b>Finish</b> to return to the menu and start a game. Good luck!"));
