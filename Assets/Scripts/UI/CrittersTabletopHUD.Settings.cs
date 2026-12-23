@@ -10,7 +10,7 @@ using CrittersOfCalamity.Visuals;
 namespace CrittersOfCalamity.UI
 {
     /// <summary>
-    /// Settings window (main menu and top bar): screen resolution, display mode and board animation speed.
+    /// Settings window (main menu and top bar): screen resolution, display mode, board animation speed and the frame rate cap.
     /// The choice is also written to %LOCALAPPDATA%\CrittersOfCalamity\display.txt, which the launcher reads,
     /// so the launcher and the game always agree on how the game starts.
     /// </summary>
@@ -21,6 +21,7 @@ namespace CrittersOfCalamity.UI
         private Text _settingsInfoText;
         private readonly Button[] _settingsModeButtons = new Button[3];
         private readonly Button[] _settingsAnimButtons = new Button[4];
+        private readonly Button[] _settingsFpsButtons = new Button[4];
         private List<Vector2Int> _settingsResolutions = new List<Vector2Int>();
         private int _settingsResIndex;
         private int _settingsMode;           // 0 = Fullscreen (borderless), 1 = Exclusive fullscreen, 2 = Windowed
@@ -28,7 +29,7 @@ namespace CrittersOfCalamity.UI
         private GameObject _settingsPlayersPanel;
         private Button _settingsSaveButton;
         private Text _settingsPlayersText;
-        private RectTransform _settingsWindow, _settingsDisplayArea, _settingsAnimArea;
+        private RectTransform _settingsWindow, _settingsDisplayArea, _settingsAnimArea, _settingsFpsArea;
 
         /// <summary>A transparent strip of the settings window: 'top' pixels down from its top edge, 'height' tall.</summary>
         private static RectTransform Area(Transform parent, string name, float top, float height)
@@ -77,7 +78,7 @@ namespace CrittersOfCalamity.UI
 
             // One window: the header, then (in a game) who is playing and the Save / Leave buttons, then the display settings.
             var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(800f, 960f), RuinTheme.Panel);
+                Vector2.zero, new Vector2(800f, 1050f), RuinTheme.Panel);
             _settingsWindow = win;
 
             var head = Area(win, "Header", 26f, 64f);
@@ -162,6 +163,19 @@ namespace CrittersOfCalamity.UI
                     Palette.UIPanelMid, () => { BoardAnim.Level = lvl; RefreshSettingsWindow(); });
             }
 
+            // Frame rate cap: fewer frames keeps the computer cooler and quieter
+            var fpsArea = Area(win, "FpsSection", 945f, 90f);
+            _settingsFpsArea = fpsArea;
+            CreateText(fpsArea, "FpsLabel", "Frame rate (lower runs cooler)", 19, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 1.0f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            for (int i = 0; i < 4; i++)
+            {
+                int lvl = i;
+                float x = 0.05f + i * 0.23f;
+                _settingsFpsButtons[i] = CreateButton(fpsArea, $"BtnFps{i}", FrameRateLimiter.CapNames[i], new Vector2(x, 0.0f), new Vector2(x + 0.21f, 0.50f),
+                    Palette.UIPanelMid, () => { FrameRateLimiter.Level = lvl; RefreshSettingsWindow(); });
+            }
+
             _settingsRoot.SetActive(false);
         }
 
@@ -191,9 +205,10 @@ namespace CrittersOfCalamity.UI
             bool inGame = _engine != null && _engine.Players.Count > 0;
             _settingsPlayersPanel.SetActive(inGame);
             // without the players section the window is shorter and the display settings move up under the header
-            _settingsWindow.sizeDelta = new Vector2(800f, inGame ? 960f : 740f);
+            _settingsWindow.sizeDelta = new Vector2(800f, inGame ? 1050f : 830f);
             _settingsDisplayArea.anchoredPosition = new Vector2(0f, inGame ? -330f : -110f);
             _settingsAnimArea.anchoredPosition = new Vector2(0f, inGame ? -850f : -630f);
+            _settingsFpsArea.anchoredPosition = new Vector2(0f, inGame ? -945f : -725f);
             if (_settingsSaveButton != null) _settingsSaveButton.gameObject.SetActive(inGame && _mpManager.CanSave(out _));
             if (inGame)
             {
@@ -220,6 +235,9 @@ namespace CrittersOfCalamity.UI
             for (int i = 0; i < 4; i++)
                 if (_settingsAnimButtons[i] != null)
                     _settingsAnimButtons[i].GetComponent<Image>().color = i == BoardAnim.Level ? Palette.UIButtonWarm : Palette.UIPanelMid;
+            for (int i = 0; i < 4; i++)
+                if (_settingsFpsButtons[i] != null)
+                    _settingsFpsButtons[i].GetComponent<Image>().color = i == FrameRateLimiter.Level ? Palette.UIButtonWarm : Palette.UIPanelMid;
             var r = _settingsResolutions.Count > 0 ? _settingsResolutions[Mathf.Clamp(_settingsResIndex, 0, _settingsResolutions.Count - 1)] : NativeResolution();
             var native = NativeResolution();
             _settingsResText.text = $"{r.x} x {r.y}" + (r == native ? "  (your screen)" : "");
