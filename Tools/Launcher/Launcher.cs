@@ -53,6 +53,7 @@ namespace CrittersOfCalamity.Launcher
         public string Tag;            // e.g. v0.2.0
         public string Notes;
         public string GameUrl;
+        public List<string> GamePartUrls;   // since 1.4.4: the zip in pieces under GitHub's 100 MB file limit, joined in order
         public long GameSize;
         public string GameSha256;
         public string LauncherUrl;
@@ -297,6 +298,8 @@ namespace CrittersOfCalamity.Launcher
                 LauncherUrl = str("launcher") != null ? Config.RawBase + str("launcher") : null,
             };
             if (str("launcherVersion") != null && Version.TryParse(str("launcherVersion"), out var lv)) info.LauncherVersion = lv;
+            if (d.ContainsKey("gameParts") && d["gameParts"] is object[] parts && parts.Length > 0)
+                info.GamePartUrls = parts.Select(x => Config.RawBase + x.ToString()).ToList();
             return info;
         }
 
@@ -327,14 +330,29 @@ namespace CrittersOfCalamity.Launcher
             {
                 Directory.CreateDirectory(Config.InstallRoot);
                 _status.Text = $"Downloading {_latest.Tag}...";
-                using (var wc = NewClient())
+                var urls = _latest.GamePartUrls ?? new List<string> { _latest.GameUrl };
+                long done = 0;
+                if (File.Exists(tmpZip)) File.Delete(tmpZip);
+                for (int i = 0; i < urls.Count; i++)
                 {
-                    wc.DownloadProgressChanged += (s, e) =>
+                    string piece = tmpZip + ".part" + i;
+                    using (var wc = NewClient())
                     {
-                        _progress.Value = Math.Max(0, Math.Min(100, e.ProgressPercentage));
-                        _status.Text = $"Downloading {_latest.Tag}: {e.BytesReceived / (1024 * 1024)} of {Math.Max(1, (_latest.GameSize > 0 ? _latest.GameSize : e.TotalBytesToReceive) / (1024 * 1024))} MB";
-                    };
-                    await wc.DownloadFileTaskAsync(new Uri(_latest.GameUrl + "?t=" + DateTime.UtcNow.Ticks), tmpZip);
+                        long before = done;
+                        wc.DownloadProgressChanged += (s, e) =>
+                        {
+                            long total = _latest.GameSize > 0 ? _latest.GameSize : e.TotalBytesToReceive;
+                            long got = before + e.BytesReceived;
+                            _progress.Value = Math.Max(0, Math.Min(100, total > 0 ? (int)(got * 100 / total) : e.ProgressPercentage));
+                            _status.Text = $"Downloading {_latest.Tag}: {got / (1024 * 1024)} of {Math.Max(1, total / (1024 * 1024))} MB";
+                        };
+                        await wc.DownloadFileTaskAsync(new Uri(urls[i] + "?t=" + DateTime.UtcNow.Ticks), piece);
+                    }
+                    done += new FileInfo(piece).Length;
+                    // join the pieces into one zip as they arrive
+                    using (var outS = new FileStream(tmpZip, FileMode.Append, FileAccess.Write))
+                    using (var inS = File.OpenRead(piece)) inS.CopyTo(outS);
+                    File.Delete(piece);
                 }
                 _status.Text = "Checking the download...";
                 if (!string.IsNullOrEmpty(_latest.GameSha256))
