@@ -53,6 +53,9 @@ namespace CrittersOfCalamity.EditorTools
             {
                 if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
                 PlayerSettings.bundleVersion = version;
+                // the game's window and desktop icon: the Capybara Trader (Tools/Blender/icon_trader.py)
+                var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/AppIcon.png");
+                if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
                 var options = new BuildPlayerOptions

@@ -23,8 +23,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Critters of Calamity Launcher")]
 [assembly: AssemblyProduct("Critters of Calamity")]
-[assembly: AssemblyVersion("1.4.3.0")]
-[assembly: AssemblyFileVersion("1.4.3.0")]
+[assembly: AssemblyVersion("1.4.4.0")]
+[assembly: AssemblyFileVersion("1.4.4.0")]
 
 namespace CrittersOfCalamity.Launcher
 {
@@ -34,7 +34,7 @@ namespace CrittersOfCalamity.Launcher
         public const string RawBase = "https://raw.githubusercontent.com/ebenlyon/critters-of-calamity-releases/main/";
         public const string Manifest = RawBase + "latest.json";
         public const string GameExe = "Critters of Calamity.exe";
-        public static readonly Version LauncherVersion = new Version(1, 4, 3);
+        public static readonly Version LauncherVersion = new Version(1, 4, 4);
         public const string PatchNotesUrl = RawBase + "patchnotes.txt";
 
         public static string InstallRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrittersOfCalamity");

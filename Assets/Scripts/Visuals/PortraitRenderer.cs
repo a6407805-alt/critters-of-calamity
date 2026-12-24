@@ -179,7 +179,8 @@ namespace CrittersOfCalamity.Visuals
                     float h = bounds.size.y, w = bounds.size.x;   // width across the camera only (long bodies run away from it)
                     bool wide = f.Id == FactionId.CapybaraCaravan || f.Id == FactionId.TroubleMakingTanukis;
                     // tall hats, wings and a shrew on top push the face down: these aim lower and frame by height only
-                    float aim = f.Id == FactionId.Cockatrice ? 0.44f : f.Id == FactionId.ToadstoolApothecaries ? 0.40f : f.Id == FactionId.ShrewdNegotiators ? 0.50f : -1f;
+                    float aim = f.Id == FactionId.Cockatrice ? 0.44f : f.Id == FactionId.ToadstoolApothecaries ? 0.40f : f.Id == FactionId.ShrewdNegotiators ? 0.50f
+                              : f.Id == FactionId.PlatypusPapacy ? 0.62f : f.Id == FactionId.CarnivorousQueen ? 0.78f : -1f;   // the Pope's crozier and the Queen's antennae stand above their faces
                     // the Emperor Penguin holds his scepter out to one side: centre on him (the model's origin), not on the scepter too
                     bool onRoot = f.Id == FactionId.GlacierKingdom;
                     float cx = onRoot ? root.position.x : bounds.center.x;
@@ -187,13 +188,16 @@ namespace CrittersOfCalamity.Visuals
                     float frame = wide ? Mathf.Max(h * 0.60f, w * 0.72f) :   // filling the crest: about a quarter closer than before
                                   onRoot ? h * 0.58f :
                                   f.Id == FactionId.Cockatrice ? h * 0.46f :   // its head sits low between the wings: centred and close
+                                  f.Id == FactionId.PlatypusPapacy ? h * 0.50f :
+                                  f.Id == FactionId.CarnivorousQueen ? h * 0.58f :
                                   aim > 0f ? h * 0.72f : Mathf.Max(h * 0.52f, w * 0.62f);
                     var dir = new Vector3(0f, 0.22f, -1f).normalized;
                     if (f.Id == FactionId.CapybaraCaravan)
                     {
-                        // the Trader's head is low at the front, under his pack: look at his face, a little from the side
-                        target = new Vector3(bounds.center.x, bounds.min.y + h * 0.41f, bounds.min.z + bounds.size.z * 0.12f);
-                        frame = h * 0.46f;   // close in on him: his face fills the crest
+                        // the Trader (0.8.20 model) stands on all fours, his head at the front below the pack on his back:
+                        // look at his face and shoulders, a little from the side
+                        target = new Vector3(bounds.center.x, bounds.min.y + h * 0.60f, bounds.min.z + bounds.size.z * 0.20f);
+                        frame = h * 0.58f;
                         dir = new Vector3(0.42f, 0.16f, -1f).normalized;
                     }
                     float dist = frame * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);

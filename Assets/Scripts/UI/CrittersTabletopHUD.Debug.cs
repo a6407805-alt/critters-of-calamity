@@ -79,7 +79,7 @@ namespace CrittersOfCalamity.UI
                     _clickUsedByAction = false; HandlePieceClicked(pr); Destroy(go, 1f); return;
                 }
                 if (parts[0] == "uishot") { ScreenCapture.CaptureScreenshot("Builds/UiShot.png"); return; }
-                if (parts[0] == "fx" && parts.Length > 1 && _engine != null && _boardRenderer != null)
+                if (parts[0] == "fx" && parts.Length > 1 && _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame && _boardRenderer != null)
                 {
                     // "fx <ability_id>": plays that ability's animation from a unit of the faction that has it, at a nearby tile
                     var who = _engine.Players.FirstOrDefault(pl => pl.Faction != null && _engine.GetFactionAbilities(pl).Any(x => x.Id == parts[1])) ?? _engine.Players[_engine.CurrentTurnPlayerIndex];
@@ -93,7 +93,7 @@ namespace CrittersOfCalamity.UI
                     }
                     return;
                 }
-                if (parts[0] == "route" && _engine != null && _boardRenderer != null)
+                if (parts[0] == "route" && _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame && _boardRenderer != null)
                 {
                     // "route [walk|leap|burrow] [unit_id]": moves a unit along a bending route the way an ability would
                     var kind = parts.Length > 1 && parts[1] == "leap" ? TravelKind.Leap : parts.Length > 1 && parts[1] == "burrow" ? TravelKind.Burrow : TravelKind.Walk;

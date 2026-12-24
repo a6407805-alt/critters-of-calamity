@@ -75,8 +75,8 @@ def capy_head(c, k=1.0):
     cube((x, y - 0.20 * k, z - 0.05 * k), (0.145 * k, 0.12 * k, 0.10 * k), "Body", bevel=0.06 * k, subd=2)   # the blunt square muzzle
     for s in (-1, 1):
         sphere((x + s * 0.05 * k, y - 0.30 * k, z + 0.02 * k), (0.022 * k, 0.012 * k, 0.012 * k), "Ink", subd=0, rot=(-30, 0, 0))   # nostrils
-        cube((x + s * 0.11 * k, y - 0.135 * k, z + 0.11 * k), (0.045 * k, 0.012 * k, 0.009 * k), "Ink",
-             rot=(-12, 0, -8 * s), bevel=0, subd=0)                                                         # sleepy slit eyes
+        cube((x + s * 0.10 * k, y - 0.127 * k, z + 0.11 * k), (0.038 * k, 0.012 * k, 0.009 * k), "Ink",
+             rot=(-12, s * 8, s * 40), bevel=0, subd=0)                                                    # sleepy slit eyes, following the head
         sphere((x + s * 0.13 * k, y + 0.06 * k, z + 0.16 * k), (0.05 * k, 0.03 * k, 0.045 * k), "Body")      # small round ears
         sphere((x + s * 0.13 * k, y + 0.045 * k, z + 0.165 * k), (0.03 * k, 0.012 * k, 0.028 * k), "Ink", subd=0)
     cube((x, y - 0.316 * k, z - 0.09 * k), (0.045 * k, 0.006 * k, 0.005 * k), "Ink", bevel=0, subd=0)     # a calm little mouth
@@ -362,7 +362,7 @@ if want("CarnivorousQueen"):
     for a_ in range(-60, 61, 30):                                                                              # stage 4: crown of horns
         ra = math.radians(a_)
         cone((0.09 * math.sin(ra), H[1] + 0.03 * math.cos(ra), H[2] + 0.07), 0.02, 0.15 if a_ == 0 else 0.10, "Ink", rot=(-10, a_ * 0.5, 0))
-    torus((0, H[1], H[2] + 0.05), 0.095, 0.011, "Gold", rot=(10, 0, 0))
+    torus((0, H[1] + 0.02, H[2] + 0.085), 0.085, 0.011, "Gold", rot=(-15, 0, 0))                             # gold circlet above the eyes
     S4 = list(cc.parts); cc.parts = []
     out("CarnivorousQueen", {"CarnivorousQueen": CORE, "Count_2": S2, "Count_3": S3, "Count_4": S4})
 

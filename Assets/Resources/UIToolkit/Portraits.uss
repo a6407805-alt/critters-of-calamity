@@ -17,7 +17,7 @@
 .faction--briar .crest__initials { display: none; }
 .faction--goat .crest__portrait { background-image: url("Portraits/goat.png"); background-color: #C19495; }
 .faction--goat .crest__initials { display: none; }
-.faction--queen .crest__portrait { background-image: url("Portraits/queen.png"); background-color: #0C1007; }
+.faction--queen .crest__portrait { background-image: url("Portraits/queen.png"); background-color: #232F14; }
 .faction--queen .crest__initials { display: none; }
 .faction--glacier .crest__portrait { background-image: url("Portraits/glacier.png"); background-color: #182E47; }
 .faction--glacier .crest__initials { display: none; }
