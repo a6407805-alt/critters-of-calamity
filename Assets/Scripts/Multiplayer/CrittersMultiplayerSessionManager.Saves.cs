@@ -60,7 +60,7 @@ namespace CrittersOfCalamity.Multiplayer
                     Online = Mode == SessionMode.Host,
                     Seed = _matchInfo != null ? _matchInfo.Seed : 0,
                     Draft = _matchInfo != null && _matchInfo.Draft,
-                    Names = _matchInfo != null ? _matchInfo.Names.ToList() : Engine.Players.Select(p => p.DisplayName).ToList(),
+                    Names = _matchInfo != null && _matchInfo.Names.Count == Engine.Players.Count ? _matchInfo.Names.ToList() : Engine.Players.Select(p => p.DisplayName).ToList(),   // (a game started from the editor's debug keys has no lobby names)
                     Lines = _commandLog.ToList(),
                     Summary = $"Round {Engine.RoundNumber}: " + string.Join(", ", Engine.Players.Select(p => $"{p.DisplayName} ({(p.Faction != null ? p.Faction.Name : "?")}, {p.Authority})"))
                 };
@@ -148,6 +148,7 @@ namespace CrittersOfCalamity.Multiplayer
         {
             var g = _resume;
             _resume = null;
+            if (g.Names == null || g.Names.Count < 2) { SetStatus("That save has no players in it, so it can't be loaded."); return; }
             var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft };
             info.Names.AddRange(g.Names);
             Lobby.Started = true;

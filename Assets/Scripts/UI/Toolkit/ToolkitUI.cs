@@ -236,7 +236,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (_ps != null)
             {
                 var e = Engine;
-                bool window = Crafting.IsOpen || BoardView.IsOpen || Combat.IsOpen || Score.IsOpen;
+                bool window = (Crafting != null && Crafting.IsOpen) || (BoardView != null && BoardView.IsOpen) || (Combat != null && Combat.IsOpen) || (Score != null && Score.IsOpen);   // null after a script reload mid-play
                 bool choiceWaiting = (e != null && (e.PendingChoice != null || e.PendingBattle != null)) || (Hud != null && Hud.ConfirmOpen);
                 // an opponent's hover card from the top bar must sit over the Objective and Crusade panels
                 bool hoverCard = HudView != null && HudView.OpponentCardOpen;

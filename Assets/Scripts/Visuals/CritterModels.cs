@@ -98,7 +98,7 @@ namespace CrittersOfCalamity.Visuals
                 case "the_brute": if (!SculptedModel(body, "Models/TheBrute", a, b, 0.62f, u)) Brute(body, a, b); break;
                 case "squirrel": if (!SculptedModel(body, "Models/Squirrel", a, b, 0.46f, u)) Squirrel(body, a, b); break;
                 case "pyromaniac": if (!SculptedModel(body, "Models/Pyromaniac", a, b, 0.64f, u)) { Squirrel(body, a, b); Flame(body, new Vector3(0f, 0.42f, -0.06f), 0.10f); } break;
-                case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.55f, u)) Capybara(body, a, b); break;
+                case "capybara": if (!SculptedModel(body, "Models/Capybara", a, b, 0.50f, u)) Capybara(body, a, b); break;
                 // The Kaiser: pigs in crimson (the model's "Skin" stays pig pink)
                 case "cockatrice": if (!SculptedModel(body, "Models/Cockatrice", a, b, 1.14f, u)) Boar(body, a, b, true); break;
                 // The Toadstool Apothecaries: poison dart frogs (a Mushroom Hat shows while worn) and their Toad Alchemist
@@ -118,7 +118,7 @@ namespace CrittersOfCalamity.Visuals
                 case "cavalry": if (!SculptedModel(body, "Models/Cavalry", a, b, 0.80f, u)) Boar(body, a, b, false); break;
                 case "bombard": if (!SculptedModel(body, "Models/Bombard", a, b, 0.72f, u)) Boar(body, a, b, false); break;
                 case "consul": if (!SculptedModel(body, "Models/Consul", a, b, 0.56f, u)) Boar(body, a, b, false); break;
-                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 1.1f)) { Capybara(body, a, b); Pack(body, b); } break;
+                case "capybara_trader": if (!SculptedModel(body, "Models/CapybaraTrader", a, b, 0.85f)) { Capybara(body, a, b); Pack(body, b); } break;
                 case "riverkeeper":
                     // the same brown fur as the other capybaras, a river-blue blanket and a raised stone plinth so he stands out
                     b = Palette.FromHex("#68B5D6");
@@ -140,8 +140,8 @@ namespace CrittersOfCalamity.Visuals
                 case "ensnared": if (!SculptedModel(body, "Models/Ensnared", a, b, 0.44f, u)) Mouse(body, Palette.SilkWhite, Palette.SilkWhite, a); break;
                 case "chrysalis": if (!SculptedModel(body, "Models/ChrysalisPupa", a, b, 0.46f, u)) Mouse(body, b, b, a); break;
                 case "carnivorous_queen":
-                    // she grows with her stage: spines (2), wings (3) and a crown of horns (4); 0.62 to 0.84 tall
-                    if (!SculptedModel(body, "Models/CarnivorousQueen", a, b, 0.62f * Mathf.Pow(1.05f, owner.QueenStage - 1), u, owner.QueenStage)) Mouse(body, a, b, b);
+                    // she grows with her stage: spines (2), wings (3) and a crown of horns (4); 0.70 to 0.85 tall
+                    if (!SculptedModel(body, "Models/CarnivorousQueen", a, b, 0.70f * Mathf.Pow(1.05f, owner.QueenStage - 1), u, owner.QueenStage)) Mouse(body, a, b, b);
                     break;
                 case "penguin": if (!SculptedModel(body, "Models/Penguin", a, b, 0.46f, u)) Mouse(body, a, b, b); break;
                 case "emperor_penguin": if (!SculptedModel(body, "Models/EmperorPenguin", a, b, 0.70f, u)) Mouse(body, a, b, b); break;

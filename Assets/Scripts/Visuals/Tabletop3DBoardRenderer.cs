@@ -19,7 +19,7 @@ namespace CrittersOfCalamity.Visuals
     /// </summary>
     public partial class Tabletop3DBoardRenderer : MonoBehaviour
     {
-        public float HexRadius = 2.25f;   // roomy: 12 units, 2 tokens, a building and the jungle props on one tile
+        public float HexRadius = 2.6f;    // roomy: 12 units, 2 tokens, a building and the jungle props on one tile, and space round the big Capybara Trader
         public float TileThickness = 0.25f;
 
         public HexCoord? SelectedCoord = null;
