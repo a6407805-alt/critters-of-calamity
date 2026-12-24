@@ -466,7 +466,7 @@ namespace CrittersOfCalamity.UI
             AttachTextHover(lootBtn.gameObject, LootRulesText(p));   // hover the Loot button for what each tile gives
             if (p.Faction.Id != FactionId.Necromouser)   // the Necromouser has no building and can't Recruit
                 RuinTheme.SetButtonFace(GuideButton((p.Faction.Id == FactionId.Cockatrice ? "<b>Recruit</b>: hatch your Cockatrice Egg, turning it back into the Cockatrice (0/0/3, grows back each Draw phase)"
-                    : p.Faction.Id == FactionId.ShrewdNegotiators ? "<b>Recruit</b>: place a Thug, or a unit from the Mole's stall (special: 1 Gold, one at a time), at a Black Market"
+                    : p.Faction.Id == FactionId.ShrewdNegotiators ? "<b>Recruit</b>: place a Thug, or a unit from the Mole's stall (special: 1 Gold each), at a Black Market"
                     : "<b>Recruit</b>: place a basic unit at each recruitment building") +
                     (_engine.RecruitStockNote(p) is string rs ? $"<size=13>\n{rs}</size>" : ""), Palette.FromHex("#2E6299"),
                     () => ConfirmAction("Recruit? This uses 1 Main Phase action.", () => _mpManager.Submit(GameCommand.Make(GameCommandType.Recruit))), 58f, left > 0), RuinTheme.ButtonBlueSprite);

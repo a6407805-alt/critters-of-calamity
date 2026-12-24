@@ -18,6 +18,8 @@ namespace CrittersOfCalamity.UI
         private Text _announceTitle;
         private Text _announceBody;
         private Text _announceCount;
+        private Text _announcePhase;
+        private RawImage _announceIcon;
         private readonly Queue<KeyValuePair<string, string>> _announcements = new Queue<KeyValuePair<string, string>>();
 
         private GameObject _crusadePanel;
@@ -34,21 +36,33 @@ namespace CrittersOfCalamity.UI
 
         private void BuildPopups(Transform canvasParent)
         {
-            // Announcement popup (top middle, under the top bar)
-            var ann = CreatePanel(canvasParent, "AnnouncementPopup", new Vector2(0.30f, 0.56f), new Vector2(0.70f, 0.90f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.08f, 0.12f, 0.97f));
-            _announcePopup = ann.gameObject;
-            var outline = _announcePopup.AddComponent<Outline>();
-            outline.effectColor = Palette.AuthorityGold;
-            outline.effectDistance = new Vector2(2f, -2f);
-            _announceTitle = CreateText(ann, "Title", "", 20, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.84f), new Vector2(0.80f, 0.98f),
-                Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            _announceCount = CreateText(ann, "Count", "", 13, TextAnchor.MiddleRight, new Vector2(0.80f, 0.84f), new Vector2(0.96f, 0.98f),
-                Vector2.zero, Vector2.zero, Palette.UITextMuted);
-            _announceBody = CreateText(ann, "Body", "", 16, TextAnchor.UpperLeft, new Vector2(0.04f, 0.17f), new Vector2(0.96f, 0.83f),
-                Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            _announceBody.resizeTextMinSize = 10;
-            CreateButton(ann, "BtnOk", "OK", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.14f), Palette.FromHex("#2F7A3E"), NextAnnouncement);
+            // Announcement popup (top middle, under the top bar): an event card. A carved wood frame, the title on a teal
+            // band like a relic card's, a medallion that says what kind of news it is, the news on a parchment plate, and
+            // the phase it happened in at the foot
+            var annRt = KitImage(canvasParent, "AnnouncementPopup", "kit_card", 34f, new Vector2(0.33f, 0.50f), new Vector2(0.67f, 0.90f), Color.white, 1.3f).rectTransform;
+            annRt.GetComponent<Image>().raycastTarget = true;
+            annRt.gameObject.AddComponent<DragWindow>();
+            _announcePopup = annRt.gameObject;
+            var band = KitImage(annRt, "Band", "kit_band", 16f, new Vector2(0f, 1f), new Vector2(1f, 1f), Color.white, 1f);
+            band.rectTransform.offsetMin = new Vector2(22f, -70f); band.rectTransform.offsetMax = new Vector2(-22f, -20f);
+            _announceTitle = CreateText(band.rectTransform, "Title", "", 22, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(70f, 2f), new Vector2(-70f, -2f), RuinTheme.Cream);
+            _announceTitle.font = RuinTheme.Heading; _announceTitle.raycastTarget = false;
+            // the medallion, overlapping the band's left end
+            var med = KitImage(annRt, "Medallion", "kit_pip_full", 0f, new Vector2(0f, 1f), new Vector2(0f, 1f), new Color(0.88f, 0.76f, 0.48f, 1f));
+            med.rectTransform.pivot = new Vector2(0.5f, 0.5f); med.rectTransform.sizeDelta = new Vector2(78f, 78f); med.rectTransform.anchoredPosition = new Vector2(50f, -45f);
+            var medIcon = new GameObject("Icon", typeof(RectTransform), typeof(RawImage));
+            medIcon.transform.SetParent(med.transform, false);
+            var mirt = medIcon.GetComponent<RectTransform>(); mirt.anchorMin = new Vector2(0.22f, 0.22f); mirt.anchorMax = new Vector2(0.78f, 0.78f); mirt.offsetMin = Vector2.zero; mirt.offsetMax = Vector2.zero;
+            _announceIcon = medIcon.GetComponent<RawImage>(); _announceIcon.raycastTarget = false;
+            _announceCount = CreateText(annRt, "Count", "", 13, TextAnchor.MiddleRight, new Vector2(0.62f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-26f, 62f), RuinTheme.Muted);
+            _announcePhase = CreateText(annRt, "Phase", "", 13, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0.38f, 0f), new Vector2(26f, 22f), new Vector2(0f, 62f), RuinTheme.Muted);
+            _announcePhase.raycastTarget = false;
+            _announceBody = KitPlate(annRt, "Body", "", 16, new Vector2(0f, 0f), new Vector2(1f, 1f));
+            var bodyRt = (RectTransform)_announceBody.transform.parent;
+            bodyRt.offsetMin = new Vector2(24f, 72f); bodyRt.offsetMax = new Vector2(-24f, -84f);
+            _announceBody.resizeTextMinSize = 11;
+            var ok = CreateButton(annRt, "BtnOk", "OK", new Vector2(0.39f, 0f), new Vector2(0.61f, 0f), Palette.FromHex("#2F7A3E"), NextAnnouncement);
+            var okRt = (RectTransform)ok.transform; okRt.offsetMin = new Vector2(0f, 20f); okRt.offsetMax = new Vector2(0f, 64f);
             _announcePopup.SetActive(false);
 
             // Crusade side panel (right edge, above the Turn Guide area)
@@ -139,9 +153,67 @@ namespace CrittersOfCalamity.UI
             var a = _announcements.Dequeue();
             _announceTitle.text = a.Key;
             _announceBody.text = a.Value;
+            if (_announceIcon != null)
+            {
+                var tex = AnnouncementIcon(a.Key, a.Value);
+                _announceIcon.texture = tex; _announceIcon.enabled = tex != null;
+            }
+            if (_announcePhase != null && _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame)
+            {
+                var cur = _engine.Players[Mathf.Clamp(_engine.CurrentTurnPlayerIndex, 0, _engine.Players.Count - 1)];
+                _announcePhase.text = $"Round {_engine.RoundNumber}, {cur.DisplayName}'s {PhaseWord(_engine.CurrentPhase)}";
+            }
+            else if (_announcePhase != null) _announcePhase.text = "";
             UpdateAnnouncementCount();
+            FitAnnouncement();
             _announcePopup.SetActive(true);
             _announcePopup.transform.SetAsLastSibling();
+            StartCoroutine(PopIn(_announcePopup.transform));
+        }
+
+        /// <summary>The event card grows to fit its news (from the top edge, under the top bar), never past half the screen.</summary>
+        void FitAnnouncement()
+        {
+            var rt = (RectTransform)_announcePopup.transform;
+            var crt = (RectTransform)_canvas.transform;
+            float w = crt.rect.width * 0.34f - 48f - 22f;
+            var settings = _announceBody.GetGenerationSettings(new Vector2(w, 0f));
+            settings.resizeTextForBestFit = false; settings.verticalOverflow = VerticalWrapMode.Overflow; settings.generateOutOfBounds = true;
+            float textH = _announceBody.cachedTextGeneratorForLayout.GetPreferredHeight(_announceBody.text, settings) / Mathf.Max(0.01f, _announceBody.pixelsPerUnit);
+            float h = Mathf.Clamp(84f + 72f + textH + 26f, 250f, crt.rect.height * 0.62f);
+            rt.anchorMin = new Vector2(0.33f, 0.90f); rt.anchorMax = new Vector2(0.67f, 0.90f); rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = new Vector2(0f, h);
+        }
+
+        /// <summary>The medallion picture for a piece of news: rot, Authority, resources, battles and so on.</summary>
+        static Texture2D AnnouncementIcon(string title, string body)
+        {
+            string t = (title + " " + body).ToLowerInvariant();
+            string name =
+                t.Contains("rot") || t.Contains("poison") || t.Contains("croak") || t.Contains("fragile") ? "icon_rotten" :
+                t.Contains("gold") && !t.Contains("authority") ? "icon_gold" :
+                t.Contains("authority") || t.Contains("scor") || t.Contains("win") ? "icon_authority" :
+                t.Contains("wood") ? "icon_wood" :
+                t.Contains("stone") ? "icon_stone" :
+                t.Contains("fire") || t.Contains("burn") || t.Contains("charcoal") ? "icon_charcoal" :
+                "kit_icon_sword";
+            if (t.Contains("battle") || t.Contains("attack") || t.Contains("removed")) name = t.Contains("authority") ? name : "kit_icon_sword";
+            return Resources.Load<Texture2D>("UIToolkit/Textures/" + name);
+        }
+
+        /// <summary>A short grow-in when a window appears, so the eye catches what changed.</summary>
+        System.Collections.IEnumerator PopIn(Transform t)
+        {
+            if (t == null) yield break;
+            float d = 0.16f, e = 0f;
+            while (e < d && t != null)
+            {
+                e += Time.unscaledDeltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(e / d));
+                t.localScale = Vector3.one * Mathf.Lerp(0.92f, 1f, k);
+                yield return null;
+            }
+            if (t != null) t.localScale = Vector3.one;
         }
 
         private void UpdateAnnouncementCount()

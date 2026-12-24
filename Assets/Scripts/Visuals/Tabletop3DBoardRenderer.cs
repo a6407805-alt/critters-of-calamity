@@ -19,7 +19,7 @@ namespace CrittersOfCalamity.Visuals
     /// </summary>
     public partial class Tabletop3DBoardRenderer : MonoBehaviour
     {
-        public float HexRadius = 1.9f;   // big enough for 12 units, 2 tokens and a building on one tile
+        public float HexRadius = 2.25f;   // roomy: 12 units, 2 tokens, a building and the jungle props on one tile
         public float TileThickness = 0.25f;
 
         public HexCoord? SelectedCoord = null;
@@ -299,7 +299,7 @@ namespace CrittersOfCalamity.Visuals
         {
             if (_hexCylinderMesh == null)
             {
-                _hexCylinderMesh = CreateHexPrismMesh(HexRadius * 0.96f, TileThickness);
+                _hexCylinderMesh = CreateHexTileMesh(HexRadius * 0.985f, TileThickness, 0.045f * HexRadius, 0.03f);
             }
             if (_baseUrpMat == null)
             {
@@ -350,6 +350,9 @@ namespace CrittersOfCalamity.Visuals
 
         /// <summary>How much bigger tiles are than the original 1.15 board (environment and camera scale with it).</summary>
         private float K => HexRadius / 1.15f;
+        /// <summary>The pieces' scale: fixed at the old tile size, so bigger tiles give the pieces and props more room
+        /// instead of growing them too.</summary>
+        private float PK => 1.9f / 1.15f;
 
         readonly Dictionary<string, Material> _texMats = new Dictionary<string, Material>();
         /// <summary>A lit material tinted <paramref name="tint"/> with a HUD texture tiled over it (the rings match the HUD).</summary>
@@ -369,6 +372,41 @@ namespace CrittersOfCalamity.Visuals
             }
             _texMats[key] = m;
             return m;
+        }
+
+        /// <summary>A round slab with a smooth edge: its top at <paramref name="yTop"/>, <paramref name="h"/> deep, the top
+        /// mapped flat (one texture repeat every <paramref name="uvSize"/> units), so textures never stretch round the ring.</summary>
+        private GameObject Disc(string name, float radius, float yTop, float h, Material mat, float uvSize, Transform parent = null, int seg = 128)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent ?? _boardRoot, false);
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tr = new List<int>();
+            v.Add(new Vector3(0f, yTop, 0f)); uv.Add(Vector2.zero);
+            for (int i = 0; i < seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                var p = new Vector3(Mathf.Cos(a) * radius, yTop, Mathf.Sin(a) * radius);
+                v.Add(p); uv.Add(new Vector2(p.x / uvSize, p.z / uvSize));
+            }
+            for (int i = 0; i < seg; i++) { int n = (i + 1) % seg; tr.Add(0); tr.Add(1 + n); tr.Add(1 + i); }
+            int side = v.Count;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                v.Add(new Vector3(c * radius, yTop, sn * radius)); v.Add(new Vector3(c * radius, yTop - h, sn * radius));
+                float u = i * (2f * Mathf.PI * radius / seg) / uvSize;
+                uv.Add(new Vector2(u, h / uvSize)); uv.Add(new Vector2(u, 0f));
+                if (i == seg) break;
+                int b = side + i * 2;
+                tr.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tr, 0); mesh.RecalculateNormals();
+            if (mesh.normals[0].y < 0f) { for (int k = 0; k < tr.Count; k += 3) { int x = tr[k + 1]; tr[k + 1] = tr[k + 2]; tr[k + 2] = x; } mesh.SetTriangles(tr, 0); mesh.RecalculateNormals(); }
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
         }
 
         /// <summary>A flat ring (an annulus with a little height) lying on the table.</summary>
@@ -398,6 +436,251 @@ namespace CrittersOfCalamity.Visuals
             return go;
         }
 
+        /// <summary>How wide the stone terrace (the table) is, in board units before scaling.</summary>
+        private const float TableDiameter = 42f;
+
+        readonly Dictionary<string, Material> _tiledMats = new Dictionary<string, Material>();
+        /// <summary>A board texture repeated <paramref name="tiling"/> times across a big surface (the rings, the ground).</summary>
+        private Material BoardTexTiled(string tex, Color tint, float smooth, Color fallback, float tiling)
+        {
+            string key = tex + ColorUtility.ToHtmlStringRGBA(tint) + smooth + "x" + tiling;
+            if (_tiledMats.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(BoardTex(tex, tint, smooth, fallback));
+            m.mainTextureScale = new Vector2(tiling, tiling);
+            if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(tiling, tiling));
+            _tiledMats[key] = m;
+            return m;
+        }
+
+        /// <summary>Where the sea meets the sandstone border: a lighter band of shallows on the water, then a carved stone
+        /// coping with a lip of moss that sits over the edge, so the water runs right up under the stone with no seam.</summary>
+        private void BuildWaterEdge(float rWater)
+        {
+            float wy = -0.04f + 0.05f;   // the water's surface
+            Annulus("Shallows", rWater - 0.95f * K, rWater - 0.40f * K, wy + 0.001f, 0.002f, GetMaterial(Color.Lerp(Palette.OceanDeep, Palette.RiverTile, 0.45f), 0.85f));
+            Annulus("ShallowsEdge", rWater - 0.40f * K, rWater - 0.08f * K, wy + 0.002f, 0.002f, GetMaterial(Color.Lerp(Palette.RiverTile, new Color(0.86f, 0.93f, 0.92f), 0.35f), 0.85f));
+            var coping = GetMaterial(Color.Lerp(Palette.RuinStoneLight, RuinTheme.Sandstone, 0.45f), 0.2f);
+            var moss = GetMaterial(Color.Lerp(Palette.CanopyGreen, Palette.ForestTile, 0.4f), 0.15f);
+            Annulus("Coping", rWater - 0.14f * K, rWater + 0.38f * K, -0.045f, wy + 0.038f + 0.045f, coping);
+            Annulus("CopingMoss", rWater - 0.17f * K, rWater - 0.02f * K, -0.045f, wy + 0.044f + 0.045f, moss);
+            Annulus("CopingShadow", rWater - 0.30f * K, rWater - 0.14f * K, wy + 0.003f, 0.002f, GetMaterial(Color.Lerp(Palette.OceanDeep, Color.black, 0.45f), 0.6f));
+        }
+
+        Transform _surroundings;
+        /// <summary>The world past the table: the stone terrace stands on an old plinth in a jungle clearing, ringed by
+        /// giant trees, broken arches, columns and boulders, under a green-hazed sky (the far jungle fades into the haze).</summary>
+        private void BuildJungleSurroundings()
+        {
+            if (_surroundings != null) Destroy(_surroundings.gameObject);
+            _surroundings = new GameObject("JungleSurroundings").transform;
+            _surroundings.SetParent(_boardRoot, false);
+            float tableR = TableDiameter * K / 2f;
+            float groundY = -2.2f;
+            // the plinth under the terrace, stepping down to the forest floor
+            var stone = BoardTexTiled("terrace_stone", new Color(0.66f, 0.64f, 0.58f), 0.15f, Palette.RuinStoneDark, 1f);
+            for (int step = 0; step < 3; step++)
+                Disc("Plinth" + step, tableR * (0.99f + step * 0.05f), -0.505f - step * 0.56f, 0.58f, stone, 6f, _surroundings);
+            // the forest floor
+            Disc("ForestFloor", tableR * 3.3f, groundY, 0.1f, BoardTexTiled("ground_floor", Color.white, 0.1f, Palette.ForestTile, 1f), 30f, _surroundings, 96);
+            // a river winding through the outer jungle, so the board reads as a small island of the same world
+            var rivers = new List<List<Vector3>>
+            {
+                RiverPath(tableR, groundY, new[] { new Vector2(-3.6f, 1.2f), new Vector2(-2.3f, 1.95f), new Vector2(-1.1f, 1.45f), new Vector2(0.1f, 1.85f),
+                                                   new Vector2(1.2f, 1.4f), new Vector2(2.2f, 1.9f), new Vector2(3.6f, 1.5f) }),
+                RiverPath(tableR, groundY, new[] { new Vector2(-2.3f, 1.95f), new Vector2(-1.85f, 0.7f), new Vector2(-1.8f, -0.4f), new Vector2(-2.4f, -1.5f), new Vector2(-3.4f, -2.4f) }),
+            };
+            float riverW = tableR * 0.30f;
+            foreach (var path in rivers) BuildRiver(path, riverW);
+            bool InRiver(Vector3 p, float pad)
+            {
+                foreach (var path in rivers)
+                    for (int k = 1; k < path.Count; k++)
+                        if (DistToSegmentXZ(p, path[k - 1], path[k]) < riverW * 0.5f + pad) return true;
+                return false;
+            }
+            // the jungle and its ruins: placed on a jittered grid so there are no empty stretches; big pieces behind and to
+            // the sides, only low ones on the camera's side; nothing stands in the river
+            var rng = new System.Random(4242);
+            string[] tall = { "EnvGiantTree", "EnvGiantTree", "EnvJungleTree", "EnvJungleTree2", "EnvPalm", "EnvJungleTree", "EnvArch", "EnvColumn", "EnvBoulder" };
+            string[] low = { "EnvFern", "EnvBoulder", "EnvBlock", "EnvFern", "EnvColumn", "EnvFern" };
+            float cellSize = tableR * 0.30f, reach = tableR * 2.6f;
+            for (float gx = -reach; gx <= reach; gx += cellSize)
+                for (float gz = -reach; gz <= reach; gz += cellSize)
+                {
+                    var pos = new Vector3(gx + (float)(rng.NextDouble() - 0.5) * cellSize, groundY, gz + (float)(rng.NextDouble() - 0.5) * cellSize);
+                    float d = new Vector2(pos.x, pos.z).magnitude;
+                    if (d < tableR * 1.14f || d > reach) continue;
+                    if (InRiver(pos, tableR * 0.06f)) continue;
+                    bool front = pos.z < -tableR * 0.35f && Mathf.Abs(pos.x) < tableR * 2.2f;   // between the camera and the table
+                    string model = front ? low[rng.Next(low.Length)] : tall[rng.Next(tall.Length)];
+                    float size = model == "EnvGiantTree" ? 11f + (float)rng.NextDouble() * 8f
+                               : model == "EnvArch" ? 6f + (float)rng.NextDouble() * 4f
+                               : model.StartsWith("EnvJungle") || model == "EnvPalm" ? 7f + (float)rng.NextDouble() * 5f
+                               : model == "EnvColumn" ? 3.5f + (float)rng.NextDouble() * 3f
+                               : model == "EnvBoulder" ? 2.4f + (float)rng.NextDouble() * 2.6f
+                               : 2.6f + (float)rng.NextDouble() * 2.4f;
+                    if (front) size *= 0.75f;
+                    SurroundProp(model, pos, (float)rng.NextDouble() * 360f, size);
+                    // undergrowth round each piece
+                    if (!front && rng.NextDouble() < 0.7)
+                    {
+                        var fp = pos + new Vector3((float)(rng.NextDouble() - 0.5) * cellSize * 0.6f, 0f, (float)(rng.NextDouble() - 0.5) * cellSize * 0.6f);
+                        if (!InRiver(fp, 0f)) SurroundProp("EnvFern", fp, (float)rng.NextDouble() * 360f, 2.4f + (float)rng.NextDouble() * 2f);
+                    }
+                }
+            // the wall of the jungle: giant trees shoulder to shoulder, and a dark canopy behind them, so the eye stops here
+            // (nothing is built past it, which keeps the scene light to draw)
+            for (int i = 0; i < 46; i++)
+            {
+                float a = i * Mathf.PI * 2f / 46f + (float)(rng.NextDouble() - 0.5) * 0.08f;
+                float d = tableR * (2.75f + (float)rng.NextDouble() * 0.25f);
+                SurroundProp(i % 3 == 0 ? "EnvJungleTree2" : "EnvGiantTree", new Vector3(Mathf.Cos(a) * d, groundY, Mathf.Sin(a) * d), (float)rng.NextDouble() * 360f, 14f + (float)rng.NextDouble() * 8f);
+            }
+            CanopyWall(tableR * 3.15f, groundY, tableR * 1.1f);
+            // reeds and lilies along the river banks
+            foreach (var path in rivers)
+                for (int k = 2; k < path.Count; k += 3)
+                {
+                    var a = path[k - 1]; var b = path[k];
+                    var dir = (b - a); dir.y = 0f; if (dir.sqrMagnitude < 0.001f) continue; dir.Normalize();
+                    var side = new Vector3(-dir.z, 0f, dir.x);
+                    float sgn = (k / 3) % 2 == 0 ? 1f : -1f;
+                    SurroundProp("EnvReeds", b + side * sgn * (riverW * 0.52f), (float)rng.NextDouble() * 360f, 2.2f + (float)rng.NextDouble());
+                    if (k % 2 == 0) SurroundProp("EnvLily", b + side * sgn * (riverW * 0.25f) + Vector3.up * 0.06f, (float)rng.NextDouble() * 360f, 2.6f);
+                }
+            // undergrowth hugging the plinth's foot
+            for (int i = 0; i < 90; i++)
+            {
+                float a = (float)(rng.NextDouble() * Mathf.PI * 2f);
+                float d = tableR * (1.08f + (float)rng.NextDouble() * 0.12f);
+                var pos = new Vector3(Mathf.Cos(a) * d, groundY, Mathf.Sin(a) * d);
+                string model = i % 5 == 0 ? "EnvBoulder" : i % 7 == 0 ? "EnvBlock" : "EnvFern";
+                SurroundProp(model, pos, (float)rng.NextDouble() * 360f, model == "EnvFern" ? 2.6f + (float)rng.NextDouble() * 2f : 1.8f + (float)rng.NextDouble() * 1.5f);
+            }
+            // the sky and the haze
+            ApplyJungleAtmosphere(tableR);
+        }
+
+        /// <summary>A smooth river line (Catmull-Rom through the points, given in terrace radii) on the forest floor.</summary>
+        static List<Vector3> RiverPath(float tableR, float y, Vector2[] pts)
+        {
+            var outPts = new List<Vector3>();
+            for (int i = 0; i < pts.Length - 1; i++)
+            {
+                Vector2 p0 = pts[Mathf.Max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Mathf.Min(pts.Length - 1, i + 2)];
+                for (int s = 0; s < 10; s++)
+                {
+                    float t = s / 10f, t2 = t * t, t3 = t2 * t;
+                    var q = 0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+                    outPts.Add(new Vector3(q.x * tableR, y, q.y * tableR));
+                }
+            }
+            var last = pts[pts.Length - 1];
+            outPts.Add(new Vector3(last.x * tableR, y, last.y * tableR));
+            return outPts;
+        }
+
+        static float DistToSegmentXZ(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var ab = new Vector2(b.x - a.x, b.z - a.z); var ap = new Vector2(p.x - a.x, p.z - a.z);
+            float t = Mathf.Clamp01(Vector2.Dot(ap, ab) / Mathf.Max(0.0001f, ab.sqrMagnitude));
+            return (ap - ab * t).magnitude;
+        }
+
+        /// <summary>A river ribbon: muddy banks, then the water, a little above the forest floor, its ripples running along it.</summary>
+        void BuildRiver(List<Vector3> path, float width)
+        {
+            Ribbon("RiverBank", path, width * 1.22f, 0.03f, GetMaterial(new Color(0.40f, 0.33f, 0.22f), 0.15f), 0f);
+            Ribbon("River", path, width, 0.06f, BoardTexTiled("water_deep", new Color(0.92f, 1f, 1f), 0.92f, Palette.OceanDeep, 1f), width * 2.2f);
+        }
+
+        void Ribbon(string name, List<Vector3> path, float width, float lift, Material mat, float uvLen)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tr = new List<int>();
+            float run = 0f;
+            for (int i = 0; i < path.Count; i++)
+            {
+                var a = path[Mathf.Max(0, i - 1)]; var b = path[Mathf.Min(path.Count - 1, i + 1)];
+                var dir = b - a; dir.y = 0f; dir.Normalize();
+                var side = new Vector3(-dir.z, 0f, dir.x) * (width * 0.5f);
+                if (i > 0) run += Vector3.Distance(path[i], path[i - 1]);
+                v.Add(path[i] - side + Vector3.up * lift); v.Add(path[i] + side + Vector3.up * lift);
+                float vv = uvLen > 0f ? run / uvLen : 0f;
+                uv.Add(new Vector2(0f, vv)); uv.Add(new Vector2(1f, vv));
+                if (i > 0) { int k = v.Count - 4; tr.AddRange(new[] { k, k + 1, k + 2, k + 1, k + 3, k + 2 }); }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tr, 0); mesh.RecalculateNormals();
+            if (mesh.normals.Length > 0 && mesh.normals[0].y < 0f) { for (int k = 0; k < tr.Count; k += 3) { int x = tr[k + 1]; tr[k + 1] = tr[k + 2]; tr[k + 2] = x; } mesh.SetTriangles(tr, 0); mesh.RecalculateNormals(); }
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(_surroundings, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        /// <summary>A ring of deep canopy (an inward-facing wall of foliage) round the clearing: the far jungle, never drawn.</summary>
+        void CanopyWall(float radius, float y, float height, int seg = 96)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tr = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                float bump = 1f + 0.12f * Mathf.Sin(a * 13f) + 0.07f * Mathf.Sin(a * 29f + 1.3f);   // a ragged treeline
+                v.Add(new Vector3(c * radius, y - 0.2f, sn * radius)); v.Add(new Vector3(c * radius * 0.98f, y + height * bump, sn * radius * 0.98f));
+                uv.Add(new Vector2(i / 6f, 0f)); uv.Add(new Vector2(i / 6f, 1f));
+                if (i == seg) break;
+                int b = i * 2;
+                tr.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+            var mesh = new Mesh { name = "CanopyWall" };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tr, 0); mesh.RecalculateNormals();
+            // face inward, toward the board
+            var n0 = mesh.normals[0];
+            if (n0.x * v[0].x + n0.z * v[0].z > 0f) { for (int k = 0; k < tr.Count; k += 3) { int x = tr[k + 1]; tr[k + 1] = tr[k + 2]; tr[k + 2] = x; } mesh.SetTriangles(tr, 0); mesh.RecalculateNormals(); }
+            mesh.RecalculateBounds();
+            var go = new GameObject("CanopyWall");
+            go.transform.SetParent(_surroundings, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = BoardTexTiled("ground_floor", new Color(0.55f, 0.75f, 0.50f), 0.05f, Palette.CanopyGreen, 1f);
+        }
+
+        void SurroundProp(string model, Vector3 pos, float yaw, float size)
+        {
+            var holder = new GameObject("Far_" + model).transform;
+            holder.SetParent(_surroundings, false);
+            holder.localPosition = pos;
+            holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            if (!CritterModels.SculptedModel(holder, "Models/" + model, Palette.InkAccent, Palette.InkAccent, size)) Destroy(holder.gameObject);
+        }
+
+        static Material _jungleSky;
+        /// <summary>A green-hazed jungle sky (the built-in procedural sky, tinted) and a matching haze that swallows the far
+        /// trees. The board itself stays clear: the haze only starts past the terrace.</summary>
+        private void ApplyJungleAtmosphere(float tableR)
+        {
+            var haze = new Color(0.56f, 0.66f, 0.58f);
+            if (_jungleSky == null)
+            {
+                var sh = Shader.Find("Skybox/Procedural");
+                if (sh != null)
+                {
+                    _jungleSky = new Material(sh) { name = "JungleSky" };
+                    if (_jungleSky.HasProperty("_SkyTint")) _jungleSky.SetColor("_SkyTint", new Color(0.42f, 0.62f, 0.52f));
+                    if (_jungleSky.HasProperty("_GroundColor")) _jungleSky.SetColor("_GroundColor", new Color(0.20f, 0.28f, 0.18f));
+                    if (_jungleSky.HasProperty("_AtmosphereThickness")) _jungleSky.SetFloat("_AtmosphereThickness", 1.35f);
+                    if (_jungleSky.HasProperty("_Exposure")) _jungleSky.SetFloat("_Exposure", 1.05f);
+                    if (_jungleSky.HasProperty("_SunSize")) _jungleSky.SetFloat("_SunSize", 0.03f);
+                }
+            }
+            if (_jungleSky != null) RenderSettings.skybox = _jungleSky;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = haze;
+            RenderSettings.fogStartDistance = tableR * 1.9f;
+            RenderSettings.fogEndDistance = tableR * 4.2f;
+        }
+
         /// <summary>The trim on the two rings: bronze inlay lines, a dark carved band with bronze studs on the sandstone
         /// border, and a bronze edge round the walnut table, like the frames of the HUD panels and the relic cards.</summary>
         private void BuildTableTrim(float border, float table)
@@ -408,7 +691,7 @@ namespace CrittersOfCalamity.Visuals
             float top = -0.10f + 0.06f;   // the border cylinder's top surface
             // sandstone border: a dark carved band between two bronze lines, studded at every 15 degrees
             float r0 = 13.1f * K;   // the water's edge
-            Annulus("BorderInnerLine", r0 + 0.05f * K, r0 + 0.16f * K, top, 0.012f, bronze);
+            Annulus("BorderInnerLine", r0 + 0.40f * K, r0 + 0.47f * K, top, 0.012f, bronze);
             Annulus("BorderBand", border - 0.95f * K, border - 0.45f * K, top, 0.008f, band);
             Annulus("BorderBandLineIn", border - 1.0f * K, border - 0.92f * K, top, 0.014f, gold);
             Annulus("BorderBandLineOut", border - 0.48f * K, border - 0.40f * K, top, 0.014f, gold);
@@ -448,32 +731,14 @@ namespace CrittersOfCalamity.Visuals
             _tileDecos.Clear();
             CritterModels.Mat = GetMaterial;
 
-            // 1. Carved oak tabletop, brown border rim and the dark blue water ring around the Continent
-            var table = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(table.GetComponent<Collider>());
-            table.name = "AnankianOakTable";
-            table.transform.SetParent(_boardRoot, false);
-            table.transform.localPosition = new Vector3(0f, -0.38f, 0f);
-            table.transform.localScale = new Vector3(36f * K, 0.25f, 36f * K);
-            table.GetComponent<Renderer>().sharedMaterial = GetMaterial(Palette.TableOak, 0.4f);
-
-            var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(rim.GetComponent<Collider>());
-            rim.name = "BoardBorder";
-            rim.transform.SetParent(_boardRoot, false);
-            rim.transform.localPosition = new Vector3(0f, -0.10f, 0f);
-            rim.transform.localScale = new Vector3(28.5f * K, 0.06f, 28.5f * K);
-            rim.GetComponent<Renderer>().sharedMaterial = TexturedMaterial(RuinTheme.Sandstone, "UI/ui_parchment", 6f, 0.25f);
-            table.GetComponent<Renderer>().sharedMaterial = TexturedMaterial(Palette.FromHex("#4A3320"), "UI/ui_stone", 5f, 0.35f);
-            BuildTableTrim(28.5f * K / 2f, 36f * K / 2f);
-
-            var oceanWater = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(oceanWater.GetComponent<Collider>());
-            oceanWater.name = "SurroundingWater";
-            oceanWater.transform.SetParent(_boardRoot, false);
-            oceanWater.transform.localPosition = new Vector3(0f, -0.04f, 0f);
-            oceanWater.transform.localScale = new Vector3(26.2f * K, 0.05f, 26.2f * K);
-            oceanWater.GetComponent<Renderer>().sharedMaterial = GetMaterial(Palette.OceanDeep, 0.8f);
+            // 1. The stone terrace (the table), the sandstone border and the sea round the Continent: round slabs mapped
+            // flat so their flagstones and ripples keep their size all the way round
+            Disc("AnankianTerrace", TableDiameter * K / 2f, -0.13f, 0.375f, BoardTexTiled("terrace_stone", new Color(0.78f, 0.76f, 0.70f), 0.18f, Palette.FromHex("#4A3320"), 1f), 6f);
+            Disc("BoardBorder", 28.5f * K / 2f, -0.04f, 0.12f, BoardTexTiled("terrace_stone", new Color(1f, 0.94f, 0.80f), 0.2f, RuinTheme.Sandstone, 1f), 4.5f);
+            BuildTableTrim(28.5f * K / 2f, TableDiameter * K / 2f);
+            Disc("SurroundingWater", 26.2f * K / 2f, 0.01f, 0.10f, BoardTexTiled("water_deep", Color.white, 0.92f, Palette.OceanDeep, 1f), 9f);
+            BuildWaterEdge(26.2f * K / 2f);
+            BuildJungleSurroundings();
 
             // 1b. The Excavation Area, Relic Deck and Burned Area on the wooden ring (rebuilt with the pieces)
             var zonesRoot = new GameObject("TableZonesRoot").transform;
@@ -503,12 +768,13 @@ namespace CrittersOfCalamity.Visuals
                 relay.Coord = coord;
                 relay.BoardRenderer = this;
                 hexGo.AddComponent<MeshFilter>().sharedMesh = _hexCylinderMesh;
-                hexGo.AddComponent<MeshRenderer>().sharedMaterial = GetTerrainMaterial(tileState.BaseTerrain);
+                hexGo.AddComponent<MeshRenderer>();
+                SetTileLook(hexGo, coord, GetTerrainMaterial(tileState.BaseTerrain));
                 hexGo.AddComponent<MeshCollider>().sharedMesh = _hexCylinderMesh;
 
                 var deco = new GameObject("Deco").transform;
                 deco.SetParent(hexGo.transform, false);
-                CreateTerrainDecorations(deco, tileState.BaseTerrain);
+                CreateTerrainDecorations(deco, tileState.BaseTerrain, coord.q * 31 + coord.r * 17);
                 _tileObjects[coord] = hexGo;
                 _tileDecos[coord] = deco.gameObject;
                 _tileDecoTerrain[coord] = tileState.BaseTerrain;
@@ -536,7 +802,7 @@ namespace CrittersOfCalamity.Visuals
             var weld = new Dictionary<Vector3Int, int>();
             float step = Mathf.Sqrt(3f) * HexRadius;
             var verts = new List<Vector3>(); var tris = new List<int>(); var uvs = new List<Vector2>();
-            float rIn = HexRadius * 0.96f, rOut = HexRadius + 0.85f * K, yIn = TileThickness - 0.004f, yOut = -0.07f;
+            float rIn = HexRadius * 0.93f, rOut = HexRadius + 0.85f * K, yIn = TileThickness - 0.05f, yOut = -0.07f;
             foreach (var c in centers)
             {
                 bool edge = false;
@@ -611,7 +877,7 @@ namespace CrittersOfCalamity.Visuals
         private static Texture2D ShoreMapTexture(float minX, float minZ, float span, float step, List<Vector3> edgeTiles, List<Vector3> streamTiles, List<Vector3> allTiles)
         {
             const int N = 1024, C = 96;
-            Color sand = Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f);
+            Color sand = Color.Lerp(Color.Lerp(Palette.ParchmentMap, Palette.FallenLeafTile, 0.25f), new Color(0.62f, 0.56f, 0.42f), 0.35f);
             Color moss = Color.Lerp(Palette.ForestTile, Color.black, 0.30f);
             // a coarse field of "tiles from the edge", sampled smoothly
             var field = new float[C + 1, C + 1];
@@ -777,19 +1043,43 @@ namespace CrittersOfCalamity.Visuals
             Prop(root, PrimitiveType.Cylinder, new Vector3(w * 0.75f, 0.06f, 0f), new Vector3(0.04f, 0.06f, 0.04f) * HexRadius, Vector3.zero, _engine.Players[r.OwnerPlayerIndex].Faction.SecondaryColor, 0.6f);
         }
 
-        private void CreateTerrainDecorations(Transform parent, TileTerrainType terrain)
+        /// <summary>A sculpted environment prop (Tools/Blender/environment.py) standing in a holder, turned by the seed;
+        /// false if the model isn't in the project (the primitive fallback is used then).</summary>
+        private bool EnvProp(Transform holder, string model, float size, int seed, Color? tint = null)
+        {
+            var spin = new GameObject(model).transform;
+            spin.SetParent(holder, false);
+            spin.localRotation = Quaternion.Euler(0f, (seed * 47) % 360, 0f);
+            var c = tint ?? Palette.InkAccent;
+            if (CritterModels.SculptedModel(spin, "Models/" + model, c, c, size)) return true;
+            Destroy(spin.gameObject);
+            return false;
+        }
+
+        private static readonly string[] JungleTrees = { "EnvJungleTree", "EnvJungleTree2", "EnvPalm" };
+
+        private void CreateTerrainDecorations(Transform parent, TileTerrainType terrain, int seed = 0)
         {
             float top = TileThickness;
             int i = 0;
+            uint h = (uint)(seed * 2654435761u);
             foreach (var spot in PropSpots)
             {
                 var holder = new GameObject("Props").transform;
                 holder.SetParent(parent, false);
                 holder.localPosition = spot + new Vector3(0f, top, 0f);
-                holder.localScale = Vector3.one * K * 0.9f;
+                holder.localScale = Vector3.one * PK * 0.9f;
                 var at = Vector3.zero;
+                int pick = (int)((h >> (i * 5)) & 31);
                 if (terrain == TileTerrainType.Forest)
                 {
+                    // a jungle tree (broadleaf or palm) with ferns at its feet, kept low so it doesn't hide the pieces behind it
+                    if (EnvProp(holder, JungleTrees[pick % JungleTrees.Length], 0.54f + (pick % 4) * 0.04f, seed + i))
+                    {
+                        var fern = new GameObject("Fern").transform; fern.SetParent(holder, false); fern.localPosition = new Vector3(i == 0 ? 0.18f : -0.18f, 0f, -0.12f);
+                        EnvProp(fern, "EnvFern", 0.40f, seed + 7 + i);
+                        i++; continue;
+                    }
                     // small pine: trunk + two tapered canopy tiers, tilted a few degrees
                     float tilt = i == 0 ? 4f : -5f;
                     Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.08f, 0f), new Vector3(0.07f, 0.08f, 0.07f), new Vector3(0f, 0f, tilt), Palette.TableOak);
@@ -798,6 +1088,8 @@ namespace CrittersOfCalamity.Visuals
                 }
                 else if (terrain == TileTerrainType.Ruin)
                 {
+                    // a broken column on one side, a tumbled carved block on the other
+                    if (EnvProp(holder, i == 0 ? "EnvColumn" : "EnvBlock", i == 0 ? 0.60f : 0.52f, seed + i)) { i++; continue; }
                     if (i == 0)
                         Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.16f, 0f), new Vector3(0.14f, 0.16f, 0.14f), new Vector3(6f, 15f, -5f), Palette.RuinStoneLight);
                     else
@@ -805,6 +1097,8 @@ namespace CrittersOfCalamity.Visuals
                 }
                 else if (terrain == TileTerrainType.Stream)
                 {
+                    // lily pads with a flower, and a stand of reeds
+                    if (EnvProp(holder, i == 0 ? "EnvLily" : "EnvReeds", i == 0 ? 0.54f : 0.46f, seed + i)) { i++; continue; }
                     Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.01f, 0f), new Vector3(0.18f, 0.008f, 0.18f), Vector3.zero, Palette.LilyPad, 0.6f);
                     Prop(holder, PrimitiveType.Cube, at + new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0.02f, 0.18f, 0.02f), new Vector3(0f, 0f, 8f), Palette.LilyPad);
                 }
@@ -822,18 +1116,18 @@ namespace CrittersOfCalamity.Visuals
                 Destroy(oldDeco);
                 var nd = new GameObject("Deco").transform;
                 nd.SetParent(hexGo.transform, false);
-                CreateTerrainDecorations(nd, tile.BaseTerrain);
+                CreateTerrainDecorations(nd, tile.BaseTerrain, tile.Coord.q * 31 + tile.Coord.r * 17);
                 _tileDecos[tile.Coord] = nd.gameObject;
                 _tileDecoTerrain[tile.Coord] = tile.BaseTerrain;
             }
             bool overlay = tile.Overlay != FactionOverlayTileType.None;
-            hexGo.GetComponent<MeshRenderer>().sharedMaterial = overlay ? GetOverlayMaterial(tile.Overlay) : GetTerrainMaterial(tile.BaseTerrain);
+            SetTileLook(hexGo, tile.Coord, overlay ? GetOverlayMaterial(tile.Overlay) : GetTerrainMaterial(tile.BaseTerrain));
             if (_tileDecos.TryGetValue(tile.Coord, out var deco))
                 deco.SetActive((!overlay || tile.Overlay == FactionOverlayTileType.Miasma_Hidden) && !_hiddenDecos.Contains(tile.Coord));
             // Royal Decree: the marked tile turns black until it explodes
             bool decree = _engine.Players.Any(pl => pl.RoyalDecreeArmed && pl.RoyalDecreeTile.Equals(tile.Coord));
             if (decree)
-                hexGo.GetComponent<MeshRenderer>().sharedMaterial = GetMaterial(new Color(0.04f, 0.04f, 0.05f), 0.15f);
+                SetTileLook(hexGo, tile.Coord, GetMaterial(new Color(0.04f, 0.04f, 0.05f), 0.15f));
             if (!overlay)
             {
                 if (decree)
@@ -858,11 +1152,12 @@ namespace CrittersOfCalamity.Visuals
                 var holder = new GameObject("Props").transform;
                 holder.SetParent(root, false);
                 holder.localPosition = spot + new Vector3(0f, top, 0f);
-                holder.localScale = Vector3.one * K * 0.9f;
+                holder.localScale = Vector3.one * PK * 0.9f;
                 var at = Vector3.zero;
                 switch (tile.Overlay)
                 {
                     case FactionOverlayTileType.Fire:
+                        if (EnvProp(holder, "EnvFire", 0.42f, n)) break;
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(0f, 0.10f, 0f), new Vector3(0.20f, 0.22f, 0.20f), Vector3.zero, Palette.FireTile, 0.6f);
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(0f, 0.24f, 0f), new Vector3(0.13f, 0.20f, 0.13f), Vector3.zero, Palette.CarrotOrange, 0.6f);
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(0f, 0.36f, 0f), new Vector3(0.07f, 0.14f, 0.07f), Vector3.zero, Palette.EmberYellow, 0.7f);
@@ -871,7 +1166,8 @@ namespace CrittersOfCalamity.Visuals
                     case FactionOverlayTileType.FallenLeaf_Unflipped:
                     case FactionOverlayTileType.FallenLeaf_Prank:
                     case FactionOverlayTileType.FallenLeaf_Trap:
-                        for (int l = 0; l < 3; l++)
+                        bool heap = EnvProp(holder, "EnvLeaves", 0.40f, n + 5);
+                        for (int l = 0; l < 3 && !heap; l++)
                             Prop(holder, PrimitiveType.Cube, at + new Vector3((l - 1) * 0.12f, 0.02f + l * 0.01f, (l % 2) * 0.09f),
                                  new Vector3(0.14f, 0.01f, 0.08f), new Vector3(0f, n * 70f + l * 47f, l * 6f), l == 1 ? Palette.LeafRust : Palette.FallenLeafTile);
                         // only the Tanuki player sees which kind a facedown leaf is: a red stake for a Trap, a yellow coin for a Prank
@@ -890,15 +1186,18 @@ namespace CrittersOfCalamity.Visuals
                                 Prop(holder, PrimitiveType.Cube, at + new Vector3((j - 1.5f) * 0.07f, 0.06f, -0.12f), new Vector3(0.03f, 0.09f, 0.03f), new Vector3(20f, 0f, 0f), Palette.InkAccent);
                         break;
                     case FactionOverlayTileType.Miasma_Revealed:
+                        if (EnvProp(holder, "EnvMiasma", 0.46f, n)) break;
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(0f, 0.14f, 0f), new Vector3(0.22f, 0.12f, 0.22f), Vector3.zero, Palette.MiasmaMist, 0.2f);
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(0.08f, 0.26f, 0.05f), new Vector3(0.13f, 0.08f, 0.13f), Vector3.zero, Palette.MiasmaMist, 0.2f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(-0.05f, 0.05f, -0.08f), new Vector3(0.06f, 0.10f, 0.03f), new Vector3(0f, 20f, 6f), Palette.BoneWhite); // grave marker
                         break;
                     case FactionOverlayTileType.CapybaraStream:
+                        if (EnvProp(holder, n == 0 ? "EnvLily" : "EnvReeds", n == 0 ? 0.42f : 0.36f, n)) break;
                         Prop(holder, PrimitiveType.Cylinder, at + new Vector3(0f, 0.01f, 0f), new Vector3(0.18f, 0.008f, 0.18f), Vector3.zero, Palette.LilyPad, 0.6f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0.02f, 0.18f, 0.02f), new Vector3(0f, 0f, 8f), Palette.LilyPad);
                         break;
                     case FactionOverlayTileType.SupplyLine:   // supply crates and a sack in the owner's color
+                        if (n == 0 && EnvProp(holder, "EnvSupply", 0.50f, 1, tile.OverlayOwnerPlayerIndex >= 0 && tile.OverlayOwnerPlayerIndex < _engine.Players.Count ? _engine.Players[tile.OverlayOwnerPlayerIndex].Faction.PrimaryColor : Palette.WoodPlank)) break;
                         if (n == 0)
                         {
                             var own = tile.OverlayOwnerPlayerIndex >= 0 && tile.OverlayOwnerPlayerIndex < _engine.Players.Count ? _engine.Players[tile.OverlayOwnerPlayerIndex].Faction.PrimaryColor : Palette.WoodPlank;
@@ -915,6 +1214,7 @@ namespace CrittersOfCalamity.Visuals
                         }
                         break;
                     case FactionOverlayTileType.Glacier:   // ice shards and a snow drift
+                        if (EnvProp(holder, "EnvIce", 0.44f, n + 3)) break;
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0f, 0.08f, 0f), new Vector3(0.07f, 0.16f, 0.07f), new Vector3(8f, n * 37f, 12f), Palette.IceBlue, 0.85f);
                         Prop(holder, PrimitiveType.Cube, at + new Vector3(0.07f, 0.05f, 0.04f), new Vector3(0.05f, 0.10f, 0.05f), new Vector3(-10f, n * 51f, -8f), Palette.IceBlue, 0.85f);
                         Prop(holder, PrimitiveType.Sphere, at + new Vector3(-0.06f, 0.01f, -0.04f), new Vector3(0.18f, 0.03f, 0.12f), Vector3.zero, Palette.SnowWhite, 0.4f);
@@ -980,7 +1280,7 @@ namespace CrittersOfCalamity.Visuals
                     int perRow = cols.Length;
                     int rowsNeeded = Mathf.CeilToInt(mine.Count / (float)perRow);
                     float shrink = rowsNeeded > 3 ? 3f / rowsNeeded : 1f;
-                    float unitScale = UnitScaleK * K * shrink * (nf == 3 ? 0.85f : nf >= 4 ? 0.7f : 1f);
+                    float unitScale = UnitScaleK * PK * shrink * (nf == 3 ? 0.85f : nf >= 4 ? 0.7f : 1f);
                     for (int ui = 0; ui < mine.Count; ui++)
                     {
                         int col = ui % perRow, row = ui / perRow;
@@ -1008,8 +1308,9 @@ namespace CrittersOfCalamity.Visuals
                 var root = new GameObject("ShinyToken").transform;
                 root.SetParent(_piecesRoot, false);
                 root.localPosition = sh.At.ToWorldPosition(HexRadius) + new Vector3(0.42f * K, TileThickness, -0.34f * K);
-                root.localScale = Vector3.one * K;
-                Prop(root, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0f), new Vector3(0.28f, 0.06f, 0.28f), Vector3.zero, Palette.RuinStoneLight, 0.2f);
+                root.localScale = Vector3.one * PK;
+                if (!EnvProp(root, "EnvShinyHeap", 0.34f, sh.At.q + sh.At.r))
+                    Prop(root, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0f), new Vector3(0.28f, 0.06f, 0.28f), Vector3.zero, Palette.RuinStoneLight, 0.2f);
                 GemMarker(root, sh.Gem, false);   // every gem is face up: the Cockatrice can pick its targets
             }
 
@@ -1081,7 +1382,7 @@ namespace CrittersOfCalamity.Visuals
             var g = new GameObject("QuarryMark").transform;
             g.SetParent(_piecesRoot, false);
             g.localPosition = at.ToWorldPosition(HexRadius) + new Vector3(0.95f * K, TileThickness, -0.55f * K);
-            g.localScale = Vector3.one * K;
+            g.localScale = Vector3.one * PK;
             var stone = Palette.RuinStoneLight;
             Prop(g, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0f), new Vector3(0.16f, 0.12f, 0.12f), new Vector3(0f, 20f, 0f), stone, 0.85f);
             Prop(g, PrimitiveType.Cube, new Vector3(0.13f, 0.05f, 0.05f), new Vector3(0.12f, 0.10f, 0.10f), new Vector3(0f, -15f, 0f), Palette.RuinStoneDark, 0.85f);
@@ -1212,7 +1513,7 @@ namespace CrittersOfCalamity.Visuals
             var root = new GameObject($"Building_{b.Type}");
             root.transform.SetParent(_piecesRoot, false);
             root.transform.localPosition = pos;
-            root.transform.localScale = Vector3.one * K * 1.15f;
+            root.transform.localScale = Vector3.one * PK * 1.15f;
             var t = root.transform;
             Color a = owner.Faction.PrimaryColor, s = owner.Faction.SecondaryColor;
             Prop(t, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0f), new Vector3(0.46f, 0.02f, 0.46f), Vector3.zero, a, 0.5f); // owner base
@@ -1279,7 +1580,7 @@ namespace CrittersOfCalamity.Visuals
             var root = new GameObject($"Token_{tk.Type}");
             root.transform.SetParent(_piecesRoot, false);
             root.transform.localPosition = pos;
-            root.transform.localScale = Vector3.one * K * 1.0f;
+            root.transform.localScale = Vector3.one * PK * 1.0f;
             var t = root.transform;
             var owner = _engine.Players[tk.OwnerPlayerIndex];
             Color own = owner.Faction.PrimaryColor;
@@ -1381,14 +1682,43 @@ namespace CrittersOfCalamity.Visuals
             return root;
         }
 
+        readonly Dictionary<string, Material> _boardMats = new Dictionary<string, Material>();
+        /// <summary>A lit material with one of the board textures (Resources/Board, made by Tools/UiKit/board_textures.py),
+        /// tinted; the fire also glows through its own texture. Falls back to the flat colour if the texture is missing.</summary>
+        private Material BoardTex(string tex, Color tint, float smooth, Color fallback, Color? glow = null)
+        {
+            string key = tex + ColorUtility.ToHtmlStringRGBA(tint) + smooth + (glow.HasValue ? "g" : "");
+            if (_boardMats.TryGetValue(key, out var m) && m != null) return m;
+            var t = Resources.Load<Texture2D>("Board/" + tex);
+            if (t == null) return GetMaterial(fallback, smooth);
+            t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4;
+            m = new Material(_baseUrpMat) { name = "Board_" + tex };
+            m.color = tint;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            m.mainTexture = t;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
+            if (glow.HasValue && m.HasProperty("_EmissionColor"))
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetTexture("_EmissionMap", t);
+                m.SetColor("_EmissionColor", glow.Value);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            _boardMats[key] = m;
+            return m;
+        }
+
+        private Material TileSideMaterial => BoardTex("tile_side", Color.white, 0.08f, Palette.TableOak);
+
         private Material GetTerrainMaterial(TileTerrainType terrain)
         {
             switch (terrain)
             {
-                case TileTerrainType.Forest: return GetMaterial(Palette.ForestTile, 0.3f);
-                case TileTerrainType.Ruin:   return GetMaterial(Palette.RuinTile, 0.25f);
-                case TileTerrainType.Stream: return GetMaterial(Palette.RiverTile, 0.7f);
-                default:                     return GetMaterial(Palette.ForestTile);
+                case TileTerrainType.Forest: return BoardTex("tile_jungle", Color.white, 0.18f, Palette.ForestTile);
+                case TileTerrainType.Ruin:   return BoardTex("tile_ruin", new Color(0.98f, 0.95f, 0.88f), 0.22f, Palette.RuinTile);
+                case TileTerrainType.Stream: return BoardTex("tile_stream", Color.white, 0.86f, Palette.RiverTile);
+                default:                     return BoardTex("tile_jungle", Color.white, 0.18f, Palette.ForestTile);
             }
         }
 
@@ -1396,17 +1726,33 @@ namespace CrittersOfCalamity.Visuals
         {
             switch (overlay)
             {
-                case FactionOverlayTileType.Miasma_Hidden:        return GetMaterial(Palette.MiasmaHidden, 0.35f);
-                case FactionOverlayTileType.Miasma_Revealed:      return GetMaterial(Palette.MiasmaTile, 0.55f);
-                case FactionOverlayTileType.Fire:                 return GetMaterial(Palette.FireGround, 0.3f);
-                case FactionOverlayTileType.FallenLeaf_Unflipped: return GetMaterial(Palette.FallenLeafTile, 0.3f);
-                case FactionOverlayTileType.FallenLeaf_Trap:      return GetMaterial(Palette.TrapLeafRed, 0.4f);
-                case FactionOverlayTileType.FallenLeaf_Prank:     return GetMaterial(Palette.AuthorityGold, 0.5f);
-                case FactionOverlayTileType.CapybaraStream:       return GetMaterial(Palette.RiverTile, 0.75f);
-                case FactionOverlayTileType.Glacier:              return GetMaterial(Palette.GlacierTile, 0.8f);
-                case FactionOverlayTileType.SupplyLine:           return GetMaterial(Palette.WoodPlank, 0.35f);   // the old Supply Line Token's brown
+                case FactionOverlayTileType.Miasma_Hidden:        return BoardTex("tile_jungle", new Color(0.86f, 0.84f, 0.92f), 0.2f, Palette.MiasmaHidden);
+                case FactionOverlayTileType.Miasma_Revealed:      return BoardTex("tile_miasma", Color.white, 0.55f, Palette.MiasmaTile);
+                case FactionOverlayTileType.Fire:                 return BoardTex("tile_fire", Color.white, 0.25f, Palette.FireGround, new Color(0.75f, 0.42f, 0.18f));
+                case FactionOverlayTileType.FallenLeaf_Unflipped: return BoardTex("tile_leaves", Color.white, 0.25f, Palette.FallenLeafTile);
+                case FactionOverlayTileType.FallenLeaf_Trap:      return BoardTex("tile_leaves", new Color(1f, 0.55f, 0.50f), 0.3f, Palette.TrapLeafRed);
+                case FactionOverlayTileType.FallenLeaf_Prank:     return BoardTex("tile_leaves", new Color(1f, 0.93f, 0.55f), 0.4f, Palette.AuthorityGold);
+                case FactionOverlayTileType.CapybaraStream:       return BoardTex("tile_stream", new Color(0.92f, 1f, 0.96f), 0.88f, Palette.RiverTile);
+                case FactionOverlayTileType.Glacier:              return BoardTex("tile_glacier", Color.white, 0.75f, Palette.GlacierTile);
+                case FactionOverlayTileType.SupplyLine:           return BoardTex("tile_path", Color.white, 0.2f, Palette.WoodPlank);
                 default:                                          return GetMaterial(Palette.ParchmentMap);
             }
+        }
+
+        static MaterialPropertyBlock _tileBlock;
+        /// <summary>Puts a top material on a tile (the sides keep the earth), with the texture shifted by the tile's own
+        /// amount so neighbouring tiles never show the same patch.</summary>
+        private void SetTileLook(GameObject hexGo, HexCoord coord, Material topMat)
+        {
+            var mr = hexGo.GetComponent<MeshRenderer>();
+            if (mr == null) return;
+            mr.sharedMaterials = new[] { topMat, TileSideMaterial };
+            if (_tileBlock == null) _tileBlock = new MaterialPropertyBlock();
+            uint h = (uint)(coord.q * 73856093) ^ (uint)(coord.r * 19349663);
+            float ox = (h % 997) / 997f, oy = ((h / 997) % 991) / 991f;
+            _tileBlock.Clear();
+            _tileBlock.SetVector("_BaseMap_ST", new Vector4(1f, 1f, ox, oy));
+            mr.SetPropertyBlock(_tileBlock);
         }
 
         /// <summary>A flat hexagonal frame (top, outer and inner sides) between radii rIn and rOut, from y0 to y1.</summary>
@@ -1436,6 +1782,57 @@ namespace CrittersOfCalamity.Visuals
                 mesh.SetTriangles(tris, 0); mesh.RecalculateNormals();
             }
             mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>A tile: a flat top with planar UVs, a narrow bevel round its rim (so light catches the edge), and its
+        /// six sides as a second submesh with their own UVs (the earth of the side texture).</summary>
+        private static Mesh CreateHexTileMesh(float radius, float height, float bevelIn, float bevelDrop)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var top = new List<int>(); var side = new List<int>();
+            Vector2 Planar(Vector3 p) => new Vector2(p.x / (2f * radius) + 0.5f, p.z / (2f * radius) + 0.5f);
+            Vector3 Corner(int i, float r, float y) { float a = Mathf.Deg2Rad * (60f * i - 30f); return new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a)); }
+            float rIn = radius - bevelIn, yTop = height, yEdge = height - bevelDrop;
+            // top fan
+            v.Add(new Vector3(0f, yTop, 0f)); uv.Add(Planar(v[0]));
+            for (int i = 0; i < 6; i++) { var p = Corner(i, rIn, yTop); v.Add(p); uv.Add(Planar(p)); }
+            for (int i = 0; i < 6; i++) { int n = (i + 1) % 6; top.Add(0); top.Add(1 + n); top.Add(1 + i); }
+            // bevel: its own vertices, so the edge reads as a crisp chamfer
+            for (int i = 0; i < 6; i++)
+            {
+                int n = (i + 1) % 6, b = v.Count;
+                var a0 = Corner(i, rIn, yTop); var a1 = Corner(n, rIn, yTop); var b0 = Corner(i, radius, yEdge); var b1 = Corner(n, radius, yEdge);
+                v.Add(a0); v.Add(a1); v.Add(b0); v.Add(b1);
+                uv.Add(Planar(a0)); uv.Add(Planar(a1)); uv.Add(Planar(b0)); uv.Add(Planar(b1));
+                top.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+            // sides
+            float sideLen = radius;
+            for (int i = 0; i < 6; i++)
+            {
+                int n = (i + 1) % 6, b = v.Count;
+                var t0 = Corner(i, radius, yEdge); var t1 = Corner(n, radius, yEdge); var d0 = Corner(i, radius, 0f); var d1 = Corner(n, radius, 0f);
+                v.Add(t0); v.Add(t1); v.Add(d0); v.Add(d1);
+                float vt = 1f, vb = 1f - yEdge / (sideLen * 0.5f);
+                uv.Add(new Vector2(i, vt)); uv.Add(new Vector2(i + 1, vt)); uv.Add(new Vector2(i, vb)); uv.Add(new Vector2(i + 1, vb));
+                side.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+            var mesh = new Mesh { name = "HexTile" };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv);
+            mesh.subMeshCount = 2; mesh.SetTriangles(top, 0); mesh.SetTriangles(side, 1);
+            mesh.RecalculateNormals();
+            // the winding faces outward/up: flip both submeshes if the top came out facing down
+            if (mesh.normals[0].y < 0f)
+            {
+                for (int sm = 0; sm < 2; sm++)
+                {
+                    var t = sm == 0 ? top : side;
+                    for (int k = 0; k < t.Count; k += 3) { int x = t[k + 1]; t[k + 1] = t[k + 2]; t[k + 2] = x; }
+                    mesh.SetTriangles(t, sm);
+                }
+                mesh.RecalculateNormals();
+            }
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
             return mesh;
         }
 

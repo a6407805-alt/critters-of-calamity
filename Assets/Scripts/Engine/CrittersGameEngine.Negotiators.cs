@@ -271,7 +271,7 @@ namespace CrittersOfCalamity.Engine
                 return Nope("All your Thugs are on the board and nothing in your stall can be recruited.");
             MainPhaseActionsRemaining--;
             MarkUsed("snatch_recruit");
-            var c = NewChoice("snatch_recruit", p.PlayerIndex, "Recruit", "Recruit a Thug, or one of the units in the Mole's stall (a special unit costs 1 Gold, and only one recruited from the stall can be on the board at a time). Choose the unit and the Black Market it joins.");
+            var c = NewChoice("snatch_recruit", p.PlayerIndex, "Recruit", "Recruit a Thug, or one of the units in the Mole's stall (a special unit costs 1 Gold each time). Choose the unit and the Black Market it joins.");
             foreach (var t in bms)
             {
                 if (UnitSupplyLeft(p, "thug") > 0)
@@ -293,15 +293,14 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>The stall slots the Negotiators can recruit from right now: a basic unit while its supply has one left, a
-        /// special unit for 1 Gold while no other special unit they recruited from the stall is on the board.</summary>
+        /// special unit for 1 Gold each time (as many as they can pay for).</summary>
         List<int> StallRecruitable(PlayerState p)
         {
             var list = new List<int>();
-            bool specialOut = AllUnits.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && u.StallRecruit && u.Definition.IsSpecialUnit);
             for (int i = 0; i < Stall.Count; i++)
             {
                 var item = Stall[i];
-                if (item.Special) { if (!specialOut && p.ResourcePile.Contains(ResourceType.Gold)) list.Add(i); }
+                if (item.Special) { if (p.ResourcePile.Contains(ResourceType.Gold)) list.Add(i); }   // 1 Gold each time, as many as they can pay for
                 else if (item.FromSeat >= 0 && item.FromSeat < Players.Count && UnitSupplyLeft(Players[item.FromSeat], item.Def.Id) > 0) list.Add(i);
             }
             return list;
@@ -425,7 +424,7 @@ namespace CrittersOfCalamity.Engine
                     var go = movers(from).Take(Mathf.Max(0, RoomOnTile(to, me))).ToList();
                     if (go.Count == 0) return false;
                     if (FreeMoveActions > 0) FreeMoveActions--; else MainPhaseActionsRemaining--;
-                    foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); u.HasMovedThisTurn = true; }
+                    foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); u.HasMovedThisTurn = true; NoteTravel(u, a, b, TravelKind.Burrow); }
                     Log($"Tunnel Network: {go.Count} unit(s) went underground at {a} and came up at {b}.");
                     return true;
                 }
@@ -535,7 +534,7 @@ namespace CrittersOfCalamity.Engine
         {
             var a = Board[from]; var b = Board[to];
             var go = a.Units.Where(u => u.OwnerPlayerIndex == neg.PlayerIndex).Take(Mathf.Max(0, RoomOnTile(b, neg.PlayerIndex))).ToList();
-            foreach (var u in go) { a.Units.Remove(u); b.Units.Add(u); }
+            foreach (var u in go) { a.Units.Remove(u); b.Units.Add(u); NoteTravel(u, from, to, TravelKind.Burrow); }
             Log($"Cave-in: {go.Count} Shrewd Negotiators unit(s) fled through the tunnels from {from} to {to}.");
             Reaction(neg, "Cave-in", $"A Snitch's blast at {from} forced {go.Count} of your units through the tunnels to {to}.");
         }
@@ -815,7 +814,7 @@ namespace CrittersOfCalamity.Engine
                 dest = bt.Coord.GetNeighbors().Where(n => Board.ContainsKey(n) && RoomOnTile(Board[n], neg.PlayerIndex) > 0).Select(n => Board[n]).FirstOrDefault();
                 if (dest != null) break;
             }
-            if (dest != null && dest != from) { from.Units.Remove(u); dest.Units.Add(u); }
+            if (dest != null && dest != from) { from.Units.Remove(u); dest.Units.Add(u); NoteTravel(u, from.Coord, dest.Coord, TravelKind.Burrow); }
             string where = dest != null ? dest.Coord.ToString() : from.Coord.ToString();
             Log($"Contracted: {was.DisplayName}'s {u.Definition.Name} turned on its buyer and ran to the Negotiators at {where}.");
             Reaction(was, "Contracted", $"Your {u.Definition.Name} hurt the Shrewd Negotiators, so it broke its contract and ran back to them at {where}.");
@@ -912,7 +911,7 @@ namespace CrittersOfCalamity.Engine
             {
                 // one waiting at a Black Market goes first; otherwise a fresh one comes out of the Negotiators' supply
                 var u = stock.FirstOrDefault(x => x.Definition.Id == id && !hired.Contains(x));
-                if (u != null) { FindUnitTile(u).Units.Remove(u); Board[dest].Units.Add(u); }
+                if (u != null) { var wasAt = FindUnitTile(u); wasAt.Units.Remove(u); Board[dest].Units.Add(u); NoteTravel(u, wasAt.Coord, dest, TravelKind.Burrow); }
                 else u = SpawnUnit(dest, id, neg, 1, true).FirstOrDefault();
                 if (u == null) continue;
                 u.OwnerPlayerIndex = buyer.PlayerIndex; u.HiredFromSeat = neg.PlayerIndex; u.HireTurnsLeft = HireTurns; u.SapperUsed = false;

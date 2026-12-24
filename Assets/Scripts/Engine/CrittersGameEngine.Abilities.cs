@@ -432,7 +432,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Moves units by an effect (not a Move action), keeping guest status and Tanuki coins right.</summary>
-        private void RelocateUnits(HexTileState from, HexTileState to, List<UnitInstance> units)
+        private void RelocateUnits(HexTileState from, HexTileState to, List<UnitInstance> units, TravelKind kind = TravelKind.Walk)
         {
             // The Briar's plants can't be moved onto anything but a forest or Fallen Leaves tile: they stay where they are
             if (!IsBriarGround(to) && units.Any(IsPlant))
@@ -442,6 +442,7 @@ namespace CrittersOfCalamity.Engine
                 from.Units.Remove(u);
                 to.Units.Add(u);
                 u.IsGuest = BecomesGuestOnArrival(to, u.OwnerPlayerIndex, u.Definition.Id);
+                NoteTravel(u, from.Coord, to.Coord, kind);
             }
             if (units.Any(u => u.Definition.Id == "riverkeeper")) WelcomeGuestsAtRiverkeeper(to);
             var tanukiMover = units.FirstOrDefault(u => u.Faction == FactionId.TroubleMakingTanukis);
@@ -572,7 +573,7 @@ namespace CrittersOfCalamity.Engine
 
         // ---------------- stolen units' own abilities ----------------
         /// <summary>The abilities a unit carries with it when another player owns it (a Contracted unit from the stall).</summary>
-        static readonly Dictionary<string, string[]> UnitAbilityIds = new Dictionary<string, string[]>
+        public static readonly Dictionary<string, string[]> UnitAbilityIds = new Dictionary<string, string[]>
         {
             { "warband", new[] { "loyalty" } }, { "curly_tail", new[] { "taunt", "war_axe_battle" } },
             { "millions", new[] { "gluttony" } }, { "king_of_the_millions", new[] { "rabbit_hill" } },
@@ -591,6 +592,16 @@ namespace CrittersOfCalamity.Engine
             { "cockatrice", new[] { "oh_shiny" } }, { "toad_alchemist", new[] { "croak" } },
             { "mole", new[] { "abduction" } }, { "shrew", new[] { "bounty" } },
         };
+
+        /// <summary>The live abilities this unit gives its owner right now (name, what it does, and whether it can be used now).</summary>
+        public List<FactionAbility> AbilitiesOfUnit(UnitInstance u)
+        {
+            var res = new List<FactionAbility>();
+            if (u == null || u.OwnerPlayerIndex < 0 || u.OwnerPlayerIndex >= Players.Count) return res;
+            if (!UnitAbilityIds.TryGetValue(u.Definition.Id, out var ids)) return res;
+            try { res.AddRange(GetFactionAbilities(Players[u.OwnerPlayerIndex]).Where(a => ids.Any(i => a.Id == i))); } catch { }
+            return res;
+        }
 
         /// <summary>A Contracted unit (bought from the stall) keeps its own abilities. Its old faction's abilities are built for
         /// its new owner and only that unit's ones are kept; each still checks every requirement (its own pieces, tiles, costs),
@@ -762,7 +773,7 @@ namespace CrittersOfCalamity.Engine
                     var go = loyalWarbands(from).Take(Mathf.Max(0, RoomOnTile(to, me))).ToList();
                     if (go.Count == 0) return false;
                     MarkUsed("loyalty");
-                    foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); }
+                    foreach (var u in go) { from.Units.Remove(u); to.Units.Add(u); NoteTravel(u, a, b); }
                     ApplyFireEntryDamage(to, go, me);
                     Log($"Loyalty: {go.Count} Warband unit(s) closed ranks from {a} toward Curly Tail ({b}).");
                     return true;
@@ -2129,7 +2140,7 @@ namespace CrittersOfCalamity.Engine
                         group.AddRange(from.Units.Where(u => u.OwnerPlayerIndex == hs && u.Definition.Id == "millions").Take(load % 10));
                         group = group.Take(Mathf.Min(3, room)).ToList();
                         if (group.Count == 0) return false;
-                        RelocateUnits(from, to, group);
+                        RelocateUnits(from, to, group, TravelKind.Leap);   // flung through the air
                         ApplyFireEntryDamage(to, group, hs);
                         var cat = from.Tokens.First(k => k.Type == TokenType.Catapult && k.OwnerPlayerIndex == me);
                         cat.RemainingUses--;

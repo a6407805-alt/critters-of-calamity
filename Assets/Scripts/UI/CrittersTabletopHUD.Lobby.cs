@@ -152,8 +152,9 @@ namespace CrittersOfCalamity.UI
             }
 
             var local = Panel("local");
-            CreateText(local, "LocalTitle", "PLAY ON THIS COMPUTER", 22, TextAnchor.MiddleLeft,
+            var t_LocalTitle = CreateText(local, "LocalTitle", "Play on this computer", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_LocalTitle.font = RuinTheme.Display; SetFontSize(t_LocalTitle, 28);
             CreateText(local, "LocalBody", "Everyone takes turns at this screen. Pick how many players:", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             for (int n = 2; n <= 4; n++)
@@ -169,8 +170,9 @@ namespace CrittersOfCalamity.UI
             }
 
             var host = Panel("host");
-            CreateText(host, "HostTitle", "HOST AN ONLINE GAME", 22, TextAnchor.MiddleLeft,
+            var t_HostTitle = CreateText(host, "HostTitle", "Host an online game", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_HostTitle.font = RuinTheme.Display; SetFontSize(t_HostTitle, 28);
             CreateText(host, "HostBody", "You get a join code to send your friends. Pick how many players in total:", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             for (int n = 2; n <= 4; n++)
@@ -186,8 +188,9 @@ namespace CrittersOfCalamity.UI
             }
 
             var join = Panel("join");
-            CreateText(join, "JoinTitle", "JOIN A FRIEND'S GAME", 22, TextAnchor.MiddleLeft,
+            var t_JoinTitle = CreateText(join, "JoinTitle", "Join a friend's game", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_JoinTitle.font = RuinTheme.Display; SetFontSize(t_JoinTitle, 28);
             CreateText(join, "JoinBody", "Type the join code your friend sent you:", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _menuJoinCodeInput = CreateInputField(join, "JoinCodeInput", "", "Join code",
@@ -201,24 +204,28 @@ namespace CrittersOfCalamity.UI
                 });
 
             var notes = Panel("notes");
-            CreateText(notes, "NotesTitle", "PATCH NOTES", 22, TextAnchor.MiddleLeft,
+            var t_NotesTitle = CreateText(notes, "NotesTitle", "Patch notes", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_NotesTitle.font = RuinTheme.Display; SetFontSize(t_NotesTitle, 28);
             var notesAsset = Resources.Load<TextAsset>("PatchNotes");
-            CreateScrollingTextBlocks(notes, "PatchNotes", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.87f), 15, Palette.ParchmentMap,
+            var notesPage = KitImage(notes, "NotesPage", "kit_plate", 26f, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.875f), Color.white, 1.4f);
+            CreateScrollingTextBlocks(notesPage.rectTransform, "PatchNotes", new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.98f), 16, InkText,
                 notesAsset == null ? new List<string> { "No patch notes found." } : PatchNoteBlocks(notesAsset.text));
 
             // Saved games: play one here, or host it online so everyone rejoins their old seat
             var load = Panel("load");
-            CreateText(load, "LoadTitle", "Load a saved game", 22, TextAnchor.MiddleLeft,
+            var t_LoadTitle = CreateText(load, "LoadTitle", "Load a saved game", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_LoadTitle.font = RuinTheme.Display; SetFontSize(t_LoadTitle, 28);
             CreateText(load, "LoadBody", "The host saves from Settings during a game. Online, players get their old seat back by joining with the same name.", 14, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.78f), new Vector2(0.95f, 0.87f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             _savesListRoot = BuildScrollList(load, new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.77f));
 
             // The rulebook: the basics on a few short pages, then a page for every faction
             var rules = Panel("rules");
-            CreateText(rules, "RulesTitle", "Rulebook", 22, TextAnchor.MiddleLeft,
+            var t_RulesTitle = CreateText(rules, "RulesTitle", "Rulebook", 22, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.85f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            t_RulesTitle.font = RuinTheme.Display; SetFontSize(t_RulesTitle, 28);
             CreateText(rules, "RulesBody",
                 "The game sets up the board, deals the turn order and works out every battle for you, so the rulebook is short: " +
                 "how to win, what you do on a turn, moving, battles, looting, cards, and removing pieces. Then one page per faction: " +
@@ -235,8 +242,10 @@ namespace CrittersOfCalamity.UI
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 0.95f));
             _lobbyView = lobby.gameObject;
 
-            _lobbyTitleText = CreateText(lobby, "LobbyTitle", "GAME LOBBY", 24, TextAnchor.MiddleLeft,
+            _lobbyTitleText = CreateText(lobby, "LobbyTitle", "Game lobby", 24, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.89f), new Vector2(0.60f, 0.97f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+
+            _lobbyTitleText.font = RuinTheme.Display;
             _lobbyCodeText = CreateText(lobby, "LobbyCode", "", 22, TextAnchor.MiddleRight,
                 new Vector2(0.50f, 0.89f), new Vector2(0.96f, 0.97f), Vector2.zero, Vector2.zero, Color.white);
 
@@ -386,7 +395,7 @@ namespace CrittersOfCalamity.UI
             {
                 var t = line.Trim();
                 if (t.Length == 0) { sb.AppendLine(); continue; }
-                if (t.StartsWith("Version ")) sb.AppendLine($"<size=20><b><color=#F2B83B>{t}</color></b></size>");
+                if (t.StartsWith("Version ")) sb.AppendLine($"<size=22><b><color=#7A2416>{t}</color></b></size>");
                 else sb.AppendLine($"   •  {t}");
             }
             return sb.ToString();

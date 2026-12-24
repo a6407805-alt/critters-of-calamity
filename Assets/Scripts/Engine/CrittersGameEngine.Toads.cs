@@ -410,7 +410,7 @@ namespace CrittersOfCalamity.Engine
                                 Log($"Croak: no room for another Frog at {at}, so it stays put.");
                                 continue;
                             }
-                            from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true;
+                            from.Units.Remove(f); to.Units.Add(f); f.HasMovedThisTurn = true; NoteTravel(f, from.Coord, to.Coord, TravelKind.Leap);
                             int n = BurstOnLanding(to, new List<UnitInstance> { f }, pl);
                             burst += n;
                             spots.Add(at);

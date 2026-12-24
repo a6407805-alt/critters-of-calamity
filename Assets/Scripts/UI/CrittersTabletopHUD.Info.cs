@@ -42,6 +42,8 @@ namespace CrittersOfCalamity.UI
 
         private GameObject _pieceModal;
         private Text _pieceModalText;
+        private RectTransform _pieceHeadRoot, _pieceContent;
+        private ScrollRect _pieceScroll;
         private RawImage _portraitImage;
         private Camera _portraitCam;
         private RenderTexture _portraitRT;
@@ -147,7 +149,9 @@ namespace CrittersOfCalamity.UI
             viewRt.offsetMin = Vector2.zero;
             viewRt.offsetMax = Vector2.zero;
             var bodyBack = viewGo.AddComponent<Image>();
-            bodyBack.sprite = RuinTheme.PanelSprite; bodyBack.color = RuinTheme.Plate;   // rules read on one flat light plate (no texture), dark ink
+            // rules read on a parchment page with a bronze edge, in dark ink
+            bodyBack.sprite = RuinTheme.KitSprite("kit_plate", 26f) ?? RuinTheme.PanelSprite; bodyBack.type = Image.Type.Sliced; bodyBack.pixelsPerUnitMultiplier = 1.3f;
+            bodyBack.color = bodyBack.sprite == RuinTheme.PanelSprite ? RuinTheme.Plate : Color.white;
             viewGo.AddComponent<RectMask2D>();
             _infoBodyScroll = viewGo.AddComponent<ScrollRect>();
             _infoBodyScroll.horizontal = false;
@@ -187,24 +191,42 @@ namespace CrittersOfCalamity.UI
             tip.GetComponent<Image>().raycastTarget = false;
             _tooltipRoot.SetActive(false);
 
-            // Click-for-details popup
-            var pm = CreatePanel(canvasParent, "PieceDetails", new Vector2(0.22f, 0.12f), new Vector2(0.78f, 0.90f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.10f, 0.14f, 0.98f));
+            // Click-for-details popup: the piece's picture, name and stat chips on the left; on the right a scrolling
+            // column with its meters drawn (if it has any) and then everything about it in full
+            var pm = CreatePanel(canvasParent, "PieceDetails", new Vector2(0.12f, 0.06f), new Vector2(0.88f, 0.94f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.Panel);
             _pieceModal = pm.gameObject;
             // A picture of the clicked piece, rendered by a small camera into a texture (see ShowPiecePortrait)
-            var frame = CreatePanel(pm, "PortraitFrame", new Vector2(0.02f, 0.55f), new Vector2(0.30f, 0.97f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.16f, 0.20f, 0.26f, 1f));
+            var frame = KitImage(pm, "PortraitFrame", "kit_card", 34f, new Vector2(0.02f, 0.52f), new Vector2(0.29f, 0.97f), Color.white, 1.4f);
             var pimg = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
-            pimg.transform.SetParent(frame, false);
+            pimg.transform.SetParent(frame.transform, false);
             var prt = pimg.GetComponent<RectTransform>();
-            prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = new Vector2(4f, 4f); prt.offsetMax = new Vector2(-4f, -4f);
+            prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = new Vector2(16f, 16f); prt.offsetMax = new Vector2(-16f, -16f);
             _portraitImage = pimg.GetComponent<RawImage>();
             _portraitImage.raycastTarget = false;
-            _pieceModalText = CreateText(pm, "Text", "", 18, TextAnchor.UpperLeft, new Vector2(0.32f, 0.10f), new Vector2(0.97f, 0.97f),
-                Vector2.zero, Vector2.zero, Color.white);
-            _pieceModalText.resizeTextMinSize = 12;   // long meter boards shrink to fit
-            CreateButton(pm, "BtnClose", "Close", new Vector2(0.35f, 0.02f), new Vector2(0.65f, 0.08f),
-                Palette.FromHex("#3E4A59"), () => { _pieceModal.SetActive(false); ClearPiecePortrait(); });
+            _pieceHeadRoot = KitRect(pm, "Head", new Vector2(0.02f, 0.10f), new Vector2(0.29f, 0.505f));
+            // the right column
+            var view = KitImage(pm, "BodyView", "kit_slab", 28f, new Vector2(0.305f, 0.10f), new Vector2(0.98f, 0.97f), Color.white, 1.4f);
+            view.raycastTarget = true;
+            view.gameObject.AddComponent<RectMask2D>();
+            _pieceScroll = view.gameObject.AddComponent<ScrollRect>();
+            _pieceScroll.horizontal = false; _pieceScroll.scrollSensitivity = 30f; _pieceScroll.movementType = ScrollRect.MovementType.Clamped;
+            var content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            content.transform.SetParent(view.transform, false);
+            var crt = content.GetComponent<RectTransform>(); crt.anchorMin = new Vector2(0f, 1f); crt.anchorMax = new Vector2(1f, 1f); crt.pivot = new Vector2(0.5f, 1f);
+            crt.offsetMin = new Vector2(14f, 0f); crt.offsetMax = new Vector2(-22f, 0f);
+            var cvl = content.GetComponent<VerticalLayoutGroup>(); cvl.padding = new RectOffset(0, 0, 14, 14); cvl.spacing = 10f;
+            cvl.childControlWidth = true; cvl.childControlHeight = true; cvl.childForceExpandWidth = true; cvl.childForceExpandHeight = false;
+            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _pieceScroll.content = crt; _pieceScroll.viewport = view.rectTransform;
+            _pieceContent = crt;
+            AttachScrollbar(_pieceScroll, view.rectTransform, lightBackground: false);
+            _pieceModalText = CreateText(content.transform, "Text", "", 16, TextAnchor.UpperLeft, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            _pieceModalText.resizeTextForBestFit = false;   // long text scrolls instead of shrinking
+            _pieceModalText.lineSpacing = 1.12f;
+            _pieceModalText.horizontalOverflow = HorizontalWrapMode.Wrap; _pieceModalText.verticalOverflow = VerticalWrapMode.Overflow;
+            CreateButton(pm, "BtnClose", "Close", new Vector2(0.40f, 0.02f), new Vector2(0.60f, 0.08f),
+                Palette.FromHex("#5A4632"), () => { _pieceModal.SetActive(false); ClearPiecePortrait(); });
             _pieceModal.SetActive(false);
 
             // Setup banner (top of the board, so the board stays clickable)
@@ -461,12 +483,14 @@ namespace CrittersOfCalamity.UI
                 _lastHovered = null;
                 FitTooltip();
                 if (!_tooltipRoot.activeSelf) { _tooltipRoot.SetActive(true); _tooltipRoot.transform.SetAsLastSibling(); }
+                RefreshMeterHover(null);
                 return;
             }
             if (!inGame || hovered == null)
             {
                 if (_tooltipRoot.activeSelf) _tooltipRoot.SetActive(false);
                 _lastHovered = null;
+                RefreshMeterHover(null);
                 return;
             }
             if (hovered != _lastHovered || Time.frameCount % 15 == 0)
@@ -480,6 +504,7 @@ namespace CrittersOfCalamity.UI
                 _tooltipRoot.SetActive(true);
                 _tooltipRoot.transform.SetAsLastSibling();
             }
+            RefreshMeterHover(hovered.Kind == PieceKind.Unit ? hovered.Unit : null);
         }
 
         /// <summary>The hover box grows upward from its bottom edge to fit its text, so long equipment lists aren't cut off.</summary>
@@ -499,6 +524,7 @@ namespace CrittersOfCalamity.UI
             _clickUsedByAction = false;
             if (usedByAction || piece == null || _engine == null || _engine.Players.Count == 0) return;
             _pieceModalText.text = DescribePiece(piece, full: true);
+            FillPieceDetails(piece);
             _pieceModal.SetActive(true);
             ShowPiecePortrait(piece);
             _pieceModal.transform.SetAsLastSibling();
@@ -532,7 +558,8 @@ namespace CrittersOfCalamity.UI
                     var heldShiny = _engine.Shinies.Count > 0 ? _engine.ShinyOf(u) : null;
                     if (heldShiny != null) tags.Add($"<color=#E9C46A><b>holds a shiny: {CrittersGameEngine.GemName(heldShiny.Gem)}</b></color> ({CrittersGameEngine.GemBonus(heldShiny.Gem)})" +
                                                     (full ? ". The Cockatrice hunts it: if it beats this unit's side in battle it snatches the gem. Pass it on (once per turn, free) to make another unit the target (no Authority)." : ""));
-                    if (u.HiredFromSeat >= 0) tags.Add($"<color=#D9B26A><b>hired from {_engine.Players[u.HiredFromSeat].DisplayName}</b></color> ({u.HireTurnsLeft} turn(s) left)" + (full ? ". It fights for its hirer, taking damage after their own units (a Bodyguard still goes first), then goes home (Fine Print) and the Negotiators score Debt Collected." : ""));
+                    if (u.HiredFromSeat >= 0) tags.Add($"<color=#D9B26A><b>Hired mercenary: contract {u.HireTurnsLeft} of {_engine.Players[u.OwnerPlayerIndex].DisplayName}'s turn{(u.HireTurnsLeft == 1 ? "" : "s")} left</b></color> (from {_engine.Players[u.HiredFromSeat].DisplayName})" +
+                        (full ? $". The contract counts down at the end of each of the hirer's turns; when it reaches 0 the mercenary goes home to the Shrewd Negotiators (Fine Print) and they score Debt Collected. Extended Contract adds 2 more turns. While hired it fights for its hirer and takes damage after their own units." : ""));
                     if (u.WeakPoint) tags.Add("<color=#D93A3A><b>Status: Weak Point</b></color> (red bullseye)" + (full ? ": takes 1 extra HP in its next battle, 2 if the Negotiators' own Snatchlings are fighting it" : ""));
                     if (def.Id == "cockatrice" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].Gizzard.Count > 0)
                     {
@@ -542,7 +569,8 @@ namespace CrittersOfCalamity.UI
                     }
                     if (u.CockatriceTargeted) tags.Add("<color=#F5B21A><b>Status: Targeted</b></color> (amber eye)" + (full ? ": handed a shiny, so until the end of the Cockatrice's turn Oh Shiny! goes 1 tile further when it charges closer to this unit" : ""));
                     if (u.KnockoffBlade) tags.Add("<b>Knockoff Blade</b>" + (full ? " (when it attacks, it rolls a 4-sided die after the battle dice: +0 to +3 Attack; a 0 breaks the blade)" : ""));
-                    if (u.Contracted) tags.Add("<color=#A8835E><b>Contracted</b></color> (brown hat)" + (full ? ": bought from the Shrewd Negotiators' stall. It gets +1 Attack and +1 Defense and keeps its abilities, but can only use one when it meets every requirement. If it deals damage to their units, it runs back to the Mole or the Shrew after the battle" : ""));
+                    if (u.Contracted) tags.Add((u.OwnerPlayerIndex == (_engine.NegotiatorPlayer?.PlayerIndex ?? -2) ? "<color=#A8835E><b>Contracted to the Negotiators</b></color>" : "<color=#A8835E><b>Contracted: no time limit</b></color> (it stays until the Negotiators win it back)") + " (black top hat)" +
+                        (full ? ". Bought from the Mole's stall: it gets +1 Attack and +1 Defense and keeps its own abilities, but uses one only when its owner meets every requirement (a stolen Archer can Volley with a friendly unit next to it; a stolen Emperor Penguin can't fish without its own Frozen Harbor). The contract never runs out by itself. It ends only if this unit's side deals HP damage to the Negotiators' units in a battle: then it runs back to the Mole or the Shrew" + (u.BountyCopy ? " (a copy of a Bounty unit can be kept by paying 1 Gold or 2 resources)" : "") + "." : ""));
                     if (u.Bounty) tags.Add("<color=#E9C46A><b>Bounty</b></color>" + (full ? ": when it dies, the Shrewd Negotiators gain 1 Authority, whoever removed it gains 1 Gold, and it joins the Negotiators' stall" : ""));
                     if (u.Veteran) tags.Add("<color=#F2B83B><b>Veteran</b></color> (+1 Attack, +1 Defense, +1 HP)" + (full ? ": a Chicken Consul unit that used its ability twice or fought 2 battles" : ""));
                     if (u.StimTurns > 0) tags.Add(u.StimTurns >= 2 ? "<color=#9CD43A><b>Stimulant</b></color> (+1 movement this turn)" : "<color=#9CD43A><b>Crashing</b></color> (Stimulant: can't move or attack this turn)");
@@ -551,9 +579,11 @@ namespace CrittersOfCalamity.UI
                     if (u.TrapLeafTurnsRemaining > 0 || u.CannotMoveThisTurn) tags.Add("can't move this turn");
                     if (u.EquippedItems.Count > 0) tags.Add("equipped: " + string.Join(", ", u.EquippedItems.Select(e => e.Name)));
                     if (tags.Count > 0) sb.AppendLine(string.Join(" · ", tags));
-                    string meters = UnitMeterSummary(u);
+                    // units with meters show them drawn (over the hover box, and at the top of the full details); others keep the text line
+                    bool drawnMeters = UnitMeters(u).Count > 0;
+                    string meters = drawnMeters ? null : UnitMeterSummary(u);
                     if (!string.IsNullOrEmpty(meters)) sb.AppendLine(meters);
-                    if (full)
+                    if (full && !drawnMeters)
                     {
                         string board = UnitMeterBoard(u);
                         if (!string.IsNullOrEmpty(board)) sb.AppendLine("\n" + board);
@@ -568,6 +598,20 @@ namespace CrittersOfCalamity.UI
                         if (!string.IsNullOrEmpty(def.SummoningCondition)) sb.AppendLine($"<b>How it enters play:</b> {def.SummoningCondition}");
                         string current = CurrentAbilitiesText(u);
                         if (!string.IsNullOrEmpty(current)) sb.AppendLine($"\n<b>Abilities right now:</b>\n{current}");
+                        // each ability in full, as the engine runs it right now: when, what it costs and does, and whether it can be used now
+                        var live = _engine.AbilitiesOfUnit(u);
+                        if (live.Count > 0)
+                        {
+                            sb.AppendLine("\n<b>How its abilities work</b>");
+                            foreach (var a in live)
+                                sb.AppendLine($" • <b>{a.Name}</b> <size=14><color=#A8B0BC>({PhaseWord(a.Phase)}{(a.Phase2.HasValue ? " or " + PhaseWord(a.Phase2.Value) : "")})</color></size>: {a.Summary}" +
+                                              (a.Available ? " <color=#9CD43A>Ready now.</color>" : string.IsNullOrEmpty(a.Blocked) ? "" : $" <color=#E0A060>Not now: {a.Blocked}</color>"));
+                        }
+                        string guideLines = GuideLinesFor(owner0: u.OwnerPlayerIndex, def.Name);
+                        if (!string.IsNullOrEmpty(guideLines)) sb.AppendLine("\n<b>From the faction guide</b>\n" + guideLines);
+                        sb.AppendLine($"\n<b>Removing it:</b> " + (def.IsSpecialUnit
+                            ? "special units are worth Authority to the player who removes them (see below), and many come back only through their summoning condition."
+                            : "a basic unit goes back to its owner's supply and can be recruited again."));
                         foreach (var e in u.EquippedItems) sb.AppendLine($"\n<b>{e.Name}:</b> {e.EffectText}");
                         var owner = _engine.Players[u.OwnerPlayerIndex];
                         if (def.IsSpecialUnit && owner.Faction != null)
@@ -589,7 +633,15 @@ namespace CrittersOfCalamity.UI
                                     : b.Tier == 2 ? "Trains Legionaries, Centurions, Archers and Cavalry. Worth 2 Authority to whoever removes it."
                                     : "Trains Legionaries and Centurions. Worth 1 Authority to whoever removes it.");
                     sb.AppendLine(ProtectionText(piece.Coord, b.OwnerPlayerIndex, SplitWords(b.Type.ToString()), "building", full));
-                    if (full && owner.Faction != null) sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
+                    if (full && owner.Faction != null)
+                    {
+                        sb.AppendLine($"\n{BuildingDetails(b.Type, owner)}");
+                        string gl = GuideLinesFor(b.OwnerPlayerIndex, SplitWords(b.Type.ToString()));
+                        if (!string.IsNullOrEmpty(gl)) sb.AppendLine("\n<b>From the faction guide</b>\n" + gl);
+                        if (!string.IsNullOrEmpty(owner.Faction.BuildingRules) && BuildingDetails(b.Type, owner) != owner.Faction.BuildingRules)
+                            sb.AppendLine($"\n<b>{owner.Faction.Name}'s building rules</b>\n{owner.Faction.BuildingRules}");
+                        sb.AppendLine($"\nTile: {piece.Coord}, {_engine.Board[piece.Coord].EffectiveTerrain}");
+                    }
                     break;
                 }
                 case PieceKind.Token:
@@ -800,6 +852,33 @@ namespace CrittersOfCalamity.UI
             return string.Join("\n", lines.Select(BoldAbilityName));
         }
 
+        private static string PhaseWord(TurnPhase ph)
+        {
+            switch (ph)
+            {
+                case TurnPhase.DrawPhase: return "Draw phase";
+                case TurnPhase.ExcavationPhase: return "Excavation phase";
+                case TurnPhase.MainPhase: return "Main phase";
+                case TurnPhase.EndPhase: return "End phase";
+            }
+            return SplitWords(ph.ToString());
+        }
+
+        /// <summary>Every step of the owner's faction guide that names this piece (its own ability and rule entries), in full.</summary>
+        private string GuideLinesFor(int owner0, string pieceName)
+        {
+            if (owner0 < 0 || owner0 >= _engine.Players.Count || _engine.Players[owner0].Faction == null) return null;
+            var g = FactionGuides.For(_engine.Players[owner0].Faction.Id);
+            if (g == null || string.IsNullOrEmpty(pieceName)) return null;
+            string key = pieceName.ToLowerInvariant();
+            string singular = key.EndsWith("s") ? key.Substring(0, key.Length - 1) : key;
+            var all = new List<FactionGuides.Step>();
+            foreach (var arr in new[] { g.Draw, g.Excavation, g.Main, g.End, g.Mechanics, g.OffTurn }) if (arr != null) all.AddRange(arr);
+            var hits = all.Where(st => st != null && ((st.Name ?? "").ToLowerInvariant().Contains(singular) || (st.When ?? "").ToLowerInvariant().Contains(singular)))
+                          .Select(st => $" • <b>{st.Name}:</b> {st.When}").Distinct().Take(8).ToList();
+            return hits.Count == 0 ? null : string.Join("\n", hits);
+        }
+
         /// <summary>" • <b>Name:</b> effect" for a line that starts with an ability name and a colon.</summary>
         private static string BoldAbilityName(string line)
         {
@@ -952,7 +1031,7 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.CockatriceEgg:
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
-                    return "Fortress: built for 1 Stone on a ruin with no building, held by one of your units with no enemy units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
+                    return "Fortress: built on a ruin with no building and no enemy units: 1 Stone if one of your units is there, or 1 Wood and 1 Stone to claim it with none of your units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
                            "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) once units of its tier have dealt HP or removed enemy units equal to its tier, added up over any number of turns, " +
                            "Volley counts for tier 2. Other players can't loot its ruin.";
                 case BuildingType.Bunker:

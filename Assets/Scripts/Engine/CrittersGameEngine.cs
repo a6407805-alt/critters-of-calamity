@@ -2304,8 +2304,10 @@ namespace CrittersOfCalamity.Engine
                 case BuildingType.Fortress:
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
                     // the ruin must be held: one of the Consul's units on it and no enemy units (the Consul himself needn't be there)
-                    if (!t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) { reason = "One of your units must be on the ruin to build a Fortress."; return false; }
                     if (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) { reason = "The ruin must be clear of enemy units to build a Fortress."; return false; }
+                    // with none of your units there you can still claim the ruin, for 1 Wood and 1 Stone
+                    if (!t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex) && !CanAfford(p, FortressClaimCost))
+                    { reason = "With none of your units on the ruin, a Fortress costs 1 Wood and 1 Stone."; return false; }
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
@@ -2340,6 +2342,23 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Every faction pays the same for a comeback (and the Papacy to rebuild its Citadel): 1 Wood and 1 Stone.</summary>
         public static ResourceCost ComebackCost => new ResourceCost(wood: 1, stone: 1);
 
+        /// <summary>The basic units the Damaged Anankian Chariot can bring to a building: the faction's recruitable basic units
+        /// with supply left (the Chicken Consul's Fortress offers what its tier trains; the Queen's Ensnared and Chrysalises
+        /// only come from her abilities).</summary>
+        List<UnitDef> ChariotBasics(PlayerState p, HexTileState tile)
+        {
+            IEnumerable<UnitDef> pool = p.Faction.Units.Where(u => !u.IsSpecialUnit && u.Id != "ensnared" && u.Id != "chrysalis");
+            if (p.Faction.Id == FactionId.Kaiser && tile.Building != null && tile.Building.Type == BuildingType.Fortress)
+            {
+                var opts = KaiserRecruitOptions(p, tile);
+                pool = pool.Where(u => opts.Contains(u.Id));
+            }
+            return pool.Where(u => UnitSupplyLeft(p, u.Id) > 0).ToList();
+        }
+
+        /// <summary>The Chicken Consul claiming an empty ruin with none of his units on it: 1 Wood and 1 Stone.</summary>
+        public static ResourceCost FortressClaimCost => new ResourceCost(wood: 1, stone: 1);
+
         public bool TryFactionCraftBuilding(HexCoord targetCoord)
         {
             if (PendingBattle != null) return Nope("finish the battle first.");
@@ -2350,6 +2369,8 @@ namespace CrittersOfCalamity.Engine
 
             bool comeback = QualifiesForComeback(p);
             var cost = (p.Faction.Id == FactionId.PlatypusPapacy || comeback) ? ComebackCost : p.Faction.PrimaryBuildingCost;
+            bool claim = !comeback && p.Faction.Id == FactionId.Kaiser && !tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex);
+            if (claim) cost = FortressClaimCost;   // no unit of his on the ruin: 1 Wood and 1 Stone
             SpendResources(p, cost);
             // Glacier comeback: the Igloo needs ice under it
             if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
@@ -2421,13 +2442,18 @@ namespace CrittersOfCalamity.Engine
                     AwardAuthority(p.PlayerIndex, 2, "Locked Chest");
                     break;
                 case "damaged_anankian_chariot":
-                    foreach (var tile in Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex))
+                    // 1 basic unit at each of your buildings; it may move this turn. A faction with several kinds of basic
+                    // unit (the Chicken Consul's Legionaries, Cavalry and so on) picks which kind for each building.
                     {
-                        var basicUnit = p.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
-                        if (basicUnit != null)
+                        foreach (var tile in Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex).ToList())
                         {
-                            var spawned = SpawnUnit(tile.Coord, basicUnit.Id, p, 1);
-                            foreach (var u in spawned) u.CannotMoveThisTurn = true;
+                            var basics = ChariotBasics(p, tile);
+                            if (basics.Count == 0) continue;
+                            if (basics.Count == 1) { SpawnUnit(tile.Coord, basics[0].Id, p, 1); continue; }
+                            var ch = NewChoice("chariot_pick", p.PlayerIndex, "Damaged Anankian Chariot",
+                                $"Choose the basic unit that joins your {tile.Building.Type} at {tile.Coord}.");
+                            ch.Coord = tile.Coord;
+                            foreach (var b in basics) { AddOption(ch, $"{b.Name} ({b.BaseAttack}/{b.BaseDefense}/{b.BaseMaxHP}, {UnitSupplyLeft(p, b.Id)} left)"); ch.UnitIds.Add(b.Id); }
                         }
                     }
                     break;
@@ -2702,6 +2728,7 @@ namespace CrittersOfCalamity.Engine
                 fromTile.Units.Remove(u);
                 toTile.Units.Add(u);
                 u.HasMovedThisTurn = true;
+                NoteMoveAction(u, fromCoord, toCoord);
                 u.IsGuest = BecomesGuestOnArrival(toTile, u.OwnerPlayerIndex, u.Definition.Id);   // leaving its tile ends guest status
             }
             if (movableUnits.Any(u => u.IsGuest && p.Faction.Id != FactionId.CapybaraCaravan))
@@ -4343,7 +4370,7 @@ namespace CrittersOfCalamity.Engine
             if (from == null) return;
             var u = from.Units.First(x => x.OwnerPlayerIndex == owner.PlayerIndex && x.Definition.Id == "necromouser");
             var dest = Board.TryGetValue(to, out var d) ? d : from;
-            if (dest != from && CanAddUnitToTile(dest, owner.PlayerIndex)) { from.Units.Remove(u); dest.Units.Add(u); }
+            if (dest != from && CanAddUnitToTile(dest, owner.PlayerIndex)) { from.Units.Remove(u); dest.Units.Add(u); NoteTravel(u, from.Coord, dest.Coord); }
             else dest = from;
             FinishCowardice(owner, dest);
         }

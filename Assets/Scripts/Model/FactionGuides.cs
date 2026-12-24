@@ -375,7 +375,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[]
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
-                    S("Survival of the Fittest", "At 2, 4, 7 or 9 Feeding: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation."),
+                    S("Survival of the Fittest", "In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation."),
                     S("Swarm", "Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae."),
                     S("Thoracic Hinges (mutation)", "Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.")
                 },
@@ -453,7 +453,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "1 Stone, on a ruin with no building that one of your units holds alone (no enemy units there; the Consul needn't be there). It starts at tier 1 and you gain 2 Authority."),
+                    S("Build a Fortress", "On a ruin with no building and no enemy units: 1 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 1 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority."),
                     S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
                     S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
@@ -574,7 +574,7 @@ namespace CrittersOfCalamity.Model
                     S("Tunnel Network", "Move action, needs the Mole: your units on a Tunnel tile move to any other Tunnel tile."),
                     S("Snitch", "Free, once per turn while you control a Snitch: look at another player's hand of your choice."),
                     S("Thief", "Free, once per Main phase while you control a Thief: Swipe 1 relic card of your choice from a player whose hand you looked at with a Snitch this turn. That player is safe from your Swipes for the next two rounds."),
-                    S("Recruit", "1 Thug at one Black Market, or a copy of a unit in the Mole's stall (a special one costs 1 Gold, and only one special unit recruited this way can be on the board at a time). Thieves and Snitches are never recruited: they only come out to be hired.")
+                    S("Recruit", "1 Thug at one Black Market, or a copy of a unit in the Mole's stall (a special one costs 1 Gold each time, and you can have as many as you pay for). Thieves and Snitches are never recruited: they only come out to be hired.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
                 Mechanics = new[]

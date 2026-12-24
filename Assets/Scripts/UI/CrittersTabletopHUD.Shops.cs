@@ -90,28 +90,38 @@ namespace CrittersOfCalamity.UI
             return raw;
         }
 
-        /// <summary>A selectable box: a raised panel with a bold name, a gold price line and a description. Disabled boxes
-        /// are dimmed and say why.</summary>
+        /// <summary>A selectable deal: a carved wood card with a bold name, a price chip and its effect on a parchment plate.
+        /// A deal you can't take is dimmed but still says what it does, with the reason under it.</summary>
         Button ShopBox(Transform parent, string name, string price, string text, string why, Color accent, UnityEngine.Events.UnityAction pick)
         {
             var go = new GameObject("Box", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var img = go.GetComponent<Image>();
+            img.sprite = Kit("kit_card", 34f); img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.7f;
             var btn = go.GetComponent<Button>();
             btn.targetGraphic = img;
-            RuinTheme.StyleButton(btn, img, why == null ? RuinTheme.PanelRaised : new Color(0.14f, 0.15f, 0.12f, 1f));
-            var edge = go.AddComponent<Outline>(); edge.effectColor = why == null ? accent : new Color(0.3f, 0.3f, 0.26f, 1f); edge.effectDistance = new Vector2(2f, -2f);
+            var cb = btn.colors;
+            cb.normalColor = Color.white; cb.highlightedColor = new Color(1.18f, 1.12f, 0.95f, 1f); cb.pressedColor = new Color(0.82f, 0.78f, 0.7f, 1f);
+            cb.selectedColor = Color.white; cb.disabledColor = new Color(0.58f, 0.58f, 0.56f, 1f); cb.colorMultiplier = 1f;
+            btn.colors = cb;
             btn.interactable = why == null;
             btn.onClick.AddListener(pick);
-            var head = CreateText(go.transform, "Name", $"<b>{name}</b>", 16, TextAnchor.UpperLeft, new Vector2(0f, 0.66f), new Vector2(1f, 1f), new Vector2(10f, 0f), new Vector2(-10f, -6f),
+            bool hasPrice = !string.IsNullOrEmpty(price);
+            var head = CreateText(go.transform, "Name", $"<b>{name}</b>", 16, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(hasPrice ? 0.64f : 1f, 1f), new Vector2(16f, -38f), new Vector2(-6f, -10f),
                 why == null ? RuinTheme.Cream : RuinTheme.Muted);
-            head.font = RuinTheme.Bold; head.raycastTarget = false;
-            var cost = CreateText(go.transform, "Price", price, 14, TextAnchor.UpperLeft, new Vector2(0f, 0.48f), new Vector2(1f, 0.68f), new Vector2(10f, 0f), new Vector2(-10f, 0f),
-                why == null ? Palette.AuthorityGold : RuinTheme.Muted);
-            cost.raycastTarget = false;
-            var body = CreateText(go.transform, "Text", why == null ? text : $"<color=#E0A060>{why}</color>", 13, TextAnchor.UpperLeft, new Vector2(0f, 0f), new Vector2(1f, 0.49f),
-                new Vector2(10f, 6f), new Vector2(-10f, 0f), RuinTheme.Cream);
-            body.resizeTextMinSize = 10; body.raycastTarget = false;
+            head.font = RuinTheme.Bold; head.raycastTarget = false; head.resizeTextMinSize = 10;
+            if (hasPrice)
+            {
+                var chip = KitChip(go.transform, "coin", price, why == null ? Palette.AuthorityGold : new Color(0.6f, 0.58f, 0.5f, 1f), new Vector2(0.64f, 1f), new Vector2(1f, 1f));
+                chip.offsetMin = new Vector2(0f, -36f); chip.offsetMax = new Vector2(-12f, -12f);
+                var vt = chip.Find("Value")?.GetComponent<Text>(); if (vt != null) { SetFontSize(vt, 11); vt.resizeTextMinSize = 8; }
+            }
+            string body = why == null ? text : $"{text}\n<color=#8A2E1C><b>Not now:</b> {why}</color>";
+            var plate = KitPlate(go.transform, "Text", body, 13, new Vector2(0f, 0f), new Vector2(1f, 1f));
+            var prt = (RectTransform)plate.transform.parent;
+            prt.offsetMin = new Vector2(12f, 12f); prt.offsetMax = new Vector2(-12f, -42f);
+            plate.resizeTextMinSize = 9;
+            if (why != null) plate.color = new Color(0.30f, 0.25f, 0.18f, 1f);
             return btn;
         }
 
@@ -127,37 +137,42 @@ namespace CrittersOfCalamity.UI
             "Equip one of your units. Whenever it attacks, it rolls a 4-sided die (0 to 3) after the battle dice and adds it to its Attack. A 0 breaks the blade.",
         };
 
-        /// <summary>Opened instead of the plain option list when you deal with the Shrewd Negotiators or buy from their stall.</summary>
+        /// <summary>Opened instead of the plain option list when you deal with the Shrewd Negotiators or buy from their stall.
+        /// Three sections: the six services on the left; the mercenaries for hire (as unit cards) and the Mole's stall on the right.</summary>
         void ShowShrewShop()
         {
             var neg = _engine.NegotiatorPlayer;
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
             if (neg == null) return;
-            var win = SpecialWindow("ShrewShop", new Vector2(0.17f, 0.10f), new Vector2(0.83f, 0.90f));
-            // behind it all: the Shrew at his Black Market stall, lantern-lit, on the right; the deals sit in the shade on the left
-            SceneBackdrop(win, "UI/ledger_bg", 0.64f);
-            Crest(win, FactionId.ShrewdNegotiators, new Vector2(0.03f, 0.80f), new Vector2(0.15f, 0.97f));
-            var title = CreateText(win, "Title", "The Shrew's Ledger", 30, TextAnchor.MiddleLeft, new Vector2(0.17f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            var win = SpecialWindow("ShrewShop", new Vector2(0.035f, 0.045f), new Vector2(0.965f, 0.955f));
+            // behind it all: the Shrew at his Black Market stall, lantern-lit
+            SceneBackdrop(win, "UI/ledger_bg", 0.95f);
+            Crest(win, FactionId.ShrewdNegotiators, new Vector2(0.012f, 0.875f), new Vector2(0.068f, 0.985f));
+            var title = CreateText(win, "Title", "The Shrew's Ledger", 30, TextAnchor.MiddleLeft, new Vector2(0.078f, 0.925f), new Vector2(0.60f, 0.985f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             title.font = RuinTheme.Display;
-            CreateText(win, "Patter", $"<i>\"Psst. Everything has a price, friend. Pay up and the Mole's tunnels do the rest.\"</i>\nEvery deal gives {neg.DisplayName} Authority, and your payment goes to them. One deal and one buy from the stall a turn.",
-                15, TextAnchor.UpperLeft, new Vector2(0.17f, 0.79f), new Vector2(0.62f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            int spend = p.SpendableCount;
-            CreateText(win, "Purse", $"You have <b>{p.ResourcePile.Count(r => r == ResourceType.Wood)}</b> Wood, <b>{p.ResourcePile.Count(r => r == ResourceType.Stone)}</b> Stone, <b>{p.ResourcePile.Count(r => r == ResourceType.Gold)}</b> Gold ({spend} to spend).",
-                14, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.74f), new Vector2(0.62f, 0.785f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            // the boxes: two rows of services with the Mole's stall in the middle row
-            var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
-            grid.transform.SetParent(win, false);
-            var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = new Vector2(0.03f, 0.11f); grt.anchorMax = new Vector2(0.62f, 0.73f); grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
-            const int cols = 2, rowsN = 4;   // 6 deals and the stall
-            var gl = grid.GetComponent<GridLayoutGroup>();
-            gl.spacing = new Vector2(10f, 10f);
-            float w = grt.rect.width > 1f ? grt.rect.width : 560f, h = grt.rect.height > 1f ? grt.rect.height : 420f;
-            gl.cellSize = new Vector2((w - 10f * (cols - 1)) / cols, Mathf.Min(150f, (h - 10f * (rowsN - 1)) / rowsN));
-            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = cols;
+            CreateText(win, "Patter", $"<i>\"Psst. Everything has a price, friend. Pay up and the Mole's tunnels do the rest.\"</i>  Every deal gives {neg.DisplayName} 1 Authority and your payment goes to them. One deal and one stall buy a turn.",
+                14, TextAnchor.UpperLeft, new Vector2(0.078f, 0.868f), new Vector2(0.64f, 0.928f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            // your purse, as chips
+            var purse = KitRect(win, "Purse", new Vector2(0.66f, 0.905f), new Vector2(0.985f, 0.968f));
+            CreateText(purse, "Lbl", "You have", 13, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0.22f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            int w = p.ResourcePile.Count(r => r == ResourceType.Wood), st = p.ResourcePile.Count(r => r == ResourceType.Stone), g = p.ResourcePile.Count(r => r == ResourceType.Gold);
+            PurseChip(purse, "icon_wood", w, "Wood", new Vector2(0.22f, 0f), new Vector2(0.47f, 1f));
+            PurseChip(purse, "icon_stone", st, "Stone", new Vector2(0.49f, 0f), new Vector2(0.74f, 1f));
+            PurseChip(purse, "icon_gold", g, "Gold", new Vector2(0.76f, 0f), new Vector2(1f, 1f));
+
             var shrewCol = Color.Lerp(RuinTheme.Bronze, Palette.AuthorityGold, 0.3f);
+            // services: the six deals
+            var services = KitSection(win, "Services", "Services", new Vector2(0.012f, 0.10f), new Vector2(0.43f, 0.855f), "pick one a turn");
+            var grid = new GameObject("Deals", typeof(RectTransform), typeof(GridLayoutGroup));
+            grid.transform.SetParent(services, false);
+            var grt = grid.GetComponent<RectTransform>(); grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one; grt.offsetMin = Vector2.zero; grt.offsetMax = Vector2.zero;
+            var gl = grid.GetComponent<GridLayoutGroup>();
+            float sw = Screen.width * 0.93f * 0.418f / Mathf.Max(0.01f, _canvas.scaleFactor) - 24f, sh = Screen.height * 0.91f * 0.755f / Mathf.Max(0.01f, _canvas.scaleFactor) - 62f;
+            gl.spacing = new Vector2(10f, 10f);
+            gl.cellSize = new Vector2((sw - 10f) / 2f, (sh - 20f) / 3f);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = 2;
             for (int i = 0; i < CrittersGameEngine.DealNames.Length; i++)
             {
-                if (i == 2) StallCell(grid.transform, p, neg, shrewCol);   // the stall sits where Whispers used to be
                 int o = i;
                 string why = _engine.DealProblem(p, i);
                 ShopBox(grid.transform, CrittersGameEngine.DealNames[i], DealPrices[i], DealTexts[i], why, shrewCol, () =>
@@ -167,68 +182,81 @@ namespace CrittersOfCalamity.UI
                     RefreshTurnGuide();
                 });
             }
-            // the mercenaries for hire, with their stats and abilities, so a buyer knows what each one does
-            var mercBox = CreatePanel(win, "Mercs", new Vector2(0.64f, 0.11f), new Vector2(0.97f, 0.50f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.06f, 0.05f, 0.04f, 0.86f));
-            var mercText = CreateText(mercBox, "MercText", "<b><color=#F2B83B>MERCENARIES FOR HIRE</color></b>\n" +
-                string.Join("\n", CrittersGameEngine.MercIds.Select(id => $"{CrittersGameEngine.MercCard(neg, id)} ({_engine.MercsForHire(neg, id)} left)")),
-                13, TextAnchor.UpperLeft, Vector2.zero, Vector2.one, new Vector2(10f, 8f), new Vector2(-10f, -8f), RuinTheme.Cream);
-            mercText.resizeTextForBestFit = true; mercText.resizeTextMinSize = 9; mercText.resizeTextMaxSize = 13;
-            CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.20f, 0.025f), new Vector2(0.45f, 0.09f), Palette.FromHex("#5A4632"),
+
+            // the mercenaries for hire, as unit cards
+            var mercs = KitSection(win, "Mercs", "Mercenaries for hire", new Vector2(0.44f, 0.53f), new Vector2(0.988f, 0.855f),
+                "fight for you 2 of your turns, then go home");
+            for (int i = 0; i < CrittersGameEngine.MercIds.Length; i++)
+            {
+                var id = CrittersGameEngine.MercIds[i];
+                var d = neg.Faction.Units.FirstOrDefault(x => x.Id == id);
+                if (d == null) continue;
+                int left = _engine.MercsForHire(neg, id);
+                var slot = KitRect(mercs, "Merc" + i, new Vector2(i / 3f, 0f), new Vector2((i + 1) / 3f, 1f), new Vector2(i == 0 ? 0f : 5f, 0f), new Vector2(i == 2 ? 0f : -5f, 0f));
+                KitUnitCard(slot, "Card", d, neg, d.BaseAttack, d.BaseDefense, d.BaseMaxHP, d.IsSpecialUnit ? "Special mercenary" : "Basic mercenary",
+                    string.IsNullOrEmpty(d.AbilitiesText) ? "No abilities: a plain fighter." : d.AbilitiesText,
+                    left > 0 ? $"{left} left to hire" : "None left: all out on contracts", left <= 0);
+            }
+
+            StallCell(win, p, neg, shrewCol);
+            CreateButton(win, "BtnLeave", "Walk away", new Vector2(0.40f, 0.025f), new Vector2(0.60f, 0.085f), Palette.FromHex("#5A4632"),
                 () => { CloseSpecialWindow(); ClearTileState(); RefreshTurnGuide(); });
         }
 
-        /// <summary>The Mole's stall: 3 buttons, each with a picture of the unit for sale (an abducted unit, or a special
-        /// unit that died with a Bounty on it). Buying one puts a Contracted copy at one of your buildings.</summary>
-        void StallCell(Transform parent, PlayerState buyer, PlayerState neg, Color accent)
+        /// <summary>A resource count with its icon, for the purse line.</summary>
+        void PurseChip(Transform parent, string icon, int n, string what, Vector2 min, Vector2 max)
         {
-            var cell = new GameObject("Stall", typeof(RectTransform), typeof(Image));
-            cell.transform.SetParent(parent, false);
-            cell.GetComponent<Image>().color = new Color(0.10f, 0.11f, 0.09f, 0.92f);
-            var edge = cell.AddComponent<Outline>(); edge.effectColor = accent; edge.effectDistance = new Vector2(2f, -2f);
-            var head = CreateText(cell.transform, "Name", "<b>The Mole's stall</b>  <size=12>(once per turn)</size>", 16, TextAnchor.UpperLeft, new Vector2(0f, 0.80f), new Vector2(1f, 1f), new Vector2(10f, 0f), new Vector2(-10f, -5f), RuinTheme.Cream);
-            head.font = RuinTheme.Bold; head.raycastTarget = false;
-            var row = new GameObject("Slots", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            row.transform.SetParent(cell.transform, false);
-            var rrt = row.GetComponent<RectTransform>(); rrt.anchorMin = new Vector2(0f, 0f); rrt.anchorMax = new Vector2(1f, 0.80f); rrt.offsetMin = new Vector2(8f, 6f); rrt.offsetMax = new Vector2(-8f, -2f);
-            var hl = row.GetComponent<HorizontalLayoutGroup>(); hl.spacing = 8f; hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = true; hl.childForceExpandHeight = true;
+            var chip = KitImage(parent, "Purse" + what, "kit_chip", 14f, min, max, new Color(0.85f, 0.80f, 0.68f, 1f), 1.3f);
+            var tex = Resources.Load<Texture2D>("UIToolkit/Textures/" + icon);
+            if (tex != null)
+            {
+                var ic = new GameObject("Icon", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                ic.transform.SetParent(chip.transform, false);
+                var irt = ic.GetComponent<RectTransform>(); irt.anchorMin = new Vector2(0f, 0f); irt.anchorMax = new Vector2(0f, 1f); irt.offsetMin = new Vector2(4f, 3f); irt.offsetMax = new Vector2(28f, -3f);
+                ic.GetComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                var r = ic.GetComponent<RawImage>(); r.texture = tex; r.raycastTarget = false;
+            }
+            var t = CreateText(chip.transform, "N", $"<b>{n}</b> {what}", 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(26f, 0f), new Vector2(-4f, 0f), InkText);
+            t.raycastTarget = false; t.resizeTextMinSize = 9;
+        }
+
+        /// <summary>The Mole's stall: what a Contracted copy is (and that it keeps its abilities), then the 3 slots as unit
+        /// cards. Buying one puts a Contracted copy at one of your buildings.</summary>
+        void StallCell(Transform win, PlayerState buyer, PlayerState neg, Color accent)
+        {
+            var sec = KitSection(win, "Stall", "The Mole's stall", new Vector2(0.44f, 0.10f), new Vector2(0.988f, 0.52f), "one buy a turn");
+            KitPlate(sec, "Rules",
+                "<b>Stolen units, sold as Contracted copies.</b>\nA copy gets <b>+1 Attack and +1 Defense</b>, wears a black top hat and <b>keeps every ability</b> of the original: " +
+                "you can use each one whenever you meet its requirements.\nIt never runs out. It goes back only if its side hits the Negotiators' units.\n" +
+                "<b>Basic unit:</b> 1 resource.  <b>Special unit:</b> 1 Gold.",
+                12, new Vector2(0f, 0f), new Vector2(0.30f, 1f));
             for (int slot = 0; slot < CrittersGameEngine.StallSize; slot++)
             {
                 int s = slot;
                 var item = slot < _engine.Stall.Count ? _engine.Stall[slot] : null;
-                string why = item == null ? "Empty" : _engine.StallProblem(buyer, slot);
-                var go = new GameObject("Slot" + slot, typeof(RectTransform), typeof(Image), typeof(Button));
-                go.transform.SetParent(row.transform, false);
-                var img = go.GetComponent<Image>(); var btn = go.GetComponent<Button>(); btn.targetGraphic = img;
-                RuinTheme.StyleButton(btn, img, why == null ? RuinTheme.PanelRaised : new Color(0.14f, 0.15f, 0.12f, 1f));
-                var ol = go.AddComponent<Outline>(); ol.effectColor = why == null ? accent : new Color(0.3f, 0.3f, 0.26f, 1f); ol.effectDistance = new Vector2(1.5f, -1.5f);
-                btn.interactable = why == null;
+                float x0 = 0.315f + slot * (0.685f / 3f), x1 = x0 + 0.685f / 3f;
+                var area = KitRect(sec, "Slot" + slot, new Vector2(x0, 0f), new Vector2(x1, 1f), new Vector2(4f, 0f), new Vector2(slot == 2 ? 0f : -4f, 0f));
                 if (item == null)
                 {
-                    var e = CreateText(go.transform, "Empty", "empty", 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Muted);
+                    var empty = KitImage(area, "Empty", "kit_slab", 28f, Vector2.zero, Vector2.one, new Color(0.8f, 0.8f, 0.8f, 0.8f), 1.6f);
+                    var e = CreateText(empty.rectTransform, "T", "Empty slot\n<size=11>A unit the Negotiators steal or a special unit that dies with a Bounty on it lands here.</size>", 13,
+                        TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(10f, 8f), new Vector2(-10f, -8f), RuinTheme.Muted);
                     e.raycastTarget = false;
                     continue;
                 }
+                string why = _engine.StallProblem(buyer, slot);
                 var from = item.FromSeat >= 0 && item.FromSeat < _engine.Players.Count ? _engine.Players[item.FromSeat] : neg;
-                // the unit's picture: its miniature in the colors of the faction it was taken from
-                // (the fitter sits inside its own slot, so the picture stays above the name and price)
-                var picArea = new GameObject("PicSlot", typeof(RectTransform));
-                picArea.transform.SetParent(go.transform, false);
-                var art = picArea.GetComponent<RectTransform>(); art.anchorMin = new Vector2(0f, 0.37f); art.anchorMax = new Vector2(1f, 1f); art.offsetMin = new Vector2(4f, 0f); art.offsetMax = new Vector2(-4f, -3f);
-                var picSlot = new GameObject("Pic", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
-                picSlot.transform.SetParent(picArea.transform, false);
-                var prt = picSlot.GetComponent<RectTransform>(); prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
-                picSlot.GetComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                picSlot.GetComponent<AspectRatioFitter>().aspectRatio = 1f;
-                var raw = picSlot.GetComponent<RawImage>(); raw.raycastTarget = false;
-                raw.texture = UnitSnapshot.Get(item.Def, from);
-                raw.enabled = raw.texture != null;
-                if (why != null) raw.color = new Color(1f, 1f, 1f, 0.55f);
-                var nm = CreateText(go.transform, "Unit", $"<b>{item.Def.Name}</b> <size=10>{item.Def.BaseAttack + 1}/{item.Def.BaseDefense + 1}/{item.Def.BaseMaxHP}</size>", 12, TextAnchor.MiddleCenter,
-                    new Vector2(0f, 0.19f), new Vector2(1f, 0.37f), new Vector2(3f, 0f), new Vector2(-3f, 0f), why == null ? RuinTheme.Cream : RuinTheme.Muted);
-                nm.raycastTarget = false; nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 8; nm.resizeTextMaxSize = 12;
-                var pr = CreateText(go.transform, "Price", why == null ? CrittersGameEngine.StallPrice(item) : $"<color=#E0A060>{why}</color>", 11, TextAnchor.MiddleCenter,
-                    new Vector2(0f, 0.01f), new Vector2(1f, 0.20f), new Vector2(3f, 0f), new Vector2(-3f, 0f), why == null ? Palette.AuthorityGold : RuinTheme.Muted);
-                pr.raycastTarget = false; pr.resizeTextForBestFit = true; pr.resizeTextMinSize = 7; pr.resizeTextMaxSize = 11;
+                var d = item.Def;
+                string fromName = from?.Faction != null ? from.Faction.Name : "unknown";
+                var card = KitUnitCard(area, "Card", d, from, d.BaseAttack + 1, d.BaseDefense + 1, d.BaseMaxHP,
+                    $"{(item.Special ? "Special" : "Basic")} unit, taken from the {fromName}. Stats include the copy's +1/+1.",
+                    string.IsNullOrEmpty(d.AbilitiesText) ? "No abilities." : d.AbilitiesText,
+                    why == null ? $"Buy for {CrittersGameEngine.StallPrice(item)}" : why, why != null);
+                var btn = card.gameObject.AddComponent<Button>();
+                btn.targetGraphic = card.GetComponent<Image>();
+                card.GetComponent<Image>().raycastTarget = true;
+                var cb = btn.colors; cb.highlightedColor = new Color(1.18f, 1.12f, 0.95f, 1f); cb.disabledColor = Color.white; btn.colors = cb;
+                btn.interactable = why == null;
                 btn.onClick.AddListener(() =>
                 {
                     CloseSpecialWindow(); ClearTileState();
@@ -471,74 +499,53 @@ namespace CrittersOfCalamity.UI
         /// Voracity and Authority it gives and how many Mutations she has by then. Anyone can open it from the Turn Guide.</summary>
         void ShowQueenEvolutionSheet(PlayerState q) => ShowQueenEvolutionSheet(q, false);
 
-        /// <summary>The Queen's cheat sheet, with two tabs: the 5 stages, and the Mutation cards she can draft when she evolves.</summary>
+        /// <summary>The Queen's cheat sheet, with two tabs: the 5 stages (with the Feeding meter and where each evolution
+        /// happens), and the Mutation cards she can draft when she evolves (each card beside its effect, lined up).</summary>
         void ShowQueenEvolutionSheet(PlayerState q, bool mutationsTab)
         {
-            var win = SpecialWindow("QueenSheet", new Vector2(0.20f, 0.14f), new Vector2(0.80f, 0.88f));
+            var win = SpecialWindow("QueenSheet", new Vector2(0.12f, 0.07f), new Vector2(0.88f, 0.93f));
             _specialKey = "sheet_queen";
-            Crest(win, FactionId.CarnivorousQueen, new Vector2(0.03f, 0.85f), new Vector2(0.12f, 0.97f));
-            var title = CreateText(win, "Title", mutationsTab ? "Evolution cheat sheet: Mutation cards" : "Evolution cheat sheet", 30, TextAnchor.MiddleLeft, new Vector2(0.14f, 0.88f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+            Crest(win, FactionId.CarnivorousQueen, new Vector2(0.02f, 0.875f), new Vector2(0.09f, 0.985f));
+            var title = CreateText(win, "Title", mutationsTab ? "Mutation cards" : "Evolution cheat sheet", 30, TextAnchor.MiddleLeft, new Vector2(0.10f, 0.915f), new Vector2(0.70f, 0.985f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
             title.font = RuinTheme.Display;
-            // tabs along the bottom, either side of Close: Stages and Mutation cards
-            CreateButton(win, "TabStages", "Stages", new Vector2(0.12f, 0.03f), new Vector2(0.36f, 0.11f),
+            // tabs along the bottom, either side of Close
+            CreateButton(win, "TabStages", "Stages", new Vector2(0.12f, 0.025f), new Vector2(0.34f, 0.09f),
                 mutationsTab ? Palette.UIPanelMid : Palette.UIButtonWarm, () => ShowQueenEvolutionSheet(q, false));
-            CreateButton(win, "TabMutations", "Mutation cards", new Vector2(0.64f, 0.03f), new Vector2(0.88f, 0.11f),
+            CreateButton(win, "TabMutations", "Mutation cards", new Vector2(0.66f, 0.025f), new Vector2(0.88f, 0.09f),
                 mutationsTab ? Palette.UIButtonWarm : Palette.UIPanelMid, () => ShowQueenEvolutionSheet(q, true));
-            if (mutationsTab)
-            {
-                var queenFaction = q != null ? q.Faction : RulebookDatabase.GetAllFactions().First(f => f.Id == FactionId.CarnivorousQueen);
-                var muts = queenFaction.Equipment.ToList();
-                CreateText(win, "SubM", "Each evolution drafts 1 of these Mutation cards (the ones she already grew can't be drafted again). Look ahead and plan which you want.",
-                    14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
-                int n = muts.Count, perRow = 3;
-                for (int i = 0; i < n; i++)
-                {
-                    var m = muts[i];
-                    bool had = q != null && q.QueenMutations.Contains(m.Id);
-                    int col = i % perRow, rowN = i / perRow;
-                    float x0 = 0.04f + col * 0.315f, x1 = x0 + 0.30f;
-                    float y1 = 0.79f - rowN * 0.335f, y0 = y1 - 0.32f;
-                    var cell = CreatePanel(win, "Mut" + i, new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
-                        had ? Color.Lerp(RuinTheme.PanelRaised, Palette.AuthorityGold, 0.25f) : RuinTheme.PanelRaised);
-                    var tex = RelicArt.Get(m.Id);
-                    if (tex != null)
-                    {
-                        // the card art keeps its shape inside a holder on the left of the box (the fitter sizes to its parent)
-                        var holder = new GameObject("ArtHolder", typeof(RectTransform));
-                        holder.transform.SetParent(cell, false);
-                        var hr = holder.GetComponent<RectTransform>();
-                        hr.anchorMin = new Vector2(0.02f, 0.04f); hr.anchorMax = new Vector2(0.38f, 0.96f); hr.offsetMin = Vector2.zero; hr.offsetMax = Vector2.zero;
-                        var artGo = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
-                        artGo.transform.SetParent(holder.transform, false);
-                        var art = artGo.GetComponent<RectTransform>();
-                        art.anchorMin = Vector2.zero; art.anchorMax = Vector2.one; art.offsetMin = Vector2.zero; art.offsetMax = Vector2.zero;
-                        var img = artGo.GetComponent<RawImage>(); img.texture = tex; img.raycastTarget = false;
-                        artGo.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                        artGo.GetComponent<AspectRatioFitter>().aspectRatio = RelicArt.Aspect;
-                    }
-                    var txt = CreateText(cell, "Text", $"<b>{m.Name}</b>" + (had ? " <color=#E9C46A>(grown)</color>" : "") + $"\n{m.EffectText}", 13, TextAnchor.UpperLeft,
-                        new Vector2(tex != null ? 0.41f : 0.04f, 0.04f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
-                    txt.resizeTextForBestFit = true; txt.resizeTextMinSize = 9; txt.resizeTextMaxSize = 13;
-                }
-                CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
-                return;
-            }
-            CreateText(win, "Sub", "Survival of the Fittest: in your Draw phase, once the Queen has the Feeding a stage needs, she evolves. Each evolution makes her 5% bigger.",
-                14, TextAnchor.UpperLeft, new Vector2(0.14f, 0.80f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.025f), new Vector2(0.60f, 0.09f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
+            if (mutationsTab) { QueenMutationsTab(win, q); return; }
+
+            CreateText(win, "Sub", "Survival of the Fittest: in your Draw phase, with the Queen on the board and the Feeding a stage needs, she evolves, drafts 1 Mutation and grows 5% bigger.",
+                14, TextAnchor.UpperLeft, new Vector2(0.10f, 0.865f), new Vector2(0.97f, 0.918f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            int cur = q == null ? 1 : Mathf.Clamp(q.QueenStage, 1, CrittersGameEngine.QueenTopStage);
+            int feed = q == null ? 0 : q.QueenFeeding;
+            // the Feeding meter, with a gem at each evolution
+            var meterSec = KitSection(win, "FeedingSec", "Feeding", new Vector2(0.02f, 0.69f), new Vector2(0.98f, 0.855f),
+                $"+1 for each basic unit she removes or Ensnares, +2 for a special unit");
+            var marks = new List<(int, string)>();
+            for (int st = 2; st <= CrittersGameEngine.QueenTopStage; st++) marks.Add((CrittersGameEngine.QueenEvolveAt[st], $"{st}. {CrittersGameEngine.QueenStageNames[st]}"));
+            KitMeter(meterSec, "Feeding", feed, CrittersGameEngine.QueenFeedingMax, new Color(0.86f, 0.36f, 0.30f), new Vector2(0f, 0f), new Vector2(1f, 1f), marks, $"{feed}/{CrittersGameEngine.QueenFeedingMax}");
+
+            // the stages as a table of slabs
+            var table = KitSection(win, "StagesSec", "The five stages", new Vector2(0.02f, 0.11f), new Vector2(0.98f, 0.68f),
+                $"Voracity tops out at {CrittersGameEngine.QueenVoracityMax}");
             string[] heads = { "Stage", "Attack / Defense / HP", "Feeding needed", "Voracity", "Authority", "Mutations" };
-            float[] cols = { 0.04f, 0.33f, 0.53f, 0.68f, 0.79f, 0.89f, 0.97f };
+            float[] cols = { 0f, 0.30f, 0.52f, 0.67f, 0.79f, 0.895f, 1f };
             for (int c = 0; c < heads.Length; c++)
-                CreateText(win, "Head" + c, $"<b>{heads[c]}</b>", 14, TextAnchor.MiddleLeft, new Vector2(cols[c] + 0.01f, 0.73f), new Vector2(cols[c + 1], 0.79f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            int cur = q == null ? 0 : q.QueenStage;
+            {
+                var h = CreateText(table, "Head" + c, $"<b>{heads[c]}</b>", 13, TextAnchor.MiddleLeft, new Vector2(cols[c] + 0.012f, 0.88f), new Vector2(cols[c + 1], 1f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+                h.raycastTarget = false;
+            }
             for (int st = 1; st <= CrittersGameEngine.QueenTopStage; st++)
             {
-                float y1 = 0.72f - (st - 1) * 0.105f, y0 = y1 - 0.095f;
-                var row = CreatePanel(win, "Stage" + st, new Vector2(0.04f, y0), new Vector2(0.97f, y1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
-                    st == cur ? Color.Lerp(RuinTheme.PanelRaised, Palette.AuthorityGold, 0.25f) : RuinTheme.PanelRaised);
+                float y1 = 0.87f - (st - 1) * 0.174f, y0 = y1 - 0.158f;
+                bool now = st == cur, done = st < cur;
+                var row = KitImage(table, "Stage" + st, now ? "kit_card" : "kit_slab", now ? 34f : 28f, new Vector2(0f, y0), new Vector2(1f, y1), done ? new Color(0.75f, 0.75f, 0.72f, 1f) : Color.white, now ? 2.2f : 2f);
                 string[] cells =
                 {
-                    $"<b>{st}. {CrittersGameEngine.QueenStageNames[st]}</b>" + (st == cur ? " <color=#E9C46A>(now)</color>" : ""),
-                    $"{CrittersGameEngine.QueenStageAtk[st]} / {CrittersGameEngine.QueenStageDef[st]} / {CrittersGameEngine.QueenStageHp[st]}",
+                    $"<b>{st}. {CrittersGameEngine.QueenStageNames[st]}</b>" + (now ? "  <color=#E9C46A>(now)</color>" : done ? "  <color=#B9AE92>(passed)</color>" : ""),
+                    null,
                     st == 1 ? "start" : CrittersGameEngine.QueenEvolveAt[st].ToString(),
                     st == 1 ? $"{CrittersGameEngine.QueenStartVoracity} to start" : $"+{CrittersGameEngine.QueenVoracityPerEvolution}",
                     st == 1 ? "-" : $"+{CrittersGameEngine.EvolveAuthority}",
@@ -546,23 +553,80 @@ namespace CrittersOfCalamity.UI
                 };
                 for (int c = 0; c < cells.Length; c++)
                 {
-                    float x0 = (cols[c] - 0.04f) / 0.93f + 0.01f, x1 = (cols[c + 1] - 0.04f) / 0.93f;
-                    CreateText(row, "Cell" + c, cells[c], 15, TextAnchor.MiddleLeft, new Vector2(x0, 0f), new Vector2(x1, 1f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
+                    if (c == 1)
+                    {
+                        KitStatRow(row.rectTransform, CrittersGameEngine.QueenStageAtk[st], CrittersGameEngine.QueenStageDef[st], CrittersGameEngine.QueenStageHp[st],
+                            new Vector2(cols[1] + 0.01f, 0.2f), new Vector2(cols[2] - 0.03f, 0.8f));
+                        continue;
+                    }
+                    var t = CreateText(row.rectTransform, "Cell" + c, cells[c], 15, TextAnchor.MiddleLeft, new Vector2(cols[c] + 0.012f, 0f), new Vector2(cols[c + 1], 1f), new Vector2(c == 0 ? 6f : 0f, 0f), Vector2.zero,
+                        done ? RuinTheme.Muted : RuinTheme.Cream);
+                    t.raycastTarget = false;
                 }
             }
-            CreateText(win, "Note", $"Feeding: +1 for each basic unit she removes or ensnares, +2 for a special unit (meter 0 to {CrittersGameEngine.QueenFeedingMax}). Voracity tops out at {CrittersGameEngine.QueenVoracityMax}.",
-                14, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.13f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
-            CreateButton(win, "BtnClose", "Close", new Vector2(0.40f, 0.03f), new Vector2(0.60f, 0.11f), Palette.FromHex("#5A4632"), () => { CloseSpecialWindow(); RefreshChoicePopup(); });
         }
 
+        /// <summary>The Mutation tab: each Mutation in its own frame, its card on the left at a fixed size and its name,
+        /// state and effect on the right, starting at the card's top edge so they line up. Hover a card to see it large.</summary>
+        void QueenMutationsTab(RectTransform win, PlayerState q)
+        {
+            var queenFaction = q != null ? q.Faction : RulebookDatabase.GetAllFactions().First(f => f.Id == FactionId.CarnivorousQueen);
+            var muts = queenFaction.Equipment.ToList();
+            CreateText(win, "SubM", "Each evolution drafts 1 of these (a Mutation she already grew can't be drafted again). Hover a card to see it full size.",
+                14, TextAnchor.UpperLeft, new Vector2(0.10f, 0.865f), new Vector2(0.97f, 0.918f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            int n = muts.Count, perRow = 2, rows = Mathf.CeilToInt(n / (float)perRow);
+            float top = 0.855f, bottom = 0.11f, gapY = 0.012f;
+            float rowH = (top - bottom - gapY * (rows - 1)) / rows;
+            // the card's width follows the row's height in pixels, so every card and its text start at the same place
+            float winH = Screen.height * 0.86f / Mathf.Max(0.01f, _canvas.scaleFactor);
+            float artH = rowH * winH - 28f, artW = artH * RelicArt.Aspect;
+            for (int i = 0; i < n; i++)
+            {
+                var m = muts[i];
+                bool had = q != null && q.QueenMutations.Contains(m.Id);
+                int col = i % perRow, r = i / perRow;
+                float x0 = 0.02f + col * 0.485f, x1 = x0 + 0.475f;
+                float y1 = top - r * (rowH + gapY), y0 = y1 - rowH;
+                var frame = KitImage(win, "Mut" + i, "kit_card", 34f, new Vector2(x0, y0), new Vector2(x1, y1), Color.white, 2f);
+                var frt = frame.rectTransform;
+                var tex = RelicArt.Get(m.Id);
+                var art = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
+                art.transform.SetParent(frt, false);
+                var art_rt = art.GetComponent<RectTransform>();
+                art_rt.anchorMin = new Vector2(0f, 0.5f); art_rt.anchorMax = new Vector2(0f, 0.5f); art_rt.pivot = new Vector2(0f, 0.5f);
+                art_rt.sizeDelta = new Vector2(artW, artH); art_rt.anchoredPosition = new Vector2(14f, 0f);
+                var raw = art.GetComponent<RawImage>(); raw.texture = tex; raw.enabled = tex != null;
+                if (had) raw.color = new Color(0.7f, 0.7f, 0.7f, 1f);
+                if (tex != null)
+                {
+                    var trig = art.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                    var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+                    enter.callback.AddListener(_ => ShowCardArtPreview(tex, art_rt, false));
+                    var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+                    exit.callback.AddListener(_ => HideCardPreview());
+                    trig.triggers.Add(enter); trig.triggers.Add(exit);
+                }
+                float textLeft = 14f + artW + 14f;
+                var nm = CreateText(frt, "Name", $"<b>{m.Name}</b>", 19, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(textLeft, -44f), new Vector2(-120f, -14f), RuinTheme.Cream);
+                nm.font = RuinTheme.Heading; nm.raycastTarget = false;
+                var chip = KitChip(frt, "bolt", had ? "Grown" : "Draftable", had ? Palette.AuthorityGold : HpGreen, new Vector2(1f, 1f), new Vector2(1f, 1f));
+                chip.offsetMin = new Vector2(-116f, -42f); chip.offsetMax = new Vector2(-14f, -16f);
+                var vt = chip.Find("Value")?.GetComponent<Text>(); if (vt != null) SetFontSize(vt, 11);
+                var plate = KitPlate(frt, "Effect", m.EffectText, 16, new Vector2(0f, 0f), new Vector2(1f, 1f));
+                var prt = (RectTransform)plate.transform.parent;
+                prt.offsetMin = new Vector2(textLeft, 14f); prt.offsetMax = new Vector2(-14f, -50f);
+            }
+        }
+
+        /// <summary>A cut gem (the faceted kit gem, in the gem's color) that keeps its shape at the given height.</summary>
         void GemDiamond(RectTransform parent, GemType g, Vector2 min, Vector2 max)
         {
-            var stone = CreatePanel(parent, "Stone", min, max, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, GemColor(g));
-            var sImg = stone.GetComponent<Image>(); sImg.sprite = null; sImg.color = GemColor(g);
-            var sFit = stone.gameObject.AddComponent<AspectRatioFitter>(); sFit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; sFit.aspectRatio = 1f;
-            stone.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            stone.localScale = Vector3.one * 0.72f;
-            var so = stone.gameObject.AddComponent<Outline>(); so.effectColor = Color.Lerp(GemColor(g), Color.white, 0.6f); so.effectDistance = new Vector2(2f, -2f);
+            var holder = KitRect(parent, "GemSlot", min, max);
+            holder.pivot = new Vector2(0f, 0.5f);
+            var fit = holder.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = 1f;
+            var glow = KitImage(holder, "Glow", "kit_pip_full", 0f, new Vector2(-0.25f, -0.25f), new Vector2(1.25f, 1.25f), new Color(GemColor(g).r, GemColor(g).g, GemColor(g).b, 0.25f));
+            var gem = KitImage(holder, "Gem", "kit_pip_full", 0f, Vector2.zero, Vector2.one, Color.Lerp(GemColor(g), Color.white, 0.1f));
+            gem.preserveAspect = true; glow.preserveAspect = true;
         }
 
         /// <summary>Shown instead of the plain choice popup while the Cockatrice player picks a Gizzard combination.
@@ -596,12 +660,7 @@ namespace CrittersOfCalamity.UI
                 if (i < ck.Gizzard.Count)
                 {
                     var g = (GemType)ck.Gizzard[i];
-                    var stone = CreatePanel(slot, "Stone", new Vector2(0.04f, 0.18f), new Vector2(0.04f, 0.82f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, GemColor(g));
-                    var sImg = stone.GetComponent<Image>(); sImg.sprite = null; sImg.color = GemColor(g);
-                    var sFit = stone.gameObject.AddComponent<AspectRatioFitter>(); sFit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; sFit.aspectRatio = 1f;
-                    stone.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                    stone.localScale = Vector3.one * 0.72f;
-                    var so = stone.gameObject.AddComponent<Outline>(); so.effectColor = Color.Lerp(GemColor(g), Color.white, 0.6f); so.effectDistance = new Vector2(2f, -2f);
+                    GemDiamond(slot, g, new Vector2(0.04f, 0.15f), new Vector2(0.04f, 0.85f));
                     CreateText(slot, "Name", $"<b>{CrittersGameEngine.GemName(g)}</b>\n<color=#B9AE92>{GizzardBonus(g)} while it stays</color>", 14, TextAnchor.MiddleLeft,
                         new Vector2(0.30f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
                 }
@@ -620,7 +679,7 @@ namespace CrittersOfCalamity.UI
                 string rest = colon > 0 ? label.Substring(colon + 1).Trim() : "";
                 var box = ShopBox(list, nm, "", rest, c.OptionEnabled[i] ? null : "The Cockatrice must be on the board for this.", Palette.AuthorityGold,
                     () => { CloseSpecialWindow(); _mpManager.Submit(GameCommand.Choice(opt, default(HexCoord))); });
-                box.gameObject.AddComponent<LayoutElement>().preferredHeight = 78f;
+                box.gameObject.AddComponent<LayoutElement>().preferredHeight = 110f;
             }
             CreateButton(win, "BtnSheet", "Cheatsheet", new Vector2(0.03f, 0.025f), new Vector2(0.20f, 0.09f), Palette.FromHex("#3A4B63"),
                 () => ShowGizzardCheatsheet(ck));

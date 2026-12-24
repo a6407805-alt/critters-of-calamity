@@ -171,6 +171,110 @@ namespace CrittersOfCalamity.Visuals
             _move = null;
         }
 
+        /// <summary>A leap (a Frog's bounce, a catapult launch, a flight): one high arc from where it was to Home, with a
+        /// little squash on landing.</summary>
+        public void Leap(Vector3 from, float delay, float height)
+        {
+            if (_move != null) StopCoroutine(_move);
+            _move = StartCoroutine(LeapRoutine(from, delay, height));
+        }
+
+        private IEnumerator LeapRoutine(Vector3 from, float delay, float height)
+        {
+            Walking = true; HoldStill(true);
+            Remaining.Clear(); Remaining.Add(Home);
+            transform.localPosition = from;
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            var face = Facing(Home - from);
+            float dist = Vector3.Distance(new Vector3(from.x, 0f, from.z), new Vector3(Home.x, 0f, Home.z));
+            float dur = Mathf.Clamp(0.45f + dist * 0.06f, 0.5f, 1.1f);
+            PlayClip("Walk", true);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / dur)
+            {
+                var p = Vector3.Lerp(from, Home, t);
+                p.y += 4f * t * (1f - t) * height;
+                transform.localPosition = p;
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, face, Mathf.Clamp01(BoardAnim.Dt * 12f));
+                yield return null;
+            }
+            transform.localPosition = Home;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.18f)
+            {
+                float sq = Mathf.Sin(t * Mathf.PI) * 0.18f;
+                transform.localScale = new Vector3(BaseScale.x * (1f + sq), BaseScale.y * (1f - sq), BaseScale.z * (1f + sq));
+                yield return null;
+            }
+            transform.localScale = BaseScale;
+            Walking = false; Remaining.Clear();
+            BackToIdle(false);
+            yield return TurnTo(Quaternion.identity, 0.18f);
+            HoldStill(false);
+            _move = null;
+        }
+
+        /// <summary>Through the tunnels: sinks into the ground where it was (a puff of earth), then pushes up out of the
+        /// ground at Home.</summary>
+        public void Burrow(Vector3 from, float delay, Func<Vector3, float, GameObject> puff)
+        {
+            if (_move != null) StopCoroutine(_move);
+            _move = StartCoroutine(BurrowRoutine(from, delay, puff));
+        }
+
+        private IEnumerator BurrowRoutine(Vector3 from, float delay, Func<Vector3, float, GameObject> puff)
+        {
+            Walking = true; HoldStill(true);
+            Remaining.Clear(); Remaining.Add(Home);
+            transform.localPosition = from;
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            float depth = 0.6f * Mathf.Max(0.2f, BaseScale.y);
+            puff?.Invoke(from, 0.5f);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.4f)
+            {
+                transform.localPosition = from + Vector3.down * depth * t * t;
+                transform.localRotation = Quaternion.Euler(0f, t * 220f, 0f);
+                transform.localScale = BaseScale * Mathf.Lerp(1f, 0.6f, t);
+                yield return null;
+            }
+            transform.localScale = Vector3.zero;
+            for (float w = 0f; w < 0.25f; w += BoardAnim.Dt) yield return null;
+            transform.localPosition = Home + Vector3.down * depth;
+            puff?.Invoke(Home, 0.5f);
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.45f)
+            {
+                float e = Mathf.SmoothStep(0f, 1f, t);
+                transform.localPosition = Home + Vector3.down * depth * (1f - e) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.06f;
+                transform.localScale = BaseScale * Mathf.Lerp(0.6f, 1f, e);
+                transform.localRotation = Quaternion.Euler(0f, (1f - e) * 200f, 0f);
+                yield return null;
+            }
+            transform.localPosition = Home; transform.localScale = BaseScale; transform.localRotation = Quaternion.identity;
+            Walking = false; Remaining.Clear();
+            PlayClip("Cheer", false);
+            HoldStill(false);
+            _move = null;
+        }
+
+        /// <summary>A drumbeat or a quake: the piece jolts up and settles (only while it is standing still).</summary>
+        public void Bump(float delay, float amp)
+        {
+            if (Dying || Walking || _move != null || _act != null) return;
+            _move = StartCoroutine(BumpRoutine(delay, amp));
+        }
+
+        private IEnumerator BumpRoutine(float delay, float amp)
+        {
+            for (float w = 0f; w < delay; w += BoardAnim.Dt) yield return null;
+            for (float t = 0f; t < 1f; t += BoardAnim.Dt / 0.22f)
+            {
+                transform.localPosition = Home + Vector3.up * Mathf.Sin(t * Mathf.PI) * amp;
+                float sq = Mathf.Sin(t * Mathf.PI * 2f) * 0.06f;
+                transform.localScale = new Vector3(BaseScale.x * (1f - sq), BaseScale.y * (1f + sq), BaseScale.z * (1f - sq));
+                yield return null;
+            }
+            transform.localPosition = Home; transform.localScale = BaseScale;
+            _move = null;
+        }
+
         /// <summary>Slides to Home from where it was drawn last (the pieces on a tile shuffled).</summary>
         public void Slide(Vector3 from)
         {

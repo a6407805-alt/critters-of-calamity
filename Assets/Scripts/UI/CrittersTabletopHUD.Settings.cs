@@ -76,32 +76,30 @@ namespace CrittersOfCalamity.UI
             var shade = CreatePanel(canvasGo.transform, "Shade", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.75f));
 
-            // One window: the header, then (in a game) who is playing and the Save / Leave buttons, then the display settings.
+            // One framed window: a title line, then (in a game) the players with Save and Leave on the left, and the
+            // display and performance settings on the right. Out of a game the window narrows to the right column.
             var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(800f, 1050f), RuinTheme.Panel);
+                Vector2.zero, new Vector2(1320f, 760f), RuinTheme.Panel);
             _settingsWindow = win;
 
-            var head = Area(win, "Header", 26f, 64f);
-            CreateText(head, "Title", "SETTINGS", 28, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateButton(head, "BtnCloseSettings", "Close", new Vector2(0.76f, 0.08f), new Vector2(0.95f, 0.92f),
-                RuinTheme.Ember, () => _settingsRoot.SetActive(false));
+            var title = CreateText(win, "Title", "Settings", 32, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(36f, -86f), new Vector2(0f, -24f), RuinTheme.Cream);
+            title.font = RuinTheme.Display;
+            var close = CreateButton(win, "BtnCloseSettings", "Close", new Vector2(1f, 1f), new Vector2(1f, 1f), RuinTheme.Ember, () => _settingsRoot.SetActive(false));
+            var crt = (RectTransform)close.transform; crt.offsetMin = new Vector2(-196f, -82f); crt.offsetMax = new Vector2(-36f, -30f);
 
             // In a game: who is playing which faction, with Save Game and Leave Game
-            var players = Area(win, "PlayersSection", 100f, 210f);
-            _settingsPlayersPanel = players.gameObject;
-            var plBox = CreatePanel(players, "PlayersBox", new Vector2(0.05f, 0f), new Vector2(0.95f, 1f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
-            _settingsPlayersText = CreateText(plBox, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0.04f, 0.06f), new Vector2(0.70f, 0.94f),
-                Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            _settingsSaveButton = CreateButton(plBox, "BtnSaveGame", "Save Game", new Vector2(0.73f, 0.55f), new Vector2(0.96f, 0.90f), RuinTheme.DeepForest,
+            var players = KitSection(win, "PlayersSection", "Players in this game", new Vector2(0.025f, 0.05f), new Vector2(0.385f, 0.86f));
+            _settingsPlayersPanel = players.parent.gameObject;
+            _settingsPlayersText = CreateText(players, "Players", "", 17, TextAnchor.UpperLeft, new Vector2(0f, 0.30f), new Vector2(1f, 1f), new Vector2(6f, 0f), new Vector2(-6f, -6f), RuinTheme.Cream);
+            _settingsPlayersText.lineSpacing = 1.25f;
+            _settingsSaveButton = CreateButton(players, "BtnSaveGame", "Save game", new Vector2(0f, 0.15f), new Vector2(1f, 0.27f), RuinTheme.DeepForest,
                 () =>
                 {
                     string msg = _mpManager.SaveCurrentGame();
                     _settingsRoot.SetActive(false);
                     OnEngineAnnouncement("Save game", msg);
                 });
-            CreateButton(plBox, "BtnLeaveGame", "Leave Game", new Vector2(0.73f, 0.10f), new Vector2(0.96f, 0.45f), RuinTheme.Ember,
+            CreateButton(players, "BtnLeaveGame", "Leave game", new Vector2(0f, 0.0f), new Vector2(1f, 0.12f), RuinTheme.Ember,
                 () =>
                 {
                     _settingsRoot.SetActive(false);   // the confirm box lives on the game's canvas, under this window
@@ -110,36 +108,30 @@ namespace CrittersOfCalamity.UI
                         async () => await _mpManager.LeaveAsync());
                 });
 
-            var disp = Area(win, "DisplaySection", 330f, 500f);
-            _settingsDisplayArea = disp;
-
-            // Display mode
-            CreateText(disp, "ModeLabel", "Display mode", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.90f), new Vector2(0.95f, 1.0f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            // the right column: display, then performance
+            var right = KitRect(win, "RightColumn", new Vector2(0.40f, 0.05f), new Vector2(0.975f, 0.86f));
+            _settingsDisplayArea = right;
+            var disp = KitSection(right, "DisplaySection", "Display", new Vector2(0f, 0.36f), new Vector2(1f, 1f));
+            CreateText(disp, "ModeLabel", "Window", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.86f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             for (int i = 0; i < 3; i++)
             {
                 int m = i;
-                float x = 0.05f + i * 0.305f;
-                _settingsModeButtons[i] = CreateButton(disp, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.76f), new Vector2(x + 0.29f, 0.88f),
+                float x = i / 3f;
+                _settingsModeButtons[i] = CreateButton(disp, $"BtnMode{i}", DisplayModeNames[i], new Vector2(x, 0.68f), new Vector2(x + 1f / 3f, 0.85f),
                     Palette.UIPanelMid, () => { _settingsMode = m; RefreshSettingsWindow(); });
+                var brt = (RectTransform)_settingsModeButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 2 ? 0f : -4f, 0f);
             }
-
             // Resolution: arrows cycle through the sizes this screen supports
-            CreateText(disp, "ResLabel", "Resolution", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.63f), new Vector2(0.95f, 0.73f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            CreateButton(disp, "BtnResPrev", "<", new Vector2(0.05f, 0.50f), new Vector2(0.17f, 0.62f), Palette.UIButtonBlue,
+            CreateText(disp, "ResLabel", "Resolution", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.53f), new Vector2(1f, 0.66f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            CreateButton(disp, "BtnResPrev", "<", new Vector2(0f, 0.36f), new Vector2(0.12f, 0.53f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Max(0, _settingsResIndex - 1); RefreshSettingsWindow(); });
-            var resBg = CreatePanel(disp, "ResBox", new Vector2(0.19f, 0.50f), new Vector2(0.81f, 0.62f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
-            _settingsResText = CreateText(resBg, "ResValue", "", 20, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, RuinTheme.Cream);
-            CreateButton(disp, "BtnResNext", ">", new Vector2(0.83f, 0.50f), new Vector2(0.95f, 0.62f), Palette.UIButtonBlue,
+            var resPlate = KitImage(disp, "ResBox", "kit_plate", 26f, new Vector2(0.14f, 0.36f), new Vector2(0.86f, 0.53f), Color.white, 1.6f);
+            _settingsResText = CreateText(resPlate.rectTransform, "ResValue", "", 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, InkText);
+            _settingsResText.font = RuinTheme.Bold;
+            CreateButton(disp, "BtnResNext", ">", new Vector2(0.88f, 0.36f), new Vector2(1f, 0.53f), Palette.UIButtonBlue,
                 () => { _settingsResIndex = Mathf.Min(_settingsResolutions.Count - 1, _settingsResIndex + 1); RefreshSettingsWindow(); });
-
-            _settingsInfoText = CreateText(disp, "Info", "", 15, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.33f), new Vector2(0.95f, 0.48f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
-
-            CreateButton(disp, "BtnMatchScreen", "Match my screen", new Vector2(0.05f, 0.19f), new Vector2(0.45f, 0.31f),
+            _settingsInfoText = CreateText(disp, "Info", "", 14, TextAnchor.UpperLeft, new Vector2(0f, 0.17f), new Vector2(1f, 0.34f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            CreateButton(disp, "BtnMatchScreen", "Match my screen", new Vector2(0f, 0f), new Vector2(0.48f, 0.16f),
                 Palette.UIPanelMid, () =>
                 {
                     var native = NativeResolution();
@@ -147,36 +139,38 @@ namespace CrittersOfCalamity.UI
                     _settingsMode = 0;
                     RefreshSettingsWindow();
                 });
-            CreateButton(disp, "BtnApplySettings", "Apply", new Vector2(0.55f, 0.19f), new Vector2(0.95f, 0.31f),
-                Palette.FromHex("#2F7A3E"), ApplySettings);
+            CreateButton(disp, "BtnApplySettings", "Apply", new Vector2(0.52f, 0f), new Vector2(1f, 0.16f), Palette.FromHex("#2F7A3E"), ApplySettings);
 
-            // Board animations: units walking, fighting, looting and stepping out of buildings
-            var animArea = Area(win, "AnimSection", 850f, 90f);
-            _settingsAnimArea = animArea;
-            CreateText(animArea, "AnimLabel", "Board animations", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 1.0f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            // Performance: board animation speed, and the frame rate cap (fewer frames run cooler and quieter)
+            var perf = KitSection(right, "PerfSection", "Performance", new Vector2(0f, 0f), new Vector2(1f, 0.34f));
+            _settingsAnimArea = perf; _settingsFpsArea = perf;
+            CreateText(perf, "AnimLabel", "Board animations", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.78f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             for (int i = 0; i < 4; i++)
             {
                 int lvl = i;
-                float x = 0.05f + i * 0.23f;
-                _settingsAnimButtons[i] = CreateButton(animArea, $"BtnAnim{i}", BoardAnim.SpeedNames[i], new Vector2(x, 0.0f), new Vector2(x + 0.21f, 0.50f),
+                _settingsAnimButtons[i] = CreateButton(perf, $"BtnAnim{i}", BoardAnim.SpeedNames[i], new Vector2(i / 4f, 0.50f), new Vector2((i + 1) / 4f, 0.77f),
                     Palette.UIPanelMid, () => { BoardAnim.Level = lvl; RefreshSettingsWindow(); });
+                var brt = (RectTransform)_settingsAnimButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 3 ? 0f : -4f, 0f);
             }
-
-            // Frame rate cap: fewer frames keeps the computer cooler and quieter
-            var fpsArea = Area(win, "FpsSection", 945f, 90f);
-            _settingsFpsArea = fpsArea;
-            CreateText(fpsArea, "FpsLabel", "Frame rate (lower runs cooler)", 19, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 1.0f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
+            CreateText(perf, "FpsLabel", "Frame rate (lower runs cooler)", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.28f), new Vector2(1f, 0.48f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             for (int i = 0; i < 4; i++)
             {
                 int lvl = i;
-                float x = 0.05f + i * 0.23f;
-                _settingsFpsButtons[i] = CreateButton(fpsArea, $"BtnFps{i}", FrameRateLimiter.CapNames[i], new Vector2(x, 0.0f), new Vector2(x + 0.21f, 0.50f),
+                _settingsFpsButtons[i] = CreateButton(perf, $"BtnFps{i}", FrameRateLimiter.CapNames[i], new Vector2(i / 4f, 0f), new Vector2((i + 1) / 4f, 0.27f),
                     Palette.UIPanelMid, () => { FrameRateLimiter.Level = lvl; RefreshSettingsWindow(); });
+                var brt = (RectTransform)_settingsFpsButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 3 ? 0f : -4f, 0f);
             }
 
             _settingsRoot.SetActive(false);
+        }
+
+        /// <summary>A choice button that is picked (gold face, dark label) or not (stone face, cream label).</summary>
+        private static void SetPicked(Button b, bool picked)
+        {
+            if (b == null) return;
+            RuinTheme.SetButtonFace(b, picked ? RuinTheme.ButtonGoldSprite : RuinTheme.ButtonSprite);
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) t.color = picked ? new Color(0.17f, 0.12f, 0.07f, 1f) : RuinTheme.Parchment;
         }
 
         /// <summary>The desktop's own resolution (what "Match my screen" picks).</summary>
@@ -204,22 +198,21 @@ namespace CrittersOfCalamity.UI
             _settingsMode = FromUnityMode(Screen.fullScreenMode);
             bool inGame = _engine != null && _engine.Players.Count > 0;
             _settingsPlayersPanel.SetActive(inGame);
-            // without the players section the window is shorter and the display settings move up under the header
-            _settingsWindow.sizeDelta = new Vector2(800f, inGame ? 1050f : 830f);
-            _settingsDisplayArea.anchoredPosition = new Vector2(0f, inGame ? -330f : -110f);
-            _settingsAnimArea.anchoredPosition = new Vector2(0f, inGame ? -850f : -630f);
-            _settingsFpsArea.anchoredPosition = new Vector2(0f, inGame ? -945f : -725f);
+            // without the players section the window narrows to the display and performance column
+            _settingsWindow.sizeDelta = new Vector2(inGame ? 1320f : 800f, 760f);
+            _settingsDisplayArea.anchorMin = new Vector2(inGame ? 0.40f : 0.04f, 0.05f);
+            _settingsDisplayArea.anchorMax = new Vector2(inGame ? 0.975f : 0.96f, 0.86f);
             if (_settingsSaveButton != null) _settingsSaveButton.gameObject.SetActive(inGame && _mpManager.CanSave(out _));
             if (inGame)
             {
-                var sb = new System.Text.StringBuilder("<b><color=#F2B83B>PLAYERS IN THIS GAME</color></b>\n");
+                var sb = new System.Text.StringBuilder();
                 for (int i = 0; i < _engine.Players.Count; i++)
                 {
                     var pl = _engine.Players[i];
                     string you = _mpManager.IsOnline && i == _mpManager.LocalSeat ? " (you)" : "";
                     string fac = pl.Faction != null ? $"<color=#{ColorUtility.ToHtmlStringRGB(pl.Faction.AccentColor * 0.6f + Color.white * 0.4f)}>{pl.Faction.Name}</color>" : "no faction yet";
-                    string auth = pl.Faction != null && !_engine.IsPreGame ? $"  ·  {pl.Authority}/30 Authority" : "";
-                    sb.AppendLine($"<b>{pl.DisplayName}</b>{you}: {fac}{auth}");
+                    string auth = pl.Faction != null && !_engine.IsPreGame ? $"   <color=#E2C27E>{pl.Authority}/30 Authority</color>" : "";
+                    sb.AppendLine($"<b>{pl.DisplayName}</b>{you}\n   {fac}{auth}");
                 }
                 _settingsPlayersText.text = sb.ToString();
             }
@@ -230,14 +223,9 @@ namespace CrittersOfCalamity.UI
         private void RefreshSettingsWindow()
         {
             if (_settingsRoot == null) return;
-            for (int i = 0; i < 3; i++)
-                _settingsModeButtons[i].GetComponent<Image>().color = i == _settingsMode ? Palette.UIButtonWarm : Palette.UIPanelMid;
-            for (int i = 0; i < 4; i++)
-                if (_settingsAnimButtons[i] != null)
-                    _settingsAnimButtons[i].GetComponent<Image>().color = i == BoardAnim.Level ? Palette.UIButtonWarm : Palette.UIPanelMid;
-            for (int i = 0; i < 4; i++)
-                if (_settingsFpsButtons[i] != null)
-                    _settingsFpsButtons[i].GetComponent<Image>().color = i == FrameRateLimiter.Level ? Palette.UIButtonWarm : Palette.UIPanelMid;
+            for (int i = 0; i < 3; i++) SetPicked(_settingsModeButtons[i], i == _settingsMode);
+            for (int i = 0; i < 4; i++) SetPicked(_settingsAnimButtons[i], i == BoardAnim.Level);
+            for (int i = 0; i < 4; i++) SetPicked(_settingsFpsButtons[i], i == FrameRateLimiter.Level);
             var r = _settingsResolutions.Count > 0 ? _settingsResolutions[Mathf.Clamp(_settingsResIndex, 0, _settingsResolutions.Count - 1)] : NativeResolution();
             var native = NativeResolution();
             _settingsResText.text = $"{r.x} x {r.y}" + (r == native ? "  (your screen)" : "");
@@ -262,7 +250,7 @@ namespace CrittersOfCalamity.UI
         {
             bool kept = false;
             var keep = CreateButton(_settingsInfoText.transform.parent, "BtnKeepSettings", "Keep these settings",
-                new Vector2(0.55f, 0.33f), new Vector2(0.95f, 0.45f), Palette.UIButtonWarm, () => kept = true);
+                new Vector2(0.55f, 0.17f), new Vector2(1f, 0.33f), Palette.UIButtonWarm, () => kept = true);
             for (float t = 15f; t > 0f && !kept; t -= Time.unscaledDeltaTime)
             {
                 _settingsInfoText.text = $"Keep {r.x} x {r.y}, {DisplayModeNames[mode]}?\nGoing back in {Mathf.CeilToInt(t)} s.";

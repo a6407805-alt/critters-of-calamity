@@ -279,9 +279,10 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "evolve", Name = "Survival of the Fittest (evolve)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.None,
-                    Summary = $"Once in your Draw phase, at {need} Feeding: evolve to Stage {p.QueenStage + 1} ({QueenStageNames[p.QueenStage + 1]}, " +
+                    Summary = $"Once in your Draw phase, while the Queen is on the board and at {need} Feeding: evolve to Stage {p.QueenStage + 1} ({QueenStageNames[p.QueenStage + 1]}, " +
                               $"{QueenStageAtk[p.QueenStage + 1]}/{QueenStageDef[p.QueenStage + 1]}/{QueenStageHp[p.QueenStage + 1]}) and draft 1 Mutation. Damage stays.",
-                    Check = pl => Uses("evolve") > 0 ? "You already evolved this Draw phase." :
+                    Check = pl => QueenUnit(pl) == null ? "The Queen must be on the board to evolve." :
+                                  Uses("evolve") > 0 ? "You already evolved this Draw phase." :
                                   pl.QueenFeeding < need ? $"Needs {need} Feeding (you have {pl.QueenFeeding})." : null,
                     Choices = (pl, a, b) => pl.Faction.Equipment.Where(e => !pl.QueenMutations.Contains(e.Id))
                                                .Select(e => $"Draft {e.Name}: {e.EffectText}").ToList(),
@@ -582,7 +583,7 @@ namespace CrittersOfCalamity.Engine
                 if (u != null)
                 {
                     p.QueenVoracity -= WingsCost;
-                    RelocateUnits(FindUnitTile(u), Board[tile], new List<UnitInstance> { u });
+                    RelocateUnits(FindUnitTile(u), Board[tile], new List<UnitInstance> { u }, TravelKind.Leap);
                     Log($"{p.DisplayName}'s Queen flew to {tile} (Membranous Wings).");
                     AwardAuthority(p.PlayerIndex, 1, "Membranous Wings");
                 }

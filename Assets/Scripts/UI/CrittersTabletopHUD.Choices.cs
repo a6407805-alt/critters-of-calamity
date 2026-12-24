@@ -22,14 +22,19 @@ namespace CrittersOfCalamity.UI
 
         private void BuildChoicePopup(Transform canvasParent)
         {
-            var root = CreatePanel(canvasParent, "ChoicePopup", new Vector2(0.27f, 0.50f), new Vector2(0.58f, 0.88f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.08f, 0.14f, 0.97f));
+            // a decision card: carved wood frame, the title on a teal band, the prompt on parchment, the options below
+            var root = KitImage(canvasParent, "ChoicePopup", "kit_card", 34f, new Vector2(0.27f, 0.46f), new Vector2(0.58f, 0.88f), Color.white, 1.3f).rectTransform;
+            root.GetComponent<Image>().raycastTarget = true;
+            root.gameObject.AddComponent<DragWindow>();
             _choicePopup = root.gameObject;
-            _choiceTitle = CreateText(root, "Title", "", 20, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.86f), new Vector2(0.96f, 0.98f),
-                Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            _choicePrompt = CreateText(root, "Prompt", "", 15, TextAnchor.UpperLeft, new Vector2(0.04f, 0.64f), new Vector2(0.96f, 0.86f),
-                Vector2.zero, Vector2.zero, Palette.ParchmentMap);
-            _choiceList = BuildScrollList(root, new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.63f));
+            var band = KitImage(root, "Band", "kit_band", 16f, new Vector2(0f, 1f), new Vector2(1f, 1f), Color.white, 1f);
+            band.rectTransform.offsetMin = new Vector2(20f, -66f); band.rectTransform.offsetMax = new Vector2(-20f, -18f);
+            _choiceTitle = CreateText(band.rectTransform, "Title", "", 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(12f, 2f), new Vector2(-12f, -2f), RuinTheme.Cream);
+            _choiceTitle.font = RuinTheme.Heading;
+            _choicePrompt = KitPlate(root, "Prompt", "", 15, new Vector2(0f, 0.62f), new Vector2(1f, 1f));
+            var prt = (RectTransform)_choicePrompt.transform.parent; prt.offsetMin = new Vector2(22f, 0f); prt.offsetMax = new Vector2(-22f, -76f);
+            _choicePrompt.resizeTextMinSize = 11;
+            _choiceList = BuildScrollList(root, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.60f));
             _choicePopup.SetActive(false);
         }
 
@@ -66,7 +71,7 @@ namespace CrittersOfCalamity.UI
                 return;
             }
             _choicePrompt.text = (_mpManager.IsOnline ? "" : $"<b>{who.DisplayName}</b>: ") + c.Prompt +
-                                 (c.Tiles.Count > 0 ? "\n<color=#7CE07C>Click one of the green tiles on the board.</color>" : "");
+                                 (c.Tiles.Count > 0 ? "\n<color=#2E6B1E><b>Click one of the green tiles on the board.</b></color>" : "");
 
             for (int i = 0; i < c.Options.Count; i++)
             {

@@ -160,9 +160,9 @@ namespace CrittersOfCalamity.Visuals
             Color pink = new Color(1f, 0.30f, 0.46f), silk = Palette.SilkWhite, water = Palette.RiverTile, ink = Palette.InkAccent;
             string id = c.Id;
             if (id.StartsWith("forge:"))   { Fx(Work(c.CasterTile)); Fx(Burst(c.Caster, ember, 10, 0.5f, 0.5f, 0.6f, 0.05f), 0.15f); Fx(Pillar(c.Caster, gold, 0.5f, 0.8f, 0.10f), 0.45f); return; }
-            if (id.StartsWith("equip:"))   { Fx(Spiral(c.At, mist, 8, 0.35f, 0.7f, 0.9f)); Fx(Burst(c.At + Vector3.up * 0.3f * K, bone, 6, 0.3f, 0.2f, 0.4f, 0.04f), 0.8f); return; }
-            if (id.StartsWith("summon:"))  { Fx(Ring(c.Caster, purple, 0.6f, 0.7f)); return; }   // the summoning itself has its own effect
-            if (id.StartsWith("tg_"))      { Fx(Sparkle(c.Caster, own)); return; }
+            if (id.StartsWith("equip:"))   { Fx(Throw(c.At + Vector3.up * 1.1f * K, c.At + Vector3.up * 0.35f * K, 0.1f, 0.4f, r => Prop(r, PrimitiveType.Cube, Vector3.zero, new Vector3(0.10f, 0.16f, 0.04f) * K, Vector3.zero, Palette.RuinStoneLight, 0.85f), 360f)); Fx(Glint(c.At + Vector3.up * 0.4f * K, gold, 0.5f, 0.45f), 0.4f); Fx(Ring(c.At, gold, 0.6f, 0.5f), 0.4f); return; }
+            if (id.StartsWith("summon:"))  { var g = TileTop(c.CasterTile); Fx(Crack(g, purple, 7, 0.55f, 1.4f)); Fx(Hand(g, bone, 0.9f, 1.2f), 0.15f); Fx(Rise(g, mist, 8, 0.7f, 1.1f, 0.09f), 0.4f); Fx(Pillar(g, purple, 0.9f, 0.8f, 0.12f), 0.7f); return; }   // the raised unit also gets its own rising-in
+            if (id.StartsWith("tg_"))      { TradedGoodFx(c); return; }
             Color venom = new Color(0.55f, 0.85f, 0.20f), potion = new Color(0.69f, 0.44f, 1f), toadstool = new Color(0.76f, 0.15f, 0.18f);
             if (id.StartsWith("potion:"))
             {
@@ -184,7 +184,7 @@ namespace CrittersOfCalamity.Visuals
                 case "rabbit_hill":   Fx(Sprout(c.At, Palette.CharredGround, 4, 0.25f, 0.6f, true)); Fx(Burst(c.At, Palette.BoneWhite, 10, 0.5f, 0.4f, 0.6f, 0.06f), 0.3f); break;
                 case "summon_king":   Fx(Spiral(c.At, gold, 8, 0.35f, 0.8f, 0.9f)); break;
                 // ---- Platypus Papacy
-                case "alms":          Fx(Rise(c.Caster, gold, 8, 0.9f, 1.0f, 0.06f, coin: true)); break;
+                case "alms":          for (int k = 0; k < 5; k++) Fx(Throw(c.Caster + Jitter(k) * 1.6f + Vector3.up * 0.2f * K, c.Caster - Vector3.up * 0.2f * K, 0.45f, 0.45f, r => MakeCoin(r, 0.08f)), 0.1f * k); Fx(Pillar(TileTop(c.CasterTile), holy, 0.9f, 0.8f, 0.1f), 0.6f); Fx(Glint(c.Caster + Vector3.up * 0.3f * K, holy, 0.5f, 0.5f), 0.7f); break;
                 case "indulgences":   Fx(Burst(c.Caster, Palette.ParchmentMap, 6, 0.4f, 0.7f, 0.8f, 0.07f, cube: true)); Fx(Rise(c.Caster, gold, 5, 0.8f, 0.9f, 0.05f), 0.2f); break;
                 case "holy_relic":    Fx(Pillar(c.At, holy, 1.4f, 1.0f, 0.18f)); Fx(Ring(c.At, gold, 0.9f, 0.7f), 0.3f); break;
                 case "crucifixion":   Fx(Pillar(c.At, holy, 1.6f, 1.0f, 0.14f)); Fx(Rise(c.At, gold, 8, 1.0f, 1.0f, 0.05f), 0.3f); break;
@@ -192,14 +192,14 @@ namespace CrittersOfCalamity.Visuals
                 case "faith_authority":Fx(Spiral(c.Caster, gold, 10, 0.4f, 1.1f, 1.0f)); Fx(Flash(c.Caster, holy, 0.8f, 0.4f), 0.9f); break;
                 // ---- Trouble Making Tanukis
                 case "scampering":    Fx(Burst(c.At, Palette.FallenLeafTile, 12, 0.7f, 0.5f, 0.7f, 0.06f, leafy: true)); Fx(Rise(c.At, Palette.RuinStoneLight, 5, 0.4f, 0.6f, 0.07f), 0.1f); break;
-                case "belly_drums":   for (int k = 0; k < 3; k++) Fx(Ring(c.At, Palette.TableOak, 0.9f, 0.45f), 0.3f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.6f, 0.05f, leafy: true), 0.9f); break;
+                case "belly_drums":   for (int k = 0; k < 4; k++) Fx(Shockwave(c.HasA ? c.A : c.CasterTile, Palette.TableOak, 0.9f, 0.35f, 0.07f), 0.28f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.5f, 0.05f, leafy: true), 0.9f); break;
                 case "summon_band":   Fx(Rise(c.At, Palette.RuinStoneLight, 8, 0.6f, 0.8f, 0.09f)); break;
-                case "taiko_drum":    for (int k = 0; k < 3; k++) Fx(Ring(c.Caster, Palette.TableOak, 1.1f, 0.4f), 0.22f * k); Fx(Trail(c.At, c.Caster, Palette.FallenLeafTile, 0.6f), 0.3f); break;
-                case "loyalty":       Fx(Ring(c.At, c.Own, 0.9f, 0.6f)); Fx(Sparkle(c.At, Palette.AuthorityGold), 0.3f); break;
+                case "taiko_drum":    for (int k = 0; k < 3; k++) { Fx(Shockwave(c.CasterTile, Palette.TableOak, 1.1f, 0.4f), 0.32f * k); Fx(Cone(c.Caster, c.At, Palette.EmberYellow, 1, 1.5f, 0.5f), 0.32f * k); } break;
+                case "loyalty":       Fx(Banner(c.At, own, 1.4f)); Fx(Shockwave(c.HasA ? c.A : c.CasterTile, own, 0.9f, 0.6f, 0.05f), 0.3f); Fx(Glint(c.At + Vector3.up * 0.9f * K, gold, 0.4f, 0.4f), 0.45f); break;
                 case "compost":       Fx(Burst(c.Caster, new Color(0.45f, 0.32f, 0.20f), 10, 0.5f, 0.4f, 0.6f, 0.06f)); Fx(Sprout(c.Caster, new Color(0.76f, 0.15f, 0.18f), 3, 0.15f, 0.5f, false), 0.3f); break;
-                case "bounty":        Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Ring(c.At, Palette.TrapLeafRed, 0.8f, 0.7f), 0.45f); Fx(Sparkle(c.At, gold), 0.5f); break;
-                case "sapper":        Fx(Spiral(c.Caster, ink, 6, 0.3f, 0.6f, 0.7f)); break;
-                case "buy_stall":    Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); break;
+                case "bounty":        Fx(Poster(c.At, Palette.TrapLeafRed, 1.5f)); for (int k = 0; k < 4; k++) Fx(Throw(c.At + Vector3.up * 1.0f * K + Jitter(k), c.At + Jitter(k + 2) * 0.5f, 0.05f, 0.35f, r => MakeCoin(r, 0.09f)), 0.4f + 0.1f * k); break;
+                case "sapper":        Fx(Mound(TileTop(c.CasterTile), Palette.CharredGround, 0.4f, 0.6f)); Fx(Trail(TileTop(c.CasterTile), c.At, Palette.CharredGround, 0.6f), 0.3f); Fx(Crack(c.At, Palette.InkAccent, 8, 0.6f, 1.2f), 0.8f); Fx(Burst(c.At, stone, 12, 0.6f, 0.6f, 0.6f, 0.06f, cube: true), 0.85f); Fx(Rise(c.At, Palette.CharredGround, 6, 0.6f, 0.9f, 0.09f), 0.9f); break;
+                case "buy_stall":    Fx(Awning(TileTop(c.CasterTile), own, Palette.ParchmentMap, 1.2f)); for (int k = 0; k < 3; k++) Fx(Throw(c.Caster + Vector3.up * 0.8f * K + Jitter(k), c.Caster, 0.05f, 0.3f, r => MakeCoin(r, 0.08f)), 0.2f + 0.1f * k); break;
                 // ---- Necromouser
                 case "necrosis":      Fx(Burst(c.At, new Color(0.55f, 0.75f, 0.25f), 16, 1.0f, 0.5f, 0.7f, 0.09f)); Fx(Ring(c.At, purple, 1.5f, 0.6f)); Fx(Rise(c.At, mist, 8, 0.7f, 1.0f, 0.10f), 0.2f); break;
                 case "arise":         Fx(Ring(c.At, purple, 0.7f, 0.6f)); Fx(Sprout(c.At, bone, 5, 0.25f, 0.7f, false)); Fx(Rise(c.At, mist, 6, 0.7f, 0.9f, 0.08f), 0.2f); break;
@@ -219,8 +219,8 @@ namespace CrittersOfCalamity.Visuals
                 case "barrage_clear": for (int k = 0; k < 4; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), thorn, 0.9f, 0.55f, 0.05f, cone: true), 0.1f * k); Fx(Burst(c.At, stone, 10, 0.6f, 0.4f, 0.6f, 0.07f, cube: true), 0.65f); break;
                 case "consume_thicket": Fx(Burst(c.At, thorn, 10, 0.5f, 0.4f, 0.5f, 0.05f)); Fx(Bolt(c.At, c.Caster, leaf, 0.4f, 0.6f, 0.08f), 0.3f); Fx(Flash(c.Caster, leaf, 0.7f, 0.4f), 0.9f); break;
                 case "sun_eater":     Fx(Pillar(c.At, ember, 1.8f, 1.0f, 0.16f)); Fx(Rise(c.At, ember, 6, 0.8f, 0.8f, 0.05f), 0.3f); Fx(Bolt(c.At, c.Caster, ember, 0.3f, 0.5f, 0.07f), 0.8f); break;
-                case "bloom":         Fx(Burst(c.Caster, pink, 16, 0.9f, 0.6f, 0.8f, 0.07f, leafy: true)); Fx(Ring(c.Caster, pink, 1.0f, 0.6f), 0.1f); break;
-                case "lashing":       Fx(Bolt(c.Caster, c.At, leaf, 0.2f, 0.35f, 0.07f)); Fx(Burst(c.At, Palette.TrapLeafRed, 8, 0.4f, 0.3f, 0.4f, 0.05f), 0.35f); break;
+                case "bloom":         Fx(Unfurl(TileTop(c.CasterTile), pink, 10, 1.1f, 1.5f)); Fx(Burst(c.Caster, pink, 12, 0.9f, 0.5f, 0.8f, 0.06f, leafy: true), 0.9f); break;
+                case "lashing":       Fx(Whip(c.Caster, c.At, leaf, 0.6f, thorn)); Fx(Burst(c.At, Palette.TrapLeafRed, 8, 0.4f, 0.3f, 0.4f, 0.05f), 0.28f); Fx(Slash(c.At, thorn, 0.4f, 0.5f), 0.28f); break;
                 case "propagation":   for (int k = 0; k < 2; k++) Fx(Bolt(c.Caster, c.At + Jitter(k), wood, 0.8f, 0.6f, 0.05f), 0.15f * k); Fx(Sprout(c.At, leaf, 3, 0.2f, 0.5f, false), 0.7f); break;
                 case "wither":        Fx(Burst(c.At, Palette.LeafRust, 12, 0.6f, 0.3f, 0.7f, 0.06f, leafy: true)); for (int k = 0; k < 2; k++) Fx(Bolt(c.At, c.At2 + Jitter(k), wood, 0.8f, 0.6f, 0.05f), 0.3f + 0.15f * k); break;
                 case "half_bloom": case "bloom_forth": Fx(Burst(c.At, pink, 10, 0.6f, 0.5f, 0.6f, 0.06f, leafy: true)); break;
@@ -235,12 +235,12 @@ namespace CrittersOfCalamity.Visuals
                 case "royal_decree":  Fx(Bolt(c.Caster, c.At, ink, 0.6f, 0.7f, 0.1f)); Fx(Flash(c.At, ink, 1.0f, 0.6f), 0.7f); Fx(Ring(c.At, hell, 1.0f, 0.6f), 0.7f); break;
                 case "onslaught":     Fx(Ring(c.Caster, hell, 1.3f, 0.6f)); Fx(Ring(c.Caster, Palette.RuinStoneLight, 1.1f, 0.6f), 0.2f); Fx(Burst(c.Caster, hell, 8, 0.6f, 0.3f, 0.5f, 0.05f), 0.1f); break;
                 // ---- Carnivorous Queen
-                case "evolve":        Fx(Spiral(c.Caster, leaf, 12, 0.5f, 1.0f, 1.0f)); Fx(Burst(c.Caster, own, 12, 0.7f, 0.6f, 0.6f, 0.07f), 0.9f); break;
+                case "evolve":        Fx(Shell(TileTop(c.CasterTile), new Color(0.48f, 0.58f, 0.28f), own, 0.75f, 1.7f)); Fx(Burst(c.Caster, leaf, 10, 0.6f, 0.5f, 0.6f, 0.06f, leafy: true), 1.2f); break;
                 case "swarm": case "swarm_eggs": Fx(Burst(c.At, silk, 10, 0.5f, 0.4f, 0.5f, 0.06f)); Fx(Sprout(c.At, leaf, 3, 0.2f, 0.4f, true), 0.2f); break;
-                case "ensnare":       Fx(Spiral(c.Caster, silk, 12, 0.45f, 0.6f, 1.0f)); break;
+                case "ensnare":       Fx(Whip(c.Caster, c.At, silk, 0.55f)); Fx(Wrap(c.At, silk, 0.6f, 1.3f), 0.35f); break;
                 case "verdant_voracity": Fx(Sprout(c.At, leaf, 6, 0.32f, 0.7f, false)); Fx(Burst(c.At, own, 6, 0.4f, 0.3f, 0.5f, 0.05f), 0.4f); break;
-                case "law_of_nature": Fx(Ring(c.Caster, leaf, 1.4f, 0.8f)); Fx(Ring(c.Caster, own, 1.1f, 0.8f), 0.25f); break;
-                case "darwinism":     Fx(Spiral(c.At, leaf, 8, 0.4f, 0.8f, 0.8f)); break;
+                case "law_of_nature": Fx(Shadow(TileTop(c.CasterTile) + new Vector3(-1.2f, 0f, 0.6f) * K, TileTop(c.CasterTile) + new Vector3(1.2f, 0f, -0.6f) * K, 1.1f, 1.0f)); Fx(Ring(c.Caster, leaf, 1.3f, 0.8f), 0.6f); Fx(Slash(c.Caster, own, 0.5f, 0.6f), 0.5f); break;
+                case "darwinism":     Fx(Shadow(c.At + new Vector3(-0.9f, 0f, -0.5f) * K, c.At + new Vector3(0.9f, 0f, 0.5f) * K, 0.8f, 0.8f)); Fx(Slash(c.At, Palette.TrapLeafRed, 0.5f, 0.6f), 0.5f); break;
                 case "hinges_egg": case "fervor": Fx(Sprout(c.At, silk, 4, 0.25f, 0.5f, true)); Fx(Ring(c.At, leaf, 0.7f, 0.6f), 0.2f); break;
                 case "scaphism":      Fx(Rise(c.At, purple, 8, 0.7f, 0.9f, 0.08f)); Fx(Bolt(c.At, c.Caster, own, 0.4f, 0.6f, 0.07f), 0.5f); break;
                 // ---- Glacier Kingdom
@@ -249,8 +249,8 @@ namespace CrittersOfCalamity.Visuals
                 case "cascade":       Fx(Drop(c.At, snow, 16, 0.9f, 0.08f, false)); Fx(Ring(c.At, snow, 3.6f, 1.0f, 18), 0.5f); Fx(Ring(c.At, ice, 2.6f, 0.9f, 16), 0.65f); break;
                 case "iceberg_wall":  Fx(Sprout(Vector3.Lerp(c.At, c.At2, 0.5f), ice, 5, 0.25f, 0.6f, false)); Fx(Drop(Vector3.Lerp(c.At, c.At2, 0.5f), snow, 6, 0.5f, 0.05f, false), 0.2f); break;
                 case "frozen_harbor": Fx(Sprout(c.At, ice, 6, 0.4f, 0.8f, false)); Fx(Ring(c.At, water, 1.0f, 0.7f), 0.3f); break;
-                case "deep_sea_fishing": Fx(Ring(c.At, water, 0.8f, 0.6f)); Fx(Ring(c.At, water, 0.6f, 0.6f), 0.25f); Fx(Burst(c.At, ice, 8, 0.4f, 0.6f, 0.6f, 0.05f), 0.5f); break;
-                case "slide":         Fx(Trail(c.At, c.At2, ice, 0.8f)); Fx(Burst(c.At2, snow, 8, 0.5f, 0.3f, 0.5f, 0.05f), 0.7f); break;
+                case "deep_sea_fishing": Fx(Line(c.Caster, c.At, silk, MakeFish, 1.5f)); break;
+                case "slide":        Fx(Trail(c.At, c.At2, ice, 0.8f)); for (int k = 1; k <= 4; k++) Fx(Burst(Vector3.Lerp(c.At, c.At2, k / 4f), snow, 6, 0.35f, 0.25f, 0.4f, 0.04f), 0.15f * k); Fx(Drop(c.At2, snow, 8, 0.6f, 0.05f, false), 0.6f); break;
                 case "summon_emperor":Fx(Drop(c.At, snow, 10, 0.8f, 0.06f, false)); break;
                 case "attack_wall":   Fx(Burst(c.At2, ice, 12, 0.6f, 0.4f, 0.5f, 0.06f, cube: true)); break;
                 // ---- general (relic) abilities
@@ -265,7 +265,7 @@ namespace CrittersOfCalamity.Visuals
                 case "riverkeeper_rejuvenate": Fx(Rise(c.Caster, gold, 6, 0.6f, 0.8f, 0.05f, coin: true)); Fx(Flash(c.Caster, water, 0.6f, 0.4f), 0.3f); break;
                 case "riverkeeper_pact": Fx(Spiral(c.Caster, water, 8, 0.35f, 0.8f, 0.9f)); Fx(Sparkle(c.Caster, gold), 0.8f); break;
                 case "rk_deluge":     Fx(Drop(c.Caster, water, 18, 1.0f, 0.07f, false)); Fx(Ring(c.Caster, water, 1.3f, 0.9f), 0.4f); Fx(Ring(c.Caster, Palette.SnowWhite, 1.0f, 0.7f), 0.6f); break;
-                case "rk_gracious_host": Fx(Ring(c.Caster, water, 1.0f, 0.7f)); Fx(Sparkle(c.Caster, gold), 0.3f); break;
+                case "rk_gracious_host": Fx(WaterArch(TileTop(c.CasterTile), water, 1.4f)); Fx(Glint(c.Caster + Vector3.up * 0.3f * K, gold, 0.4f, 0.4f), 0.8f); break;
                 case "rk_retribution": DrownFx(c.Caster, water); break;
                 // ---- Kaiser
                 case "volley":
@@ -288,21 +288,16 @@ namespace CrittersOfCalamity.Visuals
                     break;
                 }
                 // ---- Cockatrice
-                case "oh_shiny": Fx(Trail(c.Caster, c.At + Vector3.up * 0.3f * K, gold, 0.5f)); Fx(Burst(c.At, Palette.FallenLeafTile, 10, 0.6f, 0.4f, 0.6f, 0.05f, leafy: true), 0.35f); Fx(Sparkle(c.At, gold), 0.5f); break;
-                case "gizzard": Fx(Spiral(c.Caster, new Color(0.86f, 0.12f, 0.20f), 4, 0.3f, 0.8f, 0.8f)); Fx(Spiral(c.Caster, new Color(0.16f, 0.32f, 0.85f), 4, 0.35f, 0.8f, 0.8f), 0.1f); Fx(Spiral(c.Caster, new Color(0.12f, 0.75f, 0.40f), 4, 0.4f, 0.8f, 0.8f), 0.2f); Fx(Ring(c.Caster, gold, 1.4f, 0.7f), 0.6f); break;
-                case "pass_shiny": Fx(Bolt(c.Caster, c.At, gold, 0.5f, 0.5f, 0.05f)); Fx(Sparkle(c.At, gold), 0.5f); break;
+                case "oh_shiny":     Fx(Glint(c.At + Vector3.up * 0.45f * K, gold, 0.7f, 0.6f)); Fx(Flash(c.Caster, gold, 0.4f, 0.25f), 0.15f); Fx(Burst(c.At, Palette.FallenLeafTile, 10, 0.6f, 0.4f, 0.6f, 0.05f, leafy: true), 0.5f); break;   // the charge itself kicks up dust along its real route
+                case "gizzard":      Fx(Grind(c.Caster, new[] { new Color(0.86f, 0.12f, 0.20f), new Color(0.16f, 0.32f, 0.85f), new Color(0.12f, 0.75f, 0.40f) }, 1.1f)); Fx(Throw(c.Caster + Vector3.up * 0.4f * K, c.Caster + Vector3.up * 0.9f * K, 0.1f, 0.35f, r => MakeGem(r, gold, 0.12f), 180f, 0.4f), 1.05f); Fx(Glint(c.Caster + Vector3.up * 0.9f * K, gold, 0.6f, 0.5f), 1.35f); break;
+                case "pass_shiny":   Fx(Throw(c.Caster, c.At + Vector3.up * 0.35f * K, 0.9f, 0.6f, r => MakeGem(r, gold, 0.11f), 720f, 0.2f)); Fx(Glint(c.At + Vector3.up * 0.4f * K, gold, 0.5f, 0.45f), 0.6f); break;
                 case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;
                 // ---- Shrewd Negotiators
-                case "abduction":
-                    Fx(Burst(c.Caster, Palette.CharredGround, 10, 0.5f, 0.4f, 0.5f, 0.07f, cube: true));
-                    Fx(Trail(c.Caster, c.At, Palette.CharredGround, 0.7f), 0.2f);
-                    Fx(Burst(c.At, Palette.CharredGround, 14, 0.7f, 0.6f, 0.6f, 0.08f, cube: true), 0.8f);
-                    Fx(Ring(c.At, own, 0.9f, 0.6f), 0.85f);
-                    break;
-                case "tunnel_network": Fx(Burst(c.At, Palette.CharredGround, 8, 0.4f, 0.4f, 0.5f, 0.06f, cube: true)); Fx(Trail(c.At, c.At2, Palette.CharredGround, 0.7f), 0.2f); Fx(Burst(c.At2, Palette.CharredGround, 8, 0.4f, 0.5f, 0.5f, 0.06f, cube: true), 0.8f); break;
-                case "back_in_business": Fx(Rise(c.At, gold, 8, 0.6f, 0.9f, 0.05f, coin: true)); Fx(Ring(c.At, own, 0.9f, 0.6f), 0.3f); break;
-                case "shrewd_deal":   Fx(Rise(c.Caster, gold, 6, 0.5f, 0.8f, 0.05f, coin: true)); Fx(Sparkle(c.Caster, own), 0.4f); break;
+                case "abduction":     Fx(Mound(TileTop(c.CasterTile), Palette.CharredGround, 0.35f, 0.5f)); Fx(Hand(c.At, Palette.CharredGround, 1.0f, 1.2f), 0.3f); Fx(Cave(c.At, 0.35f, 1.2f), 0.6f); Fx(Ring(c.At, own, 0.9f, 0.6f), 1.2f); break;
+                case "tunnel_network": Fx(Cave(c.At, 0.35f, 0.9f)); Fx(Crack(c.At, Palette.InkAccent, 6, 0.4f, 0.9f)); Fx(Mound(c.At2, Palette.CharredGround, 0.45f, 0.7f), 0.5f); Fx(Cave(c.At2, 0.3f, 0.7f), 1.1f); break;
+                case "back_in_business": Fx(Awning(c.At, own, Palette.ParchmentMap, 1.5f)); Fx(Rise(c.At, gold, 6, 0.5f, 0.9f, 0.05f, coin: true), 0.35f); break;
+                case "shrewd_deal":   if (c.HasA && !c.A.Equals(c.CasterTile)) { Fx(Throw(c.Caster, c.At + Vector3.up * 0.3f * K, 0.5f, 0.5f, r => MakeCoin(r, 0.1f))); Fx(Throw(c.At + Vector3.up * 0.3f * K, c.Caster, 0.5f, 0.5f, r => MakeCrate(r, 0.12f)), 0.1f); } else { for (int k = 0; k < 3; k++) Fx(Throw(c.Caster, c.Caster + Jitter(k) * 0.6f, 0.5f, 0.4f, r => MakeCoin(r, 0.09f)), 0.12f * k); } Fx(Flash(c.Caster, own, 0.5f, 0.3f), 0.5f); Fx(Glint(c.Caster + Vector3.up * 0.2f * K, gold, 0.4f, 0.4f), 0.55f); break;
                 // ---- Toadstool Apothecaries
                 case "plant":         Fx(Sprout(c.At, leaf, 3, 0.18f, 0.4f, false)); Fx(Burst(c.At, Palette.CharredGround, 6, 0.3f, 0.3f, 0.4f, 0.04f), 0.1f); break;
                 case "mushroom_hat":  Fx(Rise(c.At, toadstool, 4, 0.3f, 0.6f, 0.07f)); Fx(Sparkle(c.At, bone), 0.4f); break;
@@ -315,8 +310,39 @@ namespace CrittersOfCalamity.Visuals
                     Fx(Burst(c.At, venom, 16, 0.8f, 0.5f, 0.7f, 0.07f), 0.8f);
                     Fx(Rise(c.At, venom, 8, 0.6f, 0.9f, 0.08f), 0.9f);
                     break;
-                case "war_horn":      Fx(Ring(c.Caster, gold, 1.2f, 0.6f)); Fx(Ring(c.Caster, gold, 1.2f, 0.6f), 0.3f); break;
+                case "war_horn":      Fx(Cone(c.Caster, c.HasA ? c.At : c.Caster + Vector3.back, gold, 3, 1.8f, 0.7f)); Fx(Shockwave(c.CasterTile, gold, 0.7f, 0.4f, 0.03f)); break;
+                case "buy_from_trader":
+                {
+                    var tr = _engine.Board.Values.FirstOrDefault(t => t.Units.Any(u => u.Definition.Id == "capybara_trader"));
+                    Vector3 stall = tr != null ? TileTop(tr.Coord) + Vector3.up * 0.3f * K : c.Caster + Vector3.forward * 0.5f * K;
+                    for (int k = 0; k < 3; k++) Fx(Throw(c.Caster, stall + Jitter(k) * 0.4f, 0.7f, 0.5f, r => MakeCoin(r, 0.08f)), 0.1f * k);
+                    Fx(Throw(stall, c.Caster, 0.8f, 0.6f, r => MakeCrate(r, 0.13f), 360f, 0.3f), 0.5f);
+                    Fx(Glint(c.Caster + Vector3.up * 0.2f * K, gold, 0.4f, 0.4f), 1.1f);
+                    break;
+                }
+                case "mend_chrysalis": Fx(Wrap(c.At, silk, 0.5f, 1.1f)); Fx(Sparkle(c.At, leaf), 0.9f); break;
+                case "nesting":       Fx(Nest(c.At, 1.4f)); Fx(Throw(c.Caster, c.At + Vector3.up * 0.08f * K, 0.6f, 0.5f, r => Prop(r, PrimitiveType.Cube, Vector3.zero, new Vector3(0.16f, 0.01f, 0.22f) * K, Vector3.zero, Palette.ParchmentMap, 0.3f), 180f, 0.5f), 0.4f); break;
+                case "remove_road":   Fx(Burst(c.At, wood, 12, 0.6f, 0.6f, 0.6f, 0.06f, cube: true)); Fx(Crack(c.At, Palette.InkAccent, 5, 0.5f, 0.8f)); Fx(Rise(c.At, Palette.CharredGround, 6, 0.5f, 0.8f, 0.09f), 0.2f); break;
+                case "rotten_relic":  Fx(Rise(c.HasA ? c.At : c.Caster, new Color(0.45f, 0.55f, 0.20f), 10, 0.6f, 1.1f, 0.09f)); Fx(Spiral(c.HasA ? c.At : c.Caster, new Color(0.12f, 0.10f, 0.08f), 8, 0.3f, 0.6f, 1.0f), 0.2f); break;   // a green stink and buzzing flies
+                case "swipe":         Fx(Trail(c.Caster + new Vector3(-0.5f, -0.3f, 0f) * K, c.Caster + new Vector3(0.5f, -0.3f, 0f) * K, Palette.InkAccent, 0.3f)); Fx(Throw(c.Caster + new Vector3(0.5f, 0f, 0.2f) * K, c.Caster, 0.4f, 0.35f, r => MakeCoin(r, 0.09f)), 0.2f); Fx(Glint(c.Caster + Vector3.up * 0.2f * K, gold, 0.35f, 0.35f), 0.55f); break;
                 default:              Fx(Sparkle(c.HasA ? c.At : c.Caster, own)); break;
+            }
+        }
+
+        /// <summary>A Traded Good being used: each one has its own little moment.</summary>
+        private void TradedGoodFx(FxCtx c)
+        {
+            Color gold = Palette.AuthorityGold, holy = Palette.HolyWhite;
+            var at = c.HasA ? c.At : c.Caster;
+            switch (c.Id)
+            {
+                case "tg_prayer_beads": Fx(Spiral(c.Caster, new Color(0.55f, 0.30f, 0.20f), 10, 0.3f, 0.6f, 1.0f)); Fx(Pillar(TileTop(c.CasterTile), holy, 0.8f, 0.8f, 0.09f), 0.5f); break;
+                case "tg_silver_spoon": Fx(Throw(c.Caster, c.Caster + Vector3.up * 0.5f * K, 0.3f, 0.4f, r => Prop(r, PrimitiveType.Capsule, Vector3.zero, new Vector3(0.04f, 0.12f, 0.04f) * K, Vector3.zero, new Color(0.80f, 0.82f, 0.86f), 0.95f), 720f, 0.3f)); Fx(Glint(c.Caster + Vector3.up * 0.5f * K, Color.white, 0.5f, 0.45f), 0.4f); break;
+                case "tg_broken_pickaxe": Fx(Burst(at, Palette.RuinStoneLight, 10, 0.5f, 0.4f, 0.5f, 0.05f, cube: true)); Fx(Crack(at, Palette.InkAccent, 5, 0.45f, 0.8f)); break;
+                case "tg_salve": Fx(Drop(at, Palette.LilyPad, 8, 0.6f, 0.04f, false)); Fx(Rise(at, new Color(0.55f, 0.90f, 0.55f), 6, 0.6f, 0.9f, 0.05f), 0.4f); Fx(Glint(at + Vector3.up * 0.4f * K, Palette.LilyPad, 0.4f, 0.4f), 0.7f); break;
+                case "tg_horse_hair_brush": for (int k = 0; k < 3; k++) Fx(Trail(at + new Vector3(-0.4f, 0f, (k - 1) * 0.15f) * K, at + new Vector3(0.4f, 0f, (k - 1) * 0.15f) * K, new Color(0.35f, 0.22f, 0.12f), 0.35f), 0.15f * k); Fx(Sparkle(at, gold), 0.5f); break;
+                case "tg_clay_edict": Fx(Tablet(at, c.Own, 1.4f)); break;
+                default: Fx(Glint(c.Caster + Vector3.up * 0.2f * K, c.Own, 0.4f, 0.4f)); Fx(Sparkle(c.Caster, c.Own), 0.2f); break;
             }
         }
 

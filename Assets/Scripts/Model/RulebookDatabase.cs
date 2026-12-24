@@ -176,7 +176,7 @@ namespace CrittersOfCalamity.Model
                     Cost = new ResourceCost(wood: 1, stone: 1),
                     DisassembleGain = new ResourceCost(wood: 1, stone: 1),
                     KeepOnTableWhenCrafted = false, HasCraftedEffect = true,
-                    EffectText = "When Crafted: Recruit 1 basic unit at each of your recruitment buildings. Those units cannot move this turn, but they can loot and battle. You can only craft it if you have a building on the board to recruit at."
+                    EffectText = "When Crafted: Recruit 1 basic unit at each of your buildings. They can move, battle and loot this turn. If your faction has more than one kind of basic unit, you choose which kind joins each building. You can only craft it if you have a building on the board to recruit at."
                 },
                 new RelicCardDef
                 {
@@ -876,7 +876,7 @@ namespace CrittersOfCalamity.Model
                     BannerColor = Palette.FromHex("#B0303A"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.Fortress,
                     PrimaryBuildingCost = new ResourceCost(stone: 1),
-                    BuildingRules = "Fortress: Craft (1 Stone) on a ruin tile that has no building, with any of your units on it and no enemy units (the Consul needn't be there); it starts at tier 1 and you gain 2 Authority. Only on ruins, one per ruin. Recruit (Dictator): each Fortress places 1 unit of your choice from its tier or any lower tier (tier 1: Legionary, Centurion; tier 2: also Archer, Cavalry; tier 3: also Bombard, Praetor). Upgrade a Fortress: once per Excavation phase (not your Craft action), pay 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. A Fortress on a ruin stops other players from looting it.",
+                    BuildingRules = "Fortress: Craft (1 Stone) on a ruin tile that has no building, with any of your units on it and no enemy units (the Consul needn't be there), or for 1 Wood and 1 Stone on a ruin with no enemy units even if none of your units are there; it starts at tier 1 and you gain 2 Authority. Only on ruins, one per ruin. Recruit (Dictator): each Fortress places 1 unit of your choice from its tier or any lower tier (tier 1: Legionary, Centurion; tier 2: also Archer, Cavalry; tier 3: also Bombard, Praetor). Upgrade a Fortress: once per Excavation phase (not your Craft action), pay 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most) and gain 2 Authority. A Fortress on a ruin stops other players from looting it.",
                     SpeciesTraits = new List<string>
                     {
                         "Fortress tiers: a tier 1 Fortress earns its upgrade once your tier 1 units have dealt 1 HP or removed 1 enemy unit, and a tier 2 Fortress once your tier 2 units have dealt 2 HP or removed 2 enemy units, added up over one or many turns (in any battle they fight, attacking or defending; Archers' Volley counts for tier 2). It is either one: HP dealt or enemy units removed, whichever is more in a battle, so units removed without HP damage (like Frogs that pop with Fragile) count too. Each upgrade earned is used on one Fortress of that tier, and it stays until you use it.",
@@ -1018,7 +1018,7 @@ namespace CrittersOfCalamity.Model
                     BannerColor = Palette.FromHex("#26262B"),   // the faction color in menus and the Turn Guide (as in Theme.uss)
                     PrimaryBuilding = BuildingType.BlackMarket,
                     PrimaryBuildingCost = new ResourceCost(wood: 1, stone: 1),
-                    BuildingRules = "Black Market (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your units and no enemy units. Recruit places 1 Thug, or a copy of a unit in the Mole's stall, at one Black Market, as often as you have Main phase actions (a special unit from the stall costs 1 Gold, and only one special unit recruited from the stall can be on the board at a time; you never recruit Thieves or Snitches: they only come out to be hired).",
+                    BuildingRules = "Black Market (3): Craft for 1 Wood and 1 Stone on a forest tile with one of your units and no enemy units. Recruit places 1 Thug, or a copy of a unit in the Mole's stall, at one Black Market, as often as you have Main phase actions (a special unit from the stall costs 1 Gold each time; you never recruit Thieves or Snitches: they only come out to be hired).",
                     SpeciesTraits = new List<string>
                     {
                         "Abduction (the Mole, Main action, once per turn): place a Tunnel Token on the Mole's tile and on a non-stream tile up to 3 tiles away (skip any tile that already has one), and steal 1 enemy basic unit on that tile, never a Chrysalis (it goes back to its owner's supply). It joins your stall, which holds 3 units; when the stall is full you choose which one it replaces, or keep the stall as it is. You can't abduct from the same faction again on your next turn.",

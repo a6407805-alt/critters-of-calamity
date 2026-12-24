@@ -139,10 +139,43 @@ namespace CrittersOfCalamity.UI
         public static void StylePanel(Image img, Color requested)
         {
             if (IsShade(requested) || requested.a < 0.05f) { img.color = requested; return; }
+            if (IsPaper(requested))
+            {
+                // a parchment reading plate with a bronze edge (dark ink on it)
+                var plate = KitSprite("kit_plate", 26f);
+                if (plate != null) { img.sprite = plate; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.6f; img.color = new Color(1f, 1f, 1f, requested.a); return; }
+                img.sprite = PanelSprite; img.type = Image.Type.Simple; img.color = new Color(Plate.r, Plate.g, Plate.b, requested.a); return;
+            }
+            // solid panels are recessed stone slabs with a sandstone edge; see-through ones stay flat
+            var slab = requested.a > 0.9f ? KitSprite("kit_slab", 28f) : null;
+            if (slab != null)
+            {
+                img.sprite = slab; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.6f;
+                // lighter requests (raised rows, highlights) keep a lift over the dark stone
+                var w = Warm(requested);
+                float lift = Mathf.Clamp01((Lum(w) - 0.12f) * 2.2f);
+                img.color = Color.Lerp(Color.white, new Color(1.0f, 1.0f, 0.92f, 1f), lift);
+                if (Lum(w) > 0.2f && !(Mathf.Abs(w.r - w.g) < 0.08f && Mathf.Abs(w.g - w.b) < 0.08f)) img.color = Color.Lerp(Color.white, w * 2.2f, 0.35f);
+                img.color = new Color(img.color.r, img.color.g, img.color.b, requested.a);
+                return;
+            }
             img.sprite = PanelSprite;
             img.type = Image.Type.Simple;
-            if (IsPaper(requested)) { img.color = new Color(Plate.r, Plate.g, Plate.b, requested.a); return; }   // flat reading plate, no texture
             img.color = Warm(requested);
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _kitSprites = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>A texture of the ruin UI kit (Tools/UiKit) as a 9-sliced sprite.</summary>
+        public static Sprite KitSprite(string name, float border)
+        {
+            string key = name + "|" + border;
+            if (_kitSprites.TryGetValue(key, out var s) && s != null) return s;
+            var tex = Resources.Load<Texture2D>("UIToolkit/Textures/" + name);
+            if (tex == null) return null;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+            _kitSprites[key] = s;
+            return s;
         }
 
         public static void StyleButton(Button btn, Image img, Color requested)
@@ -193,6 +226,18 @@ namespace CrittersOfCalamity.UI
             fimg.sprite = FrameSprite; fimg.type = Image.Type.Sliced; fimg.raycastTarget = false; fimg.fillCenter = false;
             fimg.pixelsPerUnitMultiplier = 2f;   // a 20px carved band at the 1080p reference, the old frame's footprint
             frame.transform.SetAsFirstSibling();
+            // under the frame and the contents: dark ruin stone with faint masonry and moss, darker at the edges
+            var bgTex = Resources.Load<Texture2D>("UIToolkit/Textures/kit_window_bg");
+            if (bgTex != null && win.Find("RuinBackdrop") == null)
+            {
+                var bg = new GameObject("RuinBackdrop", typeof(RectTransform), typeof(RawImage));
+                bg.transform.SetParent(win, false);
+                var brt = bg.GetComponent<RectTransform>(); brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = new Vector2(8f, 8f); brt.offsetMax = new Vector2(-8f, -8f);
+                var raw = bg.GetComponent<RawImage>(); raw.texture = bgTex; raw.raycastTarget = false;
+                var wimg = win.GetComponent<Image>();
+                if (wimg != null && wimg.color.a > 0.9f) raw.color = Color.white; else raw.color = new Color(1f, 1f, 1f, wimg != null ? wimg.color.a : 0.9f);
+                bg.transform.SetAsFirstSibling();
+            }
 
             if (moss && MossSprite != null)
             {

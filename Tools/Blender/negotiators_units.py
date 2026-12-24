@@ -224,13 +224,10 @@ def thug():
 build("Thug", thug, 0.6)
 
 def bandit():
-    """A lean rat pickpocket: a wide-brimmed slouch hat, a dark cape, a stolen relic card held up in one hand
-    and a swag sack over the other shoulder."""
+    """A lean rat pickpocket (the Thief): bare-headed since 0.8.20, a dark cape, a stolen relic card held up in one
+    hand and a swag sack over the other shoulder."""
     f = Fig(); h = rat(f, 0.95)
     R, L = h[1], h[-1]
-    f.cyl((0, -0.03, 0.70), 0.22, 0.014, "Ink", rot=(-12, 0, 0))                                          # brim
-    f.shell((0, -0.03, 0.70), (0.13, 0.13, 0.12), "Ink", [((0, 0, 0.70), (0, 0, 1))], thick=0.015)
-    f.torus((0, -0.03, 0.725), 0.13, 0.014, "Body")
     f.shell((0, 0.06, 0.33), (0.21, 0.19, 0.30), "Ink", [((0, 0.06, 0.33), (0, 1, 0)), ((0, 0, 0.46), (0, 0, -1))], thick=0.015)   # cape
     f.cube((R[0] + 0.01, R[1] - 0.03, R[2] + 0.12), (0.05, 0.006, 0.07), "Bone", bevel=0.004, subd=0, rot=(0, 15, 0))   # a stolen card
     f.cube((R[0] + 0.01, R[1] - 0.037, R[2] + 0.12), (0.035, 0.002, 0.05), "Blanket", bevel=0, subd=0, rot=(0, 15, 0))
@@ -242,9 +239,7 @@ build("Bandit", bandit, 1.4)
 def sapper():
     f = Fig(); h = rat(f, 1.0)
     R, L = h[1], h[-1]
-    f.shell((0, -0.04, 0.63), (0.15, 0.15, 0.14), "Leather", [((0, 0, 0.665), (0, 0, 1))], thick=0.015)   # miner's cap
-    f.cyl((0, -0.17, 0.70), 0.03, 0.04, "Gold", rot=(80, 0, 0))                                         # its lamp
-    f.sphere((0, -0.19, 0.703), (0.022, 0.01, 0.022), "Ember", subd=0)
+    # (no miner's cap since 0.8.20: the Snitch goes bare-headed)
     f.limb((R[0], R[1], R[2] - 0.12), (R[0], R[1], R[2] + 0.30), 0.014, 0.014, "Wood")                  # pickaxe
     f.limb((R[0] - 0.13, R[1], R[2] + 0.27), (R[0] + 0.13, R[1], R[2] + 0.27), 0.02, 0.006, "Iron")
     f.sphere((L[0] - 0.02, L[1] - 0.04, L[2]), (0.08, 0.08, 0.08), "Ink")                               # a round bomb

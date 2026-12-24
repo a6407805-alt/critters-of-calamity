@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using CrittersOfCalamity.Engine;
 using CrittersOfCalamity.Model;
 using CrittersOfCalamity.Multiplayer;
+using CrittersOfCalamity.Visuals;
 
 namespace CrittersOfCalamity.UI
 {
@@ -66,7 +67,42 @@ namespace CrittersOfCalamity.UI
                 }
                 if (parts[0] == "gizzardsheet") { var ck = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.Cockatrice); if (ck != null) ShowGizzardCheatsheet(ck); return; }
                 if (parts[0] == "queensheet") { var qn = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen); ShowQueenEvolutionSheet(qn); return; }
+                if (parts[0] == "mutations") { var qn = _engine?.Players.FirstOrDefault(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen); ShowQueenEvolutionSheet(qn, true); return; }
+                if (parts[0] == "announce") { OnEngineAnnouncement("Rotten!", "Player 2 drew 1 Rotten card from the Toadstool Apothecaries: a random unit of theirs gains a poison counter for each, and the Apothecaries gain 1 Authority each. Rotten cards can't be crafted, disassembled or spent, and count toward the limits."); return; }
+                // "piece unit_id": the full details of the first unit with that id (to check meters and the layout)
+                if (parts[0] == "piece" && parts.Length > 1 && _engine != null)
+                {
+                    var u = _engine.AllUnits.FirstOrDefault(x => x.Definition.Id == parts[1]);
+                    if (u == null) return;
+                    var go = new GameObject("DebugPieceRef"); var pr = go.AddComponent<PieceRef>();
+                    pr.Kind = PieceKind.Unit; pr.Unit = u; var tl = _engine.FindUnitTile(u); if (tl != null) pr.Coord = tl.Coord;
+                    _clickUsedByAction = false; HandlePieceClicked(pr); Destroy(go, 1f); return;
+                }
                 if (parts[0] == "uishot") { ScreenCapture.CaptureScreenshot("Builds/UiShot.png"); return; }
+                if (parts[0] == "fx" && parts.Length > 1 && _engine != null && _boardRenderer != null)
+                {
+                    // "fx <ability_id>": plays that ability's animation from a unit of the faction that has it, at a nearby tile
+                    var who = _engine.Players.FirstOrDefault(pl => pl.Faction != null && _engine.GetFactionAbilities(pl).Any(x => x.Id == parts[1])) ?? _engine.Players[_engine.CurrentTurnPlayerIndex];
+                    var home = _engine.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex == who.PlayerIndex)).OrderByDescending(t => t.Units.Count).FirstOrDefault();
+                    if (home != null)
+                    {
+                        var near = home.Coord.GetNeighbors().Where(n => _engine.Board.ContainsKey(n)).ToList();
+                        HexCoord a = near.Count > 0 ? near[0] : home.Coord, b = near.Count > 2 ? near[2] : a;
+                        _boardRenderer.FocusCameraOnCoord(home.Coord, 5.5f);
+                        _boardRenderer.DebugAbilityFx(who.PlayerIndex, parts[1], a, b);
+                    }
+                    return;
+                }
+                if (parts[0] == "route" && _engine != null && _boardRenderer != null)
+                {
+                    // "route [walk|leap|burrow] [unit_id]": moves a unit along a bending route the way an ability would
+                    var kind = parts.Length > 1 && parts[1] == "leap" ? TravelKind.Leap : parts.Length > 1 && parts[1] == "burrow" ? TravelKind.Burrow : TravelKind.Walk;
+                    var u = parts.Length > 2 ? _engine.AllUnits.FirstOrDefault(x => x.Definition.Id == parts[2]) : null;
+                    if (u == null) u = _engine.AllUnits.FirstOrDefault(x => x.OwnerPlayerIndex == _engine.CurrentTurnPlayerIndex && !x.Definition.IsSpecialUnit);
+                    var path = u != null ? _engine.DebugRoute(u, 4, kind) : null;
+                    if (path != null) { _boardRenderer.FocusCameraOnCoord(path[path.Count / 2], 7.5f); _boardRenderer.RebuildPieces(); }
+                    return;
+                }
                 if (parts[0] == "select" && _boardRenderer != null && parts.Length > 2) { int q, r; if (int.TryParse(parts[1], out q) && int.TryParse(parts[2], out r)) _boardRenderer.SelectHex(new HexCoord(q, r)); return; }
                 if (parts[0] == "actions") { int n = 40; if (parts.Length > 1) int.TryParse(parts[1], out n); StartCoroutine(DebugRandomActions(n)); return; }
             }

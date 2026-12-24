@@ -139,6 +139,37 @@ namespace CrittersOfCalamity.Visuals
                      $"Burned\nrelics\n<size=48>{e.BurnedRelics.Count}</size>");
                 Collide(area.gameObject, new Vector3(bx, 0.2f, bRow), new Vector3(2f * CardW + 0.6f * _k, 0.4f, CardL + 0.9f * _k), TableZoneKind.BurnedArea, -1);
             }
+
+            // THE LEDGE: every pile sits set back on one stone ledge across the far side of the terrace, with a low kerb
+            // and broken pillar stubs behind it, so nothing looks perched on the edge
+            bool burned = e.Players.Any(p => p.Faction != null && p.Faction.Id == FactionId.FirestartingSquirrels);
+            float left = burned ? deckX - CardW - 1.25f * _k - (CardW + 0.5f * _k) : deckX - CardW / 2f - 0.55f * _k;
+            float right = discX + CardW / 2f + 0.55f * _k;
+            float zIn = slabIn - 0.25f * _k, zOut = slabOut + 0.75f * _k;
+            var ledge = new GameObject("Ledge").transform;
+            ledge.SetParent(_root, false);
+            var stone = new Color(0.47f, 0.44f, 0.37f);
+            Slab(new Vector3((left + right) / 2f, 0.0f, (zIn + zOut) / 2f), new Vector3(right - left, 0.03f, zOut - zIn), stone, ledge);
+            Slab(new Vector3((left + right) / 2f, 0.02f, zIn + 0.06f * _k), new Vector3(right - left, 0.02f, 0.12f * _k), new Color(0.60f, 0.56f, 0.46f), ledge);   // the step's worn nosing
+            Slab(new Vector3((left + right) / 2f, 0.14f, zOut - 0.18f * _k), new Vector3(right - left + 0.2f * _k, 0.34f, 0.36f * _k), new Color(0.40f, 0.38f, 0.32f), ledge);   // the kerb
+            Slab(new Vector3((left + right) / 2f, 0.315f, zOut - 0.18f * _k), new Vector3(right - left + 0.3f * _k, 0.04f, 0.44f * _k), new Color(0.33f, 0.45f, 0.24f), ledge);   // moss along its top
+            for (int i = 0; i <= 4; i++)
+            {
+                float x = Mathf.Lerp(left, right, i / 4f);
+                var stub = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                UnityEngine.Object.Destroy(stub.GetComponent<Collider>());
+                stub.transform.SetParent(ledge, false);
+                float h = 0.35f + ((i * 37) % 5) * 0.09f;
+                stub.transform.localPosition = new Vector3(x, h, zOut - 0.18f * _k);
+                stub.transform.localScale = new Vector3(0.42f * _k, h, 0.42f * _k);
+                stub.GetComponent<Renderer>().sharedMaterial = _mat(new Color(0.55f, 0.52f, 0.44f), 0.2f);
+                var cap = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                UnityEngine.Object.Destroy(cap.GetComponent<Collider>());
+                cap.transform.SetParent(ledge, false);
+                cap.transform.localPosition = new Vector3(x, 2f * h, zOut - 0.18f * _k);
+                cap.transform.localScale = new Vector3(0.48f * _k, 0.12f, 0.48f * _k);
+                cap.GetComponent<Renderer>().sharedMaterial = _mat(new Color(0.33f, 0.47f, 0.24f), 0.15f);
+            }
         }
 
         /// <summary>The Excavation Area's panel: a dark HUD-style slab with a bronze frame and an inner gold line.</summary>

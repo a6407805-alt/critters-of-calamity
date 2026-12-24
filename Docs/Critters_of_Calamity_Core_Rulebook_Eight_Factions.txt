@@ -545,7 +545,7 @@ Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Hatching: Every Ensnared becomes one of your Larvae.
- • Survival of the Fittest: At 2, 4, 7 or 9 Feeding: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation.
+ • Survival of the Fittest: In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation.
  • Swarm: Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae.
  • Thoracic Hinges (mutation): Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.
 
@@ -651,7 +651,7 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Build a Fortress: 1 Stone, on a ruin with no building that one of your units holds alone (no enemy units there; the Consul needn't be there). It starts at tier 1 and you gain 2 Authority.
+ • Build a Fortress: On a ruin with no building and no enemy units: 1 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 1 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority.
  • Upgrade a Fortress: Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority.
  • Return the Consul: If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.
 
@@ -813,7 +813,7 @@ A turn, phase by phase
  • Tunnel Network: Move action, needs the Mole: your units on a Tunnel tile move to any other Tunnel tile.
  • Snitch: Free, once per turn while you control a Snitch: look at another player's hand of your choice.
  • Thief: Free, once per Main phase while you control a Thief: Swipe 1 relic card of your choice from a player whose hand you looked at with a Snitch this turn. That player is safe from your Swipes for the next two rounds.
- • Recruit: 1 Thug at one Black Market, or a copy of a unit in the Mole's stall (a special one costs 1 Gold, and only one special unit recruited this way can be on the board at a time). Thieves and Snitches are never recruited: they only come out to be hired.
+ • Recruit: 1 Thug at one Black Market, or a copy of a unit in the Mole's stall (a special one costs 1 Gold each time, and you can have as many as you pay for). Thieves and Snitches are never recruited: they only come out to be hired.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Cleanup: Keep at most 6 relic cards and 6 resources.

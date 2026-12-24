@@ -162,6 +162,16 @@ namespace CrittersOfCalamity.Engine
 
             switch (c.Kind)
             {
+                case "chariot_pick":
+                    {
+                        string id = c.UnitIds.Count > 0 ? c.UnitIds[Mathf.Clamp(option < 0 ? 0 : option, 0, c.UnitIds.Count - 1)] : null;
+                        if (id != null && Board.ContainsKey(c.Coord) && UnitSupplyLeft(p, id) > 0)
+                        {
+                            SpawnUnit(c.Coord, id, p, 1);
+                            Log($"Damaged Anankian Chariot: a {p.Faction.Units.First(u => u.Id == id).Name} joined {p.DisplayName} at {c.Coord}.");
+                        }
+                    }
+                    break;
                 case "prophetic_vision":
                     if (skip)
                     {

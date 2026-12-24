@@ -194,7 +194,7 @@ namespace CrittersOfCalamity.Visuals
         {
             bool skip = _animSkipNext || !BoardAnim.Enabled;
             _animSkipNext = false;
-            if (skip) { _lastUnits.Clear(); return; }
+            if (skip) { _lastUnits.Clear(); _engine.ClearTrails(); return; }
 
             var motions = _piecesRoot.GetComponentsInChildren<PieceMotion>();
             int arrivals = motions.Count(m => !_lastUnits.ContainsKey(m.UnitId));
@@ -210,15 +210,26 @@ namespace CrittersOfCalamity.Visuals
                     if (!was.Tile.Equals(now) || (was.Ahead != null && was.Ahead.Count > 0))
                     {
                         groupDelay.TryGetValue(now, out int k); groupDelay[now] = k + 1;
+                        // the route the game says it took (an Oh Shiny! charge, a rampage, a push), else the straight line
+                        _engine.UnitTravel.TryGetValue(m.UnitId, out var how);
+                        if (!was.Tile.Equals(now) && how == TravelKind.Leap) { m.Leap(was.Pos, k * 0.07f, Mathf.Clamp(HexCoord.Distance(was.Tile, now), 1, 4) * 0.55f * K); continue; }
+                        if (!was.Tile.Equals(now) && how == TravelKind.Burrow) { m.Burrow(was.Pos, k * 0.07f, Puff); continue; }
                         var pts = new List<Vector3> { was.Pos };
                         if (!was.Tile.Equals(now))
                         {
-                            var line = HexLine(was.Tile, now);
-                            for (int i = 1; i < line.Count - 1; i++) pts.Add(TileTop(line[i]) + new Vector3(0f, 0f, -0.15f * K));
+                            List<HexCoord> route = null;
+                            if (_engine.UnitTrails.TryGetValue(m.UnitId, out var trail) && trail.Count >= 2 && trail[trail.Count - 1].Equals(now))
+                            {
+                                int start = trail.LastIndexOf(was.Tile);
+                                if (start >= 0) route = trail.GetRange(start, trail.Count - start);
+                            }
+                            if (route == null) route = HexLine(was.Tile, now);
+                            for (int i = 1; i < route.Count - 1; i++) pts.Add(TileTop(route[i]) + new Vector3(0f, 0f, -0.15f * K));
                         }
                         else if (was.Ahead != null) pts.AddRange(was.Ahead.Take(Mathf.Max(0, was.Ahead.Count - 1)));
                         pts.Add(m.Home);
                         m.Walk(pts, k * 0.07f, TileStep);
+                        if (pts.Count >= 3 && k == 0 && _engine.UnitTrails.ContainsKey(m.UnitId)) RouteDust(pts, 0f, TileStep);
                     }
                     else if ((was.Pos - m.Home).sqrMagnitude > 0.0004f) m.Slide(was.Pos);
                 }
@@ -243,6 +254,7 @@ namespace CrittersOfCalamity.Visuals
                 }
             }
             _lastUnits.Clear();
+            _engine.ClearTrails();
 
             // effects still running on a tile keep going with the redrawn pieces
             foreach (var a in _actions) if (BoardAnim.Clock >= a.Start && BoardAnim.Clock < a.End) ApplyAction(a);

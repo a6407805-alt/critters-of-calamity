@@ -310,6 +310,17 @@ namespace CrittersOfCalamity.Visuals
                             : n.StartsWith("Brown") ? new Color(0.42f, 0.29f, 0.20f)
                             : n.StartsWith("Velvet") ? new Color(0.31f, 0.27f, 0.28f)    // the Mole's velvet fur
                             : n.StartsWith("Mouse") ? new Color(0.55f, 0.48f, 0.42f)     // the Shrew's fur
+                            : n.StartsWith("Bark") ? new Color(0.36f, 0.25f, 0.17f)        // jungle trunks
+                            : n.StartsWith("Jungle") ? new Color(0.18f, 0.42f, 0.20f)      // deep canopy
+                            : n.StartsWith("Fern") ? new Color(0.31f, 0.55f, 0.22f)
+                            : n.StartsWith("Moss") ? new Color(0.37f, 0.54f, 0.24f)
+                            : n.StartsWith("Vine") ? new Color(0.25f, 0.43f, 0.17f)
+                            : n.StartsWith("Bloom") ? new Color(0.91f, 0.34f, 0.42f)       // jungle flowers
+                            : n.StartsWith("Lichen") ? new Color(0.65f, 0.70f, 0.43f)
+                            : n.StartsWith("Char") ? new Color(0.17f, 0.15f, 0.13f)        // charred logs
+                            : n.StartsWith("Rust") ? new Color(0.71f, 0.33f, 0.16f)        // fallen leaves
+                            : n.StartsWith("Amber") ? new Color(0.85f, 0.60f, 0.21f)
+                            : n.StartsWith("Mist") ? new Color(0.50f, 0.63f, 0.37f)        // miasma bog
                             : n.StartsWith("Ice") ? Palette.IceBlue
                             : n.StartsWith("Snow") ? Palette.SnowWhite
                             : Palette.InkAccent;                   // Quilt, Ink
