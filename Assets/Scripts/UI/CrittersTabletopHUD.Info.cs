@@ -1031,7 +1031,7 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.CockatriceEgg:
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
-                    return "Fortress: built on a ruin with no building and no enemy units: 1 Stone if one of your units is there, or 1 Wood and 1 Stone to claim it with none of your units there (2 Authority). Recruit: each Fortress trains 1 unit of its tier or lower " +
+                    return "Fortress: built on a ruin with no building and no enemy units: 2 Stone if one of your units is there, or 1 Wood and 2 Stone to claim it with none of your units there (2 Authority), once every 2 rounds. Recruit: each Fortress trains 1 unit of its tier or lower " +
                            "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) once units of its tier have dealt HP or removed enemy units equal to its tier, added up over any number of turns, " +
                            "Volley counts for tier 2. Other players can't loot its ruin.";
                 case BuildingType.Bunker:

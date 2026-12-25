@@ -437,6 +437,23 @@ namespace CrittersOfCalamity.Engine
                 }
             });
 
+            // Digest: free, eat any 1 gem from the Gizzard to heal 1 HP (the gem's bonus goes with it)
+            L.Add(new AbilitySpec
+            {
+                Id = "gizzard_digest", Name = "Digest", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
+                Summary = "Free: consume any 1 gem in the Gizzard (its bonus is lost) to heal the Cockatrice 1 HP.",
+                Check = pl => bird == null ? "The Cockatrice isn't on the board." : pl.Gizzard.Count == 0 ? "The Gizzard is empty." :
+                              !pl.Gizzard.Any(g => DigestHeals(pl, (GemType)g)) ? "The Cockatrice has no HP to heal." : null,
+                Run = (pl, a, b, o) =>
+                {
+                    if (pl.Gizzard.Count == 0) return false;
+                    var c = NewChoice("gizzard_digest", me, "Digest", "Choose a gem to consume. The Cockatrice heals 1 HP and loses that gem's bonus.");
+                    foreach (var g in pl.Gizzard) AddOption(c, GemName((GemType)g) + (g == (int)GemType.Emerald ? " (also -1 max HP)" : ""), DigestHeals(pl, (GemType)g));
+                    c.CanSkip = true;
+                    return true;
+                }
+            });
+
             // Lay an Egg is the Craft (Excavation); Hatch is the Recruit action. Both live in the shared Craft and Recruit.
         }
 
@@ -484,6 +501,15 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
             });
+        }
+
+        /// <summary>Whether digesting this gem would heal the Cockatrice (an Emerald also takes 1 max HP with it).</summary>
+        bool DigestHeals(PlayerState pl, GemType g)
+        {
+            var bird = CockatriceUnit(pl);
+            if (bird == null) return false;
+            int max = bird.MaxHP - (g == GemType.Emerald ? 1 : 0);
+            return Mathf.Min(bird.CurrentHP, max) < max;
         }
 
         /// <summary>Every set the Gizzard can spend right now.</summary>
@@ -723,6 +749,17 @@ namespace CrittersOfCalamity.Engine
                 var gems = c.UnitIds[option].Split(',').Select(int.Parse).ToArray();
                 var pick = GizzardSets(p).FirstOrDefault(x => x.gems.SequenceEqual(gems));
                 if (pick != null) SpendGizzardSet(p, pick);
+                return true;
+            }
+            if (c.Kind == "gizzard_digest")
+            {
+                if (skip || option < 0 || option >= p.Gizzard.Count || !DigestHeals(p, (GemType)p.Gizzard[option])) return true;
+                var g = p.Gizzard[option];
+                p.Gizzard.RemoveAt(option);
+                SyncGizzardHp(p);
+                var bird = CockatriceUnit(p);
+                if (bird != null) bird.CurrentHP = Mathf.Min(bird.MaxHP, bird.CurrentHP + 1);
+                Log($"{p.DisplayName}'s Cockatrice digested a {GemName((GemType)g)} and healed 1 HP" + (bird != null ? $" ({bird.CurrentHP}/{bird.MaxHP})." : "."));
                 return true;
             }
             if (c.Kind != "gizzard_drop") return false;

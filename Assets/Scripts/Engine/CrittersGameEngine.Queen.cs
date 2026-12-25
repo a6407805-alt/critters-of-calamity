@@ -17,7 +17,7 @@ namespace CrittersOfCalamity.Engine
         public const int QueenFeedingMax = 9;
         public const int QueenVoracityPerEvolution = 5;
         // Tuning (Voracity costs and payouts). Public statics so the balance sims can sweep them.
-        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 0, EvolveAuthority = 3, FervorCost = 2, HingesCost = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
+        public static int QueenStartVoracity = 6, EnsnareCost = 1, EnsnareAuthority = 0, EvolveAuthority = 4, FervorCost = 2, HingesCost = 1, VerdantCost = 2, LawCost = 1, LawAuthority = 2,
                           WingsCost = 1;
         public static readonly int[] QueenEvolveAt = { 0, 0, 2, 4, 7, 9 };       // Feeding needed to reach Stage 2, 3, 4, 5
         public const int QueenTopStage = 5;
@@ -533,11 +533,11 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "1 Main phase action: remove 1 Ensnared or 1 Larvae from the board. The Queen gains 2 Voracity and you gain 1 Authority.",
-                    Prompt1 = "Click a tile with your Ensnared or Larvae.",
-                    Check = pl => needQueen() ?? (MainPhaseActionsRemaining <= 0 ? "You have no Main phase actions left." :
-                                  !OnBoard(pl, "ensnared") && !OnBoard(pl, "larvae") ? "No Ensnared or Larvae on the board." : null),
-                    Legal1 = (pl, t) => Has(t, pl, "ensnared") || Has(t, pl, "larvae"),
+                    Summary = "Free: with the Queen on a tile with your Ensnared or Larvae, remove 1 of them there. The Queen gains 2 Voracity and you gain 1 Authority.",
+                    Prompt1 = "Click the Queen's tile (it needs your Ensnared or Larvae).",
+                    Check = pl => needQueen() ?? (!Board.Values.Any(t => t.Units.Any(IsQueen) && t.Units.Any(x => x.OwnerPlayerIndex == me) && (Has(t, pl, "ensnared") || Has(t, pl, "larvae")))
+                                  ? "The Queen must be on a tile with your Ensnared or Larvae." : null),
+                    Legal1 = (pl, t) => t.Units.Any(x => x.OwnerPlayerIndex == me && IsQueen(x)) && (Has(t, pl, "ensnared") || Has(t, pl, "larvae")),
                     Choices = (pl, a2, b2) =>
                     {
                         var o = new List<string>();
@@ -555,8 +555,7 @@ namespace CrittersOfCalamity.Engine
                         if (kinds.Count == 0) return false;
                         string kind = kinds[Mathf.Clamp(o, 0, kinds.Count - 1)];
                         var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == kind);
-                        t.Units.Remove(u);
-                        MainPhaseActionsRemaining--;
+                        t.Units.Remove(u);   // free: no Main phase action
                         GainVoracity(pl, 2, "Scaphism");
                         AwardAuthority(me, 1, "Scaphism");
                         Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +2 Voracity and 1 Authority.");

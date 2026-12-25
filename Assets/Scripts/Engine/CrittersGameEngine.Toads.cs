@@ -14,7 +14,7 @@ namespace CrittersOfCalamity.Engine
     /// </summary>
     public partial class CrittersGameEngine
     {
-        public const int SeedTokenSupply = 8, RottenSupply = 8, RottenRelicSupply = 14, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
+        public const int SeedTokenSupply = 8, RottenSupply = 8, RottenRelicSupply = 12, PotionsPerType = 4, PoisonThreshold = 3, FragileFrogs = 3;
         public static readonly string[] PotionKinds = { "ooze", "tonic", "white_rot" };   // (Fungi Rot was removed in 0.8.16)
         public static string PotionName(string k) => k == "ooze" ? "Toxic Ooze" : k == "tonic" ? "Tonic" : k == "fungi_rot" ? "Fungi Rot" : "White Rot";
         public static int PotionCost(string k) => k == "ooze" ? 2 : 1;

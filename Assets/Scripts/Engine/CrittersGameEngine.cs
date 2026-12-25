@@ -103,7 +103,7 @@ namespace CrittersOfCalamity.Engine
         public bool HasStatueOfGoddessBuff = false;
         /// <summary>For an unflipped Fallen Leaves tile: whether it is a Trap Leaf (known only to the Tanuki player).</summary>
         public bool LeafIsTrap = false;
-        public bool LeafIsStarter = false;   // the Tanukis' free starting Fallen Leaves tile under the Shrine (not part of their supply of 15)
+        public bool LeafIsStarter = false;   // the Tanukis' free starting Fallen Leaves tile under the Shrine (not part of their supply of 18)
         /// <summary>A Fire Tile can burn on top of a Fallen Leaves tile: the leaves come back when the fire is put out.</summary>
         public FactionOverlayTileType UnderFireOverlay = FactionOverlayTileType.None;
         public int UnderFireOwner = -1;
@@ -165,7 +165,7 @@ namespace CrittersOfCalamity.Engine
         public bool PlatyPopeOnBoard = true;
 
         // Faction 4: Trouble Making Tanukis
-        // Fallen Leaves tiles in the Tanuki player's supply (13: true = Trap Leaf (5), false = Prank Leaf (8)).
+        // Fallen Leaves tiles in the Tanuki player's supply (18: true = Trap Leaf (8), false = Prank Leaf (10)).
         // Placing one takes a random tile from supply; removing one returns it here.
         public List<bool> FallenLeavesStack = new List<bool>();
 
@@ -185,6 +185,8 @@ namespace CrittersOfCalamity.Engine
         public int ThistleBarrageUsesThisTurn = 0;
 
         // Faction 9: Goat Cabal
+        public List<int> GraciousHostInvited = new List<int>();   // Capybara: seats already invited with Gracious Host (once per player per game)
+        public int LastFortressCraftRound = -99;   // Chicken Consul: the round he last crafted a Fortress (the setup Fortress doesn't count)
         public int GoatPurged = 0;                                   // Goats on the Purgatory card
         public List<FactionSubDeckCardDef> Grimoire = new List<FactionSubDeckCardDef>();
         public List<FactionSubDeckCardDef> GrimoireDiscard = new List<FactionSubDeckCardDef>();
@@ -593,9 +595,9 @@ namespace CrittersOfCalamity.Engine
                 p.RelicHand.Clear();
                 p.FallenLeavesStack.Clear();
 
-                // Tanukis' 15 Fallen Leaves (9 Prank = false, 6 Trap = true); the one under the starting Shrine is extra
-                for (int pr = 0; pr < 9; pr++) p.FallenLeavesStack.Add(false);
-                for (int tr = 0; tr < 6; tr++) p.FallenLeavesStack.Add(true);
+                // Tanukis' 18 Fallen Leaves (10 Prank = false, 8 Trap = true); the one under the starting Shrine is extra
+                for (int pr = 0; pr < FallenLeavesPrank; pr++) p.FallenLeavesStack.Add(false);
+                for (int tr = 0; tr < FallenLeavesTraps; tr++) p.FallenLeavesStack.Add(true);
                 Shuffle(p.FallenLeavesStack);
 
                 // Part 5: Draw 2 cards from resource deck into Resource Pile, 1 card from relic deck into Hand
@@ -853,8 +855,8 @@ namespace CrittersOfCalamity.Engine
                     // 3 Tanuki units and 1 Shrine on a forest tile with no enemy units (Coins are placed after everyone's setup)
                     PlaceBuilding(homeCoord, BuildingType.Shrine, p);
                     SpawnUnit(homeCoord, "tanuki", p, 3, ignoreStackingLimit: true);
-                    // a random Fallen Leaves tile under the Shrine: an extra one, so the supply stays at 15
-                    p.FallenLeavesStack.Add(_rng.Next(15) < 6);
+                    // a random Fallen Leaves tile under the Shrine: an extra one, so the supply stays at 18
+                    p.FallenLeavesStack.Add(_rng.Next(FallenLeavesPrank + FallenLeavesTraps) < FallenLeavesTraps);
                     PlaceOverlayTile(homeCoord, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex);
                     Board[homeCoord].LeafIsStarter = true;
                     break;
@@ -1038,6 +1040,7 @@ namespace CrittersOfCalamity.Engine
             // Reset per-turn flags
             UsedUnearthThisTurn = false;
             UsedFactionCraftThisTurn = false;
+            _taikoSeat = -1;   // a Taiko Drum never carries over to another turn
             UsedAssembleThisTurn = false;
             UsedDisassembleThisTurn = false;
             MainPhaseActionsRemaining = 3;
@@ -1440,10 +1443,9 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.BriaredFlower:
-                    // Pollination: 4+ different tiles with Thorned Saplings -> +1 Auth (7+ tiles -> +2 Auth)
+                    // Pollination: 4+ different tiles with Thorned Saplings -> +1 Auth (the 7+ tile bonus was removed in 0.8.21)
                     int seedTiles = Board.Values.Count(t => t.Units.Any(u => u.Definition.Id == "thorned_seed"));
-                    if (seedTiles >= 7) AwardAuthority(p.PlayerIndex, 2, $"Pollination: Thorned Saplings on {seedTiles} tiles (7 or more)");
-                    else if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Saplings on {seedTiles} tiles (4 or more)");
+                    if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Saplings on {seedTiles} tiles (4 or more)");
                     else Log($"Pollination: Thorned Saplings are on {seedTiles} tile{(seedTiles == 1 ? "" : "s")} (4 are needed for 1 Authority), so nothing was scored.");
                     break;
             }
@@ -2307,7 +2309,7 @@ namespace CrittersOfCalamity.Engine
                     if (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) { reason = "The ruin must be clear of enemy units to build a Fortress."; return false; }
                     // with none of your units there you can still claim the ruin, for 1 Wood and 1 Stone
                     if (!t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex) && !CanAfford(p, FortressClaimCost))
-                    { reason = "With none of your units on the ruin, a Fortress costs 1 Wood and 1 Stone."; return false; }
+                    { reason = "With none of your units on the ruin, a Fortress costs 1 Wood and 2 Stone."; return false; }
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
@@ -2334,6 +2336,8 @@ namespace CrittersOfCalamity.Engine
                 if (!CanAfford(p, ComebackCost)) { reason = "Rebuilding the Citadel costs 1 Wood and 1 Stone."; return false; }
                 return true;
             }
+            if (!comeback && p.Faction.Id == FactionId.Kaiser && RoundNumber < p.LastFortressCraftRound + FortressCraftEveryRounds)
+            { reason = $"You can craft a Fortress once every {FortressCraftEveryRounds} rounds (next in round {p.LastFortressCraftRound + FortressCraftEveryRounds})."; return false; }
             var cost = comeback ? ComebackCost : p.Faction.PrimaryBuildingCost;
             if (!CanAfford(p, cost)) { reason = comeback ? "A comeback costs 1 Wood and 1 Stone." : $"Costs {cost}."; return false; }
             return true;
@@ -2356,8 +2360,11 @@ namespace CrittersOfCalamity.Engine
             return pool.Where(u => UnitSupplyLeft(p, u.Id) > 0).ToList();
         }
 
-        /// <summary>The Chicken Consul claiming an empty ruin with none of his units on it: 1 Wood and 1 Stone.</summary>
-        public static ResourceCost FortressClaimCost => new ResourceCost(wood: 1, stone: 1);
+        /// <summary>The Chicken Consul claiming an empty ruin with none of his units on it: 1 Wood and 2 Stone.</summary>
+        public static ResourceCost FortressClaimCost => new ResourceCost(wood: 1, stone: 2);
+
+        /// <summary>The Chicken Consul crafts a Fortress at most once every this many rounds (the one placed in setup doesn't count).</summary>
+        public const int FortressCraftEveryRounds = 2;
 
         public bool TryFactionCraftBuilding(HexCoord targetCoord)
         {
@@ -2370,13 +2377,13 @@ namespace CrittersOfCalamity.Engine
             bool comeback = QualifiesForComeback(p);
             var cost = (p.Faction.Id == FactionId.PlatypusPapacy || comeback) ? ComebackCost : p.Faction.PrimaryBuildingCost;
             bool claim = !comeback && p.Faction.Id == FactionId.Kaiser && !tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex);
-            if (claim) cost = FortressClaimCost;   // no unit of his on the ruin: 1 Wood and 1 Stone
+            if (claim) cost = FortressClaimCost;   // no unit of his on the ruin: 1 Wood and 2 Stone
             SpendResources(p, cost);
             // Glacier comeback: the Igloo needs ice under it
             if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
             if (comeback && p.Faction.Id == FactionId.Kaiser) { KaiserComeback(p, tile); OnStateChanged?.Invoke(); return true; }
             PlaceBuilding(targetCoord, p.Faction.PrimaryBuilding, p);
-            if (!comeback && p.Faction.Id == FactionId.Kaiser) AwardAuthority(p.PlayerIndex, 2, "Built a Fortress");
+            if (!comeback && p.Faction.Id == FactionId.Kaiser) { AwardAuthority(p.PlayerIndex, 2, "Built a Fortress"); p.LastFortressCraftRound = RoundNumber; }
 
             if (comeback)
             {
@@ -3248,7 +3255,7 @@ namespace CrittersOfCalamity.Engine
                 return null;
             }
 
-            TaikoDrum(tile, attacker, attackerUnits);
+            // (the Taiko Drum no longer goes off by itself when the Tanukis attack: it is the Band's action since 0.8.21)
 
             // Part 12: 5-Phase Unit Battle (Phase 1: Attack Declaration is complete at this point)
             PendingBattle = new PendingBattleState
@@ -3506,23 +3513,6 @@ namespace CrittersOfCalamity.Engine
             Log($"Waiting for {player.DisplayName}: use {title}?");
             OnBattleDecisionRequired?.Invoke(decision);
             OnStateChanged?.Invoke();
-        }
-
-        /// <summary>Taiko Drum (Trouble Making Tanukis): when they attack on the Band's tile, before the dice, 1 Tanuki from the
-        /// supply comes in from a neighbouring forest or Fallen Leaves tile and joins the battle (never past the 6-unit cap).</summary>
-        void TaikoDrum(HexTileState tile, PlayerState attacker, List<UnitInstance> attackerUnits)
-        {
-            if (attacker.Faction.Id != FactionId.TroubleMakingTanukis) return;
-            if (!attackerUnits.Any(u => u.Definition.Id == "band_of_troublemakers")) return;
-            if (UnitSupplyLeft(attacker, "tanuki") <= 0 || !CanAddUnitToTile(tile, attacker.PlayerIndex)) return;
-            var froms = tile.Coord.GetNeighbors().Where(n => Board.TryGetValue(n, out var t) && (IsFallenLeaves(t) || (t.EffectiveTerrain == TileTerrainType.Forest && t.Overlay == FactionOverlayTileType.None))).ToList();
-            if (froms.Count == 0) return;
-            var from = froms[0];
-            var added = SpawnUnit(tile.Coord, "tanuki", attacker, 1);
-            if (added == null || added.Count == 0) return;
-            attackerUnits.Add(added[0]);
-            Log($"Taiko Drum: the Band beat the drum and a Tanuki ran in from {from} to join the attack at {tile.Coord}.");
-            OnAbilityUsed?.Invoke(attacker.PlayerIndex, "taiko_drum", tile.Coord, tile.Coord);   // the Band drums
         }
 
         /// <summary>Phase 3 inputs: Attack and Defense Points of the participating units (Part 12 Lines 197-202).</summary>
@@ -3958,6 +3948,7 @@ namespace CrittersOfCalamity.Engine
 
             KaiserAfterBattle(pb);
             CockatriceAfterBattle(pb);
+            TaikoAfterBattle(pb);
 
             // (Attacking the Horde no longer makes the attacker Forage.)
             if (false)

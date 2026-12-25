@@ -102,8 +102,8 @@ namespace CrittersOfCalamity.Visuals
                 case "dredge": case "peddling": return new[] { "capybara_trader" };
                 case "capy_forage": return new[] { "capybara" };
                 case "taiko_drum": case "belly_drums": return new[] { "band_of_troublemakers" };
-                case "scampering": return new[] { "tanuki", "band_of_troublemakers" };
-                case "oh_shiny": case "gizzard": case "pass_shiny": return new[] { "cockatrice" };
+                case "scampering": case "switcheroo": return new[] { "tanuki", "band_of_troublemakers" };
+                case "oh_shiny": case "gizzard": case "gizzard_digest": case "pass_shiny": return new[] { "cockatrice" };
                 case "croak": return new[] { "toad_alchemist" };
                 case "taunt": case "war_axe_battle": return new[] { "curly_tail" };
                 case "loyalty": return new[] { "warband" };
@@ -192,6 +192,7 @@ namespace CrittersOfCalamity.Visuals
                 case "faith_authority":Fx(Spiral(c.Caster, gold, 10, 0.4f, 1.1f, 1.0f)); Fx(Flash(c.Caster, holy, 0.8f, 0.4f), 0.9f); break;
                 // ---- Trouble Making Tanukis
                 case "scampering":    Fx(Burst(c.At, Palette.FallenLeafTile, 12, 0.7f, 0.5f, 0.7f, 0.06f, leafy: true)); Fx(Rise(c.At, Palette.RuinStoneLight, 5, 0.4f, 0.6f, 0.07f), 0.1f); break;
+                case "switcheroo":    Fx(Burst(c.At, Palette.FallenLeafTile, 10, 0.6f, 0.5f, 0.6f, 0.06f, leafy: true)); if (c.HasB) Fx(Burst(c.At2, Palette.FallenLeafTile, 10, 0.6f, 0.5f, 0.6f, 0.06f, leafy: true), 0.15f); break;
                 case "belly_drums":   for (int k = 0; k < 4; k++) Fx(Shockwave(c.HasA ? c.A : c.CasterTile, Palette.TableOak, 0.9f, 0.35f, 0.07f), 0.28f * k); Fx(Burst(c.At, Palette.FallenLeafTile, 8, 0.6f, 0.3f, 0.5f, 0.05f, leafy: true), 0.9f); break;
                 case "summon_band":   Fx(Rise(c.At, Palette.RuinStoneLight, 8, 0.6f, 0.8f, 0.09f)); break;
                 case "taiko_drum":    for (int k = 0; k < 3; k++) { Fx(Shockwave(c.CasterTile, Palette.TableOak, 1.1f, 0.4f), 0.32f * k); Fx(Cone(c.Caster, c.At, Palette.EmberYellow, 1, 1.5f, 0.5f), 0.32f * k); } break;
@@ -290,6 +291,7 @@ namespace CrittersOfCalamity.Visuals
                 // ---- Cockatrice
                 case "oh_shiny":     Fx(Glint(c.At + Vector3.up * 0.45f * K, gold, 0.7f, 0.6f)); Fx(Flash(c.Caster, gold, 0.4f, 0.25f), 0.15f); Fx(Burst(c.At, Palette.FallenLeafTile, 10, 0.6f, 0.4f, 0.6f, 0.05f, leafy: true), 0.5f); break;   // the charge itself kicks up dust along its real route
                 case "gizzard":      Fx(Grind(c.Caster, new[] { new Color(0.86f, 0.12f, 0.20f), new Color(0.16f, 0.32f, 0.85f), new Color(0.12f, 0.75f, 0.40f) }, 1.1f)); Fx(Throw(c.Caster + Vector3.up * 0.4f * K, c.Caster + Vector3.up * 0.9f * K, 0.1f, 0.35f, r => MakeGem(r, gold, 0.12f), 180f, 0.4f), 1.05f); Fx(Glint(c.Caster + Vector3.up * 0.9f * K, gold, 0.6f, 0.5f), 1.35f); break;
+                case "gizzard_digest": Fx(Grind(c.Caster, new[] { new Color(0.12f, 0.75f, 0.40f) }, 0.8f)); Fx(Sparkle(c.Caster, new Color(0.45f, 0.95f, 0.55f)), 0.7f); break;
                 case "pass_shiny":   Fx(Throw(c.Caster, c.At + Vector3.up * 0.35f * K, 0.9f, 0.6f, r => MakeGem(r, gold, 0.11f), 720f, 0.2f)); Fx(Glint(c.At + Vector3.up * 0.4f * K, gold, 0.5f, 0.45f), 0.6f); break;
                 case "fortress_upgrade": Fx(Pillar(c.At, gold, 1.2f, 0.9f, 0.20f)); Fx(Burst(c.At, stone, 8, 0.5f, 0.6f, 0.7f, 0.06f, cube: true), 0.2f); Fx(Sparkle(c.At, gold), 0.6f); break;
                 case "return_kaiser": Fx(Spiral(c.At, gold, 10, 0.4f, 1.0f, 0.9f)); Fx(Flash(c.At, own, 0.7f, 0.4f), 0.8f); break;

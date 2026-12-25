@@ -297,7 +297,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         void RefreshPileBoxes(CrittersGameEngine e)
         {
             if (_pileBoxes == null) return;
-            var rows = new List<(string label, string sub, int n, string kind)>();
+            var rows = new List<(string label, string sub, int n, string kind, string effect)>();
             int goats = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.GoatCabal);
             int mice = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.Necromouser);
             int toads = e.Players.Count(x => x.Faction != null && x.Faction.Id == FactionId.ToadstoolApothecaries);
@@ -305,18 +305,21 @@ namespace CrittersOfCalamity.UI.Toolkit
             {
                 if (x.Faction == null) continue;
                 if (x.Faction.Id == FactionId.GoatCabal)
-                    rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged, "purgatory"));
+                    rows.Add(("Purgatory", (goats > 1 ? x.DisplayName + ": " : "") + "Goats purged", x.GoatPurged, "purgatory", null));
                 else if (x.Faction.Id == FactionId.Necromouser)
-                    rows.Add(("The Cauldron", (mice > 1 ? x.DisplayName + ": " : "") + "dead units brewing", x.NecromouserCauldronDeadCount, "cauldron"));
+                    rows.Add(("The Cauldron", (mice > 1 ? x.DisplayName + ": " : "") + "dead units brewing", x.NecromouserCauldronDeadCount, "cauldron", null));
                 else if (x.Faction.Id == FactionId.ToadstoolApothecaries)
-                    rows.Add(("Foraging Bag", (toads > 1 ? x.DisplayName + ": " : "") + "mushrooms for potions", x.ForagingBag, "foraging"));
+                    rows.Add(("Foraging Bag", (toads > 1 ? x.DisplayName + ": " : "") + "mushrooms for potions", x.ForagingBag, "foraging", null));
                 else if (x.Faction.Id == FactionId.PlatypusPapacy && (x.CrusadeActive || x.CrusadeTurnsRemaining > 0))
                 {
                     int turns = x.CrusadeActive ? x.CrusadeTurnsRemaining + 1 : x.CrusadeTurnsRemaining;
-                    rows.Add(("Crusade!", x.CrusadeActive ? "turns left" : "starts next turn", turns, "crusade"));
+                    // what the Crusade does, so nobody has to open the Papacy board to find out
+                    string effect = "Crusaders +1 Attack. +1 Authority for removing an enemy building, token or special unit. +1 Faith per battle won."
+                        + (x.PlatyPopeLevel >= 2 ? " Each enemy unit a Crusader removes gives 1 Authority." : "");
+                    rows.Add(("Crusade!", x.CrusadeActive ? "turns left" : "starts next turn", turns, "crusade", effect));
                 }
             }
-            string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n));
+            string key = string.Join("|", rows.Select(r => r.label + r.sub + r.n + r.effect));
             if (key == _pileKey) return;
             _pileKey = key;
             _pileBoxes.Clear();
@@ -329,6 +332,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 col.pickingMode = PickingMode.Ignore;
                 col.Add(Ui.Text(r.label, "pile-box__label", "t-strong"));
                 col.Add(Ui.Text(r.sub, "pile-box__sub"));
+                if (r.effect != null) col.Add(Ui.Text(r.effect, "pile-box__effect"));
                 box.Add(col);
                 box.Add(Ui.Text(r.n.ToString(), "pile-box__count", "t-number"));
                 _pileBoxes.Add(box);

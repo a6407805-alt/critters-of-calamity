@@ -75,14 +75,14 @@ namespace CrittersOfCalamity.UI.Toolkit
                 case FactionId.PlatypusPapacy: return 1;       // Faith, Pope levels and Crusades
                 case FactionId.FirestartingSquirrels: return 2;// fire placement and timing, Charcoal
                 case FactionId.BriaredFlower: return 2;        // Thorns economy and seed spreading
-                case FactionId.CarnivorousQueen: return 2;     // one big piece, Voracity, evolution
+                case FactionId.CarnivorousQueen: return 3;     // one big piece, Voracity, evolution, Larvae and Ensnared
                 case FactionId.Necromouser: return 2;          // Cauldron of Dead, Miasma, summons
                 case FactionId.TroubleMakingTanukis: return 1; // hidden traps, coins, Shrines
                 case FactionId.CapybaraCaravan: return 2;      // streams, Guests, the Trader
                 case FactionId.GoatCabal: return 3;            // Purgatory, demons and their bindings, Grimoire
                 case FactionId.GlacierKingdom: return 2;       // Glacier Tiles, walls, Snowfall and Avalanches
                 case FactionId.Kaiser: return 2;               // Fortress tiers, many unit types
-                case FactionId.Cockatrice: return 2;           // one piece, shinies, the Gizzard
+                case FactionId.Cockatrice: return 1;           // one piece, shinies, the Gizzard
                 case FactionId.ToadstoolApothecaries: return 2;// gardens, potions, poison, Rotten cards
                 case FactionId.ShrewdNegotiators: return 3;    // deals on other turns, hiring, the Ledger, the Split
             }

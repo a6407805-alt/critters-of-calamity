@@ -168,7 +168,8 @@ namespace CrittersOfCalamity.Model
                     S("Move", "Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further."),
                     S("Scampering", "Once per Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band."),
                     S("Summon the Band", "3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3)."),
-                    S("Taiko Drum", "When you attack on the Band's tile, before the dice: 1 Tanuki from your supply joins the battle from an adjacent forest or Fallen Leaves tile (never past 6 units)."),
+                    S("Taiko Drum", "1 Main action, with the Band on a tile with an enemy: a Tanuki runs in free from an adjacent forest or Fallen Leaves tile, the Band battles there, then the Band and its Tanukis slip to an adjacent tile you pick and may drop a Fallen Leaves tile on it."),
+                    S("Switcheroo", "Free, once per Main phase, with the Band or a Tanuki on the board: two of your Fallen Leaves tiles (flipped too) swap places."),
                     S("Recruit", "1 Tanuki at every Shrine.")
                 },
                 End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
@@ -234,7 +235,7 @@ namespace CrittersOfCalamity.Model
                     S("Light an Acorn Firestarter", "Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil)."),
                     S("Unquenchable Spirit", "1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal."),
                     S("Disruption", "At most 3 times per game: burn 1 of your resources and 1 Excavation card."),
-                    S("Pyromaniac", "Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
+                    S("Pyromaniac", "Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy: burn any 1 resource), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).")
                 },
                 End = new[]
                 {
@@ -275,7 +276,7 @@ namespace CrittersOfCalamity.Model
                     S("Passing Through", "The Trader never stops other players building or looting on his tile."),
                     S("Capybara Forage", "Once per turn, a Capybara on a stream draws a relic card."),
                     S("Riverkeeper", "With 2 Wallows: 1 Stone and 2 Gold, a 0/0/3 special unit. Capybaras on its tile get +1 Attack. Deceivers: a guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver, and so does every other guest of that faction: never a guest again, and the Riverkeeper can drown them."),
-                    S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Gracious Host (1 Wood: a player with no Guest places 1 of their basic units at one of your Wallows as a Guest) or Retribution (1 Gold, on a stream: the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority)."),
+                    S("Riverkeeper's Pact", "Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Gracious Host (1 Wood, once per turn and once per player each game: a player with no Guest places 1 of their basic units at one of your Wallows as a Guest) or Retribution (1 Gold, on a stream: the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority)."),
                     S("Recruit", "1 Capybara at every Wallow.")
                 },
                 End = new[] { S("Customary Greeting", "1 Authority if any player has a Guest (at most 1 per turn).") },
@@ -297,7 +298,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.BriaredFlower] = new Guide
             {
                 Description = "A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.",
-                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).",
+                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 or more tiles).",
                 Engine = "Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range."),
@@ -314,7 +315,7 @@ namespace CrittersOfCalamity.Model
                     S("Wither", "Once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
-                End = new[] { S("Pollination", "Count the tiles with your Saplings.") },
+                End = new[] { S("Pollination", "Saplings on 4 or more different tiles: 1 Authority.") },
                 Mechanics = new[]
                 {
                     S("Thorns", "Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage."),
@@ -370,12 +371,12 @@ namespace CrittersOfCalamity.Model
             [FactionId.CarnivorousQueen] = new Guide
             {
                 Description = "A lone predator that stalks stragglers, wraps them in silk and evolves through five stages as she feeds.",
-                Objective = "Ensnare enemy basic units on the Queen's tile (1 Feeding each) and evolve (3 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.",
+                Objective = "Ensnare enemy basic units on the Queen's tile (1 Feeding each) and evolve (4 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.",
                 Engine = "Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger (and 5% bigger) and drafts a Mutation. Stage 5 is Pinnacle. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.",
                 Draw = new[]
                 {
                     S("Hatching", "Every Ensnared becomes one of your Larvae."),
-                    S("Survival of the Fittest", "In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation."),
+                    S("Survival of the Fittest", "In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 4 Authority and 5 Voracity, and draft a Mutation."),
                     S("Swarm", "Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae."),
                     S("Thoracic Hinges (mutation)", "Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.")
                 },
@@ -453,7 +454,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "On a ruin with no building and no enemy units: 1 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 1 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority."),
+                    S("Build a Fortress", "On a ruin with no building and no enemy units: 2 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 2 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count)."),
                     S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
                     S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
@@ -501,6 +502,7 @@ namespace CrittersOfCalamity.Model
                     S("Oh Shiny!", "Move action, once per turn: within 3 tiles of a shiny, charge up to 2 tiles, ending closer to the nearest shiny (3 tiles toward a Targeted unit). You choose the route. Every enemy unit without a shiny on the tiles you pass through and where you land is pushed to a random adjacent tile."),
                     S("Impulsive", "Free, after any of your moves: eat a Shiny Token with no enemies on it; if enemies are there, or a unit holds a shiny, start a free battle and eat the shiny if you win."),
                     S("The Gizzard", "Each gem in it feeds you: Ruby +1 Attack, Lapis +1 Defense, Emerald +1 HP, Topaz +1 move. Free, once per Main phase, spend a set (losing those bonuses): 2 different gems for Gem Fever (one more Oh Shiny!), 3 different for Confounding Glare (push every enemy within 2 tiles, not holders), 2 the same for Bird Brain (rampage up to 3 tiles on your route, peck 1 enemy unit for 1 HP, push the rest aside)."),
+                    S("Digest", "Free: consume any 1 gem in the Gizzard (losing its bonus) to heal the Cockatrice 1 HP."),
                     S("Hatch (Recruit)", "Remove your Egg and place the Cockatrice on its tile at 0/0/3.")
                 },
                 End = new[] { S("Cleanup", "Keep at most 6 relic cards and 6 resources.") },
@@ -544,7 +546,7 @@ namespace CrittersOfCalamity.Model
                 Mechanics = new[]
                 {
                     S("Poison counters", "At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Herbalist are immune."),
-                    S("Rotten cards", "14 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost."),
+                    S("Rotten cards", "12 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost."),
                     S("Rotten Relics in the Excavation Area", "Each one that turns up there is worth 1 Authority to you. Nobody can unearth it; it rots away at the end of the round.")
                 },
                 OffTurn = new[]

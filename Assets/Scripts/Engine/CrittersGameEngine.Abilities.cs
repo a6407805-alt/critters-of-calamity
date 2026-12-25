@@ -578,7 +578,7 @@ namespace CrittersOfCalamity.Engine
             { "warband", new[] { "loyalty" } }, { "curly_tail", new[] { "taunt", "war_axe_battle" } },
             { "millions", new[] { "gluttony" } }, { "king_of_the_millions", new[] { "rabbit_hill" } },
             { "crusader", new[] { "holy_relic" } },
-            { "tanuki", new[] { "scampering" } }, { "band_of_troublemakers", new[] { "belly_drums" } },
+            { "tanuki", new[] { "scampering", "switcheroo" } }, { "band_of_troublemakers", new[] { "belly_drums", "taiko_drum", "switcheroo" } },
             { "skeleton", new[] { "bad_news" } }, { "the_bloat", new[] { "necrosis" } },
             { "squirrel", new[] { "craft_firestarter", "firestarter" } }, { "pyromaniac", new[] { "flameweaver", "pyromancy" } },
             { "capybara", new[] { "capy_forage" } }, { "capybara_trader", new[] { "peddling", "dredge" } },
@@ -1067,7 +1067,8 @@ namespace CrittersOfCalamity.Engine
                 return d >= 1 && d <= 3 && t.Units.Any(u => u.OwnerPlayerIndex == me && u.Definition.Id == "tanuki" && !u.IsTrapped && !u.CannotMoveThisTurn) &&
                        CanAddUnitToTile(bt, me);
             };
-            // (Taiko Drum is no longer an ability: since 0.8.16 it goes off when the Tanukis attack on the Band's tile)
+            // Taiko Drum (an action again since 0.8.21) and Switcheroo
+            AddTanukiDrum(L, p, me);
         }
 
         /// <summary>Bursting Into Bloom's 1 HP hit; removing the unit scores 1 Authority (once per turn).</summary>
@@ -1088,7 +1089,7 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "necrosis", Name = "Necrosis (explode a Bloat)", Phase = TurnPhase.DrawPhase, Target = AbilityTarget.Tile,
-                Summary = "Draw phase only: explode a Bloat. It deals 1 HP to every enemy unit on its tile. Locket of Memory: also the adjacent tiles. Ring of Favor: +2 Authority and a Miasma Tile there, replacing any tile already there. A Bloat on a Glacier Tile can still explode." +
+                Summary = "Draw phase only: explode a Bloat. It deals 1 HP to every enemy unit on its tile. Locket of Memory: also the adjacent tiles. Ring of Favor: +1 Authority and a Miasma Tile there, replacing any tile already there. A Bloat on a Glacier Tile can still explode." +
                           BloatGearNote(p),
                 Prompt1 = "Click a tile with your Bloat. Red tiles show where its explosion hits.",
                 // a Bloat frozen on a Glacier Tile can still explode (Necrosis works on Glacier Tiles)
@@ -1118,7 +1119,7 @@ namespace CrittersOfCalamity.Engine
                         }
                     if (ring)
                     {
-                        AwardAuthority(me, 2, "Ring of Favor explosion");
+                        AwardAuthority(me, 1, "Ring of Favor explosion");
                         // the Miasma Tile replaces whatever tile is there, even another faction's unique tile
                         if (!IsMiasma(t) && MiasmaTilesLeft(pl) > 0)
                         {
@@ -1353,21 +1354,25 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "pyromancy", Name = "Pyromancy", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Burn 1 Wood and 1 Gold to place a Fire Tile on the Pyromaniac's tile.",
+                Summary = "Burn any 1 resource to place a Fire Tile on the Pyromaniac's tile.",
                 Check = pl =>
                 {
                     var t = TileOf(pl, "pyromaniac");
                     if (t == null) return "The Pyromaniac isn't on the board.";
                     if (!CanTakeFireTile(t)) return "The Pyromaniac's tile can't take a Fire Tile.";
                     if (FireTilesLeft(pl) <= 0) return "All 6 Fire Tiles are on the board.";
-                    return CanAfford(pl, new ResourceCost(wood: 1, gold: 1)) ? null : "Needs 1 Wood and 1 Gold.";
+                    return PyromancyFuel(pl).Count > 0 ? null : "Needs 1 resource to burn.";
                 },
+                Choices = (pl, a, b) => PyromancyFuel(pl).Select(r => $"Burn 1 {r}").ToList(),
                 Run = (pl, a, b, o) =>
                 {
                     var t = TileOf(pl, "pyromaniac");
-                    foreach (var r in new[] { ResourceType.Wood, ResourceType.Gold }) { pl.ResourcePile.Remove(r); BurnedResources.Add(r); }
+                    var fuel = PyromancyFuel(pl);
+                    if (t == null || fuel.Count == 0) return false;
+                    var r = fuel[Mathf.Clamp(o, 0, fuel.Count - 1)];
+                    pl.ResourcePile.Remove(r); BurnedResources.Add(r);
                     PlaceFireTile(t, me);
-                    Log($"Pyromancy set the Pyromaniac's tile {t.Coord} on fire.");
+                    Log($"Pyromancy burned 1 {r} and set the Pyromaniac's tile {t.Coord} on fire.");
                     return true;
                 }
             });
@@ -1533,10 +1538,14 @@ namespace CrittersOfCalamity.Engine
         public static readonly (string Id, string Name, ResourceCost Cost, string Text)[] RiverkeeperGearCards =
         {
             ("deluge", "Deluge", new ResourceCost(stone: 1), "Free action, once per Main phase: turn the Riverkeeper's tile into a river tile (any tile, even one with another faction's unique tile)."),
-            ("gracious_host", "Gracious Host", new ResourceCost(wood: 1), "Free, once per Main phase: choose a player who has no Guest. They place 1 of their basic units at one of your Wallows (their choice), and it becomes a Guest."),
+            ("gracious_host", "Gracious Host", new ResourceCost(wood: 1), "Free, once per turn: choose a player who has no Guest and whom you haven't invited yet this game (each player once per game). They place 1 of their basic units at one of your Wallows (their choice), and it becomes a Guest."),
             ("retribution", "Retribution", new ResourceCost(gold: 1), "Free, once per turn, while the Riverkeeper stands on a stream tile: drown 1 basic Deceiver on his tile (it loses 1 HP) and gain 1 Authority."),
         };
         public static string RiverkeeperGearName(string id) => RiverkeeperGearCards.FirstOrDefault(g => g.Id == id).Name ?? id;
+
+        /// <summary>The resources Pyromancy can burn: any 1 the player holds (Rotten cards can't be spent).</summary>
+        List<ResourceType> PyromancyFuel(PlayerState pl) =>
+            new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal }.Where(r => pl.ResourcePile.Contains(r)).ToList();
 
         /// <summary>The basic unit a player sends as a Gracious Host guest (null for a faction without one).</summary>
         internal string GuestBasicId(PlayerState x) =>
@@ -1599,14 +1608,14 @@ namespace CrittersOfCalamity.Engine
             });
 
             // Gracious Host: invite a player with no Guest to send 1 basic unit to a Wallow, as a Guest
-            Func<List<PlayerState>> hostable = () => Players.Where(x => x != p && x.Faction != null && !AllUnits.Any(u => u.OwnerPlayerIndex == x.PlayerIndex && u.IsGuest) &&
+            Func<List<PlayerState>> hostable = () => Players.Where(x => x != p && x.Faction != null && !p.GraciousHostInvited.Contains(x.PlayerIndex) && !AllUnits.Any(u => u.OwnerPlayerIndex == x.PlayerIndex && u.IsGuest) &&
                                                                     GuestBasicId(x) != null && UnitSupplyLeft(x, GuestBasicId(x)) > 0 && HostWallows(x).Count > 0).ToList();
             L.Add(new AbilitySpec
             {
                 Id = "rk_gracious_host", Name = "Gracious Host (Riverkeeper)", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Free, once per Main phase: choose a player who has no Guest. They place 1 of their basic units from their supply at one of your Wallows (their choice), and it becomes a Guest.",
-                Check = pl => !hasGear("gracious_host") ? "The Riverkeeper isn't wearing Gracious Host." : Uses("rk_gracious_host") > 0 ? "Already used this Main phase." :
-                              hostable().Count == 0 ? "No player without a Guest can send a basic unit to one of your Wallows." : null,
+                Summary = "Free, once per turn: choose a player who has no Guest and whom you haven't invited yet this game (each player once per game). They place 1 of their basic units from their supply at one of your Wallows (their choice), and it becomes a Guest.",
+                Check = pl => !hasGear("gracious_host") ? "The Riverkeeper isn't wearing Gracious Host." : Uses("rk_gracious_host") > 0 ? "Already used this turn." :
+                              hostable().Count == 0 ? "No player you haven't invited yet this game, and with no Guest, can send a basic unit to one of your Wallows." : null,
                 Choices = (pl, a, b) => hostable().Select(x => $"Invite {x.DisplayName}").ToList(),
                 Run = (pl, a, b, o) =>
                 {
@@ -1614,6 +1623,7 @@ namespace CrittersOfCalamity.Engine
                     if (o < 0 || o >= list.Count) return false;
                     var guest = list[o];
                     MarkUsed("rk_gracious_host");
+                    pl.GraciousHostInvited.Add(guest.PlayerIndex);
                     var c = NewChoice("gracious_host", guest.PlayerIndex, "Gracious Host",
                         $"{pl.DisplayName}'s Riverkeeper invites you in: click one of their Wallows. 1 of your basic units comes out there as a Guest (+1 Defense while it stays one).");
                     c.Tiles = HostWallows(guest); c.CanSkip = false; c.OtherPlayer = me;

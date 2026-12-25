@@ -346,7 +346,7 @@ namespace CrittersOfCalamity.Multiplayer
                     Mix(p.PlatypusFaith); Mix(p.PlatyPopeLevel); Mix(p.CrusadeTurnsRemaining);
                     Mix(p.NecromouserCauldronDeadCount);
                     Mix(p.PurchasedTradedGoods.Count); Mix(p.HorseHairBrushReady ? 1 : 0);
-                    Mix(p.GoatPurged); Mix(p.Grimoire.Count); Mix(p.SubservienceTurnsLeft * 10 + p.SubservienceRestriction);
+                    Mix(p.GoatPurged); Mix(p.LastFortressCraftRound); Mix(p.GraciousHostInvited.Count); Mix(p.Grimoire.Count); Mix(p.SubservienceTurnsLeft * 10 + p.SubservienceRestriction);
                     foreach (var kv in p.DemonStates.OrderBy(k => k.Key, StringComparer.Ordinal)) Mix(kv.Value);
                     Mix(p.DemonsEverSummoned.Count); Mix(p.DisruptionsUsed);
                     Mix(p.QueenStage); Mix(p.QueenVoracity); Mix(p.QueenFeeding); Mix(p.QueenMutations.Count);

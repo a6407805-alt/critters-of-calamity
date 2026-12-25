@@ -157,7 +157,7 @@ namespace CrittersOfCalamity.Engine
             var p = Players[c.PlayerIndex];
             bool skip = option == ChooseSkip;
 
-            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip) || ResolveRoadChoice(c, p, option, tile, skip) || ResolveKaiserChoice(c, p, option, tile, skip) || ResolveCockatriceChoice(c, p, option, tile, skip) || ResolveNegotiatorChoice(c, p, option, tile, skip) || ResolveQuarryChoice(c, p, option))
+            if (ResolveGoatChoice(c, p, option, tile, skip) || ResolveQueenChoice(c, p, option, tile, skip) || ResolveGlacierChoice(c, p, option, tile, skip) || ResolveRoadChoice(c, p, option, tile, skip) || ResolveKaiserChoice(c, p, option, tile, skip) || ResolveCockatriceChoice(c, p, option, tile, skip) || ResolveTanukiDrumChoice(c, p, option, tile, skip) || ResolveNegotiatorChoice(c, p, option, tile, skip) || ResolveQuarryChoice(c, p, option))
             { OpenNextQueuedChoice(); OnStateChanged?.Invoke(); return true; }
 
             switch (c.Kind)
