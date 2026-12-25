@@ -533,9 +533,9 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "scaphism", Name = "Scaphism", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
-                    Summary = "Free: with the Queen on a tile with your Ensnared or Larvae, remove 1 of them there. The Queen gains 2 Voracity and you gain 1 Authority.",
+                    Summary = "Free, once per turn: with the Queen on a tile with your Ensnared or Larvae, remove 1 of them there. The Queen gains 2 Voracity and you gain 1 Authority.",
                     Prompt1 = "Click the Queen's tile (it needs your Ensnared or Larvae).",
-                    Check = pl => needQueen() ?? (!Board.Values.Any(t => t.Units.Any(IsQueen) && t.Units.Any(x => x.OwnerPlayerIndex == me) && (Has(t, pl, "ensnared") || Has(t, pl, "larvae")))
+                    Check = pl => needQueen() ?? (Uses("scaphism") > 0 ? "Already used Scaphism this turn." : !Board.Values.Any(t => t.Units.Any(IsQueen) && t.Units.Any(x => x.OwnerPlayerIndex == me) && (Has(t, pl, "ensnared") || Has(t, pl, "larvae")))
                                   ? "The Queen must be on a tile with your Ensnared or Larvae." : null),
                     Legal1 = (pl, t) => t.Units.Any(x => x.OwnerPlayerIndex == me && IsQueen(x)) && (Has(t, pl, "ensnared") || Has(t, pl, "larvae")),
                     Choices = (pl, a2, b2) =>
@@ -556,6 +556,7 @@ namespace CrittersOfCalamity.Engine
                         string kind = kinds[Mathf.Clamp(o, 0, kinds.Count - 1)];
                         var u = t.Units.First(x => x.OwnerPlayerIndex == me && x.Definition.Id == kind);
                         t.Units.Remove(u);   // free: no Main phase action
+                        MarkUsed("scaphism");
                         GainVoracity(pl, 2, "Scaphism");
                         AwardAuthority(me, 1, "Scaphism");
                         Log($"{pl.DisplayName}'s Queen fed on an {u.Definition.Name} at {a2} (Scaphism): +2 Voracity and 1 Authority.");

@@ -2307,9 +2307,9 @@ namespace CrittersOfCalamity.Engine
                     if (t.EffectiveTerrain != TileTerrainType.Ruin) { reason = "A Fortress goes on a ruin tile."; return false; }
                     // the ruin must be held: one of the Consul's units on it and no enemy units (the Consul himself needn't be there)
                     if (t.Units.Any(u => u.OwnerPlayerIndex != p.PlayerIndex)) { reason = "The ruin must be clear of enemy units to build a Fortress."; return false; }
-                    // with none of your units there you can still claim the ruin, for 1 Wood and 1 Stone
+                    // with none of your units there you can still claim the ruin, for 2 Stone
                     if (!t.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex) && !CanAfford(p, FortressClaimCost))
-                    { reason = "With none of your units on the ruin, a Fortress costs 1 Wood and 2 Stone."; return false; }
+                    { reason = "A Fortress costs 2 Stone."; return false; }
                     return true;
                 case BuildingType.PricklyThicket:
                     if (!forest) { reason = "A Prickly Thicket goes on a forest tile."; return false; }
@@ -2360,8 +2360,8 @@ namespace CrittersOfCalamity.Engine
             return pool.Where(u => UnitSupplyLeft(p, u.Id) > 0).ToList();
         }
 
-        /// <summary>The Chicken Consul claiming an empty ruin with none of his units on it: 1 Wood and 2 Stone.</summary>
-        public static ResourceCost FortressClaimCost => new ResourceCost(wood: 1, stone: 2);
+        /// <summary>The Chicken Consul claiming an empty ruin with none of his units on it: 2 Stone, the same as any Fortress.</summary>
+        public static ResourceCost FortressClaimCost => new ResourceCost(stone: 2);
 
         /// <summary>The Chicken Consul crafts a Fortress at most once every this many rounds (the one placed in setup doesn't count).</summary>
         public const int FortressCraftEveryRounds = 2;
@@ -2377,7 +2377,7 @@ namespace CrittersOfCalamity.Engine
             bool comeback = QualifiesForComeback(p);
             var cost = (p.Faction.Id == FactionId.PlatypusPapacy || comeback) ? ComebackCost : p.Faction.PrimaryBuildingCost;
             bool claim = !comeback && p.Faction.Id == FactionId.Kaiser && !tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex);
-            if (claim) cost = FortressClaimCost;   // no unit of his on the ruin: 1 Wood and 2 Stone
+            if (claim) cost = FortressClaimCost;   // no unit of his on the ruin: 2 Stone
             SpendResources(p, cost);
             // Glacier comeback: the Igloo needs ice under it
             if (comeback && p.Faction.Id == FactionId.GlacierKingdom && !IsGlacier(tile)) PlaceGlacierTile(p, targetCoord);
@@ -3752,7 +3752,9 @@ namespace CrittersOfCalamity.Engine
                             var tanukiPlayer = Players[pb.QuickFeetEligiblePlayerIndex];
                             AskBattleDecision(BattleDecisionKind.QuickFeet, tanukiPlayer, "Quick Feet",
                                 $"Your Tanuki units at {tile.Coord} took damage.\n" +
-                                "Scatter your remaining units on that tile to adjacent tiles with no enemy units and place 1 Fallen Leaves tile?");
+                                (IsTaikoBattle(pb, tanukiPlayer)
+                                    ? "Place 1 random Fallen Leaves tile? (In a Taiko Drum battle your units don't scatter: the Band still moves them afterwards.)"
+                                    : "Scatter your remaining units on that tile to adjacent tiles with no enemy units and place 1 Fallen Leaves tile?"));
                         }
                         break;
 
@@ -3869,6 +3871,8 @@ namespace CrittersOfCalamity.Engine
                 .Where(n => Board.ContainsKey(n) && !Board[n].Units.Any(u => u.OwnerPlayerIndex != tanukiPlayer.PlayerIndex))
                 .Select(n => Board[n])
                 .ToList();
+            // in a Taiko Drum battle nobody scatters (the Band moves them all afterwards): Quick Feet only places a random Fallen Leaves tile
+            if (IsTaikoBattle(pb, tanukiPlayer)) { TaikoQuickFeetLeaf(tile, tanukiPlayer); return; }
             var movers = tile.Units.Where(u => u.OwnerPlayerIndex == tanukiPlayer.PlayerIndex).ToList();
             if (safeTiles.Count == 0 || movers.Count == 0) return;
 

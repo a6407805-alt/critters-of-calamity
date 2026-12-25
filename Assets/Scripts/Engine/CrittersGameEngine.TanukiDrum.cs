@@ -100,6 +100,21 @@ namespace CrittersOfCalamity.Engine
             TaikoRetreat();
         }
 
+        /// <summary>Whether this battle is the Tanukis' own Taiko Drum battle.</summary>
+        bool IsTaikoBattle(PendingBattleState pb, PlayerState tanuki) =>
+            _taikoSeat >= 0 && tanuki != null && tanuki.PlayerIndex == _taikoSeat && pb != null && pb.Tile != null && pb.Tile.Coord.Equals(_taikoTile);
+
+        /// <summary>Quick Feet in a Taiko Drum battle: 1 random Fallen Leaves tile on the battle tile, or else on an adjacent forest tile.</summary>
+        void TaikoQuickFeetLeaf(HexTileState tile, PlayerState p)
+        {
+            if (p.FallenLeavesStack.Count == 0) { Log($"Quick Feet: {p.DisplayName} has no Fallen Leaves tiles left."); return; }
+            var spot = CanTakeForestOverlay(tile) ? tile
+                : tile.Coord.GetNeighbors().Where(n => Board.ContainsKey(n)).Select(n => Board[n]).FirstOrDefault(CanTakeForestOverlay);
+            if (spot == null) { Log("Quick Feet: no forest tile there could take a Fallen Leaves tile."); return; }
+            PlaceOverlayTile(spot.Coord, FactionOverlayTileType.FallenLeaf_Unflipped, p.PlayerIndex);
+            Log($"Quick Feet! {p.DisplayName} placed a Fallen Leaves tile at {spot.Coord} (Taiko Drum battle: no scatter).");
+        }
+
         List<UnitInstance> TaikoMovers(HexTileState t, int seat) =>
             t.Units.Where(u => u.OwnerPlayerIndex == seat && u.CurrentHP > 0 && (u.Definition.Id == "band_of_troublemakers" || u.Definition.Id == "tanuki") && CanBeMovedByEnemyEffect(u)).ToList();
 

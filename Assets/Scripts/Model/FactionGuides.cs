@@ -182,7 +182,7 @@ namespace CrittersOfCalamity.Model
                 OffTurn = new[]
                 {
                     S("Fallen Leaves flip", "When an enemy group ends a move on a hidden Fallen Leaves tile, it flips. A Trap Leaf stops those units moving for the rest of that turn and their next turn; a Prank Leaf drops a Coin Token there."),
-                    S("Quick Feet", "When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind."),
+                    S("Quick Feet", "When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind. In a Taiko Drum battle they don't scatter: you just place 1 random Fallen Leaves tile."),
                     S("No Honor Amongst Troublemakers", "If the Band is removed, it splits into up to 3 Tanukis on the forest and Fallen Leaves tiles around it.")
                 },
                 Watch = "An unguarded Shrine is easy Authority for enemies. Keep a Tanuki on it or nearby.",
@@ -454,7 +454,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "On a ruin with no building and no enemy units: 2 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 2 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count)."),
+                    S("Build a Fortress", "On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count)."),
                     S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
                     S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
