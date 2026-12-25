@@ -258,7 +258,8 @@ A turn, phase by phase
  • Move: Tanukis pick up Coins on their tile (up to 2) and carry them. Moves that end on Fallen Leaves go 1 tile further.
  • Scampering: Once per Main phase: a random Fallen Leaves tile on a forest tile with a Tanuki or the Band.
  • Summon the Band: 3 Tanukis on one tile and 1 Gold: they become A Band of Troublemakers (2/2/3).
- • Taiko Drum: When you attack on the Band's tile, before the dice: 1 Tanuki from your supply joins the battle from an adjacent forest or Fallen Leaves tile (never past 6 units).
+ • Taiko Drum: 1 Main action, with the Band on a tile with an enemy: a Tanuki runs in free from an adjacent forest or Fallen Leaves tile, the Band battles there, then the Band and its Tanukis slip to an adjacent tile you pick and may drop a Fallen Leaves tile on it.
+ • Switcheroo: Free, once per Main phase, with the Band or a Tanuki on the board: two of your Fallen Leaves tiles (flipped too) swap places.
  • Recruit: 1 Tanuki at every Shrine.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -266,7 +267,7 @@ A turn, phase by phase
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Fallen Leaves flip: When an enemy group ends a move on a hidden Fallen Leaves tile, it flips. A Trap Leaf stops those units moving for the rest of that turn and their next turn; a Prank Leaf drops a Coin Token there.
- • Quick Feet: When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind.
+ • Quick Feet: When 1 HP or more is dealt to your Tanukis on a tile with 2 or more Tanukis, the survivors scatter to adjacent tiles with no enemy units and leave a Fallen Leaves tile behind. In a Taiko Drum battle they don't scatter: you just place 1 random Fallen Leaves tile.
  • No Honor Amongst Troublemakers: If the Band is removed, it splits into up to 3 Tanukis on the forest and Fallen Leaves tiles around it.
 
 
@@ -356,7 +357,7 @@ A turn, phase by phase
  • Light an Acorn Firestarter: Once per turn: a Fire Tile on a forest tile with a Squirrel (or any tile with Oil).
  • Unquenchable Spirit: 1 action: a Squirrel on a Fire Tile loots it for 1 Charcoal.
  • Disruption: At most 3 times per game: burn 1 of your resources and 1 Excavation card.
- • Pyromaniac: Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
+ • Pyromaniac: Summoned free on a Fire Tile while 2 or more Fire Tiles are on the board. Immune to fire, places fires (Pyromancy: burn any 1 resource), moves them (Flameweaver) and spills Oil (1 Charcoal: an Oil Token on a tile next to him; that tile can become a Fire Tile whatever it is).
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
  • Fire Tiles burn: Each one burns a building or token, drives out enemy units (1 HP to each that ends on a Fire, forest or ruin tile), spreads once in its life to an adjacent forest or Oil tile, and burns the top resource.
@@ -404,7 +405,7 @@ A turn, phase by phase
  • Passing Through: The Trader never stops other players building or looting on his tile.
  • Capybara Forage: Once per turn, a Capybara on a stream draws a relic card.
  • Riverkeeper: With 2 Wallows: 1 Stone and 2 Gold, a 0/0/3 special unit. Capybaras on its tile get +1 Attack. Deceivers: a guest that destroys a Wallow, attacks a Capybara unit or deals damage to one becomes a Deceiver, and so does every other guest of that faction: never a guest again, and the Riverkeeper can drown them.
- • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Gracious Host (1 Wood: a player with no Guest places 1 of their basic units at one of your Wallows as a Guest) or Retribution (1 Gold, on a stream: the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority).
+ • Riverkeeper's Pact: Once per turn with the Riverkeeper on the board, buy 1 of his gear: Deluge (1 Stone, his tile becomes a river), Gracious Host (1 Wood, once per turn and once per player each game: a player with no Guest places 1 of their basic units at one of your Wallows as a Guest) or Retribution (1 Gold, on a stream: the Riverkeeper drowns a basic Deceiver on his tile for 1 HP, +1 Authority).
  • Recruit: 1 Capybara at every Wallow.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -436,7 +437,7 @@ Briared Flower (difficulty 4 of 10)
 A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.
 
 Objective
-Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 tiles, 2 at 7).
+Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 or more tiles).
 
 How it fits together
 Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.
@@ -461,7 +462,7 @@ A turn, phase by phase
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
- • Pollination: Count the tiles with your Saplings.
+ • Pollination: Saplings on 4 or more different tiles: 1 Authority.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Last Gasp: If the Blooming Briar is removed at 0 Thorns, it deals 1 HP to an enemy unit on its tile and a Thorned Sapling sprouts on an adjacent forest or Fallen Leaves tile.
@@ -537,7 +538,7 @@ Carnivorous Queen (difficulty 7 of 10)
 A lone predator that stalks stragglers, wraps them in silk and evolves through five stages as she feeds.
 
 Objective
-Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Feeding each) and evolve (3 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.
+Reach 30 Authority first. Ensnare enemy basic units on the Queen's tile (1 Feeding each) and evolve (4 Authority each time). Law of Nature turns your own Larvae into healing, Feeding and Voracity, so you evolve sooner.
 
 How it fits together
 Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves in your Draw phase, which refills 5 Voracity, makes her stronger (and 5% bigger) and drafts a Mutation. Stage 5 is Pinnacle. Recruit lays Eggs at your Chrysalises, Swarm hatches Eggs into Larvae, and Ensnared units hatch into Larvae too. Larvae feed Law of Nature, Verdant Voracity and Darwinism. The Queen moves 2 forest tiles per Move action when she goes alone.
@@ -545,7 +546,7 @@ Ensnaring costs Voracity and fills Feeding. At 2, 4, 7 and 9 Feeding she evolves
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
  • Hatching: Every Ensnared becomes one of your Larvae.
- • Survival of the Fittest: In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 3 Authority and 5 Voracity, and draft a Mutation.
+ • Survival of the Fittest: In your Draw phase, at 2, 4, 7 or 9 Feeding and only while the Queen is on the board: evolve, gain 4 Authority and 5 Voracity, and draft a Mutation.
  • Swarm: Once (twice with Thoracic Hinges): an Egg Token becomes a Larvae.
  • Thoracic Hinges (mutation): Once per turn (Draw or Excavation): discard any 1 resource for an Egg Token on the Queen's tile.
 
@@ -651,7 +652,7 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Build a Fortress: On a ruin with no building and no enemy units: 1 Stone if one of your units is there (the Consul needn't be), or 1 Wood and 1 Stone to claim it with none of your units there. It starts at tier 1 and you gain 2 Authority.
+ • Build a Fortress: On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count).
  • Upgrade a Fortress: Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority.
  • Return the Consul: If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.
 
@@ -713,6 +714,7 @@ A turn, phase by phase
  • Oh Shiny!: Move action, once per turn: within 3 tiles of a shiny, charge up to 2 tiles, ending closer to the nearest shiny (3 tiles toward a Targeted unit). You choose the route. Every enemy unit without a shiny on the tiles you pass through and where you land is pushed to a random adjacent tile.
  • Impulsive: Free, after any of your moves: eat a Shiny Token with no enemies on it; if enemies are there, or a unit holds a shiny, start a free battle and eat the shiny if you win.
  • The Gizzard: Each gem in it feeds you: Ruby +1 Attack, Lapis +1 Defense, Emerald +1 HP, Topaz +1 move. Free, once per Main phase, spend a set (losing those bonuses): 2 different gems for Gem Fever (one more Oh Shiny!), 3 different for Confounding Glare (push every enemy within 2 tiles, not holders), 2 the same for Bird Brain (rampage up to 3 tiles on your route, peck 1 enemy unit for 1 HP, push the rest aside).
+ • Digest: Free: consume any 1 gem in the Gizzard (losing its bonus) to heal the Cockatrice 1 HP.
  • Hatch (Recruit): Remove your Egg and place the Cockatrice on its tile at 0/0/3.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
@@ -776,7 +778,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 Words to know
  • Poison counters: At the start of a player's Draw phase, each of their units with 3 or more counters takes 1 HP and loses 3. A unit removed that way is worth 2 Authority to you. Frogs and the Herbalist are immune.
- • Rotten cards: 14 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost.
+ • Rotten cards: 12 Rotten Relics and 8 Rotten Resources. When another player draws one, a random unit of theirs gains 1 poison counter and you gain 1 Authority. They can't be unearthed, assembled, disassembled or spent and count toward the limits. A Rotten Resource you draw is discarded and redrawn; a Rotten Relic you draw stays in your hand for Compost.
  • Rotten Relics in the Excavation Area: Each one that turns up there is worth 1 Authority to you. Nobody can unearth it; it rots away at the end of the round.
 
 Watch out
