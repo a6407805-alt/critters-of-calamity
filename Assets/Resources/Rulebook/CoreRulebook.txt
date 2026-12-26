@@ -27,7 +27,7 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 
 3. Main. Take 3 actions, any mix, repeats allowed: Move, Battle, Loot, Recruit. Abilities called free don't use an action.
 
-4. End. First you may Quarry (free, once per turn): mark a ruin where you have a unit and no enemy unit stands. If one of your units is still on it at the start of your next Excavation phase, you draw 1 relic card. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 resources (you pick which go back) and 6 relic cards (crafted cards count), and the Excavation Area refills to 5.
+4. End. First you may Quarry (free, once per turn): mark a ruin where you have a unit and no enemy unit stands. If one of your units is still on it at the start of your next Excavation phase, you draw 1 relic card. Each ruin can be quarried only twice per game. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 resources (you pick which go back) and 6 relic cards (crafted cards count), and the Excavation Area refills to 5.
 
 Press End Phase to move on to the next phase, or the red End Turn button to finish the whole turn.
 
@@ -104,7 +104,7 @@ Battles you start and win raise Momentum, and Pillage pays you a resource for ea
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
- • Draw: You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.
+ • Draw: You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 2 HP and 1 Warband.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
  • Forge: Once per Excavation phase, pay Gold to forge a golden item onto Curly Tail: Sword (1 Gold, +1 Attack), Chest Plate (1 Gold, +2 Defense), War Axe, Gauntlet, Crown (2 Gold each). Each is worth 2 Authority the first time.
@@ -121,7 +121,7 @@ A turn, phase by phase
  • Meters: At the end of your Main phase Thirst for Glory goes up, then Curly Tail eats resources equal to his Hunger, then Hunger goes up. If you can't feed him, he loses 2 Momentum and 2 Thirst for Glory, and Hunger drops to 0.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Strategic Retreat: If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase.
+ • Strategic Retreat: If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 2 HP with 1 Warband on a War Party at the start of your next Draw phase.
  • Winning on defense: Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started.
 
 
@@ -290,7 +290,7 @@ Necro-mouser (difficulty 6 of 10)
 A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.
 
 Objective
-Reach 30 Authority first. Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1 or 3 Authority when summoned.
+Reach 30 Authority first. Hold Dead in your Cauldron (1 Authority each End phase with 2 or more Dead) and spend them on special units worth 1 Authority when summoned.
 
 How it fits together
 Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).
@@ -305,17 +305,17 @@ A turn, phase by phase
 3. Main phase  You have 3 actions: Move, Battle, Loot or Recruit, in any mix. Abilities marked free don't use one.
  • Arise: Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile.
  • Spread the Bad News: Once per turn: remove a Skeleton to put a Miasma Tile where it stood.
- • Necromancy: Once per turn, with the Necromouser on the board: Bloat (1 Dead, 1 Authority), Vanguard (3 Dead, 3 Authority) or Brute (3 Dead, 3 Authority).
+ • Necromancy: Once per turn, with the Necromouser on the board: Bloat (1 Dead), Vanguard (3 Dead) or Brute (3 Dead), each for 1 Authority.
  • Equipment: Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile.
  • Battle: Fight near Miasma, where every removal fills the Cauldron.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
- • Undead Shackles: 1 Authority for every 2 Dead in the Cauldron, at most 2.
+ • Undead Shackles: 1 Authority if the Cauldron holds 2 or more Dead (never more than 1).
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • The Cauldron: Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron.
  • Necromouser awakens: The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile.
- • Cowardice: If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose and places up to 3 Miasma Tiles on the adjacent tiles you choose. The player who knocked him down scores 1 Authority, and removing any of his summons scores 1.
+ • Cowardice: If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose, loses 3 Dead from the Cauldron and places up to 2 Miasma Tiles on the adjacent tiles you choose. The player who knocked him down scores 1 Authority, and removing any of his summons scores 1.
 
 
 Words to know
@@ -370,7 +370,7 @@ On other players' turns  These go off by themselves, and everyone gets a popup w
 
 
 Words to know
- • Fire Tile: Hurts units that enter (unless they pay 1 Stone to put it out). Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds.
+ • Fire Tile: Hurts units that enter (unless they pay 1 Stone to put it out). Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone. It burns out after 2 rounds.
  • Burned Area: Cards burned by Squirrel effects leave the game. See them on the table.
  • Charcoal: A resource only Squirrels use.
 
@@ -437,10 +437,10 @@ Briared Flower (difficulty 4 of 10)
 A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.
 
 Objective
-Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 or more tiles).
+Reach 30 Authority first. Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings to feed your Briars Thorns.
 
 How it fits together
-Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.
+Every Barrage plants new Saplings next to its target, so attacking also spreads you across the board. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.
 
 A turn, phase by phase
 1. Draw phase  You always draw 1 relic card first.
@@ -462,7 +462,7 @@ A turn, phase by phase
  • Recruit: 1 Sapling at every Prickly Thicket.
 
 4. End phase  Cleanup: keep at most 6 relic cards (crafted ones count) and 6 resources. You choose which relic cards to discard and which resources go back to the deck. The Excavation Area refills to 5.
- • Pollination: Saplings on 4 or more different tiles: 1 Authority.
+ • Nothing special: Your End phase is only the shared cleanup.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
  • Last Gasp: If the Blooming Briar is removed at 0 Thorns, it deals 1 HP to an enemy unit on its tile and a Thorned Sapling sprouts on an adjacent forest or Fallen Leaves tile.
@@ -567,7 +567,7 @@ A turn, phase by phase
  • Nothing special: Your End phase is only the shared cleanup.
 
 On other players' turns  These go off by themselves, and everyone gets a popup when they do.
- • Membranous Wings: If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority.
+ • Membranous Wings: If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority (at most 2 Authority from it each turn).
  • Ensnared turn back: If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to. Someone attacking a tile with Ensnared and your other units picks one: battle the Ensnared to free them, or attack your other units.
 
 
@@ -652,7 +652,7 @@ A turn, phase by phase
  • Draw: You draw 1 relic card.
 
 2. Excavation phase  You may do each of these once, in any order: Unearth (pay to craft a card from the Excavation Area), Craft your building, Assemble (craft a card from your hand), Disassemble (scrap a card for resources).
- • Build a Fortress: On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count).
+ • Build a Fortress: On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 3 rounds (your setup Fortress doesn't count).
  • Upgrade a Fortress: Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority.
  • Return the Consul: If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.
 
@@ -697,7 +697,7 @@ Cockatrice (difficulty 5 of 10)
 A lone bird that charges across the board after anything that glitters. It doesn't know the shinies are Ananke gemstones, but it eats them all the same.
 
 Objective
-Reach 30 Authority first. Every shiny the Cockatrice eats is worth 3 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.
+Reach 30 Authority first. Every shiny the Cockatrice eats is worth 2 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.
 
 How it fits together
 Shinies start on streams and ruins. Each time the Cockatrice eats one, a new shiny jumps to a random enemy unit, so there is always a fresh target, and that target can fight back. Oh Shiny! charges toward the nearest shiny; Impulsive fights for it; the Gizzard spends sets of eaten gems.
@@ -762,7 +762,7 @@ A turn, phase by phase
  • Harvest: Free, once per Garden each turn: one click puts every Mushroom Token on your Gardens into your Foraging Bag; for each Garden harvested a Rotten Relic and a Rotten Resource are shuffled into their decks.
  • Compost: Free, as often as you like: discard a Rotten Relic from your hand for 1 mushroom in your Foraging Bag.
  • Summon the Herbalist: While the Toad Herbalist is off the board: 1 Wood and 1 Gold, at a Garden.
- • Croak: Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there.
+ • Croak: Free, once per turn: choose 1 or 2 Frogs on the Herbalist's tile and send them together onto 1 adjacent tile. A Frog that lands among enemies explodes and poisons a random enemy unit there.
  • Brew: Free, once per turn while the Herbalist is on the board: Brew in your Main phase too.
  • Use a potion: Free: flip it faceup and resolve it.
  • Recruit: 2 Frogs at every Garden.

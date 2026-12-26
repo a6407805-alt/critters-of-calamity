@@ -714,7 +714,7 @@ namespace CrittersOfCalamity.UI
                                       "• Plague and Spread the Bad News place more Miasma Tiles (9 in all).\n" +
                                       "• Remove it: battle on this tile when no Necromouser units are here. The attacker gains 1 Authority and the Necromouser adds 1 Dead to the Cauldron.");
                     foreach (var sh in _engine.ShinyTokensOn(tile.Coord))
-                        sb.AppendLine("• <color=#E9C46A><b>Shiny Token</b></color>" + (full ? ": a hidden gem. Another faction's unit that ends a move here (with no Cockatrice) picks it up for 1 Authority; the Cockatrice eats it (3 Authority)." : ""));
+                        sb.AppendLine("• <color=#E9C46A><b>Shiny Token</b></color>" + (full ? ": a hidden gem. Another faction's unit that ends a move here (with no Cockatrice) picks it up for 1 Authority; the Cockatrice eats it (2 Authority)." : ""));
                     foreach (var road in _engine.Roads.Where(r => r.Touches(tile.Coord)))
                         sb.AppendLine($"• Curly Tail's {(road.IsBridge ? "bridge" : "road")} to {road.Other(tile.Coord)}" +
                                       (full ? ": his units travel the roads, bridges and War Parties in one Move (up to 4 steps)." +
@@ -727,7 +727,12 @@ namespace CrittersOfCalamity.UI
                     if (tile.Overlay == FactionOverlayTileType.Glacier && !full)
                         sb.AppendLine("Other factions loot it only for 1 Stone. Only the Glacier Kingdom can use it.");
                     else if (tile.Overlay == FactionOverlayTileType.Fire && !full)
+                    {
                         sb.AppendLine("Burns in the Squirrels' End phase. Moving onto it costs 1 HP.");
+                        // whether it can still spread, in the same colors as the full description
+                        sb.AppendLine(tile.FireSpread ? "<color=#E8A27A><b>Spread: used.</b></color> It won't spread again."
+                                                      : "<color=#F2B83B><b>Spread: not used yet.</b></color> It spreads the next time it burns.");
+                    }
                     else if (tile.Overlay == FactionOverlayTileType.Glacier)
                         sb.AppendLine("• Ice Fishing: a Penguin here loots 1 Stone or 1 Gold, picked at random.\n" +
                                       "• Other factions can loot it, but only for 1 Stone. They can't build or place faction tiles here, and can't remove it.\n" +
@@ -736,14 +741,14 @@ namespace CrittersOfCalamity.UI
                                       "• When a new Glacier Tile is placed, other factions' units and tokens on it are pushed to an adjacent tile, and the Penguins gain 1 Authority (Cold Shoulder).");
                     else if (tile.Overlay == FactionOverlayTileType.Fire)
                     {
-                        sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe). The entering player may pay 1 Stone instead to put the fire out (no damage, +1 Authority); the tile goes back to what it was before.\n" +
+                        sb.AppendLine("• Moving onto it: 1 of the units that enter takes 1 HP (Squirrels and the Pyromaniac are safe). The entering player may pay 1 Stone instead to put the fire out (no damage); the tile goes back to what it was before.\n" +
                                       "• In the Squirrels' End phase it burns, in this order: Squirrels on it go back to supply for 1 Charcoal each; 1 building or token on it burns (never a Bunker or a Coin); " +
                                       "other factions' units are driven to an adjacent tile and take 1 HP if they end on a Fire, forest or ruin tile; the first time it burns, the fire spreads to a random adjacent tile that can take one, dealing 1 HP there (each Fire Tile spreads only once); " +
                                       "the top card of the resource deck burns.\n" +
                                       "• It burns out and leaves the board after it has burned in 2 of the Squirrels' End phases" +
                                       (tile.FireBurns > 0 ? $" (it has burned {tile.FireBurns} time{(tile.FireBurns == 1 ? "" : "s")}).\n" : ".\n") +
                                       "• Only the Squirrels can loot it, for Charcoal.\n" +
-                                      "• Put it out: another faction with a unit here discards 1 Stone in its Main phase for 1 Authority. The tile goes back to what it was.");
+                                      "• Put it out: another faction with a unit here discards 1 Stone in its Main phase (no Authority). The tile goes back to what it was.");
                         sb.AppendLine(tile.FireSpread ? "<color=#E8A27A><b>Spread: used.</b></color> This fire has already spread once and won't spread again."
                                                       : "<color=#F2B83B><b>Spread: not used yet.</b></color> It will spread to an adjacent tile the next time it burns (if one can take a fire).");
                     }
@@ -1031,7 +1036,7 @@ namespace CrittersOfCalamity.UI
                 case BuildingType.CockatriceEgg:
                     return "Egg: the Cockatrice's only building. Laid (1 Wood, 1 Stone) on a forest tile with no enemy units at least 3 tiles from every shiny, only while the Cockatrice is off the board. Recruit hatches it: the Cockatrice returns here at 0/0/3 and grows +1/+1 each Draw phase. Worth 1 Authority to whoever removes it.";
                 case BuildingType.Fortress:
-                    return "Fortress: built on a ruin with no building and no enemy units: 2 Stone, with or without your units there (2 Authority), once every 2 rounds. Recruit: each Fortress trains 1 unit of its tier or lower " +
+                    return "Fortress: built on a ruin with no building and no enemy units: 2 Stone, with or without your units there (2 Authority), once every 3 rounds. Recruit: each Fortress trains 1 unit of its tier or lower " +
                            "(tier 1 Legionary, Centurion; tier 2 also Archer, Cavalry; tier 3 also Bombard, Praetor). It is upgraded (1 Stone, 2 Authority, once per Excavation phase) once units of its tier have dealt HP or removed enemy units equal to its tier, added up over any number of turns, " +
                            "Volley counts for tier 2. Other players can't loot its ruin.";
                 case BuildingType.Bunker:

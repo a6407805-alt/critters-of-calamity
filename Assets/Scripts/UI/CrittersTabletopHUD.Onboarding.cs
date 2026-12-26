@@ -462,7 +462,9 @@ namespace CrittersOfCalamity.UI
                 var img = holder.GetComponent<RawImage>(); img.texture = art; img.raycastTarget = false;
                 textLeft = 0.47f;
             }
-            var t = CreateText(win, "Body", body, 18, TextAnchor.UpperLeft, new Vector2(textLeft, 0.16f), new Vector2(0.96f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.15f, 0.10f, 0.06f));
+            // the card sits on the dark mossy window stone, so its text is light (dark ink was unreadable there)
+            var t = CreateText(win, "Body", body, 18, TextAnchor.UpperLeft, new Vector2(textLeft, 0.16f), new Vector2(0.96f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.95f, 0.90f, 0.78f));
+            var tsh = t.gameObject.AddComponent<Shadow>(); tsh.effectColor = new Color(0f, 0f, 0f, 0.85f); tsh.effectDistance = new Vector2(1.5f, -1.5f);
             t.resizeTextMinSize = 12;
             float bl = art != null ? 0.47f : 0.06f, bw = 0.96f - bl;
             if (actionLabel != null)

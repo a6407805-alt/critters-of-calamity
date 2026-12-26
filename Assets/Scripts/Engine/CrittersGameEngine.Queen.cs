@@ -109,7 +109,8 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Curly Tail set aside by Strategic Retreat, waiting to come back at the start of his owner's next Draw phase.</summary>
         private readonly Dictionary<int, UnitInstance> _curlyTailRetreatUnit = new Dictionary<int, UnitInstance>();
 
-        /// <summary>Strategic Retreat: at the start of your Draw phase, Curly Tail returns at 1 HP to a War Party with 1 Warband.</summary>
+        /// <summary>Strategic Retreat: at the start of your Draw phase, Curly Tail returns at 2 HP (2/2 since 0.8.22) to a War Party with 1 Warband.</summary>
+        public const int CurlyReturnHp = 2;
         void CurlyTailRetreatReturn(PlayerState p)
         {
             if (p.Faction.Id != FactionId.CurlyTail || !p.CurlyTailSetAsideForRecruit) return;
@@ -120,12 +121,12 @@ namespace CrittersOfCalamity.Engine
             if (_curlyTailRetreatUnit.TryGetValue(p.PlayerIndex, out var ct) && ct != null)
             {
                 _curlyTailRetreatUnit.Remove(p.PlayerIndex);
-                ct.CurrentHP = 1;
+                ct.CurrentHP = Mathf.Min(ct.MaxHP, CurlyReturnHp);
                 wp.Units.Add(ct);
             }
-            else foreach (var u in SpawnUnit(wp.Coord, "curly_tail", p, 1)) u.CurrentHP = 1;
+            else foreach (var u in SpawnUnit(wp.Coord, "curly_tail", p, 1)) u.CurrentHP = Mathf.Min(u.MaxHP, CurlyReturnHp);
             SpawnUnit(wp.Coord, "warband", p, 1);
-            Log($"Strategic Retreat: Curly Tail returned to the War Party at {wp.Coord} at 1 HP with 1 Warband.");
+            Log($"Strategic Retreat: Curly Tail returned to the War Party at {wp.Coord} at {CurlyReturnHp} HP with 1 Warband.");
         }
 
         /// <summary>The Queen's Draw phase: every Ensnared she holds hatches into a Larvae (while Larvae are left).</summary>
@@ -196,6 +197,9 @@ namespace CrittersOfCalamity.Engine
         }
 
         /// <summary>Membranous Wings: after the Queen attacks or Ensnares (not when she is attacked), spend 1 Voracity to fly up to 2 tiles.</summary>
+        /// <summary>Membranous Wings gives at most this much Authority each turn.</summary>
+        public const int WingsAuthorityPerTurn = 2;
+
         void OfferMembranousWings(PlayerState q)
         {
             if (q == null || !HasMutation(q, "mut_membranous_wings") || q.QueenVoracity < WingsCost) return;
@@ -585,7 +589,8 @@ namespace CrittersOfCalamity.Engine
                     p.QueenVoracity -= WingsCost;
                     RelocateUnits(FindUnitTile(u), Board[tile], new List<UnitInstance> { u }, TravelKind.Leap);
                     Log($"{p.DisplayName}'s Queen flew to {tile} (Membranous Wings).");
-                    AwardAuthority(p.PlayerIndex, 1, "Membranous Wings");
+                    // at most 2 Authority from Membranous Wings each turn
+                    if (Uses("wings_auth:" + p.PlayerIndex) < WingsAuthorityPerTurn) { MarkUsed("wings_auth:" + p.PlayerIndex); AwardAuthority(p.PlayerIndex, 1, "Membranous Wings"); }
                 }
             }
             return true;

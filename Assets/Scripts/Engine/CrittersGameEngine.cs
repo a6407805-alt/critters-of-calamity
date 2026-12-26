@@ -1387,9 +1387,9 @@ namespace CrittersOfCalamity.Engine
                     break;
 
                 case FactionId.Necromouser:
-                    // Undead Shackles: +1 Authority per 2 Dead in Cauldron (cap 2)
-                    int shackleAuth = Mathf.Min(2, p.NecromouserCauldronDeadCount / 2);
-                    if (shackleAuth > 0) AwardAuthority(p.PlayerIndex, shackleAuth, $"Undead Shackles: {p.NecromouserCauldronDeadCount} Dead in the Cauldron, 1 Authority per 2 (at most 2)");
+                    // Undead Shackles: 1 Authority with 2 or more Dead in the Cauldron (never more, since 0.8.22)
+                    int shackleAuth = p.NecromouserCauldronDeadCount >= 2 ? 1 : 0;
+                    if (shackleAuth > 0) AwardAuthority(p.PlayerIndex, shackleAuth, $"Undead Shackles: {p.NecromouserCauldronDeadCount} Dead in the Cauldron (2 or more: 1 Authority)");
                     else Log($"Undead Shackles: the Cauldron holds {p.NecromouserCauldronDeadCount} Dead (2 are needed for 1 Authority), so nothing was scored.");
                     break;
 
@@ -1442,12 +1442,7 @@ namespace CrittersOfCalamity.Engine
                     KaiserEndPhase(p);
                     break;
 
-                case FactionId.BriaredFlower:
-                    // Pollination: 4+ different tiles with Thorned Saplings -> +1 Auth (the 7+ tile bonus was removed in 0.8.21)
-                    int seedTiles = Board.Values.Count(t => t.Units.Any(u => u.Definition.Id == "thorned_seed"));
-                    if (seedTiles >= 4) AwardAuthority(p.PlayerIndex, 1, $"Pollination: Thorned Saplings on {seedTiles} tiles (4 or more)");
-                    else Log($"Pollination: Thorned Saplings are on {seedTiles} tile{(seedTiles == 1 ? "" : "s")} (4 are needed for 1 Authority), so nothing was scored.");
-                    break;
+                // (Briared Flower: Pollination was removed in 0.8.22)
             }
 
             // Horde of Millions Forage Trait (Part 15 Faction 2 Line 489):
@@ -2364,7 +2359,7 @@ namespace CrittersOfCalamity.Engine
         public static ResourceCost FortressClaimCost => new ResourceCost(stone: 2);
 
         /// <summary>The Chicken Consul crafts a Fortress at most once every this many rounds (the one placed in setup doesn't count).</summary>
-        public const int FortressCraftEveryRounds = 2;
+        public const int FortressCraftEveryRounds = 3;
 
         public bool TryFactionCraftBuilding(HexCoord targetCoord)
         {
@@ -4296,13 +4291,18 @@ namespace CrittersOfCalamity.Engine
             return removed;
         }
 
-        /// <summary>Cowardice, once the Necromouser has fled to escapeTile: up to 3 Miasma Tiles around him there, on the
-        /// adjacent tiles his player chooses.</summary>
+        /// <summary>Cowardice places this many Miasma Tiles, and costs this many Dead from the Cauldron (since 0.8.22).</summary>
+        public const int CowardiceMiasma = 2, CowardiceDeadLost = 3;
+
+        /// <summary>Cowardice, once the Necromouser has fled to escapeTile: he loses 3 Dead from the Cauldron, and up to 2
+        /// Miasma Tiles go around him there, on the adjacent tiles his player chooses.</summary>
         void FinishCowardice(PlayerState owner, HexTileState escapeTile)
         {
-            Log($"Cowardice! Necromouser fled to {escapeTile.Coord} at 1 HP.");
-            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled to {escapeTile.Coord} at 1 HP. Up to 3 Miasma Tiles go around him there, on the tiles you choose.");
-            AskCowardicePlace(owner, escapeTile.Coord, 3);
+            int lost = Mathf.Min(CowardiceDeadLost, owner.NecromouserCauldronDeadCount);
+            owner.NecromouserCauldronDeadCount -= lost;
+            Log($"Cowardice! Necromouser fled to {escapeTile.Coord} at 1 HP and lost {lost} Dead from the Cauldron.");
+            Reaction(owner, "Cowardice", $"Necromouser dropped to 0 HP, so instead of being removed he fled to {escapeTile.Coord} at 1 HP. He lost {lost} Dead from the Cauldron. Up to {CowardiceMiasma} Miasma Tiles go around him there, on the tiles you choose.");
+            AskCowardicePlace(owner, escapeTile.Coord, CowardiceMiasma);
         }
 
         /// <summary>Places the next Cowardice Miasma Tile: the player clicks which adjacent tile (automatic when there is no
@@ -4401,7 +4401,7 @@ namespace CrittersOfCalamity.Engine
                 escapeTile.Units.Add(u);   // stands here until the choice is answered
                 if (escapes.Count <= 1) { FinishCowardice(owner, escapeTile); return; }
                 var ch = NewChoice("necro_cowardice", owner.PlayerIndex, "Cowardice",
-                    $"The Necromouser flees at 1 HP from {tile.Coord}. Click a tile 2 away to flee to; up to 3 Miasma Tiles go around him there.");
+                    $"The Necromouser flees at 1 HP from {tile.Coord}. Click a tile 2 away to flee to; he loses 3 Dead from the Cauldron and up to 2 Miasma Tiles go around him there.");
                 ch.Tiles = escapes;
                 ch.CanSkip = false;
                 return;
@@ -4409,7 +4409,7 @@ namespace CrittersOfCalamity.Engine
 
             // 2. Curly Tail Strategic Retreat (Part 15 Faction 1 Lines 427-432):
             // (1) Remover gains 2 Authority. (2) Discard 2 random resources. (3) Return up to 2 equipped Golden items to supply.
-            // (4) Place Curly Tail at 1 HP on a War Party tile with 1 Warband unit (or set aside if no War Party).
+            // (4) Place Curly Tail at 2 HP on a War Party tile with 1 Warband unit (or set aside if no War Party).
             if (u.Definition.Id == "curly_tail")
             {
                 if (removerPlayerIndex >= 0 && removerPlayerIndex != owner.PlayerIndex)
@@ -4431,7 +4431,7 @@ namespace CrittersOfCalamity.Engine
                 owner.CurlyTailSetAsideForRecruit = true;
                 _curlyTailRetreatUnit[owner.PlayerIndex] = u;
                 Log("Strategic Retreat! Curly Tail is set aside. Hunger, Momentum and Thirst for Glory drop to 0. He returns to a War Party at the start of your next Draw phase.");
-                Reaction(owner, "Strategic Retreat", "Curly Tail was removed. He is set aside with 2 resources and up to 2 golden items lost, and all three meters drop to 0. He comes back at 1 HP with 1 Warband on a War Party at the start of his owner's next Draw phase.");
+                Reaction(owner, "Strategic Retreat", "Curly Tail was removed. He is set aside with 2 resources and up to 2 golden items lost, and all three meters drop to 0. He comes back at 2 HP with 1 Warband on a War Party at the start of his owner's next Draw phase.");
                 return;
             }
 

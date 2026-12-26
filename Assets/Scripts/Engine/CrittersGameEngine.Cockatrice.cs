@@ -30,7 +30,7 @@ namespace CrittersOfCalamity.Engine
 
     public partial class CrittersGameEngine
     {
-        public const int ShinyTokensAtStart = 6, GizzardSize = 4, OhShinyRange = 3, ShinyEatAuthority = 3;
+        public const int ShinyTokensAtStart = 6, GizzardSize = 4, OhShinyRange = 3, ShinyEatAuthority = 2;
         public List<Shiny> Shinies = new List<Shiny>();
         public List<GemType> GemBag = new List<GemType>();
 
@@ -160,7 +160,7 @@ namespace CrittersOfCalamity.Engine
         }
 
         // ---------------- eating ----------------
-        /// <summary>The Cockatrice eats a shiny: 3 Authority, the gem goes in the Gizzard and back to the bag, and a new shiny
+        /// <summary>The Cockatrice eats a shiny: 2 Authority, the gem goes in the Gizzard and back to the bag, and a new shiny
         /// jumps to a random unit (never the Cockatrice, never the faction that held this one).</summary>
         void EatShiny(PlayerState ck, Shiny s, int heldBySeat)
         {

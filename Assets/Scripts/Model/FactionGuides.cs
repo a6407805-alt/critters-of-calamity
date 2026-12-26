@@ -46,7 +46,7 @@ namespace CrittersOfCalamity.Model
                 Description = "A warband led by a ferocious boar. Strong early, it wins by attacking and by dressing Curly Tail in golden gear.",
                 Objective = "Forge golden items for Curly Tail (2 Authority each, five items) and win battles once Momentum is at Level 2 (1 Authority per win). Removing enemy buildings, tokens and special units scores too.",
                 Engine = "Battles you start and win raise Momentum, and Pillage pays you a resource for each win. Those resources pay for golden gear, and the gear makes Curly Tail strong enough to keep winning. Loyalty pulls your Warbands back to Curly Tail when the fight moves on.",
-                Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 1 HP and 1 Warband.") },
+                Draw = new[] { S("Draw", "You draw 1 relic card. If Curly Tail was knocked out, he returns now at a War Party with 2 HP and 1 Warband.") },
                 Excavation = new[]
                 {
                     S("Forge", "Once per Excavation phase, pay Gold to forge a golden item onto Curly Tail: Sword (1 Gold, +1 Attack), Chest Plate (1 Gold, +2 Defense), War Axe, Gauntlet, Crown (2 Gold each). Each is worth 2 Authority the first time."),
@@ -73,7 +73,7 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("Strategic Retreat", "If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 1 HP with 1 Warband on a War Party at the start of your next Draw phase."),
+                    S("Strategic Retreat", "If Curly Tail is removed, he is set aside instead: you lose 2 resources and up to 2 golden items, all three meters drop to 0, and he returns at 2 HP with 1 Warband on a War Party at the start of your next Draw phase."),
                     S("Winning on defense", "Spoils of War (your first win each turn) and Pillage (Momentum 1+) also happen when you win a battle someone else started."),
                 },
                 Watch = "Losing a battle you started resets Momentum and Hunger. Attack when the numbers are on your side.",
@@ -191,7 +191,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.Necromouser] = new Guide
             {
                 Description = "A late-game hoarder that collects the dead from every fight near its Miasma and raises them as undead horrors.",
-                Objective = "Hold Dead in your Cauldron (1 Authority for every 2 Dead each End phase, at most 2) and spend them on special units worth 1 or 3 Authority when summoned.",
+                Objective = "Hold Dead in your Cauldron (1 Authority each End phase with 2 or more Dead) and spend them on special units worth 1 Authority when summoned.",
                 Engine = "Any unit removed on or next to a Miasma Tile, anyone's, adds Dead to the Cauldron. Arise turns Dead into Skeletons, and Skeletons can become new Miasma Tiles (Spread the Bad News), which widens the area where Dead are collected. Spending Gold on equipment also spreads Miasma (Plague).",
                 Draw = new[] { S("Necrosis", "Draw phase only: explode a Bloat for 1 HP to every enemy unit on its tile (more with Locket of Memory and Ring of Favor).") },
                 Excavation = new[] { S("No building", "You have no building and can't Recruit. Use your relic actions and save resources (you keep 8).") },
@@ -199,11 +199,11 @@ namespace CrittersOfCalamity.Model
                 {
                     S("Arise", "Once per turn: 1 Dead becomes a Skeleton on a Miasma Tile or on the Necromouser's tile."),
                     S("Spread the Bad News", "Once per turn: remove a Skeleton to put a Miasma Tile where it stood."),
-                    S("Necromancy", "Once per turn, with the Necromouser on the board: Bloat (1 Dead, 1 Authority), Vanguard (3 Dead, 3 Authority) or Brute (3 Dead, 3 Authority)."),
+                    S("Necromancy", "Once per turn, with the Necromouser on the board: Bloat (1 Dead), Vanguard (3 Dead) or Brute (3 Dead), each for 1 Authority."),
                     S("Equipment", "Lockets, Rings, Helmets, Shields, Swords and Boots for your specials. Spending Gold lets you place another Miasma Tile."),
                     S("Battle", "Fight near Miasma, where every removal fills the Cauldron.")
                 },
-                End = new[] { S("Undead Shackles", "1 Authority for every 2 Dead in the Cauldron, at most 2.") },
+                End = new[] { S("Undead Shackles", "1 Authority if the Cauldron holds 2 or more Dead (never more than 1).") },
                 Mechanics = new[]
                 {
                     S("Cauldron and Dead", "An off-board pile. Each removal event near Miasma adds 1 Dead per faction."),
@@ -214,7 +214,7 @@ namespace CrittersOfCalamity.Model
                 {
                     S("The Cauldron", "Whenever any unit is removed on or next to a Miasma Tile, on anyone's turn, 1 Dead per faction goes into your Cauldron."),
                     S("Necromouser awakens", "The first unit removed near your Miasma brings the Necromouser out with 2 Skeletons on a tile next to where it fell; you pick the tile."),
-                    S("Cowardice", "If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose and places up to 3 Miasma Tiles on the adjacent tiles you choose. The player who knocked him down scores 1 Authority, and removing any of his summons scores 1.")
+                    S("Cowardice", "If the Necromouser drops to 0 HP he flees at 1 HP to a tile 2 away that you choose, loses 3 Dead from the Cauldron and places up to 2 Miasma Tiles on the adjacent tiles you choose. The player who knocked him down scores 1 Authority, and removing any of his summons scores 1.")
                 },
                 Watch = "Spending Dead lowers your End phase income. Summon when the Authority is worth more than what you give up.",
                 BuildWhere = "Necromouser has no building."
@@ -245,7 +245,7 @@ namespace CrittersOfCalamity.Model
                 },
                 Mechanics = new[]
                 {
-                    S("Fire Tile", "Hurts units that enter (unless they pay 1 Stone to put it out). Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone for 1 Authority. It burns out after 2 rounds."),
+                    S("Fire Tile", "Hurts units that enter (unless they pay 1 Stone to put it out). Only Squirrels can loot it (for Charcoal). Enemies can put it out with 1 Stone. It burns out after 2 rounds."),
                     S("Burned Area", "Cards burned by Squirrel effects leave the game. See them on the table."),
                     S("Charcoal", "A resource only Squirrels use.")
                 },
@@ -298,8 +298,8 @@ namespace CrittersOfCalamity.Model
             [FactionId.BriaredFlower] = new Guide
             {
                 Description = "A single deadly flower that hurls thorns across the board and scatters seeds wherever they land.",
-                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings across many tiles (Pollination: 1 Authority at 4 or more tiles).",
-                Engine = "Every Barrage plants new Saplings next to its target, so attacking also spreads you for Pollination. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.",
+                Objective = "Hit enemies with Thistle Barrage (1 Authority per 2 HP of damage) and spread Thorned Saplings to feed your Briars Thorns.",
+                Engine = "Every Barrage plants new Saplings next to its target, so attacking also spreads you across the board. Saplings and Prickly Thickets feed Thorns back to the Briar (Sun Eater, Consume Thicket). Propagation plants Thorn Seed Tokens, and 2 on one forest tile let Bloom Forth raise a second Briar. When a Briar's Thorns run out, it turns frenzied and still fights.",
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[] { S("Craft a Prickly Thicket", "2 Wood on a forest tile with a Sapling or the Briar. Standing on one gives Barrage +1 range."),
                     S("Bloom Forth", "Your whole Excavation phase: remove 2 Thorn Seed Tokens on a forest or Fallen Leaves tile to summon a Briar there with 3 Thorns (your second Briar only comes this way).") },
@@ -315,7 +315,7 @@ namespace CrittersOfCalamity.Model
                     S("Wither", "Once per Main phase: a Briar removes itself. Gain 1 Wood and place 2 Thorn Seed Tokens on a forest tile up to 3 tiles away. Use it to escape when you are boxed in."),
                     S("Recruit", "1 Sapling at every Prickly Thicket.")
                 },
-                End = new[] { S("Pollination", "Saplings on 4 or more different tiles: 1 Authority.") },
+                End = new[] { S("Nothing special", "Your End phase is only the shared cleanup.") },
                 Mechanics = new[]
                 {
                     S("Thorns", "Each Briar's own ammunition (the first starts with 6). Each Thorn can also block 1 HP of damage."),
@@ -400,7 +400,7 @@ namespace CrittersOfCalamity.Model
                 },
                 OffTurn = new[]
                 {
-                    S("Membranous Wings", "If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority."),
+                    S("Membranous Wings", "If you drafted it, after the Queen survives a battle she started (not one where she was attacked), or Ensnares, you may spend 1 Voracity to fly her up to 2 tiles for 1 Authority (at most 2 Authority from it each turn)."),
                     S("Ensnared turn back", "If HP damage is dealt to an Ensnared, it turns back into the unit it was, for the player it belonged to. Someone attacking a tile with Ensnared and your other units picks one: battle the Ensnared to free them, or attack your other units.")
                 },
                 Watch = "Voracity runs out fast. Spend it on Ensnare first.",
@@ -454,7 +454,7 @@ namespace CrittersOfCalamity.Model
                 Draw = new[] { S("Draw", "You draw 1 relic card.") },
                 Excavation = new[]
                 {
-                    S("Build a Fortress", "On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 2 rounds (your setup Fortress doesn't count)."),
+                    S("Build a Fortress", "On a ruin with no building and no enemy units: 2 Stone, whether or not one of your units is there (the Consul needn't be). It starts at tier 1 and you gain 2 Authority. Only once every 3 rounds (your setup Fortress doesn't count)."),
                     S("Upgrade a Fortress", "Once per Excavation phase (not your Craft action): 1 Stone to raise a Fortress that has earned it by 1 tier (3 at most). 2 Authority."),
                     S("Return the Consul", "If the Consul isn't on the board, discard 2 Gold to place him at one of your Fortresses.")
                 },
@@ -490,7 +490,7 @@ namespace CrittersOfCalamity.Model
             [FactionId.Cockatrice] = new Guide
             {
                 Description = "A lone bird that charges across the board after anything that glitters. It doesn't know the shinies are Ananke gemstones, but it eats them all the same.",
-                Objective = "Every shiny the Cockatrice eats is worth 3 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.",
+                Objective = "Every shiny the Cockatrice eats is worth 2 Authority. The Gizzard turns eaten gems into extra charges, board control and Gold. Removing enemy buildings, tokens and special units scores too.",
                 Engine = "Shinies start on streams and ruins. Each time the Cockatrice eats one, a new shiny jumps to a random enemy unit, so there is always a fresh target, and that target can fight back. Oh Shiny! charges toward the nearest shiny; Impulsive fights for it; the Gizzard spends sets of eaten gems.",
                 Draw = new[] { S("Draw", "You draw 1 relic card."), S("Growing back", "A Cockatrice that hatched from an Egg and is below 3/3/3 gains +1 Attack and +1 Defense.") },
                 Excavation = new[]
@@ -537,7 +537,7 @@ namespace CrittersOfCalamity.Model
                     S("Harvest", "Free, once per Garden each turn: one click puts every Mushroom Token on your Gardens into your Foraging Bag; for each Garden harvested a Rotten Relic and a Rotten Resource are shuffled into their decks."),
                     S("Compost", "Free, as often as you like: discard a Rotten Relic from your hand for 1 mushroom in your Foraging Bag."),
                     S("Summon the Herbalist", "While the Toad Herbalist is off the board: 1 Wood and 1 Gold, at a Garden."),
-                    S("Croak", "Free, once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles (one each, or both onto one). A Frog that lands among enemies explodes and poisons a random enemy unit there."),
+                    S("Croak", "Free, once per turn: choose 1 or 2 Frogs on the Herbalist's tile and send them together onto 1 adjacent tile. A Frog that lands among enemies explodes and poisons a random enemy unit there."),
                     S("Brew", "Free, once per turn while the Herbalist is on the board: Brew in your Main phase too."),
                     S("Use a potion", "Free: flip it faceup and resolve it."),
                     S("Recruit", "2 Frogs at every Garden.")

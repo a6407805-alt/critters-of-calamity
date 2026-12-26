@@ -39,7 +39,7 @@ namespace CrittersOfCalamity.Model
                 " • <b>Assemble:</b> pay a card's cost to craft it from your hand.\n" +
                 " • <b>Disassemble:</b> scrap a relic card for the resources printed on it.\n\n" +
                 "<b>3. Main.</b> Take 3 actions, any mix, repeats allowed: <b>Move</b>, <b>Battle</b>, <b>Loot</b>, <b>Recruit</b>. Abilities called free don't use an action.\n\n" +
-                "<b>4. End.</b> First you may <b>Quarry</b> (free, once per turn): mark a ruin where you have a unit and no enemy unit stands. If one of your units is still on it at the start of your next Excavation phase, you draw 1 relic card. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 resources (you pick which go back) and 6 relic cards " +
+                "<b>4. End.</b> First you may <b>Quarry</b> (free, once per turn): mark a ruin where you have a unit and no enemy unit stands. If one of your units is still on it at the start of your next Excavation phase, you draw 1 relic card. Each ruin can be quarried only twice per game. Your End phase effects happen on their own and a popup lists what they did. Then you keep at most 6 resources (you pick which go back) and 6 relic cards " +
                 "(crafted cards count), and the Excavation Area refills to 5.\n\n" +
                 "Press <b>End Phase</b> to move on to the next phase, or the red <b>End Turn</b> button to finish the whole turn."),
 

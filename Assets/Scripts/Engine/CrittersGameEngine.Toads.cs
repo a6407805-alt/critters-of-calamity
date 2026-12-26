@@ -380,28 +380,26 @@ namespace CrittersOfCalamity.Engine
             if (toad != null)
                 L.Add(new AbilitySpec
                 {
-                    Id = "croak", Name = "Croak", Phase = TurnPhase.MainPhase, Target = AbilityTarget.TwoTiles,
-                    Summary = "Free (no action), once per turn: up to 2 Frogs on the Herbalist's tile bounce onto adjacent tiles: click a tile for the first Frog, then one for the second (the same tile again sends both there). " +
+                    Id = "croak", Name = "Croak", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile,
+                    Summary = "Free (no action), once per turn: choose 1 or 2 Frogs on the Herbalist's tile and send them together onto 1 adjacent tile. " +
                               "A Frog that lands on a tile with enemy units explodes and puts 1 poison counter on a random enemy unit there.",
-                    Prompt1 = "Click a tile next to the Herbalist for the first Frog.",
-                    Prompt2 = "Click a tile next to the Herbalist for the second Frog (the same tile sends both there).",
+                    Prompt1 = "Click a tile next to the Herbalist for the Frogs to bounce to.",
                     Check = pl => Uses("croak") > 0 ? "Already croaked this turn." :
                                   toadTile() == null || !toadTile().Units.Any(u => mine(u) && IsFrog(u)) ? "No Frog on the Herbalist's tile." :
                                   Board.Values.Any(croakTarget) ? null : "No tile next to the Herbalist to leap to.",
                     Legal1 = (pl, t) => croakTarget(t),
-                    Legal2 = (pl, t1, t) => croakTarget(t),
-                    Choices = (pl, a, b) => toadTile() != null && toadTile().Units.Count(u => mine(u) && IsFrog(u)) >= 2 ? new List<string> { "Send 2 Frogs", "Send 1 Frog (to the first tile)" } : null,
+                    Choices = (pl, a, b) => toadTile() != null && toadTile().Units.Count(u => mine(u) && IsFrog(u)) >= 2 ? new List<string> { "Send 2 Frogs", "Send 1 Frog" } : null,
                     Run = (pl, a, b, o) =>
                     {
                         var from = toadTile();
                         var frogs = from.Units.Where(u => mine(u) && IsFrog(u)).Take(o == 1 ? 1 : 2).ToList();
-                        if (frogs.Count == 0) return false;
+                        if (frogs.Count == 0 || !Board.ContainsKey(a) || !croakTarget(Board[a])) return false;
                         MarkUsed("croak");
                         int burst = 0;
                         var spots = new List<HexCoord>();
                         for (int i = 0; i < frogs.Count; i++)
                         {
-                            var at = i == 0 || !Board.ContainsKey(b) || !croakTarget(Board[b]) ? a : b;
+                            var at = a;   // both Frogs go to the same tile
                             var to = Board[at];
                             var f = frogs[i];
                             // a Frog that won't burst needs room on its landing tile (6 per faction, 12 in all)

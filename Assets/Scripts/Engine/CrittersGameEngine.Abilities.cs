@@ -46,6 +46,9 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Relic cards burned by Disruption (they leave the game).</summary>
         public List<RelicCardDef> BurnedRelics = new List<RelicCardDef>();
 
+        /// <summary>Necromancy gives this much Authority whatever it summons.</summary>
+        public const int NecromancyAuthority = 1;
+
         private int Uses(string key) => AbilityUses.TryGetValue(key, out var n) ? n : 0;
         private void MarkUsed(string key, int n = 1) => AbilityUses[key] = Uses(key) + n;
 
@@ -422,8 +425,7 @@ namespace CrittersOfCalamity.Engine
                 RemoveResources(p, ResourceType.Stone, 1);
                 int sq = tile.OverlayOwnerPlayerIndex;
                 RemoveFireTile(tile);   // whatever the fire was covering comes back
-                Log($"{p.DisplayName} paid 1 Stone to put out the Fire Tile at {tile.Coord}.");
-                AwardAuthority(p.PlayerIndex, 1, "Put out a Fire Tile");
+                Log($"{p.DisplayName} paid 1 Stone to put out the Fire Tile at {tile.Coord}.");   // no Authority for it since 0.8.22
                 if (sq >= 0 && sq < Players.Count)
                     Reaction(Players[sq], "Fire Tile", $"{p.DisplayName} smothered your Fire Tile at {tile.Coord} with 1 Stone instead of taking the damage.");
                 return;
@@ -1179,7 +1181,7 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "summon:" + uid, Name = "Necromancy: " + uname, Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                    Summary = $"With the Necromouser on the board, one summon per turn: remove {cost} Dead from the Cauldron, gain {cost} Authority and summon {uname} on his tile.",
+                    Summary = $"With the Necromouser on the board, one summon per turn: remove {cost} Dead from the Cauldron, gain {NecromancyAuthority} Authority and summon {uname} on his tile.",
                     Check = pl =>
                     {
                         var nt = TileOf(pl, "necromouser");
@@ -1196,7 +1198,7 @@ namespace CrittersOfCalamity.Engine
                         pl.NecromouserSpecialSummonsUsed++;
                         MarkUsed("necromancy");
                         SpawnUnit(nt.Coord, uid, pl, 1);
-                        AwardAuthority(me, cost, $"Necromancy: summoned {uname}");
+                        AwardAuthority(me, NecromancyAuthority, $"Necromancy: summoned {uname}");   // always 1 since 0.8.22
                         return true;
                     }
                 });
@@ -2176,15 +2178,14 @@ namespace CrittersOfCalamity.Engine
                 L.Add(new AbilitySpec
                 {
                     Id = "extinguish", Name = "Put out a Fire Tile", Phase = TurnPhase.MainPhase, Target = AbilityTarget.Tile, General = true,
-                    Summary = "With your unit on a Fire Tile: discard 1 Stone to remove that Fire Tile and gain 1 Authority.",
+                    Summary = "With your unit on a Fire Tile: discard 1 Stone to remove that Fire Tile.",
                     Prompt1 = "Click a Fire Tile with your unit on it.",
                     Check = pl => Count(pl, ResourceType.Stone) < 1 ? "Needs 1 Stone." : null,
                     Legal1 = (pl, t) => t.Overlay == FactionOverlayTileType.Fire && t.Units.Any(u => u.OwnerPlayerIndex == me),
                     Run = (pl, a, b, o) =>
                     {
                         RemoveResources(pl, ResourceType.Stone, 1);
-                        RemoveFireTile(Board[a]);
-                        AwardAuthority(me, 1, "Put out a Fire Tile");
+                        RemoveFireTile(Board[a]);   // no Authority for it since 0.8.22
                         return true;
                     }
                 });

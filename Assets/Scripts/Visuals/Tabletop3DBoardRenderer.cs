@@ -1297,7 +1297,7 @@ namespace CrittersOfCalamity.Visuals
                         if (u.Poison > 0) PoisonMarker(uGo.transform, u.Poison, held != null);
                         if (u.Veteran) VeteranMarker(uGo.transform);
                         if (u.HiredFromSeat >= 0 || u.WeakPoint || u.KnockoffBlade || u.CockatriceTargeted || u.Bounty) DealMarker(uGo.transform, u, _engine.Players[u.OwnerPlayerIndex]);
-                        if (u.Contracted) BlackHat(uGo.transform);
+                        if (u.Contracted && !u.Definition.IsSpecialUnit) BlackHat(uGo.transform);   // contracted special units go without the top hat (0.8.22)
                     }
                 }
             }
@@ -1465,7 +1465,7 @@ namespace CrittersOfCalamity.Visuals
             }
         }
 
-        /// <summary>A Contracted unit (bought from the Shrewd Negotiators) wears a black top hat on its head.</summary>
+        /// <summary>A Contracted basic unit (bought from the Shrewd Negotiators) wears a black top hat on its head; special units don't.</summary>
         /// <summary>The Contracted status color: the Black Market model's dirt base (its "Earth" material).</summary>
         public static Color ContractedColor => Color.Lerp(Palette.TableOak, Palette.CharredGround, 0.3f);
 
