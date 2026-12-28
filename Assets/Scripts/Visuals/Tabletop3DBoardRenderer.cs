@@ -116,6 +116,7 @@ namespace CrittersOfCalamity.Visuals
         void Update()
         {
             TickAnimClock();
+            TickCameraGlide();
             HandleCameraControls();
             UpdateHover();
             HandleMouseHexSelection();

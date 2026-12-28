@@ -31,6 +31,13 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 
 Press End Phase to move on to the next phase, or the red End Turn button to finish the whole turn.
 
+All At Once (experimental mode, chosen on the title screen or in the lobby)
+Rounds replace turns, in three steps:
+ • Develop: each player in turn does their Draw and Excavation phases.
+ • Maneuver: everyone takes 1 Main phase action at a time, going around in turn until all have used their 3 actions or passed. A free move or an extra battle counts as your action for that go. Battles happen the moment they are declared. End Turn passes for the rest of the round.
+ • End: every player's End phase, one after another.
+Whoever goes first in each step passes to the next player every round. Anything "once per turn" works once per round, and each tile can be looted once per round.
+
 Moving
 A Move picks one tile with your units and moves any of them together to one adjacent tile (some abilities move further).
 

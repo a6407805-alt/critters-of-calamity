@@ -19,6 +19,7 @@ namespace CrittersOfCalamity.Multiplayer
         public bool Online;
         public int Seed;
         public bool Draft;                           // started in draft mode (the ban vote and draft replay from the commands)
+        public bool AllAtOnce;                       // the experimental All At Once mode
         public List<string> Names = new List<string>();
         public List<string> Lines = new List<string>();   // "sequence;checksum;command"
     }
@@ -60,6 +61,7 @@ namespace CrittersOfCalamity.Multiplayer
                     Online = Mode == SessionMode.Host,
                     Seed = _matchInfo != null ? _matchInfo.Seed : 0,
                     Draft = _matchInfo != null && _matchInfo.Draft,
+                    AllAtOnce = _matchInfo != null && _matchInfo.AllAtOnce,
                     Names = _matchInfo != null && _matchInfo.Names.Count == Engine.Players.Count ? _matchInfo.Names.ToList() : Engine.Players.Select(p => p.DisplayName).ToList(),   // (a game started from the editor's debug keys has no lobby names)
                     Lines = _commandLog.ToList(),
                     Summary = $"Round {Engine.RoundNumber}: " + string.Join(", ", Engine.Players.Select(p => $"{p.DisplayName} ({(p.Faction != null ? p.Faction.Name : "?")}, {p.Authority})"))
@@ -111,7 +113,7 @@ namespace CrittersOfCalamity.Multiplayer
             Lobby = new LobbySnapshot { Code = "", MaxSeats = g.Names.Count, Started = true };
             for (int i = 0; i < g.Names.Count; i++) Lobby.Seats.Add(new LobbySeat { Seat = i, Name = g.Names[i] });
             LocalSeat = -1;
-            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft };
+            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft, AllAtOnce = g.AllAtOnce };
             info.Names.AddRange(g.Names);
             BeginMatch(info, g.Lines);
         }
@@ -149,7 +151,7 @@ namespace CrittersOfCalamity.Multiplayer
             var g = _resume;
             _resume = null;
             if (g.Names == null || g.Names.Count < 2) { SetStatus("That save has no players in it, so it can't be loaded."); return; }
-            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft };
+            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft, AllAtOnce = g.AllAtOnce };
             info.Names.AddRange(g.Names);
             Lobby.Started = true;
             BroadcastLobby();

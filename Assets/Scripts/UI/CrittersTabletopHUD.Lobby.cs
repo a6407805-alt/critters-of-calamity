@@ -97,23 +97,28 @@ namespace CrittersOfCalamity.UI
                     var ri = v.GetComponent<RawImage>(); ri.texture = tex; ri.raycastTarget = false;
                 }
             }
-            var title = CreatePanel(root, "TitleView", new Vector2(0.38f, 0.10f), new Vector2(0.62f, 0.46f),
+            var title = CreatePanel(root, "TitleView", new Vector2(0.38f, 0.07f), new Vector2(0.62f, 0.52f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.12f, 0.09f, 0.90f));
             _titleView = title.gameObject;
             RuinTheme.MakeWindow(title, moss: true, draggable: false);   // the carved stone and moss frame of the HUD's windows
-            CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.90f),
-                Palette.UIButtonWarm, () =>
-                {
-                    if (ToolkitOn) { HideMainMenu(); _toolkit.OpenLobby(); return; }   // the toolkit lobby: create, join, faction grid
-                    _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu();
-                });
+            System.Action openPlay = () =>
+            {
+                if (ToolkitOn) { HideMainMenu(); _toolkit.OpenLobby(); return; }   // the toolkit lobby: create, join, faction grid
+                _onTitle = false; ShowPlayPanel("local"); RefreshMainMenu();
+            };
+            CreateButton(title, "BtnPlay", "PLAY", new Vector2(0.10f, 0.70f), new Vector2(0.90f, 0.92f),
+                Palette.UIButtonWarm, () => { _mpManager.PendingAllAtOnce = false; openPlay(); });
             SetFontSize(title.Find("BtnPlay").GetComponentInChildren<Text>(), 30);
             RuinTheme.SetButtonFace(title.Find("BtnPlay").GetComponent<Button>(), RuinTheme.ButtonGoldSprite);
             title.Find("BtnPlay").GetComponentInChildren<Text>().font = RuinTheme.Heading;
             title.Find("BtnPlay").GetComponentInChildren<Text>().color = Palette.FromHex("#2A1D08");
-            CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.36f), new Vector2(0.90f, 0.56f),
+            // Experimental: All At Once (Seas of Calamity's round: develop together, then 1 action each in turn)
+            CreateButton(title, "BtnAllAtOnce", "All At Once (experimental)", new Vector2(0.10f, 0.50f), new Vector2(0.90f, 0.66f),
+                Palette.FromHex("#2E6B6B"), () => { _mpManager.PendingAllAtOnce = true; openPlay(); });
+            SetFontSize(title.Find("BtnAllAtOnce").GetComponentInChildren<Text>(), 19);
+            CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.29f), new Vector2(0.90f, 0.45f),
                 Palette.FromHex("#3A4B63"), () => OpenSettings());
-            CreateButton(title, "BtnTitleQuit", "Quit Game", new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.30f),
+            CreateButton(title, "BtnTitleQuit", "Quit Game", new Vector2(0.10f, 0.08f), new Vector2(0.90f, 0.24f),
                 Palette.FromHex("#5A2A2A"), () => Application.Quit());
 
             // ----- PLAY VIEW: choose how to play (left), details (right) -----

@@ -79,7 +79,7 @@ namespace CrittersOfCalamity.UI
             // One framed window: a title line, then (in a game) the players with Save and Leave on the left, and the
             // display and performance settings on the right. Out of a game the window narrows to the right column.
             var win = CreatePanel(shade, "SettingsWindow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1320f, 760f), RuinTheme.Panel);
+                Vector2.zero, new Vector2(1320f, 940f), RuinTheme.Panel);
             _settingsWindow = win;
 
             var title = CreateText(win, "Title", "Settings", 32, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(36f, -86f), new Vector2(0f, -24f), RuinTheme.Cream);
@@ -111,7 +111,7 @@ namespace CrittersOfCalamity.UI
             // the right column: display, then performance
             var right = KitRect(win, "RightColumn", new Vector2(0.40f, 0.05f), new Vector2(0.975f, 0.86f));
             _settingsDisplayArea = right;
-            var disp = KitSection(right, "DisplaySection", "Display", new Vector2(0f, 0.36f), new Vector2(1f, 1f));
+            var disp = KitSection(right, "DisplaySection", "Display", new Vector2(0f, 0.50f), new Vector2(1f, 1f));
             CreateText(disp, "ModeLabel", "Window", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.86f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             for (int i = 0; i < 3; i++)
             {
@@ -142,7 +142,7 @@ namespace CrittersOfCalamity.UI
             CreateButton(disp, "BtnApplySettings", "Apply", new Vector2(0.52f, 0f), new Vector2(1f, 0.16f), Palette.FromHex("#2F7A3E"), ApplySettings);
 
             // Performance: board animation speed, and the frame rate cap (fewer frames run cooler and quieter)
-            var perf = KitSection(right, "PerfSection", "Performance", new Vector2(0f, 0f), new Vector2(1f, 0.34f));
+            var perf = KitSection(right, "PerfSection", "Performance", new Vector2(0f, 0.245f), new Vector2(1f, 0.475f));
             _settingsAnimArea = perf; _settingsFpsArea = perf;
             CreateText(perf, "AnimLabel", "Board animations", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.78f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
             for (int i = 0; i < 4; i++)
@@ -161,7 +161,33 @@ namespace CrittersOfCalamity.UI
                 var brt = (RectTransform)_settingsFpsButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 3 ? 0f : -4f, 0f);
             }
 
+            // Sound: effects and the jungle ambience (no music)
+            var snd = KitSection(right, "SoundSection", "Sound", new Vector2(0f, 0f), new Vector2(1f, 0.225f));
+            CreateText(snd, "SfxLabel", "Sound effects", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.78f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            CreateText(snd, "AmbLabel", "Jungle ambience", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.28f), new Vector2(1f, 0.48f), Vector2.zero, Vector2.zero, RuinTheme.Muted);
+            for (int i = 0; i < 4; i++)
+            {
+                int lvl = i;
+                _settingsSfxButtons[i] = CreateButton(snd, $"BtnSfx{i}", SoundLevelNames[i], new Vector2(i / 4f, 0.50f), new Vector2((i + 1) / 4f, 0.77f),
+                    Palette.UIPanelMid, () => { GameAudio.SfxVolume = SoundLevels[lvl]; GameAudio.Play(GameSfx.Recruit); RefreshSettingsWindow(); });
+                var brt = (RectTransform)_settingsSfxButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 3 ? 0f : -4f, 0f);
+                _settingsAmbButtons[i] = CreateButton(snd, $"BtnAmb{i}", SoundLevelNames[i], new Vector2(i / 4f, 0f), new Vector2((i + 1) / 4f, 0.27f),
+                    Palette.UIPanelMid, () => { GameAudio.AmbienceVolume = SoundLevels[lvl]; RefreshSettingsWindow(); });
+                brt = (RectTransform)_settingsAmbButtons[i].transform; brt.offsetMin = new Vector2(i == 0 ? 0f : 4f, 0f); brt.offsetMax = new Vector2(i == 3 ? 0f : -4f, 0f);
+            }
+
             _settingsRoot.SetActive(false);
+        }
+
+        private readonly Button[] _settingsSfxButtons = new Button[4], _settingsAmbButtons = new Button[4];
+        private static readonly string[] SoundLevelNames = { "Off", "Low", "Medium", "High" };
+        private static readonly float[] SoundLevels = { 0f, 0.3f, 0.6f, 1f };
+        /// <summary>The sound level button nearest to a volume.</summary>
+        private static int SoundLevelOf(float v)
+        {
+            int best = 0;
+            for (int i = 1; i < SoundLevels.Length; i++) if (Mathf.Abs(SoundLevels[i] - v) < Mathf.Abs(SoundLevels[best] - v)) best = i;
+            return best;
         }
 
         /// <summary>A choice button that is picked (gold face, dark label) or not (stone face, cream label).</summary>
@@ -199,7 +225,7 @@ namespace CrittersOfCalamity.UI
             bool inGame = _engine != null && _engine.Players.Count > 0;
             _settingsPlayersPanel.SetActive(inGame);
             // without the players section the window narrows to the display and performance column
-            _settingsWindow.sizeDelta = new Vector2(inGame ? 1320f : 800f, 760f);
+            _settingsWindow.sizeDelta = new Vector2(inGame ? 1320f : 800f, 940f);
             _settingsDisplayArea.anchorMin = new Vector2(inGame ? 0.40f : 0.04f, 0.05f);
             _settingsDisplayArea.anchorMax = new Vector2(inGame ? 0.975f : 0.96f, 0.86f);
             if (_settingsSaveButton != null) _settingsSaveButton.gameObject.SetActive(inGame && _mpManager.CanSave(out _));
@@ -226,6 +252,8 @@ namespace CrittersOfCalamity.UI
             for (int i = 0; i < 3; i++) SetPicked(_settingsModeButtons[i], i == _settingsMode);
             for (int i = 0; i < 4; i++) SetPicked(_settingsAnimButtons[i], i == BoardAnim.Level);
             for (int i = 0; i < 4; i++) SetPicked(_settingsFpsButtons[i], i == FrameRateLimiter.Level);
+            for (int i = 0; i < 4; i++) SetPicked(_settingsSfxButtons[i], i == SoundLevelOf(GameAudio.SfxVolume));
+            for (int i = 0; i < 4; i++) SetPicked(_settingsAmbButtons[i], i == SoundLevelOf(GameAudio.AmbienceVolume));
             var r = _settingsResolutions.Count > 0 ? _settingsResolutions[Mathf.Clamp(_settingsResIndex, 0, _settingsResolutions.Count - 1)] : NativeResolution();
             var native = NativeResolution();
             _settingsResText.text = $"{r.x} x {r.y}" + (r == native ? "  (your screen)" : "");

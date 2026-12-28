@@ -61,6 +61,8 @@ namespace CrittersOfCalamity.Visuals
         {
             if (old != null) { old.OnDiceRolled -= AnimBattle; old.OnLooted -= AnimLoot; old.OnBattleResolved -= AnimBattleOver; old.OnAbilityUsed -= OnAbilityAnim; }
             engine.OnAbilityUsed += OnAbilityAnim;
+            HookFeedbackEvents(old, engine);
+            GameAudio.Bind(engine);
             engine.OnDiceRolled += AnimBattle;
             engine.OnLooted += AnimLoot;
             engine.OnBattleResolved += AnimBattleOver;
@@ -200,6 +202,7 @@ namespace CrittersOfCalamity.Visuals
             int arrivals = motions.Count(m => !_lastUnits.ContainsKey(m.UnitId));
             bool bulk = arrivals > 14;   // a whole army appearing at once (setup): pop them in quickly, in a wave
             var groupDelay = new Dictionary<HexCoord, int>();
+            bool anyWalk = false, anyArrival = false;
             foreach (var m in motions)
             {
                 var tag = m.GetComponent<PieceRef>();
@@ -209,6 +212,7 @@ namespace CrittersOfCalamity.Visuals
                 {
                     if (!was.Tile.Equals(now) || (was.Ahead != null && was.Ahead.Count > 0))
                     {
+                        if (!was.Tile.Equals(now)) anyWalk = true;
                         groupDelay.TryGetValue(now, out int k); groupDelay[now] = k + 1;
                         // the route the game says it took (an Oh Shiny! charge, a rampage, a push), else the straight line
                         _engine.UnitTravel.TryGetValue(m.UnitId, out var how);
@@ -235,6 +239,7 @@ namespace CrittersOfCalamity.Visuals
                 }
                 else
                 {
+                    if (!bulk) anyArrival = true;
                     groupDelay.TryGetValue(now, out int k); groupDelay[now] = k + 1;
                     var tile = _engine.Board[now];
                     // a summoned special unit (every faction but the Capybaras) gets its own summoning effect
@@ -255,6 +260,8 @@ namespace CrittersOfCalamity.Visuals
             }
             _lastUnits.Clear();
             _engine.ClearTrails();
+            if (anyWalk) GameAudio.Play(GameSfx.Move);
+            if (anyArrival) GameAudio.Play(GameSfx.Recruit);
 
             // effects still running on a tile keep going with the redrawn pieces
             foreach (var a in _actions) if (BoardAnim.Clock >= a.Start && BoardAnim.Clock < a.End) ApplyAction(a);
@@ -487,6 +494,7 @@ namespace CrittersOfCalamity.Visuals
         /// <summary>A little dust cloud where a removed unit vanished.</summary>
         private GameObject Puff(Vector3 at, float size)
         {
+            GameAudio.Play(GameSfx.Poof);
             var root = new GameObject("Fx_Puff");
             root.transform.SetParent(FxRoot, false);
             root.transform.localPosition = at;

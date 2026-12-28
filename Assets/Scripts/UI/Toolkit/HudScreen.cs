@@ -135,6 +135,15 @@ namespace CrittersOfCalamity.UI.Toolkit
             var current = e.Players[e.CurrentTurnPlayerIndex];
             _round.text = $"Round {e.RoundNumber} · Turn {e.TurnNumber}";
             _who.text = current == p ? "Your turn" : $"{current.DisplayName}'s turn";
+            bool aaoManeuver = e.AllAtOnce && e.AaoStep == CrittersGameEngine.AllAtOnceStep.Maneuver;
+            if (e.AllAtOnce)
+            {
+                string step = e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop ? "Develop"
+                            : aaoManeuver ? "Maneuver" : "End phases";
+                _round.text = $"All At Once · Round {e.RoundNumber} · {step}";
+                if (aaoManeuver) _who.text = current == p ? "Your go: 1 action" : $"{current.DisplayName}'s go";
+                _round.tooltip = e.AaoStatusLine();
+            }
             _phases.SetPhase(e.CurrentPhase, PhaseDetail(e));
 
             // End Phase / End Turn
@@ -145,8 +154,12 @@ namespace CrittersOfCalamity.UI.Toolkit
             _btnUndo.SetEnabled(session != null && session.CanUndo(session.UndoSeat, out _));
             _btnEnd.EnableInClassList("is-urgent", can && e.CurrentPhase == TurnPhase.MainPhase && e.MainPhaseActionsRemaining <= 0 && e.FreeMoveActions <= 0);
             _btnPhase.text = e.CurrentPhase == TurnPhase.MainPhase ? "End Main phase" : $"End {Ui.PhaseName(e.CurrentPhase)} phase";
+            if (aaoManeuver) _btnPhase.text = "Pass for the round";
             Ui.Hide(_btnPhase, e.CurrentPhase == TurnPhase.EndPhase || e.CurrentPhase == TurnPhase.GameOver);
             _endSub.text = _ui.Previewing ? "preview" : can ? "finish the rest of your turn" : $"waiting for {current.DisplayName}";
+            if (e.AllAtOnce && can && !_ui.Previewing)
+                _endSub.text = aaoManeuver ? "pass for the rest of the round"
+                             : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop ? "finish drawing and excavating" : "finish your End phase";
 
             Ui.Hide(_btnTrader, !_ui.Hud.ToolkitTraderAvailable);
             Ui.Hide(_notifications, _ui.Hud.ToolkitActivityExpanded);

@@ -211,6 +211,7 @@ namespace CrittersOfCalamity.Multiplayer
                 if (ok) engine.SweepNegotiators();                              // a hurt Mole and Shrew split
                 if (ok) engine.SweepRotten();                                   // Rotten cards that reached a hand go off
                 if (ok) engine.SweepRoundOneRebuilds();                         // a building destroyed in round 1 is rebuilt
+                if (ok) engine.AaoAfterCommand();                               // All At Once: a spent action passes the go on
                 return ok;
             }
             catch (Exception ex)

@@ -363,6 +363,21 @@ namespace CrittersOfCalamity.UI
                 _guideExpanded = null;
                 _mpManager.Submit(GameCommand.Make(GameCommandType.EndTurn));
             };
+            if (_engine.AllAtOnce)
+            {
+                // All At Once: in Develop this finishes drawing and excavating; in Maneuver it passes for the round
+                var e = _engine;
+                bool maneuver = e.AaoStep == CrittersGameEngine.AllAtOnceStep.Maneuver;
+                int exc = (e.UsedUnearthThisTurn ? 0 : 1) + (e.UsedFactionCraftThisTurn ? 0 : 1) + (e.UsedAssembleThisTurn ? 0 : 1) + (e.UsedDisassembleThisTurn ? 0 : 1);
+                string warn = maneuver
+                    ? (e.MainPhaseActionsRemaining > 0 ? $"Passing gives up your {e.MainPhaseActionsRemaining} Main phase action{(e.MainPhaseActionsRemaining == 1 ? "" : "s")} for the rest of this round." : null)
+                    : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop && e.CurrentPhase != TurnPhase.MainPhase && exc > 0
+                        ? $"You still have {exc} of 4 Excavation actions (Unearth, Craft, Assemble, Disassemble). Your Main phase actions come later, one at a time."
+                        : null;
+                if (warn != null) ShowConfirm(maneuver ? "Pass for the round?" : "Finish developing?", warn, go, maneuver ? "Pass" : "Finish", "Keep playing");
+                else go();
+                return;
+            }
             if (left != null) ShowConfirm("End your turn?", left + "\n\nEnd the turn anyway?", go, "End turn", "Keep playing");
             else go();
         }

@@ -623,6 +623,7 @@ namespace CrittersOfCalamity.Engine
             int firstPlayerIndex = FirstPlayerIndex;
             CurrentTurnPlayerIndex = firstPlayerIndex;
             GiveStartingShinies();
+            if (AllAtOnce) { Log($"All At Once: {Players[firstPlayerIndex].DisplayName} has the first initiative."); AaoBeginRound(); return; }
             Log($"{Players[firstPlayerIndex].DisplayName} takes the first turn. Play continues clockwise.");
             BeginTurn(firstPlayerIndex);
         }
@@ -1130,10 +1131,11 @@ namespace CrittersOfCalamity.Engine
         /// </summary>
         public void EndTurn()
         {
-            int turn = TurnNumber;
+            int turn = TurnNumber, seat = CurrentTurnPlayerIndex;
             for (int guard = 0; guard < 8; guard++)
             {
                 if (CurrentPhase == TurnPhase.GameOver || PendingBattle != null || PendingChoice != null || TurnNumber != turn) return;
+                if (AllAtOnce && CurrentTurnPlayerIndex != seat) return;   // All At Once: the go moved to another player
                 var before = CurrentPhase;
                 AdvancePhase();
                 if (CurrentPhase == before && TurnNumber == turn && PendingChoice == null && PendingBattle == null) return;   // nothing moved on
@@ -1186,10 +1188,12 @@ namespace CrittersOfCalamity.Engine
                         Reaction(prevPlayer, "Prolific Creatures (Millions)", $"At the start of {p.DisplayName}'s Main phase, 1 Millions was added to every tile with a Millions and an enemy piece (fewer than 3 Millions): {string.Join(", ", spawnedAt)}.");
                 }
 
-                Log($"{p.DisplayName} entered 3. Main Phase (3 Actions remaining).");
+                Log($"{p.DisplayName} entered 3. Main Phase ({MainPhaseActionsRemaining} Actions remaining).");
+                if (AaoAfterEnteringMain()) { OnStateChanged?.Invoke(); return; }
             }
             else if (CurrentPhase == TurnPhase.MainPhase)
             {
+                if (AaoPass()) return;   // All At Once: End phase in the Maneuver step means pass for the round
                 // Curly Tail's meters resolve at the END OF YOUR MAIN PHASE in exact order (Part 15 Faction 1 Line 394):
                 // 1. Raise Thirst for Glory by 1. 2. Pay current Hunger level effect. 3. Raise Hunger by 1.
                 if (p.Faction.Id == FactionId.CurlyTail && !ResolveCurlyTailEndOfMainPhaseMeters(p))
@@ -1568,6 +1572,8 @@ namespace CrittersOfCalamity.Engine
 
             // Every End phase gets a popup listing what happened, mandatory effects included
             AnnounceEndPhase(p);
+
+            if (AllAtOnce) { AaoAfterEndPhase(); return; }
 
             // Advance to next player clockwise
             int nextPlayer = (CurrentTurnPlayerIndex + 1) % Players.Count;

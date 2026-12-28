@@ -38,6 +38,7 @@ namespace CrittersOfCalamity.Multiplayer
         public int MaxSeats;
         public bool Started;
         public bool Draft;         // 4 players: draft mode (6 random factions, a ban vote, then a reverse draft)
+        public bool AllAtOnce;     // experimental All At Once mode
         public List<LobbySeat> Seats = new List<LobbySeat>();
     }
 
@@ -46,6 +47,7 @@ namespace CrittersOfCalamity.Multiplayer
     {
         public int Seed;
         public bool Draft;
+        public bool AllAtOnce;
         public List<string> Names = new List<string>();
     }
 
@@ -106,7 +108,8 @@ namespace CrittersOfCalamity.Multiplayer
         {
             playerCount = Mathf.Clamp(playerCount, 2, 4);
             Mode = SessionMode.Local;
-            Lobby = new LobbySnapshot { Code = "", MaxSeats = playerCount };
+            Lobby = new LobbySnapshot { Code = "", MaxSeats = playerCount, AllAtOnce = PendingAllAtOnce };
+            PendingAllAtOnce = false;
             for (int i = 0; i < playerCount; i++)
                 Lobby.Seats.Add(new LobbySeat { Seat = i, Name = $"Player {i + 1}" });
             LocalSeat = -1;
@@ -162,7 +165,8 @@ namespace CrittersOfCalamity.Multiplayer
                 HookSessionEvents();
                 RegisterHandlers();
 
-                Lobby = new LobbySnapshot { Code = ActiveJoinCode, MaxSeats = playerCount };
+                Lobby = new LobbySnapshot { Code = ActiveJoinCode, MaxSeats = playerCount, AllAtOnce = PendingAllAtOnce };
+                PendingAllAtOnce = false;
                 Lobby.Seats.Add(new LobbySeat { Seat = 0, Name = _localName, ClientId = nm.LocalClientId });
                 LocalSeat = 0;
                 SetStatus($"Room open. Share the join code: {ActiveJoinCode}");
@@ -273,6 +277,17 @@ namespace CrittersOfCalamity.Multiplayer
             if (Mode == SessionMode.Host) BroadcastLobby(); else Changed();
         }
 
+        /// <summary>Host (or a game on this computer): turn the experimental All At Once mode on or off.</summary>
+        public void SetAllAtOnce(bool on)
+        {
+            if (InMatch || Lobby.Started || Mode == SessionMode.Client || Mode == SessionMode.Menu) return;
+            Lobby.AllAtOnce = on;
+            if (Mode == SessionMode.Host) BroadcastLobby(); else Changed();
+        }
+
+        /// <summary>The title screen's All At Once button: the next lobby made on this computer starts with the mode on.</summary>
+        public bool PendingAllAtOnce;
+
         public bool CanStartMatch(out string reason)
         {
             reason = null;
@@ -292,7 +307,7 @@ namespace CrittersOfCalamity.Multiplayer
         {
             if (!CanStartMatch(out var why)) { SetStatus(why); return; }
             if (_resume != null) { StartResumedMatch(); return; }
-            var info = new MatchStartInfo { Seed = NewSeed(), Draft = Lobby.Draft && Lobby.MaxSeats == 4 && Lobby.Seats.Count == 4 };
+            var info = new MatchStartInfo { Seed = NewSeed(), Draft = Lobby.Draft && Lobby.MaxSeats == 4 && Lobby.Seats.Count == 4, AllAtOnce = Lobby.AllAtOnce };
             foreach (var s in Lobby.Seats.OrderBy(x => x.Seat))
             {
                 // Two players with the same name would be impossible to tell apart in prompts and the log
@@ -409,6 +424,7 @@ namespace CrittersOfCalamity.Multiplayer
             _lineUndoable.Clear();
             Engine = new CrittersGameEngine(info.Seed);
             Engine.DraftMode = info.Draft;
+            Engine.AllAtOnce = info.AllAtOnce;
             Engine.StartPreGame(info.Names.ToList());
             OutOfSync = false;
             _commandSequence = 0;

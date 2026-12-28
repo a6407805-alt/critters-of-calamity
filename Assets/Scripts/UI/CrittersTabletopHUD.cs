@@ -198,6 +198,7 @@ namespace CrittersOfCalamity.UI
             _engine.OnAnnouncement += OnEngineAnnouncement;
             _engine.OnGrimoireRead += OnEngineGrimoireRead;
             _engine.OnPrivateNotice += OnEnginePrivateNotice;
+            GameAudio.IsLocalSeat = seat => _mpManager == null || !_mpManager.IsOnline || seat == _mpManager.LocalSeat;
             _engine.OnDiceRolled += StartDiceTumble;
             _engine.OnEffectRoll += QueueEffectRoll;
             _announcements.Clear();

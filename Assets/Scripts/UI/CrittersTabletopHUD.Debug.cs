@@ -43,6 +43,17 @@ namespace CrittersOfCalamity.UI
                 try { req = System.IO.File.ReadAllText("Builds/debug-request.txt").Trim(); System.IO.File.Delete("Builds/debug-request.txt"); } catch { }
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
+                if (parts[0] == "hpfx" && _engine != null)
+                {
+                    // checks the battle damage numbers: a "-1 HP" over the first tile with units
+                    var ht = _engine.Board.Values.FirstOrDefault(x => x.Units.Count > 0);
+                    if (ht != null)
+                    {
+                        _boardRenderer.FocusCameraOnCoord(ht.Coord, 7f);
+                        _boardRenderer.SpawnFloatingText(ht.Coord.ToWorldPosition(_boardRenderer.HexRadius) + Vector3.up * 1.4f, "-1 HP", new Color(1f, 0.22f, 0.18f));
+                    }
+                    return;
+                }
                 if (parts[0] == "ledger" && _engine != null && _engine.NegotiatorPlayer != null) { ShowShrewShop(); return; }
                 // "stall": fills the Mole's stall with other factions' units (a special one too), then opens the Ledger
                 if (parts[0] == "stall" && _engine != null && _engine.NegotiatorPlayer != null)
