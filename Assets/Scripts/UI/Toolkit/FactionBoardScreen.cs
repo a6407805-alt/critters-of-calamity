@@ -75,6 +75,13 @@ namespace CrittersOfCalamity.UI.Toolkit
             _title.text = p.Faction.Name;
             _authority.text = $"{p.Authority} / {AuthorityTrack.Goal} Authority";
 
+            Fill(_ui, e, p, _tracks, _actions, _supply);
+        }
+
+        /// <summary>Fills the three blocks of a faction sheet (also used by the faction book's "Your faction" tab).</summary>
+        internal static void Fill(ToolkitUI ui, CrittersGameEngine e, PlayerState p, VisualElement tracks, VisualElement actions, VisualElement supply)
+        {
+            var _ui = ui; var _tracks = tracks; var _actions = actions; var _supply = supply;
             // tracks: the HUD's meter summary ("Name: value | Name: value")
             _tracks.Clear();
             string meters = Strip(_ui.Hud.ToolkitMeterSummary(p) ?? "");
@@ -124,6 +131,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             foreach (var line in Strip(_ui.Hud.ToolkitSupply(p) ?? "").Replace("\r", "").Split('\n').Where(l => l.Trim().Length > 0))
                 _supply.Add(Ui.Text(line.Trim(), "supply-row"));
         }
+
 
         /// <summary>The HUD's summaries carry uGUI rich-text tags; the toolkit labels show plain text.</summary>
         static string Strip(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<.*?>", "");

@@ -31,6 +31,11 @@
 .opp-chip:hover { border-color: var(--gold-500); background-color: rgba(0, 0, 0, 0.45); }
 .opp-chip.is-turn { border-color: var(--sand-700); }
 .opp-chip__stats { flex-direction: column; margin-left: 4px; width: 38px; }
+.opp-chip__res { flex-direction: row; flex-wrap: wrap; width: 74px; margin-left: 3px; }
+.opp-chip__resitem { flex-direction: row; align-items: center; width: 37px; height: 17px; }
+.opp-chip__resicon { width: 15px; height: 15px; margin-right: 2px; -unity-background-scale-mode: scale-to-fit; }
+.opp-chip__resnum { font-size: 13px; color: var(--sand-100); -unity-font-definition: url("Fonts/JetBrainsMono-Bold.ttf"); padding: 0; margin: 0; }
+.opp-chip__resitem.is-zero { opacity: 0.45; }
 .opp-chip__stat { flex-direction: row; align-items: center; }
 .opp-chip__icon { width: 14px; height: 14px; margin-right: 3px; -unity-background-scale-mode: scale-to-fit; }
 .opp-chip__icon--res { background-image: url("Textures/icon_wood.png"); }

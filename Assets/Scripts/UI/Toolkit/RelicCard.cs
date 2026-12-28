@@ -45,7 +45,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             RegisterCallback<ClickEvent>(_ => Clicked?.Invoke(this));
         }
 
-        public void Bind(RelicCardDef card, bool crafted, string costText)
+        public void Bind(RelicCardDef card, bool crafted, string costText, bool catalog = false)
         {
             Card = card;
             Crafted = crafted;
@@ -60,6 +60,9 @@ namespace CrittersOfCalamity.UI.Toolkit
             _state.text = crafted ? "Assembled" : "Needs to be assembled";
             _cost.text = costText ?? "";
             Ui.Hide(_cost, string.IsNullOrEmpty(costText));
+            // the faction book shows the deck as a catalogue: no assembled state, no green frame
+            Ui.Hide(_state, catalog);
+            if (catalog) { RemoveFromClassList("is-repaired"); RemoveFromClassList("needs-renovation"); }
         }
     }
 }

@@ -22,11 +22,11 @@
             <!-- the other players: hover for their resources and relics, click for their faction board -->
             <ui:VisualElement name="opponents" class="top-bar__opponents" />
             <ui:VisualElement class="top-bar__actions">
-                <ui:Button name="btn-board" class="btn btn--small" text="Faction board" />
-                <ui:Button name="btn-relics" class="btn btn--small" text="Relics" />
+                <ui:Button name="btn-board" class="btn btn--small btn--gear" text="" tooltip="Faction book: your faction sheet, every faction at the table, the relics and the rules"><ui:VisualElement class="btn-icon btn-icon--book" picking-mode="Ignore" /></ui:Button>
+                <ui:Button name="btn-relics" class="btn btn--small btn--gear" text="" tooltip="Relics: your hand, crafted cards and the Excavation Area"><ui:VisualElement class="btn-icon btn-icon--relic" picking-mode="Ignore" /></ui:Button>
                 <ui:Button name="btn-trader" class="btn btn--small btn--moss" text="Trader" />
-                <ui:Button name="btn-factions" class="btn btn--small" text="Factions" />
                 <ui:Button name="btn-overview" class="btn btn--small" text="Overview" />
+                <ui:Button name="btn-activity" class="btn btn--small btn--gear" text="" tooltip="Activity: everything that has happened, and the selected tile"><ui:VisualElement class="btn-icon btn-icon--menu" picking-mode="Ignore" /></ui:Button>
                 <ui:Button name="btn-settings" class="btn btn--small btn--gear" text="" tooltip="Settings"><ui:VisualElement class="btn-gear__icon" picking-mode="Ignore" /></ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>

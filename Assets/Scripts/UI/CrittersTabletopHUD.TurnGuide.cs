@@ -288,8 +288,8 @@ namespace CrittersOfCalamity.UI
             if (!myTurn)
             {
                 _guideHint.text = phase == TurnPhase.MainPhase
-                    ? $"{turnPlayer.DisplayName} is in the {PhaseName(phase)} with {_engine.MainPhaseActionsRemaining} of 3 actions left. Watch the Activity panel to see what they do."
-                    : $"{turnPlayer.DisplayName} is in the {PhaseName(phase)}. Watch the Activity panel to see what they do.";
+                    ? $"{turnPlayer.DisplayName} is in the {PhaseName(phase)} with {_engine.MainPhaseActionsRemaining} of 3 actions left. Open Activity (the menu button in the top bar) to see what they do."
+                    : $"{turnPlayer.DisplayName} is in the {PhaseName(phase)}. Open Activity (the menu button in the top bar) to see what they do.";
                 _guideEndButton.gameObject.SetActive(false);
                 // Everyone at the table can see the Excavation Area (hover a card for its full text)
                 GuideNote($"<b>Excavation Area</b> ({_engine.ExcavationArea.Count} faceup):");

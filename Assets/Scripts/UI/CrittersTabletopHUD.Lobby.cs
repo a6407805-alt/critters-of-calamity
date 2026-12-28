@@ -235,7 +235,7 @@ namespace CrittersOfCalamity.UI
                 "The game sets up the board, deals the turn order and works out every battle for you, so the rulebook is short: " +
                 "how to win, what you do on a turn, moving, battles, looting, cards, and removing pieces. Then one page per faction: " +
                 "what it's like, how it wins, and a whole turn walked through phase by phase.\n\n" +
-                "In a game, the Factions button in the top bar shows just the factions at the table.", 16, TextAnchor.UpperLeft,
+                "In a game, the open book button in the top bar shows your faction sheet, the factions at the table, the relics and the rules.", 16, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero, Palette.ParchmentMap);
             CreateButton(rules, "BtnOpenRulebook", "Open the rulebook", new Vector2(0.25f, 0.18f), new Vector2(0.75f, 0.34f),
                 Palette.UIButtonWarm, () => { if (!_infoModal.activeSelf) ToggleInfoModal(); });

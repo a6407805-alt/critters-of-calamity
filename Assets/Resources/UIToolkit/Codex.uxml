@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:Style src="RelicArt.uss" />
+    <ui:Style src="Codex.uss" />
+    <ui:VisualElement name="codex" class="ccu-root codex is-hidden" />
+</ui:UXML>

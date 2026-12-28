@@ -35,6 +35,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         internal FactionPickScreen Pick;
         internal CombatScreen Combat;
         internal ScoreboardScreen Score;
+        internal CodexScreen Codex;
 
         UIDocument _doc;
         CrittersGameEngine _bound;
@@ -89,6 +90,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             Combat = new CombatScreen(this, Load("Combat"));
             Score = new ScoreboardScreen(this, Load("Scoreboard"));
             Lobby = new LobbyScreen(this, Load("Lobby"));
+            Codex = new CodexScreen(this, Load("Codex"));
             _fx = new RelicFx(Root, r => HudView.CounterRect(r));
 
             Session.OnMatchStarted += _ => { BindEngine(Session.Engine); ResetMatchState(); };
@@ -152,6 +154,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             Crafting.Close();
             Combat.Close();
             Score.Close();
+            Codex?.Close();
         }
 
         /// <summary>True when the viewing player may act right now (their turn, nothing pending, on this computer or their seat).</summary>
@@ -199,6 +202,8 @@ namespace CrittersOfCalamity.UI.Toolkit
                 else StartPreview();
             }
 
+            Codex?.Tick();
+
             // a battle result waits for the dice animation to finish
             if (_battles.Count > 0 && !Combat.IsOpen && !Hud.ToolkitDiceRolling && !Hud.BoardRemovalsPlaying) Combat.Show(_battles.Dequeue(), Engine);
         }
@@ -236,11 +241,12 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (_ps != null)
             {
                 var e = Engine;
-                bool window = (Crafting != null && Crafting.IsOpen) || (BoardView != null && BoardView.IsOpen) || (Combat != null && Combat.IsOpen) || (Score != null && Score.IsOpen);   // null after a script reload mid-play
+                bool window = (Codex != null && Codex.IsOpen) || (Crafting != null && Crafting.IsOpen) || (BoardView != null && BoardView.IsOpen) || (Combat != null && Combat.IsOpen) || (Score != null && Score.IsOpen);   // null after a script reload mid-play
                 bool choiceWaiting = (e != null && (e.PendingChoice != null || e.PendingBattle != null)) || (Hud != null && Hud.ConfirmOpen);
                 // an opponent's hover card from the top bar must sit over the Objective and Crusade panels
                 bool hoverCard = HudView != null && HudView.OpponentCardOpen;
                 int want = (window && !choiceWaiting) || hoverCard ? OverUgui : UnderUgui;
+                if (Codex != null && Codex.IsOpen && !choiceWaiting) want = 900;   // the faction book covers the whole screen, uGUI panels too
                 if (_ps.sortingOrder != want) _ps.sortingOrder = want;
             }
             if (!_dirty) return;
@@ -283,6 +289,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             HudView.Refresh(e, p);
             if (BoardView.IsOpen) BoardView.Refresh(e, p);
             if (Crafting.IsOpen) Crafting.Refresh(e, p);
+            if (Codex.IsOpen) Codex.Refresh();
 
             // the turn-start reveal: once per turn, when the turn changes
             if (e.TurnNumber != _revealTurn || e.CurrentTurnPlayerIndex != _revealPlayer)

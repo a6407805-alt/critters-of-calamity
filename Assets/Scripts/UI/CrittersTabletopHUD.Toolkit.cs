@@ -77,7 +77,15 @@ namespace CrittersOfCalamity.UI
 
         // ---- actions the toolkit asks for (same code paths as the uGUI buttons) ----
         public void ToolkitEndTurn() => OnEndTurnClicked();
-        public void ToolkitOpenFactions() => ToggleInfoModal();
+        public void ToolkitOpenFactions() { if (_toolkit != null && _toolkit.Codex != null) _toolkit.Codex.Toggle(); else ToggleInfoModal(); }
+        /// <summary>The top bar's menu button: shows or hides the Activity panel (the log and the selected tile).</summary>
+        public void ToolkitToggleActivity()
+        {
+            _activityMin = !_activityMin;
+            ApplyRightColumnLayout();
+            FitObjectiveToText();
+            RefreshRightColumn();
+        }
         public void ToolkitOpenSettings() => OpenSettings();
         public void ToolkitToggleTrader() { ToggleModal(_stallModal); RefreshStallModal(); }
         public void ToolkitShowTitle() { _onTitle = true; ShowMainMenu(); }

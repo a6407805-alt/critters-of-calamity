@@ -207,13 +207,15 @@ namespace CrittersOfCalamity.UI
             _objectiveMinBtn.GetComponentInChildren<Text>().text = _objectiveMinimized ? "Show" : "Hide";
 
             float actTop = objBottom - 0.008f;
-            float actBottom = _activityMin ? actTop - header : 0.125f;
+            // opened from the menu button it stops above the faction counters and the phase buttons, which sit under it
+            float actBottom = _activityMin ? actTop - header : (ToolkitOn ? 0.325f : 0.125f);
             _activityPanelRt.anchorMin = new Vector2(RightColLeft, actBottom);
             _activityPanelRt.anchorMax = new Vector2(RightColRight, actTop);
             _selectedHexHeader.gameObject.SetActive(!_activityMin);
             _selectedHexText.gameObject.SetActive(!_activityMin);
             _gameLogText.transform.parent.gameObject.SetActive(!_activityMin);
             _activityMinBtn.GetComponentInChildren<Text>().text = _activityMin ? "Show" : "Hide";
+            if (_activityPanel != null && _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame) _activityPanel.SetActive(!_activityMin);
             foreach (var rt in new[] { _objectivePanel, _activityPanelRt }) { rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }
         }
 
@@ -255,7 +257,7 @@ namespace CrittersOfCalamity.UI
             if (_objectivePanel == null || _engine == null || _engine.Players.Count == 0) return;
             bool inGame = !_engine.IsPreGame;
             _objectivePanel.gameObject.SetActive(inGame);
-            _activityPanel.SetActive(inGame);
+            _activityPanel.SetActive(inGame && !_activityMin);   // opened from the top bar's menu button
             if (!inGame) { _endTurnButton.gameObject.SetActive(false); return; }
 
             int viewSeat = Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1);

@@ -29,7 +29,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly AuthorityTrack _track;
         readonly PhaseTracker _phases;
         readonly Dictionary<ResourceType, ResourceCounter> _counters = new Dictionary<ResourceType, ResourceCounter>();
-        readonly Button _btnEnd, _btnPhase, _btnTrader, _btnUndo;
+        readonly Button _btnEnd, _btnPhase, _btnTrader, _btnUndo, _btnActivity;
         readonly VisualElement _pileBoxes;
         string _pileKey;
         readonly VisualElement _opponents, _oppCard;
@@ -78,11 +78,12 @@ namespace CrittersOfCalamity.UI.Toolkit
             _phases = new PhaseTracker();
             root.Q("phase-host").Add(_phases);
 
-            root.Q<Button>("btn-board").clicked += () => _ui.BoardView.Toggle();
+            root.Q<Button>("btn-board").clicked += () => _ui.Codex.Toggle("sheet");   // the faction book: your sheet, the factions, relics and rules
             root.Q<Button>("btn-relics").clicked += () => _ui.Crafting.Open();
             _btnTrader = root.Q<Button>("btn-trader");
             _btnTrader.clicked += () => _ui.Hud.ToolkitToggleTrader();
-            root.Q<Button>("btn-factions").clicked += () => _ui.Hud.ToolkitOpenFactions();
+            _btnActivity = root.Q<Button>("btn-activity");
+            _btnActivity.clicked += () => { _ui.Hud.ToolkitToggleActivity(); _btnActivity.EnableInClassList("is-on", _ui.Hud.ToolkitActivityExpanded); };
             root.Q<Button>("btn-overview").clicked += () => { if (_ui.Board != null) _ui.Board.ResetCameraToOverview(); };
             root.Q<Button>("btn-settings").clicked += () => _ui.Hud.ToolkitOpenSettings();
             _btnEnd = root.Q<Button>("btn-end-turn");
@@ -163,6 +164,7 @@ namespace CrittersOfCalamity.UI.Toolkit
 
             Ui.Hide(_btnTrader, !_ui.Hud.ToolkitTraderAvailable);
             Ui.Hide(_notifications, _ui.Hud.ToolkitActivityExpanded);
+            _btnActivity.EnableInClassList("is-on", _ui.Hud.ToolkitActivityExpanded);
 
             RefreshPileBoxes(e);
             RefreshOpponents(e, p);
@@ -209,14 +211,47 @@ namespace CrittersOfCalamity.UI.Toolkit
                     foreach (var el in chip.Query<VisualElement>().ToList()) if (el != chip) el.pickingMode = PickingMode.Ignore;
                     chip.RegisterCallback<PointerEnterEvent>(_ => { _oppHover = seat; ShowOpponentCard(chip, seat); });
                     chip.RegisterCallback<PointerLeaveEvent>(_ => { if (_oppHover == seat) { _oppHover = -1; Ui.Hide(_oppCard, true); } });
-                    chip.RegisterCallback<ClickEvent>(_ => _ui.BoardView.OpenFor(seat));
+                    chip.RegisterCallback<ClickEvent>(_ => { var fx = _ui.Engine?.Players[seat].Faction; if (fx != null) _ui.Codex.Open("f:" + (int)fx.Id); });
+                    // how much of each resource they hold, as mini pictures beside the crest
+                    var res = Ui.El("opp-chip__res");
+                    res.name = "res";
+                    res.pickingMode = PickingMode.Ignore;
+                    chip.Add(res);
                     _opponents.Add(chip);
                 }
             }
             foreach (var chip in _opponents.Children())
-                if (chip.userData is int st) chip.EnableInClassList("is-turn", e.CurrentTurnPlayerIndex == st);
+                if (chip.userData is int st)
+                {
+                    chip.EnableInClassList("is-turn", e.CurrentTurnPlayerIndex == st);
+                    FillChipResources(chip.Q("res"), e.Players[st]);
+                }
             // keep an open card current as the numbers change
             if (_oppHover >= 0 && _oppCard != null && !_oppCard.ClassListContains("is-hidden")) FillOpponentCard(e, _oppHover);
+        }
+
+        static readonly Dictionary<ResourceType, Texture2D> _resIcons = new Dictionary<ResourceType, Texture2D>();
+
+        /// <summary>An opponent's resources beside their crest: Wood, Stone and Gold always, Charcoal and Rotten when they hold some.</summary>
+        static void FillChipResources(VisualElement box, PlayerState x)
+        {
+            if (box == null || x == null) return;
+            box.Clear();
+            foreach (var rt in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Gold, ResourceType.Charcoal, ResourceType.Rotten })
+            {
+                int n = x.ResourcePile.Count(r => r == rt);
+                if (n == 0 && (rt == ResourceType.Charcoal || rt == ResourceType.Rotten)) continue;
+                if (!_resIcons.TryGetValue(rt, out var tex) || tex == null)
+                    _resIcons[rt] = tex = Resources.Load<Texture2D>("UIToolkit/Textures/icon_" + rt.ToString().ToLowerInvariant());
+                var item = Ui.El("opp-chip__resitem", n == 0 ? "is-zero" : "");
+                var icon = Ui.El("opp-chip__resicon");
+                if (tex != null) icon.style.backgroundImage = new StyleBackground(tex);
+                item.Add(icon);
+                item.Add(Ui.Text(n.ToString(), "opp-chip__resnum"));
+                item.tooltip = $"{n} {rt}";
+                foreach (var el in new VisualElement[] { item, icon }) el.pickingMode = PickingMode.Ignore;
+                box.Add(item);
+            }
         }
 
         /// <summary>Debug (F2): show the next opponent's hover card as if its crest were hovered; past the last, hide it.</summary>
@@ -303,7 +338,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
             var subs = CrittersGameEngine.SubservienceText(x);
             if (subs != null) _oppCard.Add(Ui.Text(subs, "opponent-card__line", "opponent-card__restriction"));
-            _oppCard.Add(Ui.Text("Click to open their faction board.", "opponent-card__section"));
+            _oppCard.Add(Ui.Text("Click to open their page in the faction book.", "opponent-card__section"));
         }
 
         /// <summary>A box for each Goat Cabal's Purgatory, each Necromouser's dead units, each Toads' Foraging Bag and the Papacy's Crusade (turns left), for everyone to see.</summary>

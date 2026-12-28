@@ -273,6 +273,7 @@ namespace CrittersOfCalamity.UI
             if (_specialWindow != null && (_specialKey == "sheet_gizzard" || _specialKey == "sheet_queen")) { CloseSpecialWindow(); RefreshChoicePopup(); return; }
             if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
             if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
+            if (ToolkitOn && _toolkit.Codex != null && _toolkit.Codex.IsOpen) { _toolkit.Codex.Close(); return; }   // Escape shuts the faction book
             if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
             if (_pieceModal != null && _pieceModal.activeSelf) { _pieceModal.SetActive(false); ClearPiecePortrait(); return; }
             if (_announcePopup != null && _announcePopup.activeSelf) { NextAnnouncement(); return; }
@@ -280,6 +281,7 @@ namespace CrittersOfCalamity.UI
 
         private void ToggleInfoModal()
         {
+            if (ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Toggle(); return; }   // the faction book replaces this window
             bool show = !_infoModal.activeSelf;
             Debug.Log($"[HUD] Rulebook & Factions window {(show ? "opened" : "closed")}.");
             _infoModal.SetActive(show);

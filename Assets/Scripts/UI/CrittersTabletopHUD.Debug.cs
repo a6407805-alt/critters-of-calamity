@@ -43,6 +43,29 @@ namespace CrittersOfCalamity.UI
                 try { req = System.IO.File.ReadAllText("Builds/debug-request.txt").Trim(); System.IO.File.Delete("Builds/debug-request.txt"); } catch { }
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
+                // "book [tab]" opens the faction book (tabs: sheet, f:<id>, relics, rules), "bookclose" shuts it, "menu" toggles Activity
+                if (parts[0] == "book" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Open(parts.Length > 1 ? parts[1] : null); return; }
+                if (parts[0] == "bookclose" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Close(); return; }
+                if (parts[0] == "menu") { ToolkitToggleActivity(); return; }
+                if (parts[0] == "portrait")
+                {
+                    var sb = new System.Text.StringBuilder("[Portrait]");
+                    foreach (var f in RulebookDatabase.GetAllFactions().Take(3))
+                        sb.Append($"\n  {f.Name} / {f.Units[0].Name}: {CrittersOfCalamity.Visuals.UnitPortraits.Diagnose(f.Units[0], f)}");
+                    try { System.IO.File.AppendAllText("Builds/undermouse.txt", sb + "\n"); } catch { }
+                    return;
+                }
+                if (parts[0] == "pick" && ToolkitOn && Mouse.current != null)
+                {
+                    // logs the UI Toolkit element under the mouse and its parents, to find what eats a click
+                    var panel = _toolkit.Root.panel;
+                    var mp = Mouse.current.position.ReadValue();
+                    var pp = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, new Vector2(mp.x, Screen.height - mp.y));
+                    var sb = new System.Text.StringBuilder($"[Pick] mouse {mp} panel {pp}:");
+                    for (var x = panel.Pick(pp); x != null; x = x.parent) sb.Append($"\n  {x.GetType().Name} '{x.name}' [{string.Join(" ", x.GetClasses())}] {x.worldBound}");
+                    try { System.IO.File.AppendAllText("Builds/undermouse.txt", sb + "\n"); } catch { }
+                    return;
+                }
                 if (parts[0] == "hpfx" && _engine != null)
                 {
                     // checks the battle damage numbers: a "-1 HP" over the first tile with units
