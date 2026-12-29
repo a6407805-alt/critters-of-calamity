@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="Theme.uss" />
+    <ui:Style src="Components.uss" />
+    <ui:Style src="Screens.uss" />
+    <ui:Style src="RelicArt.uss" />
+    <ui:Style src="AllAtOnce.uss" />
+    <ui:VisualElement name="lane-screen" class="ccu-root lanes is-hidden" />
+    <ui:VisualElement name="relic-pick" class="ccu-root pick3 is-hidden" />
+</ui:UXML>

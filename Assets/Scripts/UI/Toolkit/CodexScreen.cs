@@ -322,6 +322,9 @@ namespace CrittersOfCalamity.UI.Toolkit
                 Stat("kit_icon_shield", sel.BaseDefense, "Defense");
                 Stat("kit_icon_heart", sel.BaseMaxHP, "HP");
                 right.Add(stats);
+                var role = CrittersGameEngine.RoleOf(sel);
+                right.Add(Ui.Text($"<b>All At Once battles:</b> {role}, speed {CrittersGameEngine.SpeedOf(sel)}. {CrittersGameEngine.RoleBlurb(role).Substring(CrittersGameEngine.RoleBlurb(role).IndexOf('.') + 1).Trim()}" +
+                                  (CrittersGameEngine.LaneNeverStrikes(sel) ? " Never strikes." : ""), "codex-para", "codex-para--muted"));
                 if (!string.IsNullOrEmpty(sel.SummoningCondition)) right.Add(Ui.Text($"<b>How it arrives:</b> {sel.SummoningCondition}", "codex-para", "codex-para--muted"));
                 foreach (var line in AbilityLines(sel.AbilitiesText)) right.Add(Ui.Text(line, "codex-para"));
             }
@@ -373,9 +376,10 @@ namespace CrittersOfCalamity.UI.Toolkit
                     if (steps != null) foreach (var s in steps) ph.Add(Bullet($"<b>{s.Name}:</b> {s.When}"));
                     phases.Add(ph);
                 }
-                Phase(1, "Draw", "You always draw 1 relic card first.", g.Draw);
-                Phase(2, "Excavation", "Unearth, Craft your building, Assemble, Disassemble: each once, any order.", g.Excavation);
-                Phase(3, "Main", "3 actions: Move, Battle, Loot or Recruit. Free abilities use none.", g.Main);
+                bool aao = _ui.Engine != null && _ui.Engine.AllAtOnce && InGame;
+                Phase(1, "Draw", aao ? "Pick 1 of 3 relic cards, then loot up to 4 tiles." : "You always draw 1 relic card first.", g.Draw);
+                Phase(2, "Excavation", aao ? "Craft your building, Assemble, Disassemble: each once, any order." : "Unearth, Craft your building, Assemble, Disassemble: each once, any order.", g.Excavation);
+                Phase(3, "Main", aao ? "5 actions, one at a time in turn: Move, Battle, Recruit. Every Main phase ability costs 1 too." : "3 actions: Move, Battle, Loot or Recruit. Free abilities use none.", g.Main);
                 Phase(4, "End", FactionGuides.EndCleanup, g.End);
                 _body.Add(phases);
 
@@ -558,7 +562,9 @@ namespace CrittersOfCalamity.UI.Toolkit
                     else page.Add(Ui.Text(line, "codex-page__para"));
                 }
                 if (s.Title.ToLowerInvariant().Contains("turn"))
-                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> each round everyone draws and excavates, then takes 1 Main phase action at a time in turn until all have used their actions or passed, then every End phase runs. Battles happen right away.", "codex-page__para"));
+                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> each round everyone develops (pick 1 of 3 relic cards, loot up to 4 tiles, then Excavation, with no Excavation Area), then takes 1 Main phase action at a time in turn until all have used their 5 actions or passed (Loot isn't one; every Main phase ability costs 1), then every End phase runs.", "codex-page__para"));
+                if (s.Title.ToLowerInvariant().Contains("battle"))
+                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> battles are fought in lanes, as in Seas of Calamity. Up to 3 clashes; each clash both sides place fighters in 3 lanes (2 on a stream), spend Gold (+2 Attack) or Stone (+1 Defense) on a lane, strike by speed (Attack minus Defense, or a 1 damage flank with no enemy in the lane), then stay or retreat. More damage dealt wins after the last clash; a tie goes to the defender. Every unit's role and speed are on its faction page.", "codex-page__para"));
             }
             wrap.Add(page);
             _body.Add(wrap);

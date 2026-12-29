@@ -392,13 +392,13 @@ namespace CrittersOfCalamity.UI.Toolkit
         {
             switch (e.CurrentPhase)
             {
-                case TurnPhase.DrawPhase: return "draw a relic card";
+                case TurnPhase.DrawPhase: return e.AllAtOnce ? "pick a relic card and loot" : "draw a relic card";
                 case TurnPhase.ExcavationPhase:
                     int left = (e.UsedUnearthThisTurn ? 0 : 1) + (e.UsedFactionCraftThisTurn ? 0 : 1) + (e.UsedAssembleThisTurn ? 0 : 1) + (e.UsedDisassembleThisTurn ? 0 : 1);
-                    return $"{left} of 4 actions left";
+                    return $"{left} of {(e.AllAtOnce ? 3 : 4)} actions left";
                 case TurnPhase.MainPhase:
                     int a = Mathf.Max(0, e.MainPhaseActionsRemaining);
-                    return $"{a} of 3 action{(a == 1 ? "" : "s")} left";
+                    return $"{a} of {e.MainActionsPerTurn} action{(a == 1 ? "" : "s")} left";
                 case TurnPhase.EndPhase: return "scoring and cleanup";
             }
             return "";

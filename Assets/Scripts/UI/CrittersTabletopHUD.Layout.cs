@@ -374,7 +374,7 @@ namespace CrittersOfCalamity.UI
                 string warn = maneuver
                     ? (e.MainPhaseActionsRemaining > 0 ? $"Passing gives up your {e.MainPhaseActionsRemaining} Main phase action{(e.MainPhaseActionsRemaining == 1 ? "" : "s")} for the rest of this round." : null)
                     : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop && e.CurrentPhase != TurnPhase.MainPhase && exc > 0
-                        ? $"You still have {exc} of 4 Excavation actions (Unearth, Craft, Assemble, Disassemble). Your Main phase actions come later, one at a time."
+                        ? $"You still have {exc} of 3 Excavation actions (Craft, Assemble, Disassemble). Your Main phase actions come later, one at a time."
                         : null;
                 if (warn != null) ShowConfirm(maneuver ? "Pass for the round?" : "Finish developing?", warn, go, maneuver ? "Pass" : "Finish", "Keep playing");
                 else go();

@@ -179,7 +179,9 @@ namespace CrittersOfCalamity.UI
             // The four phases of a turn, as four boxes
             CreateText(win, "PhasesTitle", "Each turn has 4 phases", 20, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.275f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
-            var phases = new[] { ("1  Draw", "Take a relic card."), ("2  Excavation", "Craft relics and build."), ("3  Main", "3 actions: Move, Battle, Loot, Recruit."), ("4  End", "Scoring and cleanup.") };
+            var phases = _engine != null && _engine.AllAtOnce
+                ? new[] { ("1  Draw", "Pick 1 of 3 relics, loot up to 4 tiles."), ("2  Excavation", "Craft relics and build."), ("3  Main", "5 actions, one at a time in turn: Move, Battle, Recruit, abilities."), ("4  End", "Scoring and cleanup.") }
+                : new[] { ("1  Draw", "Take a relic card."), ("2  Excavation", "Craft relics and build."), ("3  Main", "3 actions: Move, Battle, Loot, Recruit."), ("4  End", "Scoring and cleanup.") };
             for (int i = 0; i < 4; i++)
             {
                 float x0 = 0.05f + i * 0.2275f;

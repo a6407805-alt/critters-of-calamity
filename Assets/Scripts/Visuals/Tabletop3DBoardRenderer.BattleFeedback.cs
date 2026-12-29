@@ -69,6 +69,7 @@ namespace CrittersOfCalamity.Visuals
             if (pb == null || pb == _focusedBattle || pb.Tile == null) return;
             _focusedBattle = pb;
             GameAudio.Play(GameSfx.BattleStart);
+            if (pb.Lanes != null) SnapHpForBattle(pb.Report);   // a lane battle has no dice: take the HP now, before the first clash
             if (!AutoFocusBattles) return;
             float dist = Mathf.Min(_camDistance / K, 14f);
             GlideCameraTo(pb.Tile.Coord, Mathf.Max(9f, dist));

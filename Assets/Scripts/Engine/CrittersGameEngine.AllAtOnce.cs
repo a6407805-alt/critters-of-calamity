@@ -36,6 +36,121 @@ namespace CrittersOfCalamity.Engine
         }
         readonly Dictionary<int, AaoTurnContext> _aaoCtx = new Dictionary<int, AaoTurnContext>();
 
+        /// <summary>Main phase actions a turn starts with: 3, or 5 in All At Once (Move, Battle, Recruit and Main phase abilities each cost 1).</summary>
+        public int MainActionsPerTurn => AllAtOnce ? 5 : 3;
+
+        /// <summary>All At Once: how many tiles a player may loot in their Draw phase.</summary>
+        public const int AaoLootTiles = 4;
+
+        // ------------------------------------------------------------------ the Draw phase (since 0.9.2)
+        // In All At Once there is no Excavation Area. Each player's Draw phase:
+        // 1. Look at 3 random relic cards from the relic deck and add 1 to your hand (the others are shuffled back in).
+        // 2. Loot up to 4 tiles your units stand on with no enemy pieces, clicking them one at a time. Each gives what
+        //    looting that tile always gives (Forest: a resource card; Stream: Stone or Gold; Ruin: Stone; Fallen Leaves: Wood...).
+        // 3. Anything else the Draw phase does (the Grimoire, Draw phase abilities), then Excavation.
+
+        /// <summary>How many tiles this seat has looted in this Draw phase.</summary>
+        int _aaoLooted;
+
+        void AaoOfferRelicPick(PlayerState p)
+        {
+            _aaoLooted = 0;
+            var cards = new List<RelicCardDef>();
+            for (int i = 0; i < 3; i++) { var d = DrawRelicCard(); if (d != null) cards.Add(d); }
+            if (cards.Count == 0) { Log("The relic deck is empty: no relic card to pick."); AaoOfferLoot(p); return; }
+            var c = NewChoice("aao_relic_pick", p.PlayerIndex, "Pick a relic card",
+                cards.Count == 1 ? "One card is left in the relic deck. Add it to your hand." : $"{cards.Count} random relic cards from the relic deck. Add 1 to your hand; the others are shuffled back in.");
+            c.Cards = cards;
+            foreach (var card in cards) AddOption(c, $"Keep {card.Name}");
+            c.CanSkip = false;
+        }
+
+        /// <summary>Tiles this seat could loot in its All At Once Draw phase right now.</summary>
+        public List<HexCoord> AaoLootableTiles(PlayerState p)
+        {
+            var list = new List<HexCoord>();
+            foreach (var tile in Board.Values)
+            {
+                if (tile.LootedThisTurn || !tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex)) continue;
+                if (HasBlockingEnemyUnits(tile, p) || BuildingBlocksLoot(tile, p) ||
+                    tile.Tokens.Any(tk => tk.OwnerPlayerIndex != p.PlayerIndex && tk.Type != TokenType.Coin)) continue;
+                if (IsGlacier(tile) && p.Faction.Id == FactionId.GlacierKingdom && !Has(tile, p, "penguin")) continue;
+                if (tile.Overlay == FactionOverlayTileType.Fire &&
+                    !(p.Faction.Id == FactionId.FirestartingSquirrels && tile.Units.Any(u => u.OwnerPlayerIndex == p.PlayerIndex && (u.Definition.Id == "squirrel" || u.Definition.Id == "pyromaniac")) &&
+                      p.ResourcePile.Count(r => r == ResourceType.Charcoal) < 6)) continue;
+                list.Add(tile.Coord);
+            }
+            return list;
+        }
+
+        void AaoOfferLoot(PlayerState p)
+        {
+            var tiles = _aaoLooted < AaoLootTiles ? AaoLootableTiles(p) : new List<HexCoord>();
+            if (tiles.Count == 0) { AaoAfterDrawLoot(p); return; }
+            int left = AaoLootTiles - _aaoLooted;
+            var c = NewChoice("aao_loot", p.PlayerIndex, "Loot",
+                $"Click a green tile to loot it ({left} of {AaoLootTiles} left). You can loot tiles your units stand on with no enemy pieces.");
+            c.Tiles = tiles;
+            c.Number = left;
+            c.CanSkip = true;
+            c.SkipLabel = _aaoLooted == 0 ? "Don't loot" : "Done looting";
+        }
+
+        void AaoLoot(PlayerState p, HexCoord coord)
+        {
+            int keep = MainPhaseActionsRemaining;
+            int resBefore = p.ResourcePile.Count, relicsBefore = p.RelicHand.Count;
+            if (LootTileInner(coord))
+            {
+                if (p.ResourcePile.Count <= resBefore && p.RelicHand.Count <= relicsBefore)
+                {
+                    var r = DrawRandomResourceCard();
+                    p.ResourcePile.Add(r);
+                    Log($"{p.DisplayName}'s loot came up empty, so they drew 1 {r} instead.");
+                }
+                var gained = new List<string>();
+                foreach (var g in p.ResourcePile.Skip(resBefore).GroupBy(x => x)) gained.Add($"{g.Count()} {g.Key}");
+                foreach (var card in p.RelicHand.Skip(relicsBefore)) gained.Add($"the relic card '{card.Name}'");
+                LastLootResult = gained.Count > 0 ? $"Looted {coord}: you got {string.Join(", ", gained)}." : null;
+                OnLooted?.Invoke(p.PlayerIndex, coord, p.ResourcePile.Skip(resBefore).ToList(), System.Math.Max(0, p.RelicHand.Count - relicsBefore));
+                _aaoLooted++;
+            }
+            MainPhaseActionsRemaining = keep;   // Draw phase looting costs no action
+        }
+
+        /// <summary>After the pick and the looting: the rest of the Draw phase, as after a normal draw.</summary>
+        void AaoAfterDrawLoot(PlayerState p)
+        {
+            if (p.Faction.Id == FactionId.GoatCabal) MillGrimoire(p, 1);   // Secrets of the Ancients: after drawing, read the top Grimoire card
+            if (WinnerPlayerIndex >= 0) return;
+            if (PendingChoice != null) return;
+            if (!HasDrawPhaseOptions(p)) EnterExcavationPhase(p);
+        }
+
+        /// <summary>All At Once choices. Returns true when it handled the kind.</summary>
+        bool ResolveAaoChoice(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
+        {
+            switch (c.Kind)
+            {
+                case "aao_relic_pick":
+                {
+                    var keep = c.Cards[UnityEngine.Mathf.Clamp(option, 0, c.Cards.Count - 1)];
+                    p.RelicHand.Add(keep);
+                    foreach (var other in c.Cards.Where(x => x != keep)) RelicDeck.Add(other);
+                    Shuffle(RelicDeck);
+                    Log($"{p.DisplayName} picked a relic card from {c.Cards.Count} and shuffled the rest back into the relic deck.");
+                    AaoOfferLoot(p);
+                    return true;
+                }
+                case "aao_loot":
+                    if (skip) { AaoAfterDrawLoot(p); return true; }
+                    AaoLoot(p, c.Tiles.Contains(tile) ? tile : c.Tiles[0]);
+                    AaoOfferLoot(p);
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>Main phase actions this seat still has this round (All At Once), counting free moves and extra battles.</summary>
         public int AaoActionsLeft(int seat)
         {

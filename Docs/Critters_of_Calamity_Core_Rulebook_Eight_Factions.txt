@@ -33,10 +33,17 @@ Press End Phase to move on to the next phase, or the red End Turn button to fini
 
 All At Once (experimental mode, chosen on the title screen or in the lobby)
 Rounds replace turns, in three steps:
- • Develop: each player in turn does their Draw and Excavation phases.
- • Maneuver: everyone takes 1 Main phase action at a time, going around in turn until all have used their 3 actions or passed. A free move or an extra battle counts as your action for that go. Battles happen the moment they are declared. End Turn passes for the rest of the round.
+ • Develop: each player in turn does their Draw and Excavation phases. There is no Excavation Area. In your Draw phase you look at 3 random relic cards from the relic deck and keep 1 (the others are shuffled back in), then loot up to 4 tiles your units stand on with no enemy pieces, clicking them one at a time. Each gives what looting that tile always gives.
+ • Maneuver: everyone takes 1 Main phase action at a time, going around in turn until all have used their 5 actions or passed. Loot isn't a Main phase action. Move, Battle, Recruit and every Main phase ability each cost 1 action, even abilities that are free in a normal game (abilities that work in other phases stay free). A free move or an extra battle counts as your action for that go. Battles happen the moment they are declared. End Turn passes for the rest of the round.
  • End: every player's End phase, one after another.
-Whoever goes first in each step passes to the next player every round. Anything "once per turn" works once per round, and each tile can be looted once per round.
+Whoever goes first in each step passes to the next player every round. Anything "once per turn" works once per round.
+Battles in All At Once are fought in lanes, as in Seas of Calamity. The two armies line up in 3 lanes (2 on a stream), one fighter per side in each lane, everyone else in reserve. A battle lasts up to 3 clashes (1 if either side starts with a single unit). Each clash:
+ • Place: starting with the defender, take turns putting a fighter from reserve into an empty lane on your side. Once you have a fighter in a lane you may stop. Survivors stay in their lanes; later clashes only fill the gaps.
+ • Spend: starting with the defender, take turns using one thing or passing, until both pass in a row: 1 Gold gives +2 Attack in one of your lanes, 1 Stone +1 Defense (at most 3 resources a battle), or a battle relic (Iron Halberd, Political Treatise and Overgrown Wall roll a die and give half of it, rounded up, to one lane; Brass Shield blocks 2 damage in a lane and the Anankian Helmet 1).
+ • Strike: speed 3 first, then 2, then 1; fighters of the same speed strike together. A fighter facing an enemy deals its Attack minus that enemy's Defense. A fighter with no enemy in its lane flanks: exactly 1 damage to an enemy fighter, ignoring Defense (an enemy Guardian must be hit first). Pilgrims, the Ensnared and the Chrysalis never strike.
+ • Stay or retreat: the defender decides first, then the attacker. Retreating moves your units 1 tile toward your nearest building, onto a tile with no enemy units, and gives up the battle. It costs a parting hit (1 damage on one of your units) unless you pay 1 Wood.
+You win if the enemy retreats or has no units left. After the last clash, whoever dealt more damage wins (a tie goes to the defender) and the loser retreats with a parting hit. A loser with nowhere to go is trapped: every unit takes 1 damage and goes back to its nearest building. A defender on a ruin has cover: +1 Defense in one lane each clash.
+Every unit has a role: Followers (speed 1) fill the lanes; Vanguards (speed 2) get +1 Attack in the first clash of a battle they started; Guardians (speed 1) must be hit first by flanking enemies; Scouts (speed 3) strike first; Supports (speed 1) give one of your lanes +1 Attack each clash while one waits in reserve. The faction book shows each unit's role.
 
 Moving
 A Move picks one tile with your units and moves any of them together to one adjacent tile (some abilities move further).

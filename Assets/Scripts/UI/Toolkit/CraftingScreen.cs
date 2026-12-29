@@ -87,13 +87,14 @@ namespace CrittersOfCalamity.UI.Toolkit
                 l.text = text + (used ? " (used)" : "");
                 l.EnableInClassList("is-used", used);
             }
-            Title("craft-title-unearth", "Excavation Area · Unearth", e.UsedUnearthThisTurn && !extra);
+            Title("craft-title-unearth", e.AllAtOnce ? "Excavation Area (not in All At Once)" : "Excavation Area · Unearth", e.UsedUnearthThisTurn && !extra && !e.AllAtOnce);
             Title("craft-title-assemble", "Your hand · Assemble", e.UsedAssembleThisTurn && !extra);
             Title("craft-title-dis", "Hand and crafted · Disassemble", e.UsedDisassembleThisTurn && !extra);
 
             // Unearth
             _excavation.Clear();
-            if (queen) _excavation.Add(Ui.Text("Lack of Humanity: the Carnivorous Queen can't Unearth relics.", "craft__empty"));
+            if (e.AllAtOnce) _excavation.Add(Ui.Text("All At Once has no Excavation Area: you pick 1 of 3 relic cards in your Draw phase.", "craft__empty"));
+            else if (queen) _excavation.Add(Ui.Text("Lack of Humanity: the Carnivorous Queen can't Unearth relics.", "craft__empty"));
             else if (e.ExcavationArea.Count == 0) _excavation.Add(Ui.Text("The Excavation Area is empty.", "craft__empty"));
             else
                 for (int i = 0; i < e.ExcavationArea.Count; i++)

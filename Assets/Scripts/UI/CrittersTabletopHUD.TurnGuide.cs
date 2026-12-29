@@ -288,11 +288,11 @@ namespace CrittersOfCalamity.UI
             if (!myTurn)
             {
                 _guideHint.text = phase == TurnPhase.MainPhase
-                    ? $"{turnPlayer.DisplayName} is in the {PhaseName(phase)} with {_engine.MainPhaseActionsRemaining} of 3 actions left. Open Activity (the menu button in the top bar) to see what they do."
+                    ? $"{turnPlayer.DisplayName} is in the {PhaseName(phase)} with {_engine.MainPhaseActionsRemaining} of {_engine.MainActionsPerTurn} actions left. Open Activity (the menu button in the top bar) to see what they do."
                     : $"{turnPlayer.DisplayName} is in the {PhaseName(phase)}. Open Activity (the menu button in the top bar) to see what they do.";
                 _guideEndButton.gameObject.SetActive(false);
-                // Everyone at the table can see the Excavation Area (hover a card for its full text)
-                GuideNote($"<b>Excavation Area</b> ({_engine.ExcavationArea.Count} faceup):");
+                // Everyone at the table can see the Excavation Area (hover a card for its full text); All At Once has none
+                if (!_engine.AllAtOnce) GuideNote($"<b>Excavation Area</b> ({_engine.ExcavationArea.Count} faceup):");
                 foreach (var card in _engine.ExcavationArea)
                 {
                     var cb = GuideButton($"   <b>{card.Name}</b>  <color=#F2B83B>Craft: {card.Cost}</color>", new Color(0.20f, 0.25f, 0.32f, 0.95f), () => { }, 34f);
@@ -337,8 +337,10 @@ namespace CrittersOfCalamity.UI
             if (extra) _guideHint.text += " The Frozen Harbor lets you take one of them a second time.";
 
             bool queen = p.Faction.Id == FactionId.CarnivorousQueen;   // Lack of Humanity: no Unearth, no Assemble
-            if (!queen) OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
-            if (_guideExpanded == "unearth" && !queen)
+            bool noUnearth = queen || _engine.AllAtOnce;   // All At Once has no Excavation Area
+            if (_engine.AllAtOnce) _guideHint.text = "Take each of these once, in any order (or skip them). All At Once has no Excavation Area: you picked your relic card in the Draw phase.";
+            if (!noUnearth) OptionHeader("unearth", $"Unearth a relic from the Excavation Area{Used(_engine.UsedUnearthThisTurn && !extra)}", "#35688C", !_engine.UsedUnearthThisTurn || extra);
+            if (_guideExpanded == "unearth" && !noUnearth)
             {
                 bool unearthOpen = !_engine.UsedUnearthThisTurn || extra;   // once used, every card's button greys out
                 for (int i = 0; i < _engine.ExcavationArea.Count; i++)
@@ -445,25 +447,29 @@ namespace CrittersOfCalamity.UI
             int left = _engine.MainPhaseActionsRemaining;
             int extra = _engine.ExtraBattleActions;
             int freeMoves = _engine.FreeMoveActions;   // War Horn, Serrated Claws: these work even with no Main phase actions left
-            _guideHint.text = $"<b>{left} of 3 actions left.</b>" + (extra > 0 ? $" Plus <b>{extra} extra Battle</b> from Rally." : "") +
+            _guideHint.text = $"<b>{left} of {_engine.MainActionsPerTurn} actions left.</b>" + (extra > 0 ? $" Plus <b>{extra} extra Battle</b> from Rally." : "") +
                               (freeMoves > 0 ? $" Plus <b>{freeMoves} free Move{(freeMoves == 1 ? "" : "s")}</b>." : "") +
-                              " Pick any mix, including the same one more than once. Faction abilities are free.";
+                              (_engine.AllAtOnce ? " Move, Battle, Recruit and every Main phase ability each cost 1. You looted in your Draw phase."
+                                                 : " Pick any mix, including the same one more than once. Faction abilities are free.");
 
             GuideButton("<b>Move</b>: move units from one tile to an adjacent tile" + (freeMoves > 0 ? " (uses your free Move first)" : ""), RuinTheme.DeepForest,
                 () => { _tileAction = TileAction.MoveFrom; RefreshTurnGuide(); }, 44f, left > 0 || freeMoves > 0);
             GuideButton("<b>Battle</b>: fight another faction on a tile you share" + (extra > 0 ? " (uses your extra Battle first)" : ""), RuinTheme.Ember,
                 () => { _tileAction = TileAction.Battle; RefreshTurnGuide(); }, 44f, left > 0 || extra > 0);
-            // Loot is yellow with dark ink so it stays easy to read; Recruit is blue
-            var lootBtn = GuideButton("<b>Loot</b>: gather from a tile with your units and no enemies", Palette.FromHex("#D8B23C"),
+            // Loot is yellow with dark ink so it stays easy to read; Recruit is blue (All At Once loots in the Draw phase instead)
+            var lootBtn = _engine.AllAtOnce ? null : GuideButton("<b>Loot</b>: gather from a tile with your units and no enemies", Palette.FromHex("#D8B23C"),
                 () => { _tileAction = TileAction.Loot; RefreshTurnGuide(); }, 44f, left > 0);
-            RuinTheme.SetButtonFace(lootBtn, RuinTheme.ButtonGoldSprite);
-            var lootText = lootBtn.GetComponentInChildren<Text>();
-            if (lootText != null)
+            if (lootBtn != null)
             {
-                lootText.color = RuinTheme.Ink;
-                foreach (var sh in lootText.GetComponents<Shadow>()) sh.enabled = false;   // no light-text outline on the light button
+                RuinTheme.SetButtonFace(lootBtn, RuinTheme.ButtonGoldSprite);
+                var lootText = lootBtn.GetComponentInChildren<Text>();
+                if (lootText != null)
+                {
+                    lootText.color = RuinTheme.Ink;
+                    foreach (var sh in lootText.GetComponents<Shadow>()) sh.enabled = false;   // no light-text outline on the light button
+                }
+                AttachTextHover(lootBtn.gameObject, LootRulesText(p));   // hover the Loot button for what each tile gives
             }
-            AttachTextHover(lootBtn.gameObject, LootRulesText(p));   // hover the Loot button for what each tile gives
             if (p.Faction.Id != FactionId.Necromouser)   // the Necromouser has no building and can't Recruit
                 RuinTheme.SetButtonFace(GuideButton((p.Faction.Id == FactionId.Cockatrice ? "<b>Recruit</b>: hatch your Cockatrice Egg, turning it back into the Cockatrice (0/0/3, grows back each Draw phase)"
                     : p.Faction.Id == FactionId.ShrewdNegotiators ? "<b>Recruit</b>: place a Thug, or a unit from the Mole's stall (special: 1 Gold each), at a Black Market"

@@ -125,9 +125,16 @@ namespace CrittersOfCalamity.Visuals
         public static System.Func<int, bool> IsLocalSeat = seat => true;
 
         /// <summary>Listens to a game for the sounds that come from changes in the game state.</summary>
+        /// <summary>All At Once: a lane clash struck (a hit if anything got through, a dull clash if not).</summary>
+        static void OnClash(PendingBattleState pb)
+        {
+            if (pb == null || pb.Lanes == null) return;
+            Play(pb.Lanes.LastStrikes.Any(s => s.Damage > 0) ? GameSfx.Hit : GameSfx.BattleStart);
+        }
+
         public static void Bind(CrittersGameEngine engine)
         {
-            if (_engine != null) { _engine.OnStateChanged -= OnState; _engine.OnLooted -= OnLoot; _engine.OnAbilityUsed -= OnAbility; _engine.OnDiceRolled -= OnDice; }
+            if (_engine != null) { _engine.OnStateChanged -= OnState; _engine.OnLooted -= OnLoot; _engine.OnAbilityUsed -= OnAbility; _engine.OnDiceRolled -= OnDice; _engine.OnLaneClash -= OnClash; }
             _engine = engine;
             _lastSeat = _lastBuildings = _lastCards = _lastAuth = -1;
             if (engine == null) return;
@@ -135,6 +142,7 @@ namespace CrittersOfCalamity.Visuals
             engine.OnLooted += OnLoot;
             engine.OnAbilityUsed += OnAbility;
             engine.OnDiceRolled += OnDice;
+            engine.OnLaneClash += OnClash;
             Snapshot(out _lastSeat, out _lastBuildings, out _lastCards, out _lastAuth);
         }
 

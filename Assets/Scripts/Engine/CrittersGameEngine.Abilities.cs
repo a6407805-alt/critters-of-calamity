@@ -138,8 +138,12 @@ namespace CrittersOfCalamity.Engine
                 if (opts != null && (option < 0 || option >= opts.Count)) option = 0;
             }
 
+            int actsBefore = MainPhaseActionsRemaining, extraBefore = ExtraBattleActions, freeBefore = FreeMoveActions;
             bool ok = s.Run(p, t1, t2, option);
             if (ok) { TidyChrysalides(); }
+            // All At Once: a Main phase ability that didn't already use an action costs 1 (free ones too)
+            if (ok && AaoAbilityCostsAction(s) && MainPhaseActionsRemaining >= actsBefore && ExtraBattleActions >= extraBefore && FreeMoveActions >= freeBefore)
+                MainPhaseActionsRemaining = Mathf.Max(0, MainPhaseActionsRemaining - 1);
             if (ok)
             {
                 // an ability that asks its user to pay a cost in a popup animates once the cost is paid
@@ -176,6 +180,11 @@ namespace CrittersOfCalamity.Engine
         // INTERNALS
         // ------------------------------------------------------------------
 
+        /// <summary>All At Once: abilities used only in the Main phase cost 1 of the 5 actions, even ones that were free. An
+        /// ability that can also be used in another phase (or works in the other steps) stays as it was.</summary>
+        private bool AaoAbilityCostsAction(AbilitySpec s) =>
+            AllAtOnce && CurrentPhase == TurnPhase.MainPhase && s.Phase == TurnPhase.MainPhase && (!s.Phase2.HasValue || s.Phase2.Value == TurnPhase.MainPhase);
+
         private AbilitySpec FindSpec(PlayerState p, string id) => BuildAbilitySpecs(p).FirstOrDefault(s => s.Id == id);
 
         private string AbilityBlockedReason(PlayerState p, AbilitySpec s, bool ignorePhase = false)
@@ -185,6 +194,8 @@ namespace CrittersOfCalamity.Engine
                 return s.Phase2.HasValue ? $"Only in your {PhaseLabel(s.Phase)} or {PhaseLabel(s.Phase2.Value)}." : $"Only in your {PhaseLabel(s.Phase)}.";
             if (PendingBattle != null) return "Finish the battle first.";
             if (PendingChoice != null) return "Finish the current choice first.";
+            if (!ignorePhase && AaoAbilityCostsAction(s) && MainPhaseActionsRemaining <= 0)
+                return "All At Once: every Main phase ability costs 1 action, and you have none left this round.";
             string why = s.Check?.Invoke(p);
             if (why != null) return why;
             if (s.Target != AbilityTarget.None && s.Legal1 != null && !Board.Values.Any(t => s.Legal1(p, t)))

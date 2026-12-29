@@ -299,6 +299,12 @@ namespace CrittersOfCalamity.UI
             RecordActivity(cmd, ok);
             if (ok && mine && cmd.Type == GameCommandType.Loot && !string.IsNullOrEmpty(_engine.LastLootResult))
                 ShowToast(_engine.LastLootResult);
+            // All At Once: a tile clicked for the Draw phase loot
+            if (ok && mine && _engine.AllAtOnce && cmd.Type == GameCommandType.ResolveChoice && cmd.A == CrittersGameEngine.ChooseTile && !string.IsNullOrEmpty(_engine.LastLootResult))
+            {
+                ShowToast(_engine.LastLootResult);
+                _engine.LastLootResult = null;
+            }
             if (cmd.Type == GameCommandType.RollDice && ok) PlayDiceRollAnimation(cmd.Seat);
             RefreshHUD();
             if (_stallModal != null && _stallModal.activeSelf) RefreshStallModal();
@@ -637,6 +643,7 @@ namespace CrittersOfCalamity.UI
         {
             if (d == null || _battleDecisionModal == null) return;
             if (InTutorial) return;   // the tutorial answers battle prompts itself
+            if (ToolkitOn && d.Codes.Count > 0) { _battleDecisionModal.SetActive(false); return; }   // All At Once lane battles have their own screen
             if (_diceRolling) { _afterDice.Add(() => { if (_engine.PendingBattle != null && _engine.PendingBattle.CurrentDecision == d) ShowBattleDecisionModal(d); }); return; }
             // a battle's first prompt waits for the move that led to it (Oh Shiny!'s charge, a lure, a pull) and, when the
             // Cockatrice is attacking, a short clash on the tile, so the popup comes after the animation

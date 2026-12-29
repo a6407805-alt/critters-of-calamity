@@ -52,6 +52,8 @@ namespace CrittersOfCalamity.UI
             if ((ToolkitOn && _toolkit.BattleResultPending) || (_battlePopupModal != null && _battlePopupModal.activeSelf)) { _choicePopup.SetActive(false); return; }
 
             bool mine = ControlsSeat(c.PlayerIndex);
+            // All At Once: the Draw phase relic pick has its own window with the three cards
+            if (ToolkitOn && c.Kind == "aao_relic_pick") { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
             // the Cockatrice's Gizzard has its own window (gems on one side, combinations on the other)
             if (RefreshGizzardWindow(c, mine)) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
             // the Capybara Trader's visit: his goods as cards, with the Trader arriving behind them

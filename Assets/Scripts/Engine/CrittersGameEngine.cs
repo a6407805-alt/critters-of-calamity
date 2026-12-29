@@ -262,6 +262,13 @@ namespace CrittersOfCalamity.Engine
         public int MandatoryLoserDamageDealt;
         public List<string> DestroyedUnitNames = new List<string>();
         public string SummaryLog;
+        /// <summary>All At Once: a three-lane battle (no dice). The totals are the damage each side dealt.</summary>
+        public bool Lanes;
+        public int Clashes;
+        /// <summary>What happened in a lane battle, clash by clash, for the battle screen.</summary>
+        public List<string> LaneLines = new List<string>();
+        /// <summary>0: the attacker retreated, 1: the defender retreated, -1: nobody did.</summary>
+        public int Retreated = -1;
     }
 
     public enum BattleDecisionKind
@@ -275,7 +282,10 @@ namespace CrittersOfCalamity.Engine
         AssignDamage,      // The owner picks which of their units take the HP damage
         QuickFeet,         // Trouble Making Tanukis trait, after 0 HP units are removed
         CopperFigurine,    // Traded Good: after the dice are rolled, re-roll 1 die
-        RollDice           // each side clicks to roll its own die
+        RollDice,          // each side clicks to roll its own die
+        LanePlace,         // All At Once lane battle: put a fighter from reserve into an empty lane (or stop)
+        LaneSpend,         // All At Once lane battle: spend a resource or a battle relic on a lane (or pass)
+        LaneRetreat        // All At Once lane battle: stay or retreat after a clash
     }
 
     public class BattleDecision
@@ -287,6 +297,9 @@ namespace CrittersOfCalamity.Engine
         /// <summary>For pick-one decisions (AssignDamage): labels and the unit each option stands for.</summary>
         public List<string> Options = new List<string>();
         public List<string> UnitIds = new List<string>();
+        /// <summary>Lane decisions: the lane each option is about (-1 for none) and what kind of option it is (LaneOption).</summary>
+        public List<int> Lanes = new List<int>();
+        public List<LaneOption> Codes = new List<LaneOption>();
     }
 
     public enum PendingBattleStage
@@ -308,7 +321,8 @@ namespace CrittersOfCalamity.Engine
         AssignDamage,
         ApplyDamage,
         QuickFeetWindow,
-        Finish
+        Finish,
+        Lanes   // All At Once: a three-lane battle runs here (CrittersGameEngine.Lanes.cs), then goes to QuickFeetWindow
     }
 
     /// <summary>A unit battle in progress, paused while a player decides whether to use a card or trait.</summary>
@@ -344,6 +358,8 @@ namespace CrittersOfCalamity.Engine
         public bool Impulsive;
         /// <summary>Units that were guests when the battle began (a guest that deals damage to a Capybara becomes a Deceiver).</summary>
         public List<UnitInstance> GuestsAtStart = new List<UnitInstance>();
+        /// <summary>All At Once: the lane battle's state (null in a dice battle).</summary>
+        public LaneBattleState Lanes;
     }
 
     /// <summary>
@@ -1038,8 +1054,8 @@ namespace CrittersOfCalamity.Engine
             CurrentTurnPlayerIndex = playerIndex;
             var p = Players[CurrentTurnPlayerIndex];
 
-            // Reset per-turn flags
-            UsedUnearthThisTurn = false;
+            // Reset per-turn flags (All At Once has no Unearth: it counts as used)
+            UsedUnearthThisTurn = AllAtOnce;
             UsedFactionCraftThisTurn = false;
             _taikoSeat = -1;   // a Taiko Drum never carries over to another turn
             UsedAssembleThisTurn = false;
@@ -1111,6 +1127,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>The normal Draw phase draw. The phase stays open only if the player has Draw-phase abilities to use.</summary>
         private void FinishDrawPhaseDraw(PlayerState p)
         {
+            if (AllAtOnce) { AaoOfferRelicPick(p); return; }   // All At Once: pick 1 of 3, then loot (see AllAtOnce.cs)
             var drawn = DrawRelicCard();
             if (drawn != null)
             {
@@ -1157,12 +1174,12 @@ namespace CrittersOfCalamity.Engine
             {
                 KaiserEndOfExcavation(p);
                 CurrentPhase = TurnPhase.MainPhase;
-                MainPhaseActionsRemaining = 3;
+                MainPhaseActionsRemaining = MainActionsPerTurn;
                 if (p.LoseMainActionNextTurn)
                 {
                     p.LoseMainActionNextTurn = false;
-                    MainPhaseActionsRemaining = 2;
-                    Log($"{p.DisplayName} has only 2 Main phase actions (Unbound Horned Beast).");
+                    MainPhaseActionsRemaining = MainActionsPerTurn - 1;
+                    Log($"{p.DisplayName} has only {MainPhaseActionsRemaining} Main phase actions (Unbound Horned Beast).");
                 }
 
                 // Horde of Millions: Prolific Creatures triggers at start of the NEXT player's Main Phase (Part 15 Faction 2 Line 484)
@@ -1993,6 +2010,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Why the turn player can't Loot this tile (null when they can).</summary>
         public string LootProblem(HexCoord coord)
         {
+            if (AllAtOnce) return "in All At Once, Loot isn't a Main phase action: you loot up to 4 tiles in your Draw phase.";
             var m = MainActionProblem(); if (m != null) return m;
             if (!Board.TryGetValue(coord, out var tile)) return "that isn't a tile.";
             if (tile.LootedThisTurn) return $"{coord} was already looted this turn.";
@@ -2111,6 +2129,7 @@ namespace CrittersOfCalamity.Engine
         public bool TryUnearthRelic(int excavationIndex)
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
+            if (AllAtOnce) return Nope("All At Once has no Excavation Area: you pick a relic card in your Draw phase instead.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
             if (excavationIndex >= 0 && excavationIndex < ExcavationArea.Count && IsRotten(ExcavationArea[excavationIndex]))
@@ -2859,6 +2878,7 @@ namespace CrittersOfCalamity.Engine
         public bool CanLootTile(HexCoord coord)
         {
             if (PendingBattle != null || PendingChoice != null) return false;
+            if (AllAtOnce) return false;   // All At Once: looting happens in the Draw phase, not as a Main action
             if (CurrentPhase != TurnPhase.MainPhase || MainPhaseActionsRemaining <= 0) return false;
             if (!Board.TryGetValue(coord, out var tile) || tile.LootedThisTurn) return false;
 
@@ -3297,6 +3317,12 @@ namespace CrittersOfCalamity.Engine
             pb.CurrentDecision = null;
             var player = Players[decision.PlayerIndex];
             bool use = answer == 1;
+            if (decision.Kind == BattleDecisionKind.LanePlace || decision.Kind == BattleDecisionKind.LaneSpend || decision.Kind == BattleDecisionKind.LaneRetreat)
+            {
+                LaneAnswer(pb, decision, answer);
+                ContinuePendingBattle();
+                return;
+            }
 
             if (decision.Kind == BattleDecisionKind.RollDice)   // any answer rolls
             {
@@ -3583,8 +3609,12 @@ namespace CrittersOfCalamity.Engine
                 {
                     // Each side clicks to roll its own die (Attacker, then Defender)
                     case PendingBattleStage.AttackerRollWindow:
+                        if (AllAtOnce) { LaneBegin(pb); pb.Stage = PendingBattleStage.Lanes; break; }   // All At Once: three lanes, no dice
                         pb.Stage = PendingBattleStage.DefenderRollWindow;
                         AskRoll(attacker, "Attacker");
+                        break;
+                    case PendingBattleStage.Lanes:
+                        LaneAdvance(pb);
                         break;
                     case PendingBattleStage.DefenderRollWindow:
                         pb.Stage = PendingBattleStage.RollDice;
@@ -4753,6 +4783,7 @@ namespace CrittersOfCalamity.Engine
 
         public void RefillExcavationArea()
         {
+            if (AllAtOnce) return;   // All At Once has no Excavation Area (relics come from the Draw phase pick)
             while (ExcavationArea.Count < ExcavationAreaCapacity)
             {
                 var card = DrawRelicCard();

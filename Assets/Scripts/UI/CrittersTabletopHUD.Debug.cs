@@ -43,6 +43,43 @@ namespace CrittersOfCalamity.UI
                 try { req = System.IO.File.ReadAllText("Builds/debug-request.txt").Trim(); System.IO.File.Delete("Builds/debug-request.txt"); } catch { }
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
+                // "aao": like auto, but an All At Once game
+                if (parts[0] == "aao") { _mpManager.PendingAllAtOnce = true; StartCoroutine(DebugAutoStart()); return; }
+                // "develop": All At Once, finish everyone's Develop step (keep the first relic, loot nothing, end each phase)
+                if (parts[0] == "develop" && _engine != null && _engine.AllAtOnce)
+                {
+                    for (int g = 0; g < 200 && _engine.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop && _engine.WinnerPlayerIndex < 0; g++)
+                    {
+                        var c = _engine.PendingChoice;
+                        if (c != null)
+                        {
+                            int opt = c.Kind == "aao_relic_pick" ? 0 : c.CanSkip ? CrittersGameEngine.ChooseSkip : c.Options.Count > 0 ? 0 : CrittersGameEngine.ChooseTile;
+                            _mpManager.Submit(GameCommand.Choice(opt, c.Tiles.Count > 0 ? c.Tiles[0] : default(HexCoord)));
+                        }
+                        else _mpManager.Submit(GameCommand.Make(GameCommandType.AdvancePhase));
+                    }
+                    return;
+                }
+                // "lanebattle": All At Once, Maneuver: 3 of the next player's basic units join the turn player's biggest group, which attacks them
+                if (parts[0] == "lanebattle" && _engine != null && _engine.AllAtOnce && _engine.CurrentPhase == TurnPhase.MainPhase && _engine.PendingBattle == null && _engine.PendingChoice == null)
+                {
+                    var me = _engine.Players[_engine.CurrentTurnPlayerIndex];
+                    var foe = _engine.Players[(me.PlayerIndex + 1) % _engine.Players.Count];
+                    var t = _engine.Board.Values.Where(x => x.Units.Count(u => u.OwnerPlayerIndex == me.PlayerIndex) > 0 && !x.Units.Any(u => u.OwnerPlayerIndex != me.PlayerIndex))
+                                                .OrderByDescending(x => x.Units.Count).FirstOrDefault();
+                    var basic = foe.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
+                    if (t != null && basic != null)
+                    {
+                        _engine.SpawnUnit(t.Coord, basic.Id, foe, 3, true);
+                        while (t.Units.Count(u => u.OwnerPlayerIndex == me.PlayerIndex) < 3)
+                        {
+                            var mine = me.Faction.Units.FirstOrDefault(u => !u.IsSpecialUnit);
+                            if (mine == null || _engine.SpawnUnit(t.Coord, mine.Id, me, 1, true).Count == 0) break;
+                        }
+                        _mpManager.Submit(GameCommand.Battle(t.Coord));
+                    }
+                    return;
+                }
                 // "book [tab]" opens the faction book (tabs: sheet, f:<id>, relics, rules), "bookclose" shuts it, "menu" toggles Activity
                 if (parts[0] == "book" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Open(parts.Length > 1 ? parts[1] : null); return; }
                 if (parts[0] == "bookclose" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Close(); return; }

@@ -68,9 +68,10 @@ namespace CrittersOfCalamity.Visuals
             // the slab starts just outside the border's bronze lip, so no part of it sinks under the sandstone ring,
             // and stops short of the table's edge at its far corners
             float slabIn = 14.36f * _k, slabOut = 17.25f * _k;
-            Frame(new Vector3(cx, 0f, (slabIn + slabOut) / 2f), matW, slabOut - slabIn);
-            Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.50f * _k), matW * 0.6f, 0.60f * _k, "Excavation Area", new Color(0.953f, 0.902f, 0.769f));
-            for (int i = 0; i < slots; i++)
+            // (All At Once has no Excavation Area: only the decks are on the ledge)
+            if (!e.AllAtOnce) Frame(new Vector3(cx, 0f, (slabIn + slabOut) / 2f), matW, slabOut - slabIn);
+            if (!e.AllAtOnce) Plaque(new Vector3(cx, 0.06f, cardZ + CardL / 2f + 0.50f * _k), matW * 0.6f, 0.60f * _k, "Excavation Area", new Color(0.953f, 0.902f, 0.769f));
+            for (int i = 0; i < (e.AllAtOnce ? 0 : slots); i++)
             {
                 var pos = new Vector3(x0 + gap + CardW / 2f + i * (CardW + gap), 0.06f, cardZ);
                 if (i < e.ExcavationArea.Count) Card(pos, e.ExcavationArea[i], TableZoneKind.ExcavationCard, i);
