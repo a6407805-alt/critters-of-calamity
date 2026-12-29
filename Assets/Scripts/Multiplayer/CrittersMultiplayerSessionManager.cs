@@ -49,6 +49,10 @@ namespace CrittersOfCalamity.Multiplayer
         public bool Draft;
         public bool AllAtOnce;
         public List<string> Names = new List<string>();
+        /// <summary>Since 0.9.3: per seat, -1 for a person or a bot's level (0 Easy, 1 Medium, 2 Very difficult). Empty: no bots.</summary>
+        public List<int> Bots = new List<int>();
+        /// <summary>The faction the person chose before a bot game (-1: they pick it in the game).</summary>
+        public int HumanFaction = -1;
     }
 
     /// <summary>
@@ -308,6 +312,14 @@ namespace CrittersOfCalamity.Multiplayer
             if (!CanStartMatch(out var why)) { SetStatus(why); return; }
             if (_resume != null) { StartResumedMatch(); return; }
             var info = new MatchStartInfo { Seed = NewSeed(), Draft = Lobby.Draft && Lobby.MaxSeats == 4 && Lobby.Seats.Count == 4, AllAtOnce = Lobby.AllAtOnce };
+            if (Mode == SessionMode.Local && _pendingBots != null)
+            {
+                info.Bots.AddRange(_pendingBots);
+                info.HumanFaction = _pendingHumanFaction;
+                info.Draft = false;
+                info.AllAtOnce = true;
+            }
+            _pendingBots = null;
             foreach (var s in Lobby.Seats.OrderBy(x => x.Seat))
             {
                 // Two players with the same name would be impossible to tell apart in prompts and the log
@@ -335,6 +347,7 @@ namespace CrittersOfCalamity.Multiplayer
             get
             {
                 if (IsOnline) return LocalSeat;
+                if (HasBots) return HumanSeat;
                 if (Engine == null || Engine.Players.Count == 0) return 0;
                 return Engine.CurrentTurnPlayerIndex;
             }
@@ -350,6 +363,12 @@ namespace CrittersOfCalamity.Multiplayer
             if (Engine == null || !InMatch) return;
             if (IsOnline) cmd.Seat = LocalSeat;
             else cmd.Seat = localSeat >= 0 ? localSeat : GameCommandExecutor.RequiredSeat(Engine, cmd);
+            // a game against bots: the screen only acts for the person (the bots send their own commands with their seat)
+            if (!IsOnline && HasBots && localSeat < 0 && IsBotSeat(cmd.Seat))
+            {
+                OnLocalNotice?.Invoke($"Waiting for {Engine.Players[cmd.Seat].DisplayName}.");
+                return;
+            }
 
             if (!GameCommandExecutor.IsAllowed(Engine, cmd, out var reason))
             {

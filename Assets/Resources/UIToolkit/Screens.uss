@@ -380,3 +380,14 @@
 .top-bar__cap { font-size: 13px; color: var(--text-muted); margin-left: -4px; }
 
 .section-title.is-used { color: var(--text-muted); opacity: 0.6; }
+
+/* the All At Once menu: play against bots (since 0.9.3) */
+.lobby__scroll { flex-grow: 1; flex-shrink: 1; }
+.lobby__scroll .lobby__card > *, .lobby-bots > * { flex-shrink: 0; }
+.lobby__left > .lobby__status, .lobby__left > .button-row--links { flex-shrink: 0; }
+.lobby-bots { margin-top: 10px; padding-top: 6px; padding-bottom: 10px; margin-bottom: 4px; border-top-width: 1px; border-bottom-width: 1px; border-color: rgba(212, 168, 66, 0.35); }
+.lobby-bots__mine { font-size: var(--size-body); color: var(--gold-200); margin-right: 10px; -unity-text-align: middle-left; }
+.lobby-bots__row { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.lobby-bots__row > .btn { margin-right: 6px; margin-bottom: 4px; }
+.lobby-bots__label { width: 60px; font-size: var(--size-body); color: var(--sand-100); }
+.lobby-bots__go { margin-top: 8px; align-self: flex-start; min-width: 240px; }

@@ -235,7 +235,7 @@ namespace CrittersOfCalamity.UI
                 for (int i = 0; i < _engine.Players.Count; i++)
                 {
                     var pl = _engine.Players[i];
-                    string you = _mpManager.IsOnline && i == _mpManager.LocalSeat ? " (you)" : "";
+                    string you = _mpManager.OneSeat && i == _mpManager.MySeat ? " (you)" : "";
                     string fac = pl.Faction != null ? $"<color=#{ColorUtility.ToHtmlStringRGB(pl.Faction.AccentColor * 0.6f + Color.white * 0.4f)}>{pl.Faction.Name}</color>" : "no faction yet";
                     string auth = pl.Faction != null && !_engine.IsPreGame ? $"   <color=#E2C27E>{pl.Authority}/30 Authority</color>" : "";
                     sb.AppendLine($"<b>{pl.DisplayName}</b>{you}\n   {fac}{auth}");

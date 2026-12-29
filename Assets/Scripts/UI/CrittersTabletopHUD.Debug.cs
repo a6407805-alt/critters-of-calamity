@@ -84,6 +84,8 @@ namespace CrittersOfCalamity.UI
                 if (parts[0] == "book" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Open(parts.Length > 1 ? parts[1] : null); return; }
                 if (parts[0] == "bookclose" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Close(); return; }
                 if (parts[0] == "menu") { ToolkitToggleActivity(); return; }
+                // "autopilot": in a game against bots, a Medium bot plays the person's seat too (watch a whole game)
+                if (parts[0] == "autopilot") { DebugAutopilot = !DebugAutopilot; Debug.Log($"[Bots] autopilot {DebugAutopilot}"); return; }
                 if (parts[0] == "portrait")
                 {
                     var sb = new System.Text.StringBuilder("[Portrait]");

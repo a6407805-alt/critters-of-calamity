@@ -57,7 +57,7 @@ namespace CrittersOfCalamity.Visuals
             for (int strike = 0; strike < 3; strike++)
             {
                 int i = 0;
-                foreach (var m in miners) m.Cast(top - m.Home, 0.05f * i++);
+                foreach (var m in miners) if (m != null) m.Cast(top - m.Home, 0.05f * i++);   // a miner can be removed mid-swing
                 Fx(Burst(top + Vector3.up * 0.15f * K, Palette.RuinStoneLight, 8, 0.45f, 0.35f, 0.5f, 0.05f, cube: true), 0.18f);
                 Fx(Ring(top, Palette.RuinStoneDark, 0.6f, 0.35f), 0.18f);
                 for (float w = 0f; w < 0.5f; w += Time.deltaTime) yield return null;

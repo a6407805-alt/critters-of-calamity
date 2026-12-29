@@ -294,7 +294,7 @@ namespace CrittersOfCalamity.UI
             FitObjectiveToText();
 
             // End Turn: only for the player whose turn it is (on this screen)
-            bool myTurn = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
+            bool myTurn = !_mpManager.OneSeat || _mpManager.MySeat == _engine.CurrentTurnPlayerIndex;
             _endTurnButton.gameObject.SetActive(myTurn && _engine.CurrentPhase != TurnPhase.GameOver);
             _endTurnButton.interactable = !_engine.IsChoicePending && !_engine.IsBattlePending;
 

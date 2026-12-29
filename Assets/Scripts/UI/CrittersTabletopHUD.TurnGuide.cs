@@ -264,7 +264,7 @@ namespace CrittersOfCalamity.UI
             var phase = _engine.CurrentPhase;
 
             _guideHeader.text = myTurn
-                ? (_mpManager.IsOnline ? "<b>Your turn</b>" : $"<b>{turnPlayer.DisplayName}'s turn</b>") + $" ({turnPlayer.Faction.Name})"
+                ? (_mpManager.OneSeat ? "<b>Your turn</b>" : $"<b>{turnPlayer.DisplayName}'s turn</b>") + $" ({turnPlayer.Faction.Name})"
                 : $"<b>{turnPlayer.DisplayName}</b> is taking their turn";
             _guidePhaseBar.text = string.Join("  >  ", new[] { TurnPhase.DrawPhase, TurnPhase.ExcavationPhase, TurnPhase.MainPhase, TurnPhase.EndPhase }
                 .Select(p => p == phase ? $"<color=#F2B83B><b>{PhaseName(p).Replace(" Phase", "")}</b></color>"

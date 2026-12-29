@@ -30,6 +30,9 @@ namespace CrittersOfCalamity.UI.Toolkit
         /// <summary>The battle is over and its result is still on screen (choices that follow it wait).</summary>
         public bool ShowingResult => IsOpen && _result != null;
 
+        /// <summary>Whether a seat fought in the battle whose result is showing.</summary>
+        public bool ResultInvolves(int seat) => _result != null && (_result.AttackerPlayerIndex == seat || _result.DefenderPlayerIndex == seat);
+
         public LaneBattleScreen(ToolkitUI ui, VisualElement container)
         {
             _ui = ui;
@@ -78,7 +81,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         bool Controls(int seat)
         {
             var s = _ui.Session;
-            return s != null && (!s.IsOnline || s.LocalSeat == seat);
+            return s != null && (!s.OneSeat || s.MySeat == seat);
         }
 
         static Texture2D Tex(string name)

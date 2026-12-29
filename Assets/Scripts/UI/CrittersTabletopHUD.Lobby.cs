@@ -424,7 +424,7 @@ namespace CrittersOfCalamity.UI
             }
 
             rowImg.color = new Color(0.20f, 0.24f, 0.30f, 0.95f);
-            string you = _mpManager.IsOnline && seat.Seat == _mpManager.LocalSeat ? " (you)" : "";
+            string you = _mpManager.OneSeat && seat.Seat == _mpManager.MySeat ? " (you)" : "";
             string offline = seat.Connected ? "" : " [disconnected]";
 
             if (_mpManager.Mode == SessionMode.Local)

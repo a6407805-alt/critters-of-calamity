@@ -20,6 +20,11 @@ namespace CrittersOfCalamity.UI.Toolkit
         readonly Label _roomTitle, _roomCode, _roomHint, _status;
         readonly Button _start, _ready, _draft, _aao;
         int _editingSeat = -1;      // the seat whose name is being typed (click your name to change it)
+        // All At Once against bots (since 0.9.3): your faction (null: pick it in the game) and each bot's level (null: no bot)
+        readonly VisualElement _bots;
+        FactionId? _myFaction;
+        readonly BotLevel?[] _botLevels = { BotLevel.Medium, BotLevel.Medium, BotLevel.Medium };
+        readonly List<FactionTile> _tiles = new List<FactionTile>();
         string _editText = "";
         bool _gridBuilt;
 
@@ -59,6 +64,16 @@ namespace CrittersOfCalamity.UI.Toolkit
                 root.Q<Button>("local-" + n).clicked += () => { ApplyName(); _ui.Session.StartLocalLobby(count); };
                 root.Q<Button>("host-" + n).clicked += () => { ApplyName(); _ = _ui.Session.HostOnlineAsync(count); };
             }
+            _bots = Ui.El("lobby-bots");
+            _create.Insert(2, _bots);   // right under the name: in All At Once this is the main way to playtest
+            // the create card got taller with the bots section: let the left column scroll instead of squashing it
+            var left = root.Q("lobby-left");
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("lobby__scroll");
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            left.Insert(0, scroll);
+            scroll.Add(_create);
+            scroll.Add(_room);
             root.Q<Button>("join-btn").clicked += () => { ApplyName(); _ = _ui.Session.JoinOnlineAsync(_code.value ?? ""); };
             _start.clicked += () => _ui.Session.StartMatch();
             root.Q<Button>("room-leave").clicked += () => { _ = _ui.Session.LeaveAsync(); };
@@ -83,9 +98,10 @@ namespace CrittersOfCalamity.UI.Toolkit
             IsOpen = true;
             if (string.IsNullOrEmpty(_name.value)) _name.value = _ui.Hud.ToolkitPlayerName;
             Ui.Hide(_root, false);
+            BuildGrid();   // the tiles first: the bot section marks them clickable
+            BuildBots();
             _root.AddToClassList("is-prep");
             _root.schedule.Execute(() => _root.RemoveFromClassList("is-prep")).StartingIn(20);
-            BuildGrid();
         }
 
         public void Close()
@@ -114,8 +130,64 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var tile = new FactionTile();
                 tile.Bind(f, FactionDifficulty.For(f.Id), FactionGuides.For(f.Id)?.Description);
                 tile.SetState(null, false, false);
+                // against bots: click a faction to play it (click again to pick in the game instead)
+                tile.Clicked += t =>
+                {
+                    if (!BotsOn) return;
+                    _myFaction = _myFaction == t.Faction.Id ? (FactionId?)null : t.Faction.Id;
+                    BuildBots();
+                };
+                _tiles.Add(tile);
                 _grid.Add(tile);
             }
+        }
+
+        /// <summary>The bot section shows in the All At Once menu (the title screen's All At Once button), before a game is set up.</summary>
+        bool BotsOn => _ui.Session.PendingAllAtOnce && _ui.Session.Mode == SessionMode.Menu;
+
+        void BuildBots()
+        {
+            _bots.Clear();
+            bool on = BotsOn;
+            Ui.Hide(_bots, !on);
+            foreach (var t in _tiles)
+            {
+                bool mine = on && _myFaction == t.Faction.Id;
+                t.SetState(mine ? "Your faction" : null, on, false);
+                t.EnableInClassList("is-mine", mine);
+            }
+            if (!on) return;
+            _bots.Add(Ui.Text("Play against bots", "section-title", "t-strong"));
+            _bots.Add(Ui.Text("All At Once on this computer, against 1 to 3 bots. Click a faction on the right to play it, or leave it to pick in the game. The bots take other factions at random.", "section-sub"));
+            var mineRow = Ui.El("button-row");
+            mineRow.Add(Ui.Text(_myFaction.HasValue ? $"Your faction: {RulebookDatabase.GetAllFactions().First(f => f.Id == _myFaction.Value).Name}" : "Your faction: you pick it in the game", "lobby-bots__mine"));
+            if (_myFaction.HasValue) mineRow.Add(Ui.Btn("Pick in the game", () => { _myFaction = null; BuildBots(); }, "btn--small", "btn--stone"));
+            _bots.Add(mineRow);
+            for (int i = 0; i < _botLevels.Length; i++)
+            {
+                int ix = i;
+                var row = Ui.El("lobby-bots__row");
+                row.Add(Ui.Text($"Bot {i + 1}", "lobby-bots__label"));
+                void Opt(string label, BotLevel? lv)
+                {
+                    bool sel = _botLevels[ix] == lv;
+                    var b = Ui.Btn(label, () => { _botLevels[ix] = lv; if (ix == 0 && lv == null) _botLevels[0] = BotLevel.Medium; BuildBots(); }, "btn--small", sel ? "btn--moss" : "btn--stone");
+                    b.EnableInClassList("is-on", sel);
+                    row.Add(b);
+                }
+                if (i > 0) Opt("Off", null);
+                Opt("Easy", BotLevel.Easy);
+                Opt("Medium", BotLevel.Medium);
+                Opt("Very difficult", BotLevel.VeryDifficult);
+                _bots.Add(row);
+            }
+            var levels = _botLevels.Where(l => l.HasValue).Select(l => l.Value).ToList();
+            var go = Ui.Btn($"Play against {levels.Count} bot{(levels.Count == 1 ? "" : "s")}", () =>
+            {
+                ApplyName();
+                _ui.Session.StartBotGame(_myFaction, levels);
+            }, "btn--gold", "lobby-bots__go");
+            _bots.Add(go);
         }
 
         void CommitRename(int seat)
@@ -275,7 +347,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         int BanVoter(CrittersGameEngine e)
         {
             var left = e.SeatsToBanVote;
-            if (_ui.Session.IsOnline) return left.Contains(_ui.Session.LocalSeat) ? _ui.Session.LocalSeat : -1;
+            if (_ui.Session.OneSeat) return left.Contains(_ui.Session.MySeat) ? _ui.Session.MySeat : -1;
             return left.Count > 0 ? left[0] : -1;
         }
 
@@ -312,7 +384,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
         }
 
-        bool Controls(int seat) => seat >= 0 && (!_ui.Session.IsOnline || _ui.Session.LocalSeat == seat);
+        bool Controls(int seat) => seat >= 0 && (!_ui.Session.OneSeat || _ui.Session.MySeat == seat);
 
         public void Refresh(CrittersGameEngine e)
         {

@@ -49,7 +49,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _root.Clear();
             var p = e.Players[c.PlayerIndex];
             var s = _ui.Session;
-            bool mine = s != null && (!s.IsOnline || s.LocalSeat == c.PlayerIndex);
+            bool mine = s != null && (!s.OneSeat || s.MySeat == c.PlayerIndex);
             var panel = Ui.El("pick3__panel");
             panel.Add(Ui.Text(mine ? "Pick a relic card" : $"{p.DisplayName} is picking a relic card", "pick3__title"));
             panel.Add(Ui.Text(mine

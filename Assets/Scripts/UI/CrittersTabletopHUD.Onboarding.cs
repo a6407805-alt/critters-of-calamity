@@ -57,10 +57,10 @@ namespace CrittersOfCalamity.UI
             _trackerRoot.SetActive(show);
             if (!show) return;
             var p = _engine.Players[_engine.CurrentTurnPlayerIndex];
-            bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == _engine.CurrentTurnPlayerIndex;
+            bool mine = !_mpManager.OneSeat || _mpManager.MySeat == _engine.CurrentTurnPlayerIndex;
             var fc = p.Faction.AccentColor;
             fc = Color.Lerp(fc, RuinTheme.Parchment, 0.40f);
-            string who = _mpManager.IsOnline && mine ? "<color=#9BC46A>Your turn</color>" : $"<b>{p.DisplayName}</b>'s turn";
+            string who = _mpManager.OneSeat && mine ? "<color=#9BC46A>Your turn</color>" : $"<b>{p.DisplayName}</b>'s turn";
             _trackerHeadline.text = $"{who}  ·  <color=#{ColorUtility.ToHtmlStringRGB(fc)}>{p.Faction.Name}</color>   <size=16><color=#C8B89A>Round {_engine.RoundNumber}, turn {_engine.TurnNumber}  ·  first to 30 Authority wins</color></size>";
 
             int current = System.Array.IndexOf(TrackerPhases, _engine.CurrentPhase);
@@ -131,7 +131,7 @@ namespace CrittersOfCalamity.UI
 
             // How each faction scores: one row per player, led by the faction's crest portrait in its color
             var rows = new List<(string head, string plan, Color col, FactionId id)>();
-            int mySeat = _mpManager.IsOnline ? Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1) : -1;
+            int mySeat = _mpManager.OneSeat ? Mathf.Clamp(_mpManager.ViewingSeat, 0, _engine.Players.Count - 1) : -1;
             foreach (int idx in _engine.TurnOrder)
             {
                 var pl = _engine.Players[idx];
@@ -408,7 +408,7 @@ namespace CrittersOfCalamity.UI
         {
             var card = _engine.ExcavationArea[index];
             int seat = _engine.CurrentTurnPlayerIndex;
-            bool mine = !_mpManager.IsOnline || _mpManager.LocalSeat == seat;
+            bool mine = !_mpManager.OneSeat || _mpManager.MySeat == seat;
             var p = _engine.Players[seat];
             var ucost = _engine.RelicCostFor(p, card);
             bool usedUp = _engine.UsedUnearthThisTurn && !_engine.HarborExtraFree(p);

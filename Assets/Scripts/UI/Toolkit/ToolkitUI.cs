@@ -176,7 +176,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var e = Engine;
                 if (Previewing || e == null || !Session.InMatch || e.Players.Count == 0 || e.IsPreGame) return false;
                 if (e.CurrentPhase == TurnPhase.GameOver || e.PendingChoice != null || e.PendingBattle != null) return false;
-                if (Session.IsOnline && Session.LocalSeat != e.CurrentTurnPlayerIndex) return false;
+                if (Session.OneSeat && Session.MySeat != e.CurrentTurnPlayerIndex) return false;
                 return true;
             }
         }

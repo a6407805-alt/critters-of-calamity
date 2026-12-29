@@ -198,7 +198,7 @@ namespace CrittersOfCalamity.UI
             _engine.OnAnnouncement += OnEngineAnnouncement;
             _engine.OnGrimoireRead += OnEngineGrimoireRead;
             _engine.OnPrivateNotice += OnEnginePrivateNotice;
-            GameAudio.IsLocalSeat = seat => _mpManager == null || !_mpManager.IsOnline || seat == _mpManager.LocalSeat;
+            GameAudio.IsLocalSeat = seat => _mpManager == null || !_mpManager.OneSeat || seat == _mpManager.MySeat;
             _engine.OnDiceRolled += StartDiceTumble;
             _engine.OnEffectRoll += QueueEffectRoll;
             _announcements.Clear();
@@ -208,7 +208,7 @@ namespace CrittersOfCalamity.UI
             _awaitingMoveDestination = false;
             // hidden things (a facedown leaf's kind) show only to their owner: online, the local seat; at one screen, the player whose turn it is
             _boardRenderer.HoldRemovals = () => _diceRolling;   // units knocked out fall once the dice are off the screen
-            _boardRenderer.ViewerSeesHiddenOf = seat => seat >= 0 && (_mpManager.IsOnline ? seat == _mpManager.LocalSeat : _engine != null && _engine.CurrentTurnPlayerIndex == seat);
+            _boardRenderer.ViewerSeesHiddenOf = seat => seat >= 0 && (_mpManager.OneSeat ? seat == _mpManager.MySeat : _engine != null && _engine.CurrentTurnPlayerIndex == seat);
             _boardRenderer.BindEngine(_engine, keepCamera);
             if (!keepCamera) _boardRenderer.ResetCameraToOverview();
             RefreshHUD();
@@ -270,7 +270,7 @@ namespace CrittersOfCalamity.UI
         /// <summary>Tells the player who sent an action when the rules didn't allow it.</summary>
         private void HandleCommandApplied(GameCommand cmd, bool ok)
         {
-            bool mine = !_mpManager.IsOnline || cmd.Seat == _mpManager.LocalSeat;
+            bool mine = !_mpManager.OneSeat || cmd.Seat == _mpManager.MySeat;
             if (!ok && mine && !string.IsNullOrEmpty(_engine.LastRejectReason))
             {
                 // the rules said exactly why (it's already in the log as "Not allowed: ...")
@@ -653,7 +653,7 @@ namespace CrittersOfCalamity.UI
                 StartCoroutine(BattleIntro(d));
                 return;
             }
-            if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return; // only the player being asked sees the prompt
+            if (_mpManager.OneSeat && d.PlayerIndex != _mpManager.MySeat) return; // only the player being asked sees the prompt
             var p = _engine.Players[d.PlayerIndex];
             bool pickOne = d.Options.Count > 0;
             _battleDecisionHeaderText.text = pickOne ? $"{p.DisplayName} ({p.Faction.Name}): {d.Title}" : $"{p.DisplayName} ({p.Faction.Name}): use {d.Title}?";
@@ -804,7 +804,7 @@ namespace CrittersOfCalamity.UI
             string moveHint = _awaitingMoveDestination ? $" | [CLICK DESTINATION HEX FROM {_moveOriginCoord}]" : "";
             if (_engine.IsBattlePending && _engine.PendingBattle.CurrentDecision != null)
                 moveHint += $" | [BATTLE PAUSED: waiting on {_engine.Players[_engine.PendingBattle.CurrentDecision.PlayerIndex].DisplayName}]";
-            if (_mpManager.IsOnline)
+            if (_mpManager.OneSeat)
                 moveHint += $" | You: {viewer.DisplayName} ({viewer.Faction.Name})" + (_mpManager.OutOfSync ? " | OUT OF SYNC" : "");
             _topStatusText.text = $"<b>ROUND {_engine.RoundNumber}, TURN {_engine.TurnNumber}: {activePlayer.DisplayName} ({activePlayer.Faction.Name})</b>\n" +
                                   $"{PhaseName(_engine.CurrentPhase)}" + (_engine.CurrentPhase == TurnPhase.MainPhase ? $" ({_engine.MainPhaseActionsRemaining}/3 actions left)" : "") + moveHint;
@@ -855,7 +855,7 @@ namespace CrittersOfCalamity.UI
             int cCount = viewer.ResourcePile.Count(r => r == ResourceType.Charcoal);
             int rotCount = viewer.ResourcePile.Count(r => r == ResourceType.Rotten);
             _handAndResourcesText.text =
-                $"<b>{(_mpManager.IsOnline ? "Your resources" : viewer.DisplayName + "'s resources")}:</b>  " +
+                $"<b>{(_mpManager.OneSeat ? "Your resources" : viewer.DisplayName + "'s resources")}:</b>  " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.WoodPlank)}>Wood</color> <b>{wCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.RuinStoneLight)}>Stone</color> <b>{sCount}</b>   " +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Gold</color> <b>{gCount}</b>" +

@@ -20,6 +20,8 @@ namespace CrittersOfCalamity.Multiplayer
         public int Seed;
         public bool Draft;                           // started in draft mode (the ban vote and draft replay from the commands)
         public bool AllAtOnce;                       // the experimental All At Once mode
+        public List<int> Bots = new List<int>();     // since 0.9.3: per seat, -1 a person or a bot's level
+        public int HumanFaction = -1;
         public List<string> Names = new List<string>();
         public List<string> Lines = new List<string>();   // "sequence;checksum;command"
     }
@@ -62,6 +64,8 @@ namespace CrittersOfCalamity.Multiplayer
                     Seed = _matchInfo != null ? _matchInfo.Seed : 0,
                     Draft = _matchInfo != null && _matchInfo.Draft,
                     AllAtOnce = _matchInfo != null && _matchInfo.AllAtOnce,
+                    Bots = _matchInfo != null && _matchInfo.Bots != null ? _matchInfo.Bots.ToList() : new List<int>(),
+                    HumanFaction = _matchInfo != null ? _matchInfo.HumanFaction : -1,
                     Names = _matchInfo != null && _matchInfo.Names.Count == Engine.Players.Count ? _matchInfo.Names.ToList() : Engine.Players.Select(p => p.DisplayName).ToList(),   // (a game started from the editor's debug keys has no lobby names)
                     Lines = _commandLog.ToList(),
                     Summary = $"Round {Engine.RoundNumber}: " + string.Join(", ", Engine.Players.Select(p => $"{p.DisplayName} ({(p.Faction != null ? p.Faction.Name : "?")}, {p.Authority})"))
@@ -113,8 +117,9 @@ namespace CrittersOfCalamity.Multiplayer
             Lobby = new LobbySnapshot { Code = "", MaxSeats = g.Names.Count, Started = true };
             for (int i = 0; i < g.Names.Count; i++) Lobby.Seats.Add(new LobbySeat { Seat = i, Name = g.Names[i] });
             LocalSeat = -1;
-            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft, AllAtOnce = g.AllAtOnce };
+            var info = new MatchStartInfo { Seed = g.Seed, Draft = g.Draft, AllAtOnce = g.AllAtOnce, HumanFaction = g.HumanFaction };
             info.Names.AddRange(g.Names);
+            if (g.Bots != null && g.Bots.Count == g.Names.Count) info.Bots.AddRange(g.Bots);   // a game against bots carries on against them
             BeginMatch(info, g.Lines);
         }
 

@@ -459,13 +459,14 @@ namespace CrittersOfCalamity.UI
             if (_engine == null || _battleDecisionModal == null || InTutorial || _diceRolling) return;
             var d = _engine.PendingBattle != null ? _engine.PendingBattle.CurrentDecision : null;
             if (d == null || _battleDecisionModal.activeSelf) return;
-            if (_mpManager.IsOnline && d.PlayerIndex != _mpManager.LocalSeat) return;
+            if (_mpManager.OneSeat && d.PlayerIndex != _mpManager.MySeat) return;
             ShowBattleDecisionModal(d);
         }
 
         void Update()
         {
             ApplyToolkitTakeover();
+            TickBots();   // a game against bots: the computer players take their actions
 #if UNITY_EDITOR
             PollTitleArtRequest();
 #endif
@@ -685,7 +686,7 @@ namespace CrittersOfCalamity.UI
                     sb.AppendLine($"<b>{OverlayName(tile)}</b> (faction tile, {OwnerLabel(tile.OverlayOwnerPlayerIndex)})");
                     if (tile.Overlay == FactionOverlayTileType.FallenLeaf_Unflipped)
                     {
-                        bool mine = ControlsSeat(tile.OverlayOwnerPlayerIndex) && _mpManager.IsOnline || (!_mpManager.IsOnline && _engine.CurrentTurnPlayerIndex == tile.OverlayOwnerPlayerIndex);
+                        bool mine = ControlsSeat(tile.OverlayOwnerPlayerIndex) && _mpManager.OneSeat || (!_mpManager.OneSeat && _engine.CurrentTurnPlayerIndex == tile.OverlayOwnerPlayerIndex);
                         sb.AppendLine(mine ? (tile.LeafIsTrap
                                                ? "Facedown. Only you know: it's a <b><color=#E0483A>TRAP LEAF</color></b> (red stake). An enemy who ends a move here is stuck for the rest of that turn and their next turn."
                                                : "Facedown. Only you know: it's a <b><color=#F5C838>PRANK LEAF</color></b> (yellow coin). An enemy who ends a move here flips it and drops a Coin Token for you.")
@@ -1087,7 +1088,7 @@ namespace CrittersOfCalamity.UI
                 case FactionId.TroubleMakingTanukis:
                 {
                     int left = p.FallenLeavesStack.Count;
-                    bool owner = _mpManager.IsOnline ? p.PlayerIndex == _mpManager.LocalSeat : p.PlayerIndex == _engine.CurrentTurnPlayerIndex;
+                    bool owner = _mpManager.OneSeat ? p.PlayerIndex == _mpManager.MySeat : p.PlayerIndex == _engine.CurrentTurnPlayerIndex;
                     sb.AppendLine(owner
                         ? $"Fallen Leaves tiles: {left} of 13 in supply ({p.FallenLeavesStack.Count(x => !x)} Prank, {p.FallenLeavesStack.Count(x => x)} Trap)"
                         : $"Fallen Leaves tiles: {left} of 13 in supply");

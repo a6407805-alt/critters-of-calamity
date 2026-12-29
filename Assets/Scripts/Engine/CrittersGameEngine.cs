@@ -424,6 +424,15 @@ namespace CrittersOfCalamity.Engine
         public bool IsBattlePending => PendingBattle != null;
 
         private CountingRandom _rng;
+
+        /// <summary>For a bot's copy of the game (since 0.9.3): a fresh random future and freshly shuffled decks, so trying a move
+        /// on the copy doesn't tell the bot what the dice or the next cards will be.</summary>
+        public void ReseedForLookahead(int seed)
+        {
+            _rng = new CountingRandom(seed);
+            Shuffle(RelicDeck);
+            Shuffle(ResourceDeck);
+        }
         private int _unitUidCounter = 1;
         private int _privateNotices;
 
@@ -509,6 +518,9 @@ namespace CrittersOfCalamity.Engine
             }
             Announce($"{p.DisplayName}'s End phase ({p.Faction.Name})", sb.ToString().TrimEnd());
         }
+        /// <summary>A bot's lookahead copy: keeps its log to itself instead of writing to the Unity console.</summary>
+        [System.NonSerialized] public bool Quiet;
+
         public void Log(string message)
         {
             string entry = $"[T{TurnNumber}] {message}";
@@ -516,7 +528,7 @@ namespace CrittersOfCalamity.Engine
             _logTotal++;
             if (GameLog.Count > 150)
                 GameLog.RemoveAt(0);
-            Debug.Log($"[CrittersEngine] {entry}");
+            if (!Quiet) Debug.Log($"[CrittersEngine] {entry}");
         }
 
         public int RollD6() => _rng.Next(1, 7);

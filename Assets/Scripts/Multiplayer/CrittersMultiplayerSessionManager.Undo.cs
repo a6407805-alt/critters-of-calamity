@@ -48,6 +48,7 @@ namespace CrittersOfCalamity.Multiplayer
             get
             {
                 if (IsOnline) return LocalSeat;
+                if (HasBots) return HumanSeat;
                 return _commandLog.Count > 0 && TryLastCommand(out var c) ? c.Seat : -1;
             }
         }

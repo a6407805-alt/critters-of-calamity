@@ -263,6 +263,7 @@
 .faction-tile:hover { border-color: var(--sand-500); }
 .faction-tile.is-pickable:hover { border-color: var(--gold-400); translate: 0 -3px; }
 .faction-tile.is-taken { opacity: 0.45; }
+.faction-tile.is-mine { border-color: var(--gold-200); background-color: #2E6B4E; }
 .faction-tile__col { flex-direction: column; flex-grow: 1; flex-shrink: 1; margin-left: 10px; }
 .faction-tile__name { font-size: var(--size-body); color: var(--text-strong); white-space: normal; }
 .faction-tile__difficulty { flex-direction: row; align-items: center; margin: 2px 0 4px 0; }

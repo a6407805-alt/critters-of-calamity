@@ -109,7 +109,7 @@ namespace CrittersOfCalamity.UI
         }
 
         /// <summary>Can this screen act for that seat? (Online: only your own seat. One computer: anyone.)</summary>
-        private bool ControlsSeat(int seat) => !_mpManager.IsOnline || seat == _mpManager.LocalSeat;
+        private bool ControlsSeat(int seat) => !_mpManager.OneSeat || seat == _mpManager.MySeat;
 
         private void RefreshPreGame()
         {
@@ -233,7 +233,7 @@ namespace CrittersOfCalamity.UI
                     CreateText(card, "Back", "?", 40, TextAnchor.MiddleCenter, new Vector2(0f, 0.05f), new Vector2(1f, 0.62f), Vector2.zero, Vector2.zero, new Color(0.95f, 0.85f, 0.6f));
                     continue;
                 }
-                string you = _mpManager.IsOnline && seat == _mpManager.LocalSeat ? " (you)" : "";
+                string you = _mpManager.OneSeat && seat == _mpManager.MySeat ? " (you)" : "";
                 int pickNo = _engine.FactionPickOrder.IndexOf(seat) + 1;
                 string status = player.Faction != null ? $"<b>{player.Faction.Name}</b>"
                               : _engine.CurrentFactionPicker == seat ? "<color=#F2B83B>Picking a faction...</color>"
@@ -263,7 +263,7 @@ namespace CrittersOfCalamity.UI
                     player.Faction != null ? player.Faction.UiColor * 0.45f + new Color(0.08f, 0.08f, 0.08f, 0.95f)
                                            : new Color(0.16f, 0.19f, 0.25f, 0.95f));
 
-                string you = _mpManager.IsOnline && seat == _mpManager.LocalSeat ? " (you)" : "";
+                string you = _mpManager.OneSeat && seat == _mpManager.MySeat ? " (you)" : "";
                 string faction = player.Faction != null ? $"\n<size=19><b>{player.Faction.Name}</b></size>" : "";
                 CreateText(card, "Name", $"<b>{player.DisplayName}</b>{you}{faction}", 17, TextAnchor.UpperCenter,
                     new Vector2(0.02f, 0.64f), new Vector2(0.98f, 0.97f), Vector2.zero, Vector2.zero, Color.white);

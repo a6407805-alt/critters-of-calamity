@@ -72,7 +72,7 @@ namespace CrittersOfCalamity.UI
                 _choicePrompt.text = $"Waiting on <b>{who.DisplayName}</b> to decide.";
                 return;
             }
-            _choicePrompt.text = (_mpManager.IsOnline ? "" : $"<b>{who.DisplayName}</b>: ") + c.Prompt +
+            _choicePrompt.text = (_mpManager.OneSeat ? "" : $"<b>{who.DisplayName}</b>: ") + c.Prompt +
                                  (c.Tiles.Count > 0 ? "\n<color=#2E6B1E><b>Click one of the green tiles on the board.</b></color>" : "");
 
             for (int i = 0; i < c.Options.Count; i++)
