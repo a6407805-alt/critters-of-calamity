@@ -554,6 +554,9 @@ namespace CrittersOfCalamity.UI
                     sb.AppendLine($"<b>{def.Name}</b> ({OwnerLabel(u.OwnerPlayerIndex)})");
                     sb.AppendLine($"Attack <b>{atk}</b>   Defense <b>{dfn}</b>   HP <b>{u.CurrentHP}/{u.MaxHP}</b>" +
                                   (atk != def.BaseAttack || dfn != def.BaseDefense || u.MaxHP != def.BaseMaxHP ? $"   <size=14>(base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP})</size>" : ""));
+                    if (_engine.AllAtOnce)   // energy: how many times it can still move this round
+                        sb.AppendLine($"Energy <b>{_engine.EnergyLeft(u)}/{CrittersGameEngine.EnergyOf(def)}</b>" +
+                                      (full ? $" <size=14>({CrittersGameEngine.RoleOf(def)}: it can be moved {CrittersGameEngine.EnergyOf(def)} time{(CrittersGameEngine.EnergyOf(def) == 1 ? "" : "s")} a round. Running into enemy units spends it.)</size>" : ""));
                     var tags = new List<string>();
                     if (u.Definition.Id == "riverkeeper" && u.OwnerPlayerIndex >= 0 && _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Count > 0)
                         tags.Add("<color=#68B5D6><b>Gear:</b></color> " + string.Join(", ", _engine.Players[u.OwnerPlayerIndex].RiverkeeperGear.Select(CrittersGameEngine.RiverkeeperGearName)));

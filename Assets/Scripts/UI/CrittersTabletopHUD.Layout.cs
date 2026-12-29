@@ -367,16 +367,21 @@ namespace CrittersOfCalamity.UI
             };
             if (_engine.AllAtOnce)
             {
-                // All At Once: in Develop this finishes drawing and excavating; in Maneuver it passes for the round
+                // All At Once: in Excavation and Preparation this finishes both; in Strategy it passes for the round
                 var e = _engine;
                 bool maneuver = e.AaoStep == CrittersGameEngine.AllAtOnceStep.Maneuver;
-                int exc = (e.UsedUnearthThisTurn ? 0 : 1) + (e.UsedFactionCraftThisTurn ? 0 : 1) + (e.UsedAssembleThisTurn ? 0 : 1) + (e.UsedDisassembleThisTurn ? 0 : 1);
+                if (e.AaoStep == CrittersGameEngine.AllAtOnceStep.Battle) return;   // the Battle phase runs on its own choices
+                int exc = (e.UsedFactionCraftThisTurn ? 0 : 1) + (e.UsedAssembleThisTurn ? 0 : 1) + (e.UsedDisassembleThisTurn ? 0 : 1);
+                int moves = e.MainPhaseActionsRemaining, abil = e.AaoAbilitiesLeft(e.CurrentTurnPlayerIndex);
                 string warn = maneuver
-                    ? (e.MainPhaseActionsRemaining > 0 ? $"Passing gives up your {e.MainPhaseActionsRemaining} Main phase action{(e.MainPhaseActionsRemaining == 1 ? "" : "s")} for the rest of this round." : null)
-                    : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop && e.CurrentPhase != TurnPhase.MainPhase && exc > 0
-                        ? $"You still have {exc} of 3 Excavation actions (Craft, Assemble, Disassemble). Your Main phase actions come later, one at a time."
+                    ? (moves > 0 || abil > 0 ? $"Passing gives up your {moves} movement{(moves == 1 ? "" : "s")} and {abil} abilit{(abil == 1 ? "y" : "ies")} for the rest of this round." +
+                                               (e.AaoTideSeat < 0 ? " You'd take the Tide marker (you pick the order of the battles)." : "") : null)
+                    : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop && e.CurrentPhase != TurnPhase.MainPhase && (exc > 0 || e.AaoCanRecruit || e.CurrentPhase == TurnPhase.DrawPhase)
+                        ? (e.CurrentPhase == TurnPhase.DrawPhase ? "This skips the rest of your Excavation phase and your whole Preparation phase (Recruit, Craft, Assemble, Disassemble)." :
+                           (e.AaoCanRecruit ? "You haven't recruited yet this turn. " : "") + (exc > 0 ? $"You still have {exc} of 3 Preparation crafts (Craft, Assemble, Disassemble). " : "") +
+                           "You move later, one go at a time.")
                         : null;
-                if (warn != null) ShowConfirm(maneuver ? "Pass for the round?" : "Finish developing?", warn, go, maneuver ? "Pass" : "Finish", "Keep playing");
+                if (warn != null) ShowConfirm(maneuver ? "Pass for the round?" : "Finish preparing?", warn, go, maneuver ? "Pass" : "Finish", "Keep playing");
                 else go();
                 return;
             }

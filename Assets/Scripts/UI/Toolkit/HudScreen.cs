@@ -91,7 +91,15 @@ namespace CrittersOfCalamity.UI.Toolkit
             _btnUndo = root.Q<Button>("btn-undo");
             _btnUndo.clicked += () => _ui.Session.RequestUndo();
             _btnPhase = root.Q<Button>("btn-next-phase");
-            _btnPhase.clicked += () => { if (_ui.CanAct && NotDoubleClick()) _ui.Session.Submit(GameCommand.Make(GameCommandType.AdvancePhase)); };
+            _btnPhase.clicked += () =>
+            {
+                if (!_ui.CanAct || !NotDoubleClick()) return;
+                var en = _ui.Engine;
+                // All At Once Strategy: after an ability this button ends the go; otherwise it passes for the round (End Turn asks first)
+                if (en != null && en.AaoCanEndGo) _ui.Session.Submit(GameCommand.Make(GameCommandType.AaoEndGo));
+                else if (en != null && en.AllAtOnce && en.AaoStep == CrittersGameEngine.AllAtOnceStep.Maneuver) _ui.Hud.ToolkitEndTurn();
+                else _ui.Session.Submit(GameCommand.Make(GameCommandType.AdvancePhase));
+            };
 
             SetVisible(false);
         }
@@ -137,30 +145,35 @@ namespace CrittersOfCalamity.UI.Toolkit
             _round.text = $"Round {e.RoundNumber} · Turn {e.TurnNumber}";
             _who.text = current == p ? "Your turn" : $"{current.DisplayName}'s turn";
             bool aaoManeuver = e.AllAtOnce && e.AaoStep == CrittersGameEngine.AllAtOnceStep.Maneuver;
+            bool aaoBattle = e.AllAtOnce && e.AaoStep == CrittersGameEngine.AllAtOnceStep.Battle;
             if (e.AllAtOnce)
             {
-                string step = e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop ? "Develop"
-                            : aaoManeuver ? "Maneuver" : "End phases";
-                _round.text = $"All At Once · Round {e.RoundNumber} · {step}";
-                if (aaoManeuver) _who.text = current == p ? "Your go: 1 action" : $"{current.DisplayName}'s go";
+                _round.text = $"All At Once · Round {e.RoundNumber} · {e.AaoPhaseName()}";
+                if (aaoManeuver) _who.text = current == p ? "Your go" : $"{current.DisplayName}'s go";
+                if (aaoBattle) _who.text = "Battles";
                 _round.tooltip = e.AaoStatusLine();
+                _phases.Configure(AaoPhases);
+                _phases.SetIndex(AaoIndex(e), AaoDetail(e));
             }
-            _phases.SetPhase(e.CurrentPhase, PhaseDetail(e));
+            else _phases.SetPhase(e.CurrentPhase, PhaseDetail(e));
 
             // End Phase / End Turn
-            bool can = _ui.CanAct;
+            bool can = _ui.CanAct && !aaoBattle;
             _btnEnd.SetEnabled(can);
             _btnPhase.SetEnabled(can);
             var session = _ui.Session;
             _btnUndo.SetEnabled(session != null && session.CanUndo(session.UndoSeat, out _));
             _btnEnd.EnableInClassList("is-urgent", can && e.CurrentPhase == TurnPhase.MainPhase && e.MainPhaseActionsRemaining <= 0 && e.FreeMoveActions <= 0);
             _btnPhase.text = e.CurrentPhase == TurnPhase.MainPhase ? "End Main phase" : $"End {Ui.PhaseName(e.CurrentPhase)} phase";
-            if (aaoManeuver) _btnPhase.text = "Pass for the round";
+            if (e.AllAtOnce && e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop)
+                _btnPhase.text = e.CurrentPhase == TurnPhase.DrawPhase ? "End Excavation phase" : "End Preparation phase";
+            if (aaoManeuver) _btnPhase.text = e.AaoCanEndGo ? "End my go" : "Pass for the round";
             Ui.Hide(_btnPhase, e.CurrentPhase == TurnPhase.EndPhase || e.CurrentPhase == TurnPhase.GameOver);
             _endSub.text = _ui.Previewing ? "preview" : can ? "finish the rest of your turn" : $"waiting for {current.DisplayName}";
             if (e.AllAtOnce && can && !_ui.Previewing)
                 _endSub.text = aaoManeuver ? "pass for the rest of the round"
-                             : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop ? "finish drawing and excavating" : "finish your End phase";
+                             : e.AaoStep == CrittersGameEngine.AllAtOnceStep.Develop ? "finish excavating and preparing" : "finish your End phase";
+            if (aaoBattle) _endSub.text = "the Battle phase";
 
             Ui.Hide(_btnTrader, !_ui.Hud.ToolkitTraderAvailable);
             Ui.Hide(_notifications, _ui.Hud.ToolkitActivityExpanded);
@@ -386,6 +399,35 @@ namespace CrittersOfCalamity.UI.Toolkit
                 _pileBoxes.Add(box);
             }
             Ui.Hide(_pileBoxes, rows.Count == 0);
+        }
+
+        static readonly string[] AaoPhases = { "Excavation", "Preparation", "Strategy", "Battle", "End" };
+
+        static int AaoIndex(CrittersGameEngine e)
+        {
+            switch (e.AaoStep)
+            {
+                case CrittersGameEngine.AllAtOnceStep.Develop: return e.CurrentPhase == TurnPhase.DrawPhase ? 0 : e.CurrentPhase == TurnPhase.ExcavationPhase ? 1 : 2;
+                case CrittersGameEngine.AllAtOnceStep.Maneuver: return 2;
+                case CrittersGameEngine.AllAtOnceStep.Battle: return 3;
+                default: return 4;
+            }
+        }
+
+        static string AaoDetail(CrittersGameEngine e)
+        {
+            switch (AaoIndex(e))
+            {
+                case 0: return "loot, then pick a relic";
+                case 1:
+                    int crafts = (e.UsedFactionCraftThisTurn ? 0 : 1) + (e.UsedAssembleThisTurn ? 0 : 1) + (e.UsedDisassembleThisTurn ? 0 : 1);
+                    return (e.AaoCanRecruit ? "recruit, " : "") + $"{crafts} of 3 crafts left";
+                case 2:
+                    int m = Mathf.Max(0, e.MainPhaseActionsRemaining), ab = e.AaoAbilitiesLeft(e.CurrentTurnPlayerIndex);
+                    return $"{m} moves, {ab} abilities left";
+                case 3: return $"{e.AaoToSettle.Count} to settle";
+                default: return "scoring and cleanup";
+            }
         }
 
         static string PhaseDetail(CrittersGameEngine e)

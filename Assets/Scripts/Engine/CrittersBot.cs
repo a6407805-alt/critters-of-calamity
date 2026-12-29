@@ -153,7 +153,7 @@ namespace CrittersOfCalamity.Engine
             _scoreThem = false;
             _chosen = null;
             _bestV = double.MinValue;
-            _fallback = GameCommand.Make(GameCommandType.AdvancePhase);
+            _fallback = e.AaoCanEndGo ? GameCommand.Make(GameCommandType.AaoEndGo) : GameCommand.Make(GameCommandType.AdvancePhase);
             var p = e.Players[Seat];
 
             // a battle decision
@@ -204,6 +204,12 @@ namespace CrittersOfCalamity.Engine
                 foreach (var t in ch.Tiles.OrderBy(_ => R.Next()).Take(14)) opts.Add(GameCommand.Choice(CrittersGameEngine.ChooseTile, t));
                 var skip = GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord));
                 _fallback = ch.CanSkip ? skip : opts.Count > 0 ? opts[0] : skip;
+                if (Level != BotLevel.VeryDifficult && ch.Kind != null && ch.Kind.StartsWith("aao_") && AaoChoice(e, ch, out var pick))
+                {
+                    _cands = new List<GameCommand> { pick };
+                    _cands.AddRange(opts);
+                    return;
+                }
                 if (Level == BotLevel.VeryDifficult && opts.Count + (ch.CanSkip ? 1 : 0) > 1)
                 {
                     _cands = opts;
@@ -301,6 +307,8 @@ namespace CrittersOfCalamity.Engine
                 }
             }
 
+            if (phase == TurnPhase.ExcavationPhase && e.AaoCanRecruit && (!easy || R.NextDouble() < 0.6))
+                list.Insert(0, GameCommand.Make(GameCommandType.Recruit));   // All At Once: Recruit is in the Preparation phase
             if (phase == TurnPhase.ExcavationPhase)
             {
                 var exc = new List<GameCommand>();
@@ -316,6 +324,32 @@ namespace CrittersOfCalamity.Engine
                 foreach (var r in p.TableRelics.ToList())
                     for (int tp = 0; tp < e.Players.Count; tp++) list.Add(GameCommand.Make(GameCommandType.UseTableRelic, tp, 0, s: r.Id));
 
+            if (phase == TurnPhase.MainPhase && e.AllAtOnce)
+            {
+                // All At Once Strategy: only moves. Moving onto enemy units starts a standoff in the Battle phase, so Medium only
+                // walks in where it looks strong enough, and otherwise heads for ruins and open ground near the enemy.
+                if (e.MainPhaseActionsRemaining <= 0 && e.FreeMoveActions <= 0) return list;
+                var targets = e.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex != seat && !u.IsGuest) || t.BaseTerrain == TileTerrainType.Ruin ||
+                                                        (t.Building != null && t.Building.OwnerPlayerIndex != seat)).Select(t => t.Coord).ToList();
+                foreach (var t in mine.OrderBy(_ => R.Next()).Take(6))
+                {
+                    var dests = e.LegalMoveDestinations(t.Coord);
+                    if (dests.Count == 0) continue;
+                    var ours = t.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsGuest).ToList();
+                    if (!easy)
+                        dests = dests.Where(d =>
+                        {
+                            var foes = e.Board[d].Units.Where(u => u.OwnerPlayerIndex != seat && !u.IsGuest).ToList();
+                            return foes.Count == 0 || Strength(e, ours, true) >= Strength(e, foes, false) * 0.9;
+                        }).ToList();
+                    if (dests.Count == 0) continue;
+                    int here = targets.Count > 0 ? targets.Min(x => HexCoord.Distance(x, t.Coord)) : 0;
+                    var good = dests.Where(d => targets.Count > 0 && targets.Min(x => HexCoord.Distance(x, d)) < here).ToList();
+                    var go = (!easy && good.Count > 0 && R.NextDouble() < 0.8) ? good[R.Next(good.Count)] : dests[R.Next(dests.Count)];
+                    list.Add(GameCommand.Move(t.Coord, go));
+                }
+                return list;
+            }
             if (phase == TurnPhase.MainPhase && (e.MainPhaseActionsRemaining > 0 || e.ExtraBattleActions > 0 || e.FreeMoveActions > 0))
             {
                 // battles it looks likely to win (Easy only takes lopsided ones)
@@ -344,6 +378,63 @@ namespace CrittersOfCalamity.Engine
                 }
             }
             return list;
+        }
+
+        // ------------------------------------------------------------------ All At Once battle-phase choices (Easy and Medium)
+        /// <summary>Strength of a seat's units on a tile.</summary>
+        static double SideStrength(CrittersGameEngine e, HexTileState t, int seat, bool attack) =>
+            Strength(e, t.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsGuest), attack);
+
+        bool AaoChoice(CrittersGameEngine e, PendingChoiceState ch, out GameCommand pick)
+        {
+            pick = default(GameCommand);
+            bool easy = Level == BotLevel.Easy;
+            if (!e.Board.TryGetValue(ch.Coord, out var t) && ch.Kind != "aao_tide") return false;
+            switch (ch.Kind)
+            {
+                case "aao_tide":
+                    if (ch.Tiles.Count == 0) return false;
+                    pick = GameCommand.Choice(CrittersGameEngine.ChooseTile, ch.Tiles[R.Next(ch.Tiles.Count)]);
+                    return true;
+                case "aao_standoff":
+                {
+                    double mine = SideStrength(e, t, Seat, true);
+                    int best = -1; double bestRatio = 0;
+                    for (int i = 0; i < ch.UnitIds.Count; i++)
+                    {
+                        string code = ch.UnitIds[i];
+                        if (code[0] != 'A') continue;
+                        int foe = int.Parse(code.Substring(2));
+                        double theirs = Math.Max(1, SideStrength(e, t, foe, false));
+                        double ratio = mine / theirs + (t.Building != null && t.Building.OwnerPlayerIndex == foe ? 0.2 : 0);
+                        if (ratio > bestRatio) { bestRatio = ratio; best = i; }
+                    }
+                    int truce = -1;
+                    for (int i = 0; i < ch.UnitIds.Count; i++) if (ch.UnitIds[i][0] == 'T') { truce = i; break; }
+                    int hold = ch.UnitIds.IndexOf("H");
+                    int choose = hold;
+                    if (best >= 0 && (easy ? bestRatio >= 1.3 || R.NextDouble() < 0.2 : bestRatio >= 1.0 || (bestRatio >= 0.8 && R.NextDouble() < 0.3))) choose = best;
+                    else if (!easy && truce >= 0 && R.NextDouble() < 0.5) choose = truce;
+                    if (choose < 0) return false;
+                    pick = GameCommand.Choice(choose, default(HexCoord));
+                    return true;
+                }
+                case "aao_truce":
+                {
+                    double mine = SideStrength(e, t, Seat, false), theirs = SideStrength(e, t, ch.Number, true);
+                    bool yes = easy ? R.NextDouble() < 0.5 : theirs >= mine * 0.8 || R.NextDouble() < 0.4;
+                    pick = GameCommand.Choice(yes ? 0 : 1, default(HexCoord));
+                    return true;
+                }
+                case "aao_withdraw":
+                {
+                    double mine = SideStrength(e, t, Seat, false), theirs = SideStrength(e, t, ch.Number, true);
+                    bool go = easy ? R.NextDouble() < 0.3 : mine < theirs * 0.75 && !(t.Building != null && t.Building.OwnerPlayerIndex == Seat);
+                    pick = GameCommand.Choice(go ? 1 : 0, default(HexCoord));
+                    return true;
+                }
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ Very difficult
@@ -375,6 +466,7 @@ namespace CrittersOfCalamity.Engine
                     else foreach (var t2 in e.AbilityTargets(p, ab.Id, t1).OrderBy(_ => R.Next()).Take(3)) c.Add(GameCommand.Ability(ab.Id, t1, t2));
                 }
             }
+            if (phase == TurnPhase.ExcavationPhase && e.AaoCanRecruit) c.Add(GameCommand.Make(GameCommandType.Recruit));
             if (phase == TurnPhase.ExcavationPhase)
             {
                 for (int i = 0; i < p.RelicHand.Count; i++) c.Add(GameCommand.Make(GameCommandType.Assemble, i));
@@ -388,11 +480,14 @@ namespace CrittersOfCalamity.Engine
                     for (int tp = 0; tp < e.Players.Count; tp++) c.Add(GameCommand.Make(GameCommandType.UseTableRelic, tp, 0, s: r.Id));
             if (phase == TurnPhase.MainPhase && (e.MainPhaseActionsRemaining > 0 || e.ExtraBattleActions > 0 || e.FreeMoveActions > 0))
             {
-                foreach (var t in mine)
-                    if (t.Units.Any(u => u.OwnerPlayerIndex != seat && !u.IsGuest) || (t.Building != null && t.Building.OwnerPlayerIndex != seat) || t.Tokens.Any(k => k.OwnerPlayerIndex != seat))
-                        c.Add(GameCommand.Battle(t.Coord));
-                if (!e.AllAtOnce) foreach (var t in mine) c.Add(GameCommand.Loot(t.Coord));
-                c.Add(GameCommand.Make(GameCommandType.Recruit));
+                if (!e.AllAtOnce)
+                {
+                    foreach (var t in mine)
+                        if (t.Units.Any(u => u.OwnerPlayerIndex != seat && !u.IsGuest) || (t.Building != null && t.Building.OwnerPlayerIndex != seat) || t.Tokens.Any(k => k.OwnerPlayerIndex != seat))
+                            c.Add(GameCommand.Battle(t.Coord));
+                    foreach (var t in mine) c.Add(GameCommand.Loot(t.Coord));
+                    c.Add(GameCommand.Make(GameCommandType.Recruit));
+                }
                 var targets = e.Board.Values.Where(t => t.Units.Any(u => u.OwnerPlayerIndex != seat && !u.IsGuest) || t.BaseTerrain == TileTerrainType.Ruin ||
                                                         (t.Building != null && t.Building.OwnerPlayerIndex != seat)).Select(t => t.Coord).ToList();
                 foreach (var t in mine.OrderBy(_ => R.Next()).Take(5))

@@ -114,6 +114,11 @@
 .phase-pill--1 { transition-delay: 0.08s; }
 .phase-pill--2 { transition-delay: 0.16s; }
 .phase-pill--3 { transition-delay: 0.24s; }
+.phase-pill--4 { transition-delay: 0.32s; }
+/* All At Once has five phases: a little tighter */
+.phase-tracker--five .phase-pill { margin: 0 2px; padding-left: 6px; padding-right: 6px; }
+.phase-tracker--five .phase-pill__name { font-size: 15px; }
+.phase-tracker--five .phase-pill__detail { font-size: 11px; }
 .phase-tracker.is-prep .phase-pill { opacity: 0; translate: -36px 0; transition-duration: 0s; transition-delay: 0s; }
 
 /* ---------- RelicCard ---------- */

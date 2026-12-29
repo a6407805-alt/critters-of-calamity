@@ -53,7 +53,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             var panel = Ui.El("pick3__panel");
             panel.Add(Ui.Text(mine ? "Pick a relic card" : $"{p.DisplayName} is picking a relic card", "pick3__title"));
             panel.Add(Ui.Text(mine
-                ? $"{p.DisplayName}'s Draw phase. {c.Cards.Count} random cards from the relic deck: keep 1 in your hand, the others are shuffled back in. Then you loot up to {CrittersGameEngine.AaoLootTiles} tiles."
+                ? $"{p.DisplayName}'s Excavation phase. {c.Cards.Count} random cards from the relic deck: keep 1 in your hand, the others are shuffled back in. Then comes your Preparation phase."
                 : "They keep 1 of 3 random relic cards; the others go back into the deck.", "pick3__sub"));
             if (mine)
             {

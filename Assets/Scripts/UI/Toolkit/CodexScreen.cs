@@ -323,7 +323,7 @@ namespace CrittersOfCalamity.UI.Toolkit
                 Stat("kit_icon_heart", sel.BaseMaxHP, "HP");
                 right.Add(stats);
                 var role = CrittersGameEngine.RoleOf(sel);
-                right.Add(Ui.Text($"<b>All At Once battles:</b> {role}, speed {CrittersGameEngine.SpeedOf(sel)}. {CrittersGameEngine.RoleBlurb(role).Substring(CrittersGameEngine.RoleBlurb(role).IndexOf('.') + 1).Trim()}" +
+                right.Add(Ui.Text($"<b>All At Once:</b> {role}, speed {CrittersGameEngine.SpeedOf(sel)}, energy {CrittersGameEngine.EnergyOf(sel)} (moves a round). {CrittersGameEngine.RoleBlurb(role).Substring(CrittersGameEngine.RoleBlurb(role).IndexOf('.') + 1).Trim()}" +
                                   (CrittersGameEngine.LaneNeverStrikes(sel) ? " Never strikes." : ""), "codex-para", "codex-para--muted"));
                 if (!string.IsNullOrEmpty(sel.SummoningCondition)) right.Add(Ui.Text($"<b>How it arrives:</b> {sel.SummoningCondition}", "codex-para", "codex-para--muted"));
                 foreach (var line in AbilityLines(sel.AbilitiesText)) right.Add(Ui.Text(line, "codex-para"));
@@ -377,10 +377,22 @@ namespace CrittersOfCalamity.UI.Toolkit
                     phases.Add(ph);
                 }
                 bool aao = _ui.Engine != null && _ui.Engine.AllAtOnce && InGame;
-                Phase(1, "Draw", aao ? "Pick 1 of 3 relic cards, then loot up to 4 tiles." : "You always draw 1 relic card first.", g.Draw);
-                Phase(2, "Excavation", aao ? "Craft your building, Assemble, Disassemble: each once, any order." : "Unearth, Craft your building, Assemble, Disassemble: each once, any order.", g.Excavation);
-                Phase(3, "Main", aao ? "5 actions, one at a time in turn: Move, Battle, Recruit. Every Main phase ability costs 1 too." : "3 actions: Move, Battle, Loot or Recruit. Free abilities use none.", g.Main);
-                Phase(4, "End", FactionGuides.EndCleanup, g.End);
+                if (aao)
+                {
+                    // All At Once's five phases: the faction's Draw abilities work in Excavation, its Excavation ones in Preparation
+                    Phase(1, "Excavation", "Loot up to 4 tiles, then pick 1 of 3 relic cards.", g.Draw);
+                    Phase(2, "Preparation", "Recruit once (1 basic unit at each building, at most 3), then Craft your building, Assemble, Disassemble: each once.", g.Excavation);
+                    Phase(3, "Strategy", "One go at a time: use 1 ability if you like, then move 1 group. 5 movements and 3 abilities a round; energy limits each unit's moves.", g.Main);
+                    Phase(4, "Battle", "Every tile shared with an enemy is settled once: the last to arrive decides first (attack, hold or offer a truce).", null);
+                    Phase(5, "End", FactionGuides.EndCleanup, g.End);
+                }
+                else
+                {
+                    Phase(1, "Draw", "You always draw 1 relic card first.", g.Draw);
+                    Phase(2, "Excavation", "Unearth, Craft your building, Assemble, Disassemble: each once, any order.", g.Excavation);
+                    Phase(3, "Main", "3 actions: Move, Battle, Loot or Recruit. Free abilities use none.", g.Main);
+                    Phase(4, "End", FactionGuides.EndCleanup, g.End);
+                }
                 _body.Add(phases);
 
                 var grid2 = Ui.El("codex-grid");
@@ -562,9 +574,9 @@ namespace CrittersOfCalamity.UI.Toolkit
                     else page.Add(Ui.Text(line, "codex-page__para"));
                 }
                 if (s.Title.ToLowerInvariant().Contains("turn"))
-                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> each round everyone develops (pick 1 of 3 relic cards, loot up to 4 tiles, then Excavation, with no Excavation Area), then takes 1 Main phase action at a time in turn until all have used their 5 actions or passed (Loot isn't one; every Main phase ability costs 1), then every End phase runs.", "codex-page__para"));
+                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> each round has five phases. Excavation: loot up to 4 tiles, then pick 1 of 3 relic cards. Preparation: Recruit once (1 basic unit at each building, at most 3), craft and build. Strategy: everyone takes one go at a time, using 1 ability if they like and then moving 1 group (5 movements and 3 abilities a round; each unit's energy limits how many times it moves, and a group that moves onto enemy units stops there). Battle: every tile shared with an enemy is settled once, in the order the Tide marker's holder picks. End: every End phase runs.", "codex-page__para"));
                 if (s.Title.ToLowerInvariant().Contains("battle"))
-                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> battles are fought in lanes, as in Seas of Calamity. Up to 3 clashes; each clash both sides place fighters in 3 lanes (2 on a stream), spend Gold (+2 Attack) or Stone (+1 Defense) on a lane, strike by speed (Attack minus Defense, or a 1 damage flank with no enemy in the lane), then stay or retreat. More damage dealt wins after the last clash; a tie goes to the defender. Every unit's role and speed are on its faction page.", "codex-page__para"));
+                    page.Add(Ui.Text("<b>All At Once (experimental mode):</b> battles are fought in lanes, as in Seas of Calamity. Up to 3 clashes; each clash both sides place fighters in 3 lanes (2 on a stream), spend Gold (+2 Attack) or Stone (+1 Defense) on a lane, strike by speed (Attack minus Defense, or a 1 damage flank with no enemy in the lane), then stay or retreat. More damage dealt wins after the last clash; a tie goes to the defender. Every unit's role and speed are on its faction page. Battles happen in the Battle phase: on each shared tile the side that arrived last decides first (attack, hold, or with 3 or more factions there offer one of them a truce), a defender whose units all have energy left may withdraw without damage, and each tile has at most one battle a round.", "codex-page__para"));
             }
             wrap.Add(page);
             _body.Add(wrap);

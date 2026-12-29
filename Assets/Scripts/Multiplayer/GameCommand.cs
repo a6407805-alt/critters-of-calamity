@@ -29,7 +29,8 @@ namespace CrittersOfCalamity.Multiplayer
         UseTableRelic = 16,  // S = relic id, A = target player, B = target Table card index
         ResolveChoice = 17,  // A = option (-1 tile, -2 skip), B,C = tile (q,r)
         EndTurn = 18,        // ends every phase left this turn (stops early for a choice or battle)
-        BanVote = 19         // draft mode: A = FactionId this seat votes to ban
+        BanVote = 19,        // draft mode: A = FactionId this seat votes to ban
+        AaoEndGo = 20        // All At Once: end the go after an ability, without moving
     }
 
     /// <summary>
@@ -252,6 +253,8 @@ namespace CrittersOfCalamity.Multiplayer
                 case GameCommandType.EndTurn:
                     engine.EndTurn();
                     return true;
+                case GameCommandType.AaoEndGo:
+                    return engine.AaoEndGo();
                 case GameCommandType.Move:
                     return engine.TryMoveUnits(new HexCoord(cmd.A, cmd.B), new HexCoord(cmd.C, cmd.D),
                         string.IsNullOrEmpty(cmd.S) ? null : cmd.S.Split(','));

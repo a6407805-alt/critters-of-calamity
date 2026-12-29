@@ -45,6 +45,21 @@ namespace CrittersOfCalamity.Engine
             return s;
         }
 
+        static readonly Dictionary<Type, bool> _rehash = new Dictionary<Type, bool>();
+        static bool NeedsRehash(Type t)
+        {
+            if (_rehash.TryGetValue(t, out var r)) return r;
+            var g = t.GetGenericTypeDefinition();
+            r = false;
+            if (g == typeof(Dictionary<,>) || g == typeof(HashSet<>))
+            {
+                var k = t.GetGenericArguments()[0];
+                r = !k.IsValueType && k != typeof(string) && !Shared(k);
+            }
+            _rehash[t] = r;
+            return r;
+        }
+
         static FieldInfo[] Fields(Type t)
         {
             if (_fields.TryGetValue(t, out var f)) return f;
@@ -72,6 +87,24 @@ namespace CrittersOfCalamity.Engine
                 if (!(et.IsPrimitive || et.IsEnum || et == typeof(string)))
                     for (int i = 0; i < a.Length; i++) b.SetValue(C(a.GetValue(i), map), i);
                 return b;
+            }
+            // a Dictionary or HashSet keyed by objects that get copied (units, say) hashes by identity: copying its buckets as they
+            // are would leave every key under its old hash, so build it again from its entries
+            if (t.IsGenericType && NeedsRehash(t))
+            {
+                var fresh = Activator.CreateInstance(t);
+                map[o] = fresh;
+                if (o is System.Collections.IDictionary d)
+                {
+                    var nd = (System.Collections.IDictionary)fresh;
+                    foreach (System.Collections.DictionaryEntry de in d) nd[C(de.Key, map)] = C(de.Value, map);
+                }
+                else
+                {
+                    var add = t.GetMethod("Add");
+                    foreach (var x in (System.Collections.IEnumerable)o) add.Invoke(fresh, new[] { C(x, map) });
+                }
+                return fresh;
             }
 #pragma warning disable SYSLIB0050
             var n = FormatterServices.GetUninitializedObject(t);

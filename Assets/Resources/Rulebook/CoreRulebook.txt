@@ -32,9 +32,18 @@ Every turn has four phases, always in this order. The tracker at the top shows w
 Press End Phase to move on to the next phase, or the red End Turn button to finish the whole turn.
 
 All At Once (experimental mode, chosen on the title screen or in the lobby)
-Rounds replace turns, in three steps:
- • Develop: each player in turn does their Draw and Excavation phases. There is no Excavation Area. In your Draw phase you look at 3 random relic cards from the relic deck and keep 1 (the others are shuffled back in), then loot up to 4 tiles your units stand on with no enemy pieces, clicking them one at a time. Each gives what looting that tile always gives.
- • Maneuver: everyone takes 1 Main phase action at a time, going around in turn until all have used their 5 actions or passed. Loot isn't a Main phase action. Move, Battle, Recruit and every Main phase ability each cost 1 action, even abilities that are free in a normal game (abilities that work in other phases stay free). A free move or an extra battle counts as your action for that go. Battles happen the moment they are declared. End Turn passes for the rest of the round.
+Rounds replace turns. Each round has five phases:
+ • Excavation: each player in turn loots up to 4 tiles their units stand on with no enemy pieces, clicking them one at a time (each gives what looting that tile always gives), then looks at 3 random relic cards from the relic deck and keeps 1 (the others are shuffled back in). There is no Excavation Area. Draw phase abilities are used here.
+ • Preparation: right after, that player may Recruit once (1 basic unit at each of their buildings, at most 3 units; factions with their own way of recruiting use it), and Craft, Assemble and Disassemble, each once, in any order. Excavation phase abilities are used here.
+ • Strategy: everyone takes one go at a time, going around in turn. In a go you may use 1 ability, then move 1 group; the move ends your go (or end it without moving after the ability). You have 5 movements and 3 ability uses a round, and each ability can be used once a round. Every ability used in this phase takes one of the 3 uses, even abilities that are free in a normal game; abilities that work in the other phases stay free. Loot, Recruit and Battle aren't actions here. End Turn passes for the rest of the round.
+   Energy: every unit can be moved a set number of times each round, from its role: Scouts 3, Followers and Vanguards 2, Guardians and Supports 1. A group that moves onto a tile with enemy units stops there and can't move again this round. Units that were there first keep their energy and may still leave.
+   The Tide marker: the first player to pass or run out of movements takes it.
+ • Battle: every tile shared by two or more factions is settled once, in the order the holder of the Tide marker picks:
+   1. Attack or hold: the side that arrived last decides first. It attacks one of the others, or holds. If it holds, the next side may attack, and so on. If nobody attacks, everyone stays.
+   2. Truce: on a tile with 3 or more factions, a side may offer one of the others a truce instead. If they accept, those two can't attack each other there this round.
+   3. Withdraw: an attacked defender whose units there all still have energy may withdraw them 1 tile toward its nearest building without damage, giving up the tile (anything it leaves behind, such as a building, can still be attacked).
+   4. Battle: otherwise the two fight a lane battle (below). Each tile has at most one battle a round.
+   Battles started by abilities still happen right away.
  • End: every player's End phase, one after another.
 Whoever goes first in each step passes to the next player every round. Anything "once per turn" works once per round.
 Playing against bots: the All At Once menu can start a game on one computer against 1 to 3 bots, each Easy, Medium or Very difficult. You choose your faction there (or pick it in the game), and the bots take other factions and play by the same rules.

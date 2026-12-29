@@ -317,7 +317,8 @@ namespace CrittersOfCalamity.UI
                 int atk = _engine.DisplayAttack(u), dfn = _engine.DisplayDefense(u);
                 string An(int now, int b) => now == b ? null : (now > b ? $" +{now - b}" : $" {now - b}");
                 KitStatRow(_pieceHeadRoot, atk, dfn, u.CurrentHP, new Vector2(0f, 0.57f), new Vector2(1f, 0.69f), An(atk, def.BaseAttack), An(dfn, def.BaseDefense));
-                CreateText(_pieceHeadRoot, "HpNote", $"HP {u.CurrentHP} of {u.MaxHP}" + (u.MaxHP != def.BaseMaxHP ? $" (base {def.BaseMaxHP})" : "") + $"   |   base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}",
+                CreateText(_pieceHeadRoot, "HpNote", $"HP {u.CurrentHP} of {u.MaxHP}" + (u.MaxHP != def.BaseMaxHP ? $" (base {def.BaseMaxHP})" : "") + $"   |   base {def.BaseAttack}/{def.BaseDefense}/{def.BaseMaxHP}" +
+                    (_engine.AllAtOnce ? $"   |   energy {_engine.EnergyLeft(u)}/{CrittersGameEngine.EnergyOf(def)}" : ""),
                     12, TextAnchor.UpperLeft, new Vector2(0f, 0.49f), new Vector2(1f, 0.56f), Vector2.zero, Vector2.zero, RuinTheme.Muted).raycastTarget = false;
                 // status chips: the contract first, so its countdown is the first thing read
                 var chips = new List<(string icon, string text, Color col)>();

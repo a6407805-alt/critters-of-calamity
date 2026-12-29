@@ -39,6 +39,7 @@ namespace CrittersOfCalamity.Engine
         public bool IsDeceiver;
         public bool CannotMoveThisTurn;
         public bool HasMovedThisTurn;
+        public int AaoMoves;               // All At Once: times moved this round (energy used; see EnergyOf)
         public int TrapLeafTurnsRemaining; // Trap Leaf immobilizes for rest of turn + next turn (Part 15 Faction 4)
         public bool IsTrapped;             // held by a Trap Leaf (a debuff): can't move or be moved by effects
         public bool CleansedThisTurn;      // Papacy Level 2: debuffs removed (ignores Gluttony this turn)
@@ -1077,6 +1078,9 @@ namespace CrittersOfCalamity.Engine
             FreeMoveActions = 0;
             _harborExtraUsed = false;
             AbilityUses.Clear();
+            _aaoRecruited = false;
+            _aaoAbilitiesLeft = AaoAbilitiesPerTurn;
+            _aaoUsedAbilities.Clear();
             foreach (var qp in Players.Where(x => x.Faction != null && x.Faction.Id == FactionId.CarnivorousQueen)) qp.QueenCarapaceUsed = false;
             GlacierStartOfTurn(p);
             QueenStartOfTurn(p);
@@ -1139,7 +1143,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>The normal Draw phase draw. The phase stays open only if the player has Draw-phase abilities to use.</summary>
         private void FinishDrawPhaseDraw(PlayerState p)
         {
-            if (AllAtOnce) { AaoOfferRelicPick(p); return; }   // All At Once: pick 1 of 3, then loot (see AllAtOnce.cs)
+            if (AllAtOnce) { AaoStartExcavation(p); return; }   // All At Once: loot, then pick 1 of 3 (see AllAtOnce.cs)
             var drawn = DrawRelicCard();
             if (drawn != null)
             {
@@ -2616,6 +2620,17 @@ namespace CrittersOfCalamity.Engine
                 (onlyUnitIds == null || onlyUnitIds.Count == 0 || onlyUnitIds.Contains(u.InstanceId)) // "any number of your units"
             ).ToList();
 
+            // All At Once: energy is how many times a unit can move each round
+            if (AllAtOnce && CurrentPhase == TurnPhase.MainPhase && movableUnits.Count > 0)
+            {
+                movableUnits = movableUnits.Where(u => EnergyLeft(u) > 0).ToList();
+                if (movableUnits.Count == 0)
+                {
+                    if (log) Nope($"your units on {fromCoord} have no energy left this round (energy is how many times a unit can move each round; a group that ran into enemy units is spent).");
+                    return false;
+                }
+            }
+
             // The Blooming Briar and its Thorned Saplings are plants: they only move onto plain forest tiles
             bool forestForPlants = toTile.EffectiveTerrain == TileTerrainType.Forest && toTile.Overlay != FactionOverlayTileType.Fire && !IsGlacier(toTile);
             if (!forestForPlants && movableUnits.Any(IsPlant))
@@ -2810,7 +2825,8 @@ namespace CrittersOfCalamity.Engine
 
             if (FreeMoveActions > 0 && actionCost == 1) FreeMoveActions--;
             else MainPhaseActionsRemaining -= actionCost;
-            Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} actions left)");
+            Log($"{p.DisplayName} moved {movableUnits.Count} unit(s) from {fromCoord} to {toCoord}. ({MainPhaseActionsRemaining} {(AllAtOnce ? "movements" : "actions")} left)");
+            AaoAfterMove(toTile, movableUnits, p.PlayerIndex);
             // The Cockatrice's shinies: another faction picks up a Shiny Token; the Cockatrice turns Impulsive after its moves
             ShinyPickUp(p, toTile, movableUnits);
             if (IsCockatrice(p) && movableUnits.Any(u => u.Definition.Id == "cockatrice" && toTile.Units.Contains(u))) CockatriceImpulsive(p);
@@ -3047,8 +3063,28 @@ namespace CrittersOfCalamity.Engine
 
         public bool TryRecruit()
         {
+            if (AllAtOnce)
+            {
+                if (PendingBattle != null || PendingChoice != null) return Nope("finish the battle or choice in progress first.");
+                if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("in All At Once you Recruit in your Preparation phase, once a turn.");
+                if (_aaoRecruited) return Nope("you already recruited this turn (All At Once: once in each Preparation phase).");
+                int keep = MainPhaseActionsRemaining;
+                bool done = TryRecruitInner();
+                MainPhaseActionsRemaining = keep;   // Recruit costs no movement
+                if (done) _aaoRecruited = true;
+                return done;
+            }
             var mp = MainActionProblem();
             if (mp != null) return Nope(mp);
+            return TryRecruitInner();
+        }
+
+        /// <summary>All At Once: whether this seat can still Recruit in this Preparation phase.</summary>
+        public bool AaoCanRecruit => AllAtOnce && CurrentPhase == TurnPhase.ExcavationPhase && !_aaoRecruited && PendingBattle == null && PendingChoice == null;
+
+        bool TryRecruitInner()
+        {
+            int cap = AllAtOnce ? AaoRecruitCap : int.MaxValue;   // All At Once: at most 3 units a Recruit
             var p = Players[CurrentTurnPlayerIndex];
             if (p.Faction.Id == FactionId.Necromouser) return Nope("the Necromouser has no buildings, so it can't Recruit. Use Necromancy instead."); // Necro-mouser has no building and cannot recruit
             if (p.Faction.Id == FactionId.Kaiser) return TryKaiserRecruit(p);
@@ -3069,7 +3105,7 @@ namespace CrittersOfCalamity.Engine
             {
                 int eggs = 0;
                 foreach (var tile in myBuildingTiles)
-                    if (TokenSupplyLeft(p, TokenType.Egg) > 0 && CanPlaceTokenOn(tile, TokenType.Egg)) { PlaceToken(tile.Coord, TokenType.Egg, p); eggs++; }
+                    if (eggs < cap && TokenSupplyLeft(p, TokenType.Egg) > 0 && CanPlaceTokenOn(tile, TokenType.Egg)) { PlaceToken(tile.Coord, TokenType.Egg, p); eggs++; }
                 if (eggs == 0) return Nope("Recruit lays an Egg Token at each Chrysalis, and none of them has room (or all 8 Egg Tokens are on the board).");
                 MainPhaseActionsRemaining--;
                 Log($"{p.DisplayName} used Recruit -> Laid {eggs} Egg Token(s) at their Chrysalis tiles.");
@@ -3078,21 +3114,22 @@ namespace CrittersOfCalamity.Engine
             }
             foreach (var tile in myBuildingTiles)
             {
+                if (totalSpawned >= cap) break;
                 if (p.Faction.Id == FactionId.PlatypusPapacy)
                 {
                     // Part 15 Faction 3 Lines 563-573: Platy-Pope Level Meter stacks!
                     // Lv0: 1 Pilgrim. Lv1+: also 1 Crusader. Lv3+: also 2 more Crusaders (total 1 Pilgrim + 3 Crusaders at Lv3+).
                     totalSpawned += SpawnUnit(tile.Coord, "pilgrim", p, 1).Count;
-                    if (p.PlatyPopeLevel >= 1)
+                    if (p.PlatyPopeLevel >= 1 && totalSpawned < cap)
                         totalSpawned += SpawnUnit(tile.Coord, "crusader", p, 1).Count;
-                    if (p.PlatyPopeLevel >= 3)
-                        totalSpawned += SpawnUnit(tile.Coord, "crusader", p, 2).Count;
+                    if (p.PlatyPopeLevel >= 3 && totalSpawned < cap)
+                        totalSpawned += SpawnUnit(tile.Coord, "crusader", p, System.Math.Min(2, cap - totalSpawned)).Count;
                 }
                 else
                 {
                     // the Toadstool Apothecaries' Recruit hatches 2 Frogs at each Garden
                     int per = p.Faction.Id == FactionId.ToadstoolApothecaries ? 2 : 1;
-                    totalSpawned += SpawnUnit(tile.Coord, basicUnit.Id, p, per).Count;
+                    totalSpawned += SpawnUnit(tile.Coord, basicUnit.Id, p, System.Math.Min(per, cap - totalSpawned)).Count;
                 }
             }
 
@@ -3129,6 +3166,8 @@ namespace CrittersOfCalamity.Engine
             if (PendingBattle != null) return NopeBattle("finish the battle first.");
             if (PendingChoice != null) return NopeBattle("finish the current choice first.");
             if (CurrentPhase != TurnPhase.MainPhase) return NopeBattle("Battle is a Main phase action.");
+            if (AllAtOnce && consumesMainPhaseAction && AaoStep != AllAtOnceStep.Battle)
+                return NopeBattle("in All At Once, battles happen in the Battle phase: move onto an enemy's tile in the Strategy phase, and the battle is settled after everyone has moved.");
             if (consumesMainPhaseAction && MainPhaseActionsRemaining <= 0 && ExtraBattleActions <= 0) return NopeBattle("you have no Main phase actions left this turn.");
             if (!Board.TryGetValue(coord, out var tile)) return null;
 

@@ -177,16 +177,18 @@ namespace CrittersOfCalamity.UI
             }
 
             // The four phases of a turn, as four boxes
-            CreateText(win, "PhasesTitle", "Each turn has 4 phases", 20, TextAnchor.MiddleLeft,
+            CreateText(win, "PhasesTitle", _engine != null && _engine.AllAtOnce ? "Each round has 5 phases" : "Each turn has 4 phases", 20, TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.275f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero, Palette.AuthorityGold);
             var phases = _engine != null && _engine.AllAtOnce
-                ? new[] { ("1  Draw", "Pick 1 of 3 relics, loot up to 4 tiles."), ("2  Excavation", "Craft relics and build."), ("3  Main", "5 actions, one at a time in turn: Move, Battle, Recruit, abilities."), ("4  End", "Scoring and cleanup.") }
+                ? new[] { ("1  Excavation", "Loot up to 4 tiles, then pick 1 of 3 relics."), ("2  Preparation", "Recruit once, craft and build."), ("3  Strategy", "One go at a time: an ability, then a move."), ("4  Battle", "Settle every shared tile."), ("5  End", "Scoring and cleanup.") }
                 : new[] { ("1  Draw", "Take a relic card."), ("2  Excavation", "Craft relics and build."), ("3  Main", "3 actions: Move, Battle, Loot, Recruit."), ("4  End", "Scoring and cleanup.") };
-            for (int i = 0; i < 4; i++)
+            int np = phases.Length;
+            float pw = 0.9f / np;
+            for (int i = 0; i < np; i++)
             {
-                float x0 = 0.05f + i * 0.2275f;
-                var box = CreatePanel(win, "Phase" + i, new Vector2(x0, 0.165f), new Vector2(x0 + 0.215f, 0.27f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
-                CreateText(box, "Name", phases[i].Item1, 17, TextAnchor.MiddleLeft, new Vector2(0.07f, 0.55f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, RuinTheme.Bronze);
+                float x0 = 0.05f + i * pw;
+                var box = CreatePanel(win, "Phase" + i, new Vector2(x0, 0.165f), new Vector2(x0 + pw - 0.0125f, 0.27f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, RuinTheme.PanelRaised);
+                CreateText(box, "Name", phases[i].Item1, np > 4 ? 15 : 17, TextAnchor.MiddleLeft, new Vector2(0.07f, 0.55f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, RuinTheme.Bronze);
                 var pt = CreateText(box, "Text", phases[i].Item2, 14, TextAnchor.UpperLeft, new Vector2(0.07f, 0.06f), new Vector2(0.95f, 0.55f), Vector2.zero, Vector2.zero, RuinTheme.Cream);
                 pt.resizeTextMinSize = 11;
             }

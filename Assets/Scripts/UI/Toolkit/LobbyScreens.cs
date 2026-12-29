@@ -275,7 +275,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             _aao.EnableInClassList("btn--moss", lobby.AllAtOnce);
             _aao.EnableInClassList("btn--stone", !lobby.AllAtOnce);
             if (lobby.AllAtOnce)
-                draftNote += " All At Once (experimental): each round everyone draws and excavates, then takes 1 Main phase action at a time in turn, then all End phases run.";
+                draftNote += " All At Once (experimental): each round everyone excavates and prepares, then takes one go at a time moving (Strategy), then every shared tile is settled (Battle), then all End phases run.";
             Ui.Hide(_ready, !online || lobby.Started);
             _ready.text = s.LocalReady ? "Not ready yet" : "I'm ready";
             _ready.EnableInClassList("btn--moss", !s.LocalReady);
