@@ -54,11 +54,13 @@ namespace CrittersOfCalamity.UI
             bool mine = ControlsSeat(c.PlayerIndex);
             // All At Once: the Draw phase relic pick has its own window with the three cards
             if (ToolkitOn && c.Kind == "aao_relic_pick") { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
+            // Rapidfire's Recruit popup and war table have their own screen (shown to the player choosing)
+            if (ToolkitOn && (c.Kind == "aao_recruit" || c.Kind == "aao_council") && mine) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
             // the Cockatrice's Gizzard has its own window (gems on one side, combinations on the other)
             if (RefreshGizzardWindow(c, mine)) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
             // the Capybara Trader's visit: his goods as cards, with the Trader arriving behind them
             if (RefreshTraderWindow(c, mine)) { _choicePopup.SetActive(false); _choiceShownKey = null; return; }
-            string key = $"{c.Kind}|{c.PlayerIndex}|{c.Options.Count}|{c.Tiles.Count}|{mine}|{_engine.TurnNumber}";
+            string key = $"{c.Kind}|{c.PlayerIndex}|{c.Options.Count}|{c.Tiles.Count}|{mine}|{_engine.TurnNumber}|{c.Number}|{(c.Options.Count > 0 ? c.Options[0] : "")}";
             _choicePopup.SetActive(true);
             _choicePopup.transform.SetAsLastSibling();
             if (key == _choiceShownKey) return; // don't rebuild (and lose scroll) on every refresh

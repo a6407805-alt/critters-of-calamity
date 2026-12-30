@@ -131,6 +131,7 @@ namespace CrittersOfCalamity.Engine
             if (seat != c.PlayerIndex) { reason = $"Waiting on {Players[c.PlayerIndex].DisplayName} to decide."; return false; }
             if (option == ChooseSkip) { if (c.CanSkip) return true; reason = "You have to choose."; return false; }
             if (option == ChooseTile) { if (c.Tiles.Contains(tile)) return true; reason = "That tile isn't one of the choices."; return false; }
+            if (option >= 99 && (c.Kind == "aao_recruit" || c.Kind == "aao_council")) return true;   // Rapidfire popups: a setting change (checked when applied)
             if (option < 0 || option >= c.Options.Count) { reason = "That isn't one of the choices."; return false; }
             if (!c.OptionEnabled[option]) { reason = "That choice isn't available."; return false; }
             return true;
@@ -861,7 +862,26 @@ namespace CrittersOfCalamity.Engine
         public ResourceCost RelicCostFor(PlayerState p, RelicCardDef card)
         {
             if (p.HorseHairBrushReady) return new ResourceCost();
-            return new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
+            var c = new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
+            if (AllAtOnce) RapidfireMarkup(c);
+            return c;
+        }
+
+        /// <summary>Rapidfire: every relic card costs 1 more of a resource it already uses (Wood first, then Stone, Gold, then any).</summary>
+        public static void RapidfireMarkup(ResourceCost c)
+        {
+            if (c.Wood > 0) c.Wood++;
+            else if (c.Stone > 0) c.Stone++;
+            else if (c.Gold > 0) c.Gold++;
+            else c.AnyResource++;
+        }
+
+        /// <summary>What a relic card costs to craft in this game (Rapidfire adds 1), before anyone's discounts.</summary>
+        public ResourceCost RelicListCost(RelicCardDef card)
+        {
+            var c = new ResourceCost(card.Cost.Wood, card.Cost.Stone, card.Cost.Gold, card.Cost.AnyResource, card.Cost.Charcoal) { WoodOrStone = card.Cost.WoodOrStone };
+            if (AllAtOnce) RapidfireMarkup(c);
+            return c;
         }
 
         private void UseHorseHairBrushIfDiscounted(PlayerState p, RelicCardDef card)

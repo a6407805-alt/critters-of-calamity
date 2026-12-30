@@ -208,6 +208,13 @@ namespace CrittersOfCalamity.Engine
                 for (int k = 0; k < newRelics + newRes; k++)
                 {
                     PoisonRandomUnit(p.PlayerIndex, "a Rotten card");
+                    // Rapidfire: everyone loots every round, so this Authority is capped at RapidfireRottenCap a round
+                    if (AllAtOnce)
+                    {
+                        if (_rfRottenRound != RoundNumber) { _rfRottenRound = RoundNumber; _rfRottenScored = 0; }
+                        if (_rfRottenScored >= RapidfireRottenCap) continue;
+                        _rfRottenScored++;
+                    }
                     AwardAuthority(ap.PlayerIndex, 1, $"{p.DisplayName} drew a Rotten card");
                 }
                 if (newRelics + newRes > 0)
@@ -219,6 +226,10 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>The end of each round: Rotten Relics in the Excavation Area rot away (back to the Apothecaries' supply)
         /// and their slots refill.</summary>
+        /// <summary>Rapidfire: the most Authority the Apothecaries gain from other players' Rotten draws in one round.</summary>
+        public const int RapidfireRottenCap = 2;
+        int _rfRottenRound = -1, _rfRottenScored;
+
         void RotAwayExcavation()
         {
             int n = ExcavationArea.RemoveAll(IsRotten);

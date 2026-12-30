@@ -280,7 +280,7 @@ namespace CrittersOfCalamity.UI
                     var ch = _engine.PendingChoice;
                     string tide = _engine.AaoTideSeat >= 0 ? _engine.Players[_engine.AaoTideSeat].DisplayName : "nobody";
                     _guideHint.text = $"Every tile shared with an enemy is settled once. {tide} holds the Tide marker and picks the order. " +
-                                      "On each tile the side that arrived last decides first: attack, hold, or (with 3 or more factions there) offer a truce." +
+                                      "At the war table everyone chooses Truce or Battle for each enemy and shared tile; where anyone chose Battle, the side that arrived last among them attacks." +
                                       (ch == null ? "" : ControlsSeat(ch.PlayerIndex) ? $"\n\n<b>{ch.Title}:</b> make your choice in the popup." : $"\n\nWaiting on {_engine.Players[ch.PlayerIndex].DisplayName}: {ch.Title}.");
                     _guideEndButton.gameObject.SetActive(false);
                     return;
@@ -367,7 +367,7 @@ namespace CrittersOfCalamity.UI
             bool noUnearth = queen || _engine.AllAtOnce;   // All At Once has no Excavation Area
             if (_engine.AllAtOnce)
             {
-                _guideHint.text = "<b>Preparation phase.</b> Recruit once (1 basic unit at each building, at most 3), then craft, assemble and disassemble, each once, in any order (or skip them). You move later, in the Strategy phase.";
+                _guideHint.text = "<b>Preparation phase.</b> Recruit once (a popup lets you pick a basic unit for each building, at most 3), then craft, assemble and disassemble, each once, in any order (or skip them). You move later, in the Strategy phase.";
                 if (p.Faction.Id != FactionId.Necromouser)
                     RuinTheme.SetButtonFace(GuideButton((p.Faction.Id == FactionId.Cockatrice ? "<b>Recruit</b>: hatch your Cockatrice Egg, turning it back into the Cockatrice"
                         : p.Faction.Id == FactionId.ShrewdNegotiators ? "<b>Recruit</b>: place a Thug, or a unit from the Mole's stall, at a Black Market"
@@ -603,7 +603,7 @@ namespace CrittersOfCalamity.UI
             OptionHeader("relics", "Relic cards on your Table you can use now", "#8C5328", true);
             if (_guideExpanded != "relics") return;
             if (road)
-                GuideButton("   <b>Rally</b>: discard it for 1 extra Battle action this turn (not one of your 3)",
+                GuideButton(_engine.AllAtOnce ? "   <b>Rally</b>: discard it for 1 extra movement this round (Rapidfire)" : "   <b>Rally</b>: discard it for 1 extra Battle action this turn (not one of your 3)",
                     new Color(0.30f, 0.20f, 0.12f, 1f), () => ConfirmAction("Use the Abandoned Road?", () => _mpManager.Submit(GameCommand.UseTableRelic("abandoned_road"))), 48f);
             if (bow)
             {
@@ -873,7 +873,14 @@ namespace CrittersOfCalamity.UI
             if (_engine.IsChoicePending)
             {
                 var pc = _engine.PendingChoice;
-                if (_engine.AllAtOnce && (pc.Kind == "aao_standoff" || pc.Kind == "aao_truce" || pc.Kind == "aao_withdraw")) picked.Add(pc.Coord);   // the tile being settled, in gold
+                if (_engine.AllAtOnce && pc.Kind == "aao_withdraw") picked.Add(pc.Coord);   // the tile being settled, in gold
+                else if (_engine.AllAtOnce && pc.Kind == "aao_loot" && ControlsSeat(pc.PlayerIndex))
+                {
+                    // the loot popup: ticked tiles in gold, the other lootable ones in green
+                    legal = pc.Tiles.Where(t => !_engine.AaoLootSelected(t)).ToList();
+                    picked.AddRange(pc.Tiles.Where(t => _engine.AaoLootSelected(t)));
+                }
+                else if (_engine.AllAtOnce && (pc.Kind == "aao_council" || pc.Kind == "aao_recruit")) picked.AddRange(pc.Tiles);
                 else if (ControlsSeat(pc.PlayerIndex) && pc.Tiles.Count > 0) legal = pc.Tiles;
                 else if (ControlsSeat(pc.PlayerIndex) && pc.UnitIds != null && pc.UnitIds.Count > 0)   // choices about units: green where those units stand
                     legal = _engine.Board.Values.Where(t => t.Units.Any(u => pc.UnitIds.Contains(u.InstanceId))).Select(t => t.Coord).ToList();

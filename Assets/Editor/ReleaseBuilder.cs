@@ -23,6 +23,7 @@ namespace CrittersOfCalamity.EditorTools
         const string RequestFile = "Builds/build-request.txt";
         const string ResultFile = "Builds/build-result.txt";
         static double _nextPoll;
+        static bool _refreshed;
 
         static ReleaseBuilder()
         {
@@ -34,9 +35,14 @@ namespace CrittersOfCalamity.EditorTools
             if (EditorApplication.timeSinceStartup < _nextPoll) return;
             _nextPoll = EditorApplication.timeSinceStartup + 3.0;
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || !File.Exists(RequestFile)) return;
+            // import any changed files first (the Editor may not have had focus since they changed); a refresh that
+            // recompiles reloads this class and clears the flag, and the next poll refreshes again with nothing new
+            if (!_refreshed) { _refreshed = true; AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport); return; }
+            if (EditorApplication.isUpdating) return;
 
             string version = File.ReadAllText(RequestFile).Trim();
             File.Delete(RequestFile);
+            _refreshed = false;
             if (string.IsNullOrEmpty(version)) version = PlayerSettings.bundleVersion;
             Build(version);
         }

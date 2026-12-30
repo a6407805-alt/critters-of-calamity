@@ -6,4 +6,5 @@
     <ui:Style src="AllAtOnce.uss" />
     <ui:VisualElement name="lane-screen" class="ccu-root lanes is-hidden" />
     <ui:VisualElement name="relic-pick" class="ccu-root pick3 is-hidden" />
+    <ui:VisualElement name="rf-panel" class="ccu-root rf is-hidden" />
 </ui:UXML>

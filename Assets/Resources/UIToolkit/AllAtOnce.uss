@@ -149,3 +149,50 @@
 .pick3__name { font-size: 19px; color: var(--gold-200); -unity-font-definition: url("Fonts/BricolageGrotesque-ExtraBold.ttf"); -unity-text-align: upper-center; white-space: normal; }
 .pick3__fx { font-size: 14px; color: var(--text-strong); -unity-text-align: upper-center; white-space: normal; margin: 4px 0 10px 0; min-height: 60px; }
 .pick3__btn { min-width: 170px; }
+
+/* ---------------- Rapidfire: the Recruit popup and the war table (since 0.9.5) ---------------- */
+.rf {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(6, 12, 8, 0.62);
+    align-items: center; justify-content: center;
+}
+.rf__panel {
+    width: 900px; max-height: 88%; padding: 20px 28px 22px 28px; border-radius: 22px; border-width: 4px; border-color: var(--gold-400);
+    background-color: rgba(28, 48, 34, 0.98); align-items: stretch;
+}
+.rf__panel--wide { width: 1080px; }
+.rf__title { font-size: 36px; color: var(--gold-200); -unity-font-definition: url("Fonts/Fraunces-SoftBlack.ttf"); -unity-text-align: middle-center; }
+.rf__sub { font-size: 15px; color: var(--text-muted); margin: 2px 0 14px 0; -unity-text-align: middle-center; white-space: normal; }
+.rf__list { flex-grow: 1; flex-shrink: 1; }
+.rf__row { margin-bottom: 10px; padding: 8px 10px; border-radius: 12px; background-color: rgba(0, 0, 0, 0.22); }
+.rf__row-title { font-size: 17px; color: var(--sand-100); -unity-font-definition: url("Fonts/BricolageGrotesque-ExtraBold.ttf"); }
+.rf__row-sub { font-size: 13px; color: var(--text-muted); white-space: normal; }
+.rf__chips { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.rf__chip {
+    width: 150px; min-height: 64px; margin: 0 8px 6px 0; padding: 6px; border-radius: 12px; border-width: 3px;
+    border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0.3); flex-direction: column; align-items: center; justify-content: center;
+}
+.rf__chip Image { width: 96px; height: 72px; }
+.rf__chip:hover { border-color: var(--sand-500); }
+.rf__chip.btn { -unity-background-image-tint-color: rgb(170, 170, 170); }
+.rf__chip.btn.is-on { background-image: url("Textures/btn_moss.png"); -unity-background-image-tint-color: rgb(255, 255, 255); border-width: 3px; border-color: var(--gold-300); }
+.rf__chip--none { width: 90px; font-size: 16px; color: var(--text-strong); }
+.rf__chip-name { font-size: 14px; color: var(--text-strong); -unity-text-align: middle-center; white-space: normal; }
+.rf__chip-sub { font-size: 11px; color: var(--text-muted); -unity-text-align: middle-center; white-space: normal; }
+.rf__foot { flex-direction: row; justify-content: center; margin-top: 14px; }
+.rf__go { min-width: 260px; margin: 0 8px; }
+.rf__cancel { min-width: 140px; margin: 0 8px; }
+.rf__foe { margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; border-left-width: 6px; background-color: rgba(0, 0, 0, 0.24); }
+.rf__foe-head { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.rf__portrait { width: 84px; height: 84px; border-radius: 42px; overflow: hidden; background-color: rgba(0, 0, 0, 0.35); margin-right: 12px; }
+.rf__portrait Image { width: 100%; height: 100%; }
+.rf__foe-names { flex-grow: 1; }
+.rf__foe-name { font-size: 22px; color: var(--sand-100); -unity-font-definition: url("Fonts/Fraunces-SoftBlack.ttf"); }
+.rf__foe-sub { font-size: 13px; color: var(--text-muted); }
+.rf__foe-all { flex-direction: row; }
+.rf__foe-all > .btn { margin-left: 6px; }
+.rf__stance-row { flex-direction: row; align-items: center; padding: 6px 4px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.rf__stance-col { flex-grow: 1; flex-shrink: 1; }
+.rf__stance { min-width: 110px; margin-left: 8px; opacity: 0.55; }
+.rf__stance.is-on { opacity: 1; border-width: 3px; border-color: var(--gold-300); }
+.rf__battle.is-on { background-color: rgb(150, 52, 36); }
+.rf__truce.is-on { background-color: var(--moss-500); }

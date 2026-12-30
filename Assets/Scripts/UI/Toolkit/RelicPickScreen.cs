@@ -64,11 +64,14 @@ namespace CrittersOfCalamity.UI.Toolkit
                     var card = c.Cards[i];
                     var slot = Ui.El("pick3__slot");
                     var rc = new RelicCard();
-                    rc.Bind(card, true, Ui.CostText(card.Cost), catalog: true);
+                    rc.Bind(card, true, Ui.CostText(e.RelicListCost(card)), catalog: true);   // Rapidfire prices
                     rc.Clicked += _ => Pick(idx);
                     slot.Add(rc);
                     slot.Add(Ui.Text(card.Name, "pick3__name"));
-                    slot.Add(Ui.Text(card.EffectText ?? "", "pick3__fx"));
+                    string fx = card.EffectText ?? "";
+                    // the printed cost in the text is the base one; the tag above shows the Rapidfire price
+                    if (fx.StartsWith("Pay ") && fx.IndexOf(". ") > 0) fx = fx.Substring(fx.IndexOf(". ") + 2);
+                    slot.Add(Ui.Text(fx, "pick3__fx"));
                     slot.Add(Ui.Btn("Keep this one", () => Pick(idx), "pick3__btn", "btn--gold"));
                     row.Add(slot);
                 }

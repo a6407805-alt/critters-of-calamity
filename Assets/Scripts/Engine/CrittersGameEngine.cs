@@ -387,6 +387,8 @@ namespace CrittersOfCalamity.Engine
         public Dictionary<HexCoord, HexTileState> Board = new Dictionary<HexCoord, HexTileState>();
 
         public List<RelicCardDef> RelicDeck = new List<RelicCardDef>();
+        /// <summary>Relic cards taken out of the deck in Rapidfire (All At Once).</summary>
+        public static readonly string[] RapidfireRemovedRelics = { "locked_chest", "underground_passage" };
         public List<RelicCardDef> RelicDiscardPile = new List<RelicCardDef>();
         public List<RelicCardDef> ExcavationArea = new List<RelicCardDef>();
 
@@ -598,6 +600,7 @@ namespace CrittersOfCalamity.Engine
         {
             // Build & Shuffle 40-Card Relic Deck and 50-Card Resource Deck (Part 2)
             RelicDeck = RulebookDatabase.BuildFull40RelicDeck();
+            if (AllAtOnce) RelicDeck.RemoveAll(c => RapidfireRemovedRelics.Contains(c.Id));   // Rapidfire plays without these
             Shuffle(RelicDeck);
             RelicDiscardPile.Clear();
             ExcavationArea.Clear();
@@ -652,7 +655,7 @@ namespace CrittersOfCalamity.Engine
             int firstPlayerIndex = FirstPlayerIndex;
             CurrentTurnPlayerIndex = firstPlayerIndex;
             GiveStartingShinies();
-            if (AllAtOnce) { Log($"All At Once: {Players[firstPlayerIndex].DisplayName} has the first initiative."); AaoBeginRound(); return; }
+            if (AllAtOnce) { Log($"Rapidfire: {Players[firstPlayerIndex].DisplayName} has the first initiative."); AaoBeginRound(); return; }
             Log($"{Players[firstPlayerIndex].DisplayName} takes the first turn. Play continues clockwise.");
             BeginTurn(firstPlayerIndex);
         }
@@ -2026,7 +2029,7 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Why the turn player can't Loot this tile (null when they can).</summary>
         public string LootProblem(HexCoord coord)
         {
-            if (AllAtOnce) return "in All At Once, Loot isn't a Main phase action: you loot up to 4 tiles in your Draw phase.";
+            if (AllAtOnce) return "in Rapidfire, Loot isn't a Main phase action: you loot up to 4 tiles in your Excavation phase.";
             var m = MainActionProblem(); if (m != null) return m;
             if (!Board.TryGetValue(coord, out var tile)) return "that isn't a tile.";
             if (tile.LootedThisTurn) return $"{coord} was already looted this turn.";
@@ -2145,7 +2148,7 @@ namespace CrittersOfCalamity.Engine
         public bool TryUnearthRelic(int excavationIndex)
         {
             if (PendingChoice != null) return Nope("finish the current choice first.");
-            if (AllAtOnce) return Nope("All At Once has no Excavation Area: you pick a relic card in your Draw phase instead.");
+            if (AllAtOnce) return Nope("Rapidfire has no Excavation Area: you pick a relic card in your Excavation phase instead.");
             if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("you can only unearth in your Excavation phase.");
             if (Players[CurrentTurnPlayerIndex].Faction.Id == FactionId.CarnivorousQueen) return Nope("the Carnivorous Queen can't unearth relics.");
             if (excavationIndex >= 0 && excavationIndex < ExcavationArea.Count && IsRotten(ExcavationArea[excavationIndex]))
@@ -3066,8 +3069,9 @@ namespace CrittersOfCalamity.Engine
             if (AllAtOnce)
             {
                 if (PendingBattle != null || PendingChoice != null) return Nope("finish the battle or choice in progress first.");
-                if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("in All At Once you Recruit in your Preparation phase, once a turn.");
-                if (_aaoRecruited) return Nope("you already recruited this turn (All At Once: once in each Preparation phase).");
+                if (CurrentPhase != TurnPhase.ExcavationPhase) return Nope("in Rapidfire you Recruit in your Preparation phase, once a turn.");
+                if (_aaoRecruited) return Nope("you already recruited this turn (Rapidfire: once in each Preparation phase).");
+                if (AaoUsesRecruitPopup(Players[CurrentTurnPlayerIndex])) return AaoOfferRecruit(Players[CurrentTurnPlayerIndex]);   // pick a unit for each building
                 int keep = MainPhaseActionsRemaining;
                 bool done = TryRecruitInner();
                 MainPhaseActionsRemaining = keep;   // Recruit costs no movement
@@ -3167,7 +3171,7 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null) return NopeBattle("finish the current choice first.");
             if (CurrentPhase != TurnPhase.MainPhase) return NopeBattle("Battle is a Main phase action.");
             if (AllAtOnce && consumesMainPhaseAction && AaoStep != AllAtOnceStep.Battle)
-                return NopeBattle("in All At Once, battles happen in the Battle phase: move onto an enemy's tile in the Strategy phase, and the battle is settled after everyone has moved.");
+                return NopeBattle("in Rapidfire, battles happen in the Battle phase: move onto an enemy's tile in the Strategy phase, and the battle is settled after everyone has moved.");
             if (consumesMainPhaseAction && MainPhaseActionsRemaining <= 0 && ExtraBattleActions <= 0) return NopeBattle("you have no Main phase actions left this turn.");
             if (!Board.TryGetValue(coord, out var tile)) return null;
 
@@ -3503,7 +3507,7 @@ namespace CrittersOfCalamity.Engine
             if (p.PlayerIndex != CurrentTurnPlayerIndex || !HasTableRelic(p, relicId)) return false;
             switch (relicId)
             {
-                case "abandoned_road": return CurrentPhase == TurnPhase.MainPhase; // "During your Main phase"
+                case "abandoned_road": return CurrentPhase == TurnPhase.MainPhase && !(AllAtOnce && AaoStep != AllAtOnceStep.Maneuver); // "During your Main phase" (Rapidfire: your Strategy phase)
                 case "ceremonial_bow_and_arrow": return Players.Any(o => o.PlayerIndex != p.PlayerIndex && BowTargetCount(o) > 0); // "During your turn"
             }
             return false;
@@ -3524,8 +3528,18 @@ namespace CrittersOfCalamity.Engine
             if (relicId == "abandoned_road")
             {
                 DiscardTableRelic(p, relicId);
-                ExtraBattleActions++;
-                Log($"{p.DisplayName} discarded Rally for 1 extra Battle action this turn.");
+                if (AllAtOnce)
+                {
+                    // Rapidfire has no Battle action: Rally gives 1 extra movement instead
+                    MainPhaseActionsRemaining++;
+                    _aaoStartActions++;   // it isn't a move, so the go doesn't end
+                    Log($"{p.DisplayName} discarded Rally for 1 extra movement this round (Rapidfire).");
+                }
+                else
+                {
+                    ExtraBattleActions++;
+                    Log($"{p.DisplayName} discarded Rally for 1 extra Battle action this turn.");
+                }
             }
             else if (relicId == "ceremonial_bow_and_arrow")
             {

@@ -300,7 +300,7 @@ namespace CrittersOfCalamity.UI
             if (ok && mine && cmd.Type == GameCommandType.Loot && !string.IsNullOrEmpty(_engine.LastLootResult))
                 ShowToast(_engine.LastLootResult);
             // All At Once: a tile clicked for the Draw phase loot
-            if (ok && mine && _engine.AllAtOnce && cmd.Type == GameCommandType.ResolveChoice && cmd.A == CrittersGameEngine.ChooseTile && !string.IsNullOrEmpty(_engine.LastLootResult))
+            if (ok && mine && _engine.AllAtOnce && cmd.Type == GameCommandType.ResolveChoice && !string.IsNullOrEmpty(_engine.LastLootResult))
             {
                 ShowToast(_engine.LastLootResult);
                 _engine.LastLootResult = null;
@@ -994,10 +994,21 @@ namespace CrittersOfCalamity.UI
         private void ShowCardPreview(RelicCardDef card, RectTransform anchor, bool crafted = false)
         {
             var tex = RelicArt.Get(card.Id);
-            if (tex != null) { ShowCardArtPreview(tex, anchor, crafted); return; }
+            if (tex != null)
+            {
+                ShowCardArtPreview(tex, anchor, crafted);
+                // Rapidfire prices relics higher than the printed card: say so on the tag above the art
+                if (!crafted && _engine != null && _engine.AllAtOnce && card.Id != "acorn_firestarter" && _cardArtPreviewTag != null)
+                {
+                    _cardArtPreviewTag.text = $"<b>Rapidfire cost: {_engine.RelicListCost(card)}</b>";
+                    _cardArtPreviewTag.transform.parent.gameObject.SetActive(true);
+                }
+                else if (_cardArtPreviewTag != null) _cardArtPreviewTag.text = "<b>CRAFTED (on your Table)</b>";
+                return;
+            }
             var sb = new StringBuilder();
             sb.AppendLine($"<size=20><b>{card.Name}</b></size>" + (crafted ? "   <color=#9BE07A>CRAFTED (on your Table)</color>" : ""));
-            sb.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Cost: {card.Cost}</color>");
+            sb.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AuthorityGold)}>Cost: {(_engine != null && _engine.AllAtOnce && card.Id != "acorn_firestarter" ? _engine.RelicListCost(card) + " (Rapidfire)" : card.Cost.ToString())}</color>");
             sb.AppendLine();
             sb.AppendLine(card.EffectText);
             sb.AppendLine();

@@ -202,9 +202,9 @@ namespace CrittersOfCalamity.Engine
             if (PendingChoice != null) return "Finish the current choice first.";
             if (!ignorePhase && AaoStrategyAbility(s))
             {
-                if (_aaoAbilitiesLeft <= 0) return $"All At Once: you've used your {AaoAbilitiesPerTurn} abilities this round.";
-                if (_aaoUsedAbilities.Contains(s.Id)) return "All At Once: each ability can be used once a round.";
-                if (_aaoGoAbility) return "All At Once: one ability a go. Move (or end your go) first.";
+                if (_aaoAbilitiesLeft <= 0) return $"Rapidfire: you've used your {AaoAbilitiesPerTurn} abilities this round.";
+                if (_aaoUsedAbilities.Contains(s.Id)) return "Rapidfire: each ability can be used once a round.";
+                if (_aaoGoAbility) return "Rapidfire: one ability a go. Move (or end your go) first.";
             }
             string why = s.Check?.Invoke(p);
             if (why != null) return why;
@@ -547,9 +547,11 @@ namespace CrittersOfCalamity.Engine
         // Thistle Barrage scores 1 Authority for every 2 HP it deals in a turn
         private void ScoreThistleDamage(PlayerState p, int newHits)
         {
-            int before = Uses("barrage_hp") / 2;
+            // Rapidfire rounds up (the 1st, 3rd, 5th HP of a round each score)
+            int up = AllAtOnce ? 1 : 0;
+            int before = (Uses("barrage_hp") + up) / 2;
             MarkUsed("barrage_hp", newHits);
-            int gain = Uses("barrage_hp") / 2 - before;
+            int gain = (Uses("barrage_hp") + up) / 2 - before;
             if (gain > 0) AwardAuthority(p.PlayerIndex, gain, "Thistle Barrage (every 2 HP dealt)");
         }
 
@@ -810,7 +812,18 @@ namespace CrittersOfCalamity.Engine
         {
             int me = pl.PlayerIndex;
             bool gold = burnedGold;
-            if (ExcavationArea.Count > 0)
+            if (AllAtOnce && RelicDeck.Count > 0)
+            {
+                // Rapidfire has no Excavation Area: Disruption burns the top card of the relic deck instead
+                var top = DrawRelicCard();
+                if (top != null)
+                {
+                    BurnedRelics.Add(top);
+                    Log($"Disruption burned {top.Name} from the top of the relic deck.");
+                    SquirrelsBurnedRelic(pl, top);
+                }
+            }
+            else if (ExcavationArea.Count > 0)
             {
                 var card = ExcavationArea[Mathf.Clamp(o, 0, ExcavationArea.Count - 1)];
                 ExcavationArea.Remove(card);
@@ -1259,7 +1272,7 @@ namespace CrittersOfCalamity.Engine
                 Summary = "Excavation phase, uses your Craft action: discard 1 Charcoal and 1 Wood to craft an Acorn Firestarter (you have 3 cards). It sits with your crafted cards. " +
                           "It takes your whole Excavation phase: you can't also unearth, assemble or craft a Bunker that turn.",
                 Check = pl => UsedFactionCraftThisTurn && !QualifiesForComeback(pl) ? "You already used your Craft action." :
-                              UsedUnearthThisTurn || UsedAssembleThisTurn ? "You already unearthed or assembled this turn." :
+                              (UsedUnearthThisTurn && !AllAtOnce) || UsedAssembleThisTurn ? "You already unearthed or assembled this turn." :   // Rapidfire has no Unearth (it always counts as used)
                               pl.SquirrelsCraftedFirestarters >= 3 ? "All 3 Acorn Firestarters are crafted." :
                               !CanAfford(pl, new ResourceCost(wood: 1, charcoal: 1)) ? "Needs 1 Charcoal and 1 Wood." : null,
                 Run = (pl, a, b, o) =>
@@ -1315,10 +1328,11 @@ namespace CrittersOfCalamity.Engine
             L.Add(new AbilitySpec
             {
                 Id = "disruption", Name = "Disruption", Phase = TurnPhase.MainPhase, Target = AbilityTarget.None,
-                Summary = "Once per Main phase, at most 3 times per game: burn 1 of your resources and 1 card from the Excavation Area. Burning Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
+                Summary = $"Once per Main phase, at most 3 times per game: burn 1 of your resources and {(AllAtOnce ? "the top card of the relic deck" : "1 card from the Excavation Area")}. Burning Gold gains 1 Authority, and burning a relic that costs Gold to craft gains 1 Authority.",
                 Check = pl => pl.DisruptionsUsed >= 3 ? "Disruption can only be used 3 times per game, and you've used all 3." :
                               Uses("disruption") > 0 ? "Already used this Main phase." : pl.SpendableCount < 1 ? "Needs 1 resource." : null,
-                Choices = (pl, a, b) => ExcavationArea.Count == 0
+                Choices = (pl, a, b) => AllAtOnce ? new List<string> { "Burn the top card of the relic deck" }   // Rapidfire has no Excavation Area
+                    : ExcavationArea.Count == 0
                     ? new List<string> { "Burn (Excavation Area is empty)" }
                     : ExcavationArea.Select(c => $"Burn {c.Name} from the Excavation Area" + (c.Cost.Gold > 0 ? " (costs Gold: +1 Authority)" : "")).ToList(),
                 Run = (pl, a, b, o) =>
@@ -2036,7 +2050,7 @@ namespace CrittersOfCalamity.Engine
                 Id = "bloom_forth", Name = "Bloom Forth", Phase = TurnPhase.ExcavationPhase, Target = AbilityTarget.Tile,
                 Summary = "Takes your whole Excavation phase: remove 2 of your Thorn Seed Tokens on a forest or Fallen Leaves tile to summon a Blooming Briar there with 3 Thorns. Your second Blooming Briar can only be summoned this way.",
                 Prompt1 = "Click a forest or Fallen Leaves tile with 2 of your Thorn Seed Tokens.",
-                Check = pl => UsedUnearthThisTurn || UsedAssembleThisTurn || UsedDisassembleThisTurn || UsedFactionCraftThisTurn ? "Bloom Forth takes your whole Excavation phase, and you already used part of it." :
+                Check = pl => (UsedUnearthThisTurn && !AllAtOnce) || UsedAssembleThisTurn || UsedDisassembleThisTurn || UsedFactionCraftThisTurn ? "Bloom Forth takes your whole Excavation phase, and you already used part of it." :
                               BriarsOf(pl).Count >= 2 ? "Both Blooming Briars are on the board." :
                               !Board.Values.Any(t => t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2) ? "Needs 2 of your Thorn Seed Tokens on one forest tile." : null,
                 Legal1 = (pl, t) => IsBriarGround(t) && t.Tokens.Count(k => k.Type == TokenType.ThornSeed && k.OwnerPlayerIndex == me) >= 2 && CanAddUnitToTile(t, me),

@@ -148,7 +148,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             bool aaoBattle = e.AllAtOnce && e.AaoStep == CrittersGameEngine.AllAtOnceStep.Battle;
             if (e.AllAtOnce)
             {
-                _round.text = $"All At Once · Round {e.RoundNumber} · {e.AaoPhaseName()}";
+                _round.text = $"Rapidfire · Round {e.RoundNumber} · {e.AaoPhaseName()}";
                 if (aaoManeuver) _who.text = current == p ? "Your go" : $"{current.DisplayName}'s go";
                 if (aaoBattle) _who.text = "Battles";
                 _round.tooltip = e.AaoStatusLine();

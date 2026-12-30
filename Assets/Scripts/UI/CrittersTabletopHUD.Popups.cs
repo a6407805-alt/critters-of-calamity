@@ -161,7 +161,7 @@ namespace CrittersOfCalamity.UI
             if (_announcePhase != null && _engine != null && _engine.Players.Count > 0 && !_engine.IsPreGame)
             {
                 var cur = _engine.Players[Mathf.Clamp(_engine.CurrentTurnPlayerIndex, 0, _engine.Players.Count - 1)];
-                _announcePhase.text = _engine.AllAtOnce ? $"All At Once, round {_engine.RoundNumber}" : $"Round {_engine.RoundNumber}, {cur.DisplayName}'s {PhaseWord(_engine.CurrentPhase)}";
+                _announcePhase.text = _engine.AllAtOnce ? $"Rapidfire, round {_engine.RoundNumber}" : $"Round {_engine.RoundNumber}, {cur.DisplayName}'s {PhaseWord(_engine.CurrentPhase)}";
             }
             else if (_announcePhase != null) _announcePhase.text = "";
             UpdateAnnouncementCount();

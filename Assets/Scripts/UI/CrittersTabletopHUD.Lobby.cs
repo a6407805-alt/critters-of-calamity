@@ -113,7 +113,7 @@ namespace CrittersOfCalamity.UI
             title.Find("BtnPlay").GetComponentInChildren<Text>().font = RuinTheme.Heading;
             title.Find("BtnPlay").GetComponentInChildren<Text>().color = Palette.FromHex("#2A1D08");
             // Experimental: All At Once (Seas of Calamity's round: develop together, then 1 action each in turn)
-            CreateButton(title, "BtnAllAtOnce", "All At Once (experimental)", new Vector2(0.10f, 0.50f), new Vector2(0.90f, 0.66f),
+            CreateButton(title, "BtnAllAtOnce", "Rapidfire (experimental)", new Vector2(0.10f, 0.50f), new Vector2(0.90f, 0.66f),
                 Palette.FromHex("#2E6B6B"), () => { _mpManager.PendingAllAtOnce = true; openPlay(); });
             SetFontSize(title.Find("BtnAllAtOnce").GetComponentInChildren<Text>(), 19);
             CreateButton(title, "BtnTitleSettings", "Settings", new Vector2(0.10f, 0.29f), new Vector2(0.90f, 0.45f),

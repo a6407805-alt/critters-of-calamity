@@ -266,17 +266,30 @@ namespace CrittersOfCalamity.UI
         }
 
         /// <summary>Escape closes the window on top: a card or confirm box, the Factions window, a piece's details, then a popup.</summary>
-        private void CloseTopWindow()
+        /// <summary>Escape: closes the topmost window. Returns false when there was nothing to close.</summary>
+        private bool CloseTopWindow()
         {
-            if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return; }
-            if (_specialWindow != null && _specialKey == null) { CloseSpecialWindow(); ClearTileState(); return; }
-            if (_specialWindow != null && (_specialKey == "sheet_gizzard" || _specialKey == "sheet_queen")) { CloseSpecialWindow(); RefreshChoicePopup(); return; }
-            if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return; }
-            if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return; }
-            if (ToolkitOn && _toolkit.Codex != null && _toolkit.Codex.IsOpen) { _toolkit.Codex.Close(); return; }   // Escape shuts the faction book
-            if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return; }
-            if (_pieceModal != null && _pieceModal.activeSelf) { _pieceModal.SetActive(false); ClearPiecePortrait(); return; }
-            if (_announcePopup != null && _announcePopup.activeSelf) { NextAnnouncement(); return; }
+            if (_settingsRoot != null && _settingsRoot.activeSelf) { _settingsRoot.SetActive(false); return true; }
+            if (_goalIntro != null) { Destroy(_goalIntro); _goalIntro = null; return true; }
+            if (_specialWindow != null && _specialKey == null) { CloseSpecialWindow(); ClearTileState(); return true; }
+            if (_specialWindow != null && (_specialKey == "sheet_gizzard" || _specialKey == "sheet_queen")) { CloseSpecialWindow(); RefreshChoicePopup(); return true; }
+            if (_cardModal != null) { Destroy(_cardModal); _cardModal = null; return true; }
+            if (_confirmPopup != null && _confirmPopup.activeSelf) { _confirmPopup.SetActive(false); _confirmYes = null; return true; }
+            if (ToolkitOn && _toolkit.Codex != null && _toolkit.Codex.IsOpen) { _toolkit.Codex.Close(); return true; }   // Escape shuts the faction book
+            if (_infoModal != null && _infoModal.activeSelf) { _infoModal.SetActive(false); return true; }
+            if (_pieceModal != null && _pieceModal.activeSelf) { _pieceModal.SetActive(false); ClearPiecePortrait(); return true; }
+            if (_announcePopup != null && _announcePopup.activeSelf) { _announcements.Clear(); NextAnnouncement(); return true; }   // Escape dismisses every queued event card at once
+            if (ToolkitOn && _toolkit.Crafting != null && _toolkit.Crafting.IsOpen) { _toolkit.Crafting.Close(); return true; }
+            if (ToolkitOn && _toolkit.BoardView != null && _toolkit.BoardView.IsOpen) { _toolkit.BoardView.Close(); return true; }
+            if (_tileAction != TileAction.None) { CancelTileAction(); RefreshTurnGuide(); return true; }   // a Move or ability waiting for a tile
+            return false;
+        }
+
+        /// <summary>Escape with nothing else open: the settings window (a full-screen battle or pick screen keeps Escape to itself).</summary>
+        private void ToggleSettingsFromEscape()
+        {
+            if (ToolkitOn && ((_toolkit.Lanes != null && _toolkit.Lanes.IsOpen) || (_toolkit.RelicPick != null && _toolkit.RelicPick.IsOpen))) return;
+            OpenSettings();
         }
 
         private void ToggleInfoModal()
@@ -474,7 +487,7 @@ namespace CrittersOfCalamity.UI
             DebugHotkeys();
 #endif
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) CloseTopWindow();
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && !CloseTopWindow()) ToggleSettingsFromEscape();
             KeepBattleDecisionVisible();
             if (_boardRenderer == null || _tooltipRoot == null) return;
             var hovered = _boardRenderer.HoveredPiece;

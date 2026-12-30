@@ -38,6 +38,7 @@ namespace CrittersOfCalamity.UI.Toolkit
         internal CodexScreen Codex;
         internal LaneBattleScreen Lanes;
         internal RelicPickScreen RelicPick;
+        internal RapidfireScreen Rapidfire;
 
         UIDocument _doc;
         CrittersGameEngine _bound;
@@ -96,6 +97,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             var aao = Load("AllAtOnce");   // All At Once: the lane battle and the Draw phase relic pick
             Lanes = new LaneBattleScreen(this, aao);
             RelicPick = new RelicPickScreen(this, aao);
+            Rapidfire = new RapidfireScreen(this, aao);   // Rapidfire's Recruit popup and war table
             _fx = new RelicFx(Root, r => HudView.CounterRect(r));
 
             Session.OnMatchStarted += _ => { BindEngine(Session.Engine); ResetMatchState(); };
@@ -254,13 +256,14 @@ namespace CrittersOfCalamity.UI.Toolkit
                 var e = Engine;
                 bool laneBattle = e != null && e.PendingBattle != null && e.PendingBattle.Lanes != null;
                 bool window = (Lanes != null && Lanes.IsOpen) || (RelicPick != null && RelicPick.IsOpen) || (Codex != null && Codex.IsOpen) || (Crafting != null && Crafting.IsOpen) || (BoardView != null && BoardView.IsOpen) || (Combat != null && Combat.IsOpen) || (Score != null && Score.IsOpen);   // null after a script reload mid-play
-                bool choiceWaiting = (e != null && ((e.PendingChoice != null && !(RelicPick != null && RelicPick.IsOpen)) || (e.PendingBattle != null && !laneBattle))) || (Hud != null && Hud.ConfirmOpen);
+                bool rfOpen = Rapidfire != null && Rapidfire.IsOpen;
+                bool choiceWaiting = (e != null && ((e.PendingChoice != null && !(RelicPick != null && RelicPick.IsOpen) && !rfOpen) || (e.PendingBattle != null && !laneBattle))) || (Hud != null && Hud.ConfirmOpen);
                 // an opponent's hover card from the top bar must sit over the Objective and Crusade panels
                 bool hoverCard = HudView != null && HudView.OpponentCardOpen;
                 if (Lanes != null && Lanes.IsOpen) choiceWaiting = false;   // a lane battle's choices are on its own screen; popups after it wait
                 int want = (window && !choiceWaiting) || hoverCard ? OverUgui : UnderUgui;
                 if (Codex != null && Codex.IsOpen && !choiceWaiting) want = 900;
-                if ((Lanes != null && Lanes.IsOpen) || (RelicPick != null && RelicPick.IsOpen)) want = 900;   // the lane battle and the relic pick cover the whole screen   // the faction book covers the whole screen, uGUI panels too
+                if ((Lanes != null && Lanes.IsOpen) || (RelicPick != null && RelicPick.IsOpen) || rfOpen) want = 900;   // the lane battle and the relic pick cover the whole screen   // the faction book covers the whole screen, uGUI panels too
                 if (_ps.sortingOrder != want) _ps.sortingOrder = want;
             }
             if (!_dirty) return;
@@ -306,6 +309,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             if (Codex.IsOpen) Codex.Refresh();
             Lanes.Sync();
             RelicPick.Sync();
+            Rapidfire.Sync();
 
             // the turn-start reveal: once per turn, when the turn changes
             if (e.TurnNumber != _revealTurn || e.CurrentTurnPlayerIndex != _revealPlayer)

@@ -76,11 +76,41 @@ namespace CrittersOfCalamity.Engine
 
         /// <summary>How many tiles this seat has looted in this Excavation phase.</summary>
         int _aaoLooted;
+        /// <summary>The tiles ticked to loot ("q,r"), since 0.9.5: the best 4 start ticked and the player changes them before looting.</summary>
+        HashSet<string> _aaoLootPick = new HashSet<string>();
+        static string CKey(HexCoord c) => c.q + "," + c.r;
 
         void AaoStartExcavation(PlayerState p)
         {
             _aaoLooted = 0;
             AaoOfferLoot(p);
+        }
+
+        /// <summary>Roughly what looting a tile is worth (Gold 3, Stone 2, Wood 1.5, a random card about 1.8), for picking the best 4.</summary>
+        public int AaoLootValue(HexTileState t, PlayerState p)
+        {
+            if (t.Overlay == FactionOverlayTileType.Fire) return 20;                                    // Charcoal for the Squirrels
+            if (IsGlacier(t)) return p.Faction.Id == FactionId.GlacierKingdom ? 26 : 20;               // Ice Fishing: Stone or Gold
+            if (t.Overlay == FactionOverlayTileType.Miasma_Revealed || t.Overlay == FactionOverlayTileType.Miasma_Hidden) return 23;
+            if (IsFallenLeaves(t)) return 15;
+            switch (t.EffectiveTerrain)
+            {
+                case TileTerrainType.Stream: return 25;   // Stone or Gold
+                case TileTerrainType.Ruin: return 21;     // Stone
+                default: return 18;                       // a random resource card
+            }
+        }
+
+        /// <summary>Whether a tile is ticked in the loot popup.</summary>
+        public bool AaoLootSelected(HexCoord t) => _aaoLootPick.Contains(CKey(t));
+        public int AaoLootSelectedCount => _aaoLootPick.Count;
+
+        void AaoLootLabel(PendingChoiceState c)
+        {
+            int n = _aaoLootPick.Count;
+            string label = n == 0 ? "Tick a tile to loot" : $"Loot the {n} ticked tile{(n == 1 ? "" : "s")}";
+            if (c.Options.Count == 0) AddOption(c, label, n > 0);
+            else { c.Options[0] = label; c.OptionEnabled[0] = n > 0; }
         }
 
         void AaoOfferRelicPick(PlayerState p)
@@ -115,15 +145,20 @@ namespace CrittersOfCalamity.Engine
 
         void AaoOfferLoot(PlayerState p)
         {
-            var tiles = _aaoLooted < AaoLootTiles ? AaoLootableTiles(p) : new List<HexCoord>();
+            var tiles = AaoLootableTiles(p);
             if (tiles.Count == 0) { AaoOfferRelicPick(p); return; }
-            int left = AaoLootTiles - _aaoLooted;
+            // the best tiles start ticked; the player can untick them and tick others (at most 4)
+            _aaoLootPick = new HashSet<string>(tiles.OrderByDescending(t => AaoLootValue(Board[t], p)).ThenBy(t => t.q).ThenBy(t => t.r)
+                                                     .Take(AaoLootTiles).Select(CKey));
             var c = NewChoice("aao_loot", p.PlayerIndex, "Loot",
-                $"Click a green tile to loot it ({left} of {AaoLootTiles} left). You can loot tiles your units stand on with no enemy pieces.");
+                tiles.Count <= AaoLootTiles
+                    ? $"These are the {tiles.Count} tile{(tiles.Count == 1 ? "" : "s")} you can loot (your units, no enemy pieces), all ticked. Click a tile to untick or tick it, then loot."
+                    : $"You can loot {AaoLootTiles} of these {tiles.Count} tiles (your units, no enemy pieces). The best {AaoLootTiles} are ticked; click tiles to change them, then loot.");
             c.Tiles = tiles;
-            c.Number = left;
+            c.Number = 0;   // bumped on every change (the popup redraws)
+            AaoLootLabel(c);
             c.CanSkip = true;
-            c.SkipLabel = _aaoLooted == 0 ? "Don't loot" : "Done looting";
+            c.SkipLabel = "Don't loot";
         }
 
         void AaoLoot(PlayerState p, HexCoord coord)
@@ -141,7 +176,7 @@ namespace CrittersOfCalamity.Engine
                 var gained = new List<string>();
                 foreach (var g in p.ResourcePile.Skip(resBefore).GroupBy(x => x)) gained.Add($"{g.Count()} {g.Key}");
                 foreach (var card in p.RelicHand.Skip(relicsBefore)) gained.Add($"the relic card '{card.Name}'");
-                LastLootResult = gained.Count > 0 ? $"Looted {coord}: you got {string.Join(", ", gained)}." : null;
+                if (gained.Count > 0) LastLootResult = (LastLootResult == null ? "Looted " : LastLootResult + "; ") + $"{coord}: {string.Join(", ", gained)}";
                 OnLooted?.Invoke(p.PlayerIndex, coord, p.ResourcePile.Skip(resBefore).ToList(), System.Math.Max(0, p.RelicHand.Count - relicsBefore));
                 _aaoLooted++;
             }
@@ -155,6 +190,98 @@ namespace CrittersOfCalamity.Engine
             if (WinnerPlayerIndex >= 0) return;
             if (PendingChoice != null) return;
             if (!HasDrawPhaseOptions(p)) EnterExcavationPhase(p);
+        }
+
+        // ------------------------------------------------------------------ the Recruit popup (since 0.9.5)
+        // Rapidfire's Recruit opens a popup listing each of your buildings with a choice of unit (or none) for each,
+        // at most 3 units in all. Factions with their own way of recruiting (the Chicken Consul, the Cockatrice, the
+        // Shrewd Negotiators, the Carnivorous Queen's eggs) keep it.
+
+        /// <summary>The unit picked for each building ("q,r" -> unit id).</summary>
+        Dictionary<string, string> _aaoRecruitPick = new Dictionary<string, string>();
+
+        public bool AaoUsesRecruitPopup(PlayerState p)
+        {
+            var f = p.Faction.Id;
+            return f != FactionId.Necromouser && f != FactionId.Kaiser && f != FactionId.Cockatrice && f != FactionId.ShrewdNegotiators && f != FactionId.CarnivorousQueen;
+        }
+
+        /// <summary>The units a faction can pick from when it recruits in Rapidfire (its basic units).</summary>
+        public List<string> AaoRecruitTypes(PlayerState p)
+        {
+            if (p.Faction.Id == FactionId.PlatypusPapacy)
+                return p.PlatyPopeLevel >= 1 ? new List<string> { "pilgrim", "crusader" } : new List<string> { "pilgrim" };
+            return p.Faction.Units.Where(u => !u.IsSpecialUnit && u.Id != "ensnared" && u.Id != "chrysalis").Select(u => u.Id).ToList();
+        }
+
+        /// <summary>How many of a unit one pick places (the Toadstool Apothecaries hatch 2 Frogs at a Garden).</summary>
+        int AaoRecruitPer(PlayerState p) => p.Faction.Id == FactionId.ToadstoolApothecaries ? 2 : 1;
+
+        public string AaoRecruitPickAt(HexCoord t) => _aaoRecruitPick.TryGetValue(CKey(t), out var id) ? id : null;
+        public int AaoRecruitPickedUnits(PlayerState p) => _aaoRecruitPick.Values.Count(v => v != null) * AaoRecruitPer(p);
+
+        bool AaoOfferRecruit(PlayerState p)
+        {
+            var types = AaoRecruitTypes(p).Where(id => UnitSupplyLeft(p, id) > 0).ToList();
+            if (types.Count == 0) return Nope("all your basic units are already on the board.");
+            var buildings = Board.Values.Where(t => t.Building != null && t.Building.OwnerPlayerIndex == p.PlayerIndex && CanAddUnitToTile(t, p.PlayerIndex))
+                                        .Select(t => t.Coord).OrderBy(x => x.q).ThenBy(x => x.r).ToList();
+            if (buildings.Count == 0) return Nope("Recruit places units at your buildings, and none of them has room.");
+            _aaoRecruitPick.Clear();
+            int per = AaoRecruitPer(p), units = 0;
+            foreach (var b in buildings)
+            {
+                bool room = units + per <= AaoRecruitCap || units == 0;
+                _aaoRecruitPick[CKey(b)] = room ? types[0] : null;
+                if (room) units += per;
+            }
+            var c = NewChoice("aao_recruit", p.PlayerIndex, "Recruit",
+                $"Pick which unit joins each of your buildings, or none (at most {AaoRecruitCap} units in all), then recruit.");
+            c.Tiles = buildings;
+            c.UnitIds = types;
+            c.Number = 0;
+            AddOption(c, "Recruit");
+            c.CanSkip = true;
+            c.SkipLabel = "Cancel";
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        bool ResolveAaoRecruit(PendingChoiceState c, PlayerState p, int option, HexCoord tile, bool skip)
+        {
+            if (skip) { _aaoRecruitPick.Clear(); Log($"{p.DisplayName} didn't recruit."); return true; }
+            int per = AaoRecruitPer(p);
+            if (option >= 99)
+            {
+                string k = CKey(tile);
+                if (c.Tiles.Contains(tile))
+                {
+                    string want = option == 99 ? null : c.UnitIds[UnityEngine.Mathf.Clamp(option - 100, 0, c.UnitIds.Count - 1)];
+                    bool had = _aaoRecruitPick.TryGetValue(k, out var cur) && cur != null;
+                    if (want != null && !had && AaoRecruitPickedUnits(p) + per > AaoRecruitCap)
+                        Log($"{p.DisplayName} can recruit at most {AaoRecruitCap} units: set another building to none first.");
+                    else _aaoRecruitPick[k] = want;
+                }
+                c.Number++;
+                PendingChoice = c;   // still choosing
+                return true;
+            }
+            int placed = 0;
+            var lines = new List<string>();
+            foreach (var t in c.Tiles)
+            {
+                if (!_aaoRecruitPick.TryGetValue(CKey(t), out var id) || id == null) continue;
+                int n = System.Math.Min(per, AaoRecruitCap - placed);
+                if (n <= 0) break;
+                int made = SpawnUnit(t, id, p, n).Count;
+                placed += made;
+                if (made > 0) lines.Add($"{made} {p.Faction.Units.First(u => u.Id == id).Name} at {t}");
+            }
+            _aaoRecruitPick.Clear();
+            if (placed == 0) { Log($"{p.DisplayName}'s Recruit placed nothing (no room, or none picked)."); return true; }
+            _aaoRecruited = true;
+            Log($"{p.DisplayName} used Recruit -> {string.Join(", ", lines)}.");
+            return true;
         }
 
         /// <summary>All At Once choices. Returns true when it handled the kind.</summary>
@@ -173,42 +300,37 @@ namespace CrittersOfCalamity.Engine
                     return true;
                 }
                 case "aao_loot":
-                    if (skip) { AaoOfferRelicPick(p); return true; }
-                    AaoLoot(p, c.Tiles.Contains(tile) ? tile : c.Tiles[0]);
-                    AaoOfferLoot(p);
+                    if (skip) { _aaoLootPick.Clear(); AaoOfferRelicPick(p); return true; }
+                    if (option == ChooseTile)
+                    {
+                        string k = CKey(tile);
+                        if (_aaoLootPick.Contains(k)) _aaoLootPick.Remove(k);
+                        else if (_aaoLootPick.Count < AaoLootTiles) _aaoLootPick.Add(k);
+                        else Log($"{p.DisplayName} can loot {AaoLootTiles} tiles: untick one first.");
+                        c.Number++;
+                        AaoLootLabel(c);
+                        PendingChoice = c;   // still choosing
+                        return true;
+                    }
+                    {
+                        LastLootResult = null;
+                        var order = c.Tiles.Where(t => _aaoLootPick.Contains(CKey(t))).OrderByDescending(t => AaoLootValue(Board[t], p)).ToList();
+                        _aaoLootPick.Clear();
+                        foreach (var t in order)
+                            if (AaoLootableTiles(p).Contains(t)) AaoLoot(p, t);
+                        if (LastLootResult != null) LastLootResult += ".";
+                        AaoOfferRelicPick(p);
+                    }
                     return true;
+                case "aao_recruit":
+                    return ResolveAaoRecruit(c, p, option, tile, skip);
+                case "aao_council":
+                    return ResolveAaoCouncil(c, p, option, skip);
                 case "aao_tide":
                 {
                     var t = c.Tiles.Contains(tile) ? tile : c.Tiles[UnityEngine.Mathf.Clamp(option, 0, c.Tiles.Count - 1)];
                     Log($"{p.DisplayName} (Tide marker) picked the battle at {t} next.");
                     AaoStartTile(t);
-                    AaoSettleNext();
-                    return true;
-                }
-                case "aao_standoff":
-                {
-                    string code = c.UnitIds[UnityEngine.Mathf.Clamp(option, 0, c.UnitIds.Count - 1)];
-                    int other = code.Length > 2 ? int.Parse(code.Substring(2)) : -1;
-                    if (code[0] == 'A') AaoAttack(p.PlayerIndex, other);
-                    else if (code[0] == 'T') AaoOfferTruce(p.PlayerIndex, other);
-                    else
-                    {
-                        Log($"{p.DisplayName} holds at {_aaoTile}.");
-                        _aaoDecPos++;
-                    }
-                    AaoSettleNext();
-                    return true;
-                }
-                case "aao_truce":
-                {
-                    int from = c.Number;
-                    if (option == 0)
-                    {
-                        _aaoTruces.Add(AaoPair(from, p.PlayerIndex));
-                        Log($"Truce at {_aaoTile}: {Players[from].DisplayName} and {p.DisplayName} won't fight each other there this round.");
-                        Announce("Truce", $"{Players[from].DisplayName} and {p.DisplayName} agreed a truce at {_aaoTile}: they won't fight each other there this round.");
-                    }
-                    else Log($"{p.DisplayName} refused {Players[from].DisplayName}'s truce at {_aaoTile}.");
                     AaoSettleNext();
                     return true;
                 }
@@ -265,19 +387,19 @@ namespace CrittersOfCalamity.Engine
             switch (AaoStep)
             {
                 case AllAtOnceStep.Develop:
-                    return CurrentPhase == TurnPhase.DrawPhase ? $"All At Once, round {RoundNumber}: Excavation. {who} loots and picks a relic card."
-                                                               : $"All At Once, round {RoundNumber}: Preparation. {who} recruits, crafts and builds.";
+                    return CurrentPhase == TurnPhase.DrawPhase ? $"Rapidfire, round {RoundNumber}: Excavation. {who} loots and picks a relic card."
+                                                               : $"Rapidfire, round {RoundNumber}: Preparation. {who} recruits, crafts and builds.";
                 case AllAtOnceStep.Maneuver:
                     var left = AaoOrder.Where(s => !AaoPassed.Contains(s) && s != CurrentTurnPlayerIndex && (AaoActionsLeft(s) > 0 || AaoAbilitiesLeft(s) > 0))
                                        .Select(s => $"{Players[s].DisplayName} {AaoActionsLeft(s)}");
                     string others = string.Join(", ", left);
-                    return $"All At Once, round {RoundNumber}: Strategy. {who}'s go ({MainPhaseActionsRemaining} movements, {_aaoAbilitiesLeft} abilities left)." +
+                    return $"Rapidfire, round {RoundNumber}: Strategy. {who}'s go ({MainPhaseActionsRemaining} movements, {_aaoAbilitiesLeft} abilities left)." +
                            (others.Length > 0 ? $" Still to move: {others}." : "") +
                            (AaoTideSeat >= 0 ? $" {Players[AaoTideSeat].DisplayName} has the Tide marker." : "");
                 case AllAtOnceStep.Battle:
-                    return $"All At Once, round {RoundNumber}: Battle. {AaoToSettle.Count} shared tile(s) to settle" +
+                    return $"Rapidfire, round {RoundNumber}: Battle. {AaoToSettle.Count} shared tile(s) to settle" +
                            (AaoTideSeat >= 0 ? $", in the order {Players[AaoTideSeat].DisplayName} (Tide marker) picks." : ".");
-                default: return $"All At Once, round {RoundNumber}: End phases. {who}'s End phase.";
+                default: return $"Rapidfire, round {RoundNumber}: End phases. {who}'s End phase.";
             }
         }
 
@@ -355,7 +477,7 @@ namespace CrittersOfCalamity.Engine
             foreach (var t in Board.Values) foreach (var u in t.Units) u.AaoMoves = 0;   // energy back to full
             AaoStep = AllAtOnceStep.Develop;
             _aaoPos = 0;
-            Log($"All At Once, round {RoundNumber}: Excavation and Preparation ({string.Join(", ", AaoOrder.Select(s => Players[s].DisplayName))}).");
+            Log($"Rapidfire, round {RoundNumber}: Excavation and Preparation ({string.Join(", ", AaoOrder.Select(s => Players[s].DisplayName))}).");
             BeginTurn(AaoOrder[0]);
         }
 
@@ -368,7 +490,7 @@ namespace CrittersOfCalamity.Engine
             if (_aaoPos < AaoOrder.Count) { BeginTurn(AaoOrder[_aaoPos]); return true; }
 
             AaoStep = AllAtOnceStep.Maneuver;
-            Log($"All At Once, round {RoundNumber}: Strategy. Everyone takes one go at a time.");
+            Log($"Rapidfire, round {RoundNumber}: Strategy. Everyone takes one go at a time.");
             Announce("Strategy", "Everyone has excavated and prepared. Now each player takes one go at a time: use 1 ability if you like, " +
                                   "then move 1 group (5 movements and 3 abilities a round). A group that moves onto enemy units stops there. " +
                                   "Battles happen afterwards, in the Battle phase.");
@@ -467,16 +589,11 @@ namespace CrittersOfCalamity.Engine
         /// <summary>Shared tiles still to settle this round.</summary>
         public List<HexCoord> AaoToSettle = new List<HexCoord>();
         HexCoord? _aaoTile;
-        List<int> _aaoDeciders = new List<int>();
-        int _aaoDecPos;
         bool _aaoFought;
-        HashSet<string> _aaoTruces = new HashSet<string>();
-        HashSet<string> _aaoTruceAsked = new HashSet<string>();
 
         /// <summary>The tile being settled right now (Battle phase), if any.</summary>
         public HexCoord? AaoSettlingTile => AaoStep == AllAtOnceStep.Battle ? _aaoTile : null;
 
-        static string AaoPair(int a, int b) => a < b ? a + "-" + b : b + "-" + a;
 
         /// <summary>Seats with something on a tile: units (not guests), a building, tokens or a revealed overlay.</summary>
         List<int> AaoPresent(HexTileState t)
@@ -502,54 +619,153 @@ namespace CrittersOfCalamity.Engine
             return present.Count >= 2 && present.Any(s => AaoCanAttack(t, s));
         }
 
+        // The war table (since 0.9.5): once movement is over, every player who shares a tile with an enemy sets, for each
+        // enemy and each shared tile, Truce or Battle (in turn, starting with the Tide marker's holder). Then the tiles are
+        // settled in the order the Tide marker's holder picks: where nobody chose Battle there is no fight; otherwise the
+        // side that arrived last among those that chose Battle attacks. A defender that didn't choose Battle there, and
+        // whose units all still have energy, may withdraw. At most one battle a tile a round.
+
+        /// <summary>Battle stances ("seat|q,r|enemy"): in the set = Battle, otherwise Truce.</summary>
+        HashSet<string> _aaoBattle = new HashSet<string>();
+        List<int> _aaoCouncil = new List<int>();
+        int _aaoCouncilPos;
+        bool _aaoCouncilDone;
+
+        static string SKey(int seat, HexCoord t, int enemy) => seat + "|" + t.q + "," + t.r + "|" + enemy;
+        public bool AaoStanceBattle(int seat, HexCoord t, int enemy) => _aaoBattle.Contains(SKey(seat, t, enemy));
+
+        /// <summary>The (tile, enemy) pairs a seat sets a stance for: tiles still to settle where it has units that can attack.</summary>
+        public List<KeyValuePair<HexCoord, int>> AaoPairsFor(int seat)
+        {
+            var list = new List<KeyValuePair<HexCoord, int>>();
+            foreach (var coord in AaoToSettle)
+            {
+                if (!Board.TryGetValue(coord, out var t) || !AaoCanAttack(t, seat)) continue;
+                var present = AaoPresent(t);
+                if (!present.Contains(seat)) continue;
+                foreach (int o in present) if (o != seat) list.Add(new KeyValuePair<HexCoord, int>(coord, o));
+            }
+            return list;
+        }
+
         void AaoBeginBattleStep()
         {
             AaoStep = AllAtOnceStep.Battle;
             AaoToSettle = Board.Values.Where(AaoContested).Select(t => t.Coord).OrderBy(c => c.q).ThenBy(c => c.r).ToList();
             if (AaoTideSeat < 0) AaoTideSeat = AaoOrder[0];
             _aaoTile = null;
-            Log($"All At Once, round {RoundNumber}: Battle. {AaoToSettle.Count} shared tile(s) to settle.");
+            _aaoBattle.Clear();
+            int ti = AaoOrder.IndexOf(AaoTideSeat);
+            _aaoCouncil = Enumerable.Range(0, AaoOrder.Count).Select(i => AaoOrder[(System.Math.Max(0, ti) + i) % AaoOrder.Count]).ToList();
+            _aaoCouncilPos = 0;
+            _aaoCouncilDone = AaoToSettle.Count == 0;
+            Log($"Rapidfire, round {RoundNumber}: Battle. {AaoToSettle.Count} shared tile(s) to settle.");
             if (AaoToSettle.Count > 0)
-                Announce("Battle", $"Movement is over. {AaoToSettle.Count} tile(s) are shared with an enemy. {Players[AaoTideSeat].DisplayName} has the Tide marker and picks " +
-                                   "the order. On each one, the side that arrived last decides first: attack, hold, or offer a truce.");
+                Announce("Battle", $"Movement is over. {AaoToSettle.Count} tile(s) are shared with an enemy. At the war table, everyone there chooses Truce or Battle " +
+                                   $"for each enemy and tile. Then {Players[AaoTideSeat].DisplayName} (Tide marker) picks the order the tiles are settled in.");
             AaoSettleNext();
         }
 
-        /// <summary>Carries the Battle phase on until it needs an answer (a choice or a battle), then the End phases.</summary>
+        /// <summary>Carries the Battle phase on until it needs an answer (the war table, a tile pick, a battle), then the End phases.</summary>
         void AaoSettleNext()
         {
             for (int guard = 0; guard < 200; guard++)
             {
                 if (AaoStep != AllAtOnceStep.Battle || PendingChoice != null || PendingBattle != null || WinnerPlayerIndex >= 0) return;
-                if (_aaoTile == null)
+                if (!_aaoCouncilDone)
                 {
-                    AaoToSettle = AaoToSettle.Where(x => Board.TryGetValue(x, out var xt) && AaoContested(xt)).ToList();
-                    if (AaoToSettle.Count == 0) { AaoBeginEndStep(); return; }
-                    if (AaoToSettle.Count == 1) { AaoStartTile(AaoToSettle[0]); continue; }
-                    var c = NewChoice("aao_tide", AaoTideSeat, "Tide marker: the next battle",
-                        $"You hold the Tide marker. Click the shared tile to settle next ({AaoToSettle.Count} left).");
-                    c.Tiles = new List<HexCoord>(AaoToSettle);
+                    if (_aaoCouncilPos >= _aaoCouncil.Count) { AaoCouncilSummary(); _aaoCouncilDone = true; continue; }
+                    int seat = _aaoCouncil[_aaoCouncilPos];
+                    var pairs = AaoPairsFor(seat);
+                    if (pairs.Count == 0) { _aaoCouncilPos++; continue; }
+                    var c = NewChoice("aao_council", seat, "War table",
+                        "For each enemy you share a tile with, choose Truce or Battle there. Where nobody chooses Battle, nobody fights.");
+                    foreach (var kv in pairs) c.UnitIds.Add(kv.Key.q + "," + kv.Key.r + "," + kv.Value);
+                    c.Tiles = pairs.Select(kv => kv.Key).Distinct().ToList();
+                    c.Number = 0;
+                    AddOption(c, "Done");
                     c.CanSkip = false;
                     OnStateChanged?.Invoke();
                     return;
                 }
-                if (!AaoStandoff()) return;
+                if (_aaoTile == null)
+                {
+                    AaoToSettle = AaoToSettle.Where(x => Board.TryGetValue(x, out var xt) && AaoContested(xt)).ToList();
+                    if (AaoToSettle.Count == 0) { AaoBeginEndStep(); return; }
+                    // tiles where nobody chose Battle are settled at once, in peace
+                    var peaceful = AaoToSettle.Where(x => AaoDeclared(x).Count == 0).ToList();
+                    if (peaceful.Count > 0)
+                    {
+                        foreach (var x in peaceful) Log($"Peace at {x}: nobody chose to battle there.");
+                        AaoToSettle.RemoveAll(peaceful.Contains);
+                        continue;
+                    }
+                    if (AaoToSettle.Count == 1) { AaoStartTile(AaoToSettle[0]); continue; }
+                    var tc = NewChoice("aao_tide", AaoTideSeat, "Tide marker: the next battle",
+                        $"You hold the Tide marker. Click the tile to settle next ({AaoToSettle.Count} with battles to come).");
+                    tc.Tiles = new List<HexCoord>(AaoToSettle);
+                    tc.CanSkip = false;
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+                if (!AaoResolveTile()) return;
             }
         }
+
+        bool ResolveAaoCouncil(PendingChoiceState c, PlayerState p, int option, bool skip)
+        {
+            if (option >= 100)
+            {
+                int i = option - 100;
+                if (i >= 0 && i < c.UnitIds.Count)
+                {
+                    var parts = c.UnitIds[i].Split(',');
+                    string k = SKey(p.PlayerIndex, new HexCoord(int.Parse(parts[0]), int.Parse(parts[1])), int.Parse(parts[2]));
+                    if (!_aaoBattle.Remove(k)) _aaoBattle.Add(k);
+                }
+                c.Number++;
+                PendingChoice = c;   // still choosing
+                return true;
+            }
+            Log($"{p.DisplayName} has set their stances at the war table.");
+            _aaoCouncilPos++;
+            AaoSettleNext();
+            return true;
+        }
+
+        /// <summary>Who chose Battle against whom on a tile (attacker, target), among sides still there.</summary>
+        List<KeyValuePair<int, int>> AaoDeclared(HexCoord coord)
+        {
+            var list = new List<KeyValuePair<int, int>>();
+            if (!Board.TryGetValue(coord, out var t)) return list;
+            var present = AaoPresent(t);
+            foreach (int a in present)
+            {
+                if (!AaoCanAttack(t, a)) continue;
+                foreach (int d in present) if (d != a && AaoStanceBattle(a, coord, d)) list.Add(new KeyValuePair<int, int>(a, d));
+            }
+            return list;
+        }
+
+        /// <summary>Everyone has chosen: say who will battle whom.</summary>
+        void AaoCouncilSummary()
+        {
+            var lines = new List<string>();
+            foreach (var coord in AaoToSettle)
+                foreach (var kv in AaoDeclared(coord))
+                    lines.Add($"{Players[kv.Key].DisplayName} battles {Players[kv.Value].DisplayName} at {coord}");
+            if (lines.Count == 0) { Log("The war table: everyone keeps the peace this round."); Announce("War table", "Everyone chose Truce: no battles this round."); return; }
+            Log("The war table: " + string.Join("; ", lines) + ".");
+            Announce("War table", string.Join(".\n", lines) + ".\nEverywhere else, everyone keeps the peace.");
+        }
+
+        int ArrivedAt(HexCoord coord, int seat) => _aaoArrive.TryGetValue(ArriveKey(coord, seat), out int k) ? k : 0;
 
         void AaoStartTile(HexCoord coord)
         {
             _aaoTile = coord;
             _aaoFought = false;
-            _aaoTruces.Clear();
-            _aaoTruceAsked.Clear();
-            _aaoDecPos = 0;
-            var t = Board[coord];
-            // the side that arrived last decides first (ties: later in initiative order)
-            _aaoDeciders = AaoPresent(t).Where(s => AaoCanAttack(t, s))
-                .OrderByDescending(s => _aaoArrive.TryGetValue(ArriveKey(coord, s), out int k) ? k : 0)
-                .ThenByDescending(s => AaoOrder.IndexOf(s)).ToList();
-            Log($"Standoff at {coord}: {string.Join(", ", AaoPresent(t).Select(s => Players[s].DisplayName))}.");
+            Log($"Settling {coord}: {string.Join(", ", AaoPresent(Board[coord]).Select(s => Players[s].DisplayName))}.");
         }
 
         void AaoFinishTile(string why)
@@ -559,49 +775,22 @@ namespace CrittersOfCalamity.Engine
             _aaoTile = null;
         }
 
-        /// <summary>Who this seat could attack on the tile (not a truce partner).</summary>
-        List<int> AaoTargets(HexTileState t, int seat) =>
-            AaoPresent(t).Where(s => s != seat && !_aaoTruces.Contains(AaoPair(s, seat))).ToList();
-
-        /// <summary>The next step of the tile's standoff. True when the tile is finished, false when it is waiting on an answer.</summary>
-        bool AaoStandoff()
+        /// <summary>Settles the current tile. True when the loop should carry on, false when it waits on an answer.</summary>
+        bool AaoResolveTile()
         {
             var coord = _aaoTile.Value;
-            var t = Board[coord];
             if (_aaoFought) { AaoFinishTile(null); return true; }
-            while (_aaoDecPos < _aaoDeciders.Count)
-            {
-                int s = _aaoDeciders[_aaoDecPos];
-                var targets = AaoCanAttack(t, s) ? AaoTargets(t, s) : new List<int>();
-                if (targets.Count == 0) { _aaoDecPos++; continue; }
-                var p = Players[s];
-                var present = AaoPresent(t);
-                var c = NewChoice("aao_standoff", s, $"Standoff at {coord}",
-                    $"Your units share {coord} with " + string.Join(", ", present.Where(x => x != s).Select(x => Players[x].DisplayName)) +
-                    (_aaoDecPos == 0 ? ". You arrived last, so you decide first: attack, or hold (the other side may still attack)." : ". The others held. Attack, or hold too?"));
-                c.Coord = coord;
-                foreach (int x in targets)
-                {
-                    AddOption(c, $"Attack {Players[x].DisplayName} ({AaoSideSummary(t, x)})");
-                    c.UnitIds.Add("A:" + x);
-                }
-                if (present.Count >= 3)
-                    foreach (int x in targets.Where(x => t.Units.Any(u => u.OwnerPlayerIndex == x && !u.IsGuest) && !_aaoTruceAsked.Contains(s + ">" + x)))
-                    {
-                        AddOption(c, $"Offer {Players[x].DisplayName} a truce");
-                        c.UnitIds.Add("T:" + x);
-                    }
-                AddOption(c, "Hold");
-                c.UnitIds.Add("H");
-                c.CanSkip = false;
-                OnStateChanged?.Invoke();
-                return false;
-            }
-            AaoFinishTile($"Nobody attacked at {coord}: everyone stays.");
-            return true;
+            var decl = AaoDeclared(coord);
+            if (decl.Count == 0) { AaoFinishTile($"Peace at {coord}: nobody chose to battle there."); return true; }
+            // the side that arrived last among those that chose Battle attacks the enemy it chose that arrived last
+            var pick = decl.OrderByDescending(kv => ArrivedAt(coord, kv.Key)).ThenByDescending(kv => AaoOrder.IndexOf(kv.Key))
+                           .ThenByDescending(kv => ArrivedAt(coord, kv.Value)).First();
+            _aaoFought = true;   // one battle a tile a round
+            AaoAttack(pick.Key, pick.Value);
+            return PendingChoice == null && PendingBattle == null;
         }
 
-        string AaoSideSummary(HexTileState t, int seat)
+        public string AaoSideSummary(HexTileState t, int seat)
         {
             var us = t.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsGuest).ToList();
             var bits = new List<string>();
@@ -611,19 +800,6 @@ namespace CrittersOfCalamity.Engine
             if (tk > 0) bits.Add(tk == 1 ? "a token" : $"{tk} tokens");
             if (bits.Count == 0) bits.Add("their tile");
             return string.Join(", ", bits);
-        }
-
-        void AaoOfferTruce(int from, int to)
-        {
-            _aaoTruceAsked.Add(from + ">" + to);
-            var c = NewChoice("aao_truce", to, "A truce?",
-                $"{Players[from].DisplayName} offers you a truce at {_aaoTile}: neither of you attacks the other there this round.");
-            c.Number = from;
-            c.Coord = _aaoTile.Value;
-            AddOption(c, "Accept the truce");
-            AddOption(c, "Refuse");
-            c.CanSkip = false;
-            Log($"{Players[from].DisplayName} offers {Players[to].DisplayName} a truce at {_aaoTile}.");
         }
 
         /// <summary>Whether a defender may withdraw: every one of its units there that can move still has energy, and there is somewhere to go.</summary>
@@ -658,7 +834,7 @@ namespace CrittersOfCalamity.Engine
         {
             var t = Board[_aaoTile.Value];
             Log($"{Players[attacker].DisplayName} attacks {Players[defender].DisplayName} at {t.Coord}.");
-            if (t.Units.Any(u => u.OwnerPlayerIndex == defender && !u.IsGuest) && AaoCanWithdraw(t, defender, out var dest))
+            if (t.Units.Any(u => u.OwnerPlayerIndex == defender && !u.IsGuest) && !AaoStanceBattle(defender, t.Coord, attacker) && AaoCanWithdraw(t, defender, out var dest))
             {
                 var c = NewChoice("aao_withdraw", defender, "Withdraw or stand?",
                     $"{Players[attacker].DisplayName} attacks you at {t.Coord}. Your units there still have energy, so they can withdraw to {dest.Coord} without damage " +
@@ -706,7 +882,7 @@ namespace CrittersOfCalamity.Engine
             if (AaoStep == AllAtOnceStep.Battle && _aaoCtx.ContainsKey(CurrentTurnPlayerIndex)) _aaoCtx[CurrentTurnPlayerIndex] = SaveTurnContext();
             AaoStep = AllAtOnceStep.End;
             _aaoPos = 0;
-            Log($"All At Once, round {RoundNumber}: every player's End phase.");
+            Log($"Rapidfire, round {RoundNumber}: every player's End phase.");
             AaoRunEndPhaseFor(AaoOrder[0]);
         }
 

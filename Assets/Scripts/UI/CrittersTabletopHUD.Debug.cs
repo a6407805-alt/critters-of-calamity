@@ -44,6 +44,14 @@ namespace CrittersOfCalamity.UI
                 var parts = req.Split(' ');
                 if (parts[0] == "auto") { StartCoroutine(DebugAutoStart()); return; }
                 // "aao": like auto, but an All At Once game
+                // "rfbots [FactionId]": a Rapidfire game against 3 Medium bots (you play the faction given, if any)
+                if (parts[0] == "rfbots")
+                {
+                    FactionId? f = null;
+                    if (parts.Length > 1 && System.Enum.TryParse<FactionId>(parts[1], out var fid)) f = fid;
+                    _mpManager.StartBotGame(f, new[] { BotLevel.Medium, BotLevel.Medium, BotLevel.Medium });
+                    return;
+                }
                 if (parts[0] == "aao") { _mpManager.PendingAllAtOnce = true; StartCoroutine(DebugAutoStart()); return; }
                 // "develop": All At Once, finish everyone's Develop step (keep the first relic, loot nothing, end each phase)
                 if (parts[0] == "develop" && _engine != null && _engine.AllAtOnce)
@@ -85,7 +93,7 @@ namespace CrittersOfCalamity.UI
                 if (parts[0] == "bookclose" && ToolkitOn && _toolkit.Codex != null) { _toolkit.Codex.Close(); return; }
                 if (parts[0] == "menu") { ToolkitToggleActivity(); return; }
                 // "autopilot": in a game against bots, a Medium bot plays the person's seat too (watch a whole game)
-                if (parts[0] == "autopilot") { DebugAutopilot = !DebugAutopilot; Debug.Log($"[Bots] autopilot {DebugAutopilot}"); return; }
+                if (parts[0] == "autopilot") { DebugAutopilotUntil = parts.Length > 2 && parts[1] == "until" ? parts[2].Split(',') : null; DebugAutopilot = DebugAutopilotUntil != null || !DebugAutopilot; Debug.Log($"[Bots] autopilot {DebugAutopilot}"); return; }
                 if (parts[0] == "portrait")
                 {
                     var sb = new System.Text.StringBuilder("[Portrait]");

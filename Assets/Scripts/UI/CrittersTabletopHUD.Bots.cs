@@ -27,6 +27,8 @@ namespace CrittersOfCalamity.UI
 
         /// <summary>Editor testing only (debug request "autopilot"): a Medium bot plays the person's seat too.</summary>
         public static bool DebugAutopilot;
+        /// <summary>Editor testing only (debug request "autopilot until kind1,kind2"): autopilot turns off when the person's seat gets one of these choices.</summary>
+        public static string[] DebugAutopilotUntil;
 
         void TickBots()
         {
@@ -58,6 +60,8 @@ namespace CrittersOfCalamity.UI
 
             int seat = CrittersBot.WaitingSeat(e);
             bool autopilot = DebugAutopilot && seat >= 0 && seat == _mpManager.HumanSeat;
+            if (autopilot && DebugAutopilotUntil != null && e.PendingChoice != null && System.Array.IndexOf(DebugAutopilotUntil, e.PendingChoice.Kind) >= 0)
+            { DebugAutopilot = false; DebugAutopilotUntil = null; autopilot = false; Debug.Log($"[Bots] autopilot stopped at {e.PendingChoice.Kind}"); }
             if (!_mpManager.IsBotSeat(seat) && !autopilot) return;
             if (_boardRenderer != null && _boardRenderer.UnitsWalking) return;
             if (!_bots.TryGetValue(seat, out var bot))
@@ -65,7 +69,7 @@ namespace CrittersOfCalamity.UI
             if (!bot.Think(e, 12, out var cmd)) return;   // still thinking: carry on next frame
 
             // a command the game keeps refusing (it shouldn't: each one is tried on a copy first): move on instead
-            string key = $"{e.LogTotal}|{e.CurrentPhase}|{seat}|{e.MainPhaseActionsRemaining}|{e.PendingChoice?.GetHashCode()}|{e.PendingBattle?.CurrentDecision?.GetHashCode()}";
+            string key = $"{e.LogTotal}|{e.CurrentPhase}|{seat}|{e.MainPhaseActionsRemaining}|{e.PendingChoice?.GetHashCode()}|{e.PendingChoice?.Number}|{e.PendingBattle?.CurrentDecision?.GetHashCode()}";
             _botRepeats = key == _botLastKey ? _botRepeats + 1 : 0;
             _botLastKey = key;
             if (_botRepeats >= 2)
@@ -77,7 +81,7 @@ namespace CrittersOfCalamity.UI
             float pace = BotPace;
             if (e.IsPreGame) pace = 0.3f;
             else if (cmd.Type == GameCommandType.BattleDecision) pace = 0.7f;
-            else if (cmd.Type == GameCommandType.ResolveChoice) pace = 0.5f;
+            else if (cmd.Type == GameCommandType.ResolveChoice) pace = cmd.A >= 99 ? 0.12f : 0.5f;   // a Rapidfire popup setting: quick
             else if (cmd.Type == GameCommandType.AdvancePhase) pace = 0.35f;
             _botNextAt = Time.unscaledTime + pace;
         }

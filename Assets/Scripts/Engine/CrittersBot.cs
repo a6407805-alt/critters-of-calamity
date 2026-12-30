@@ -204,6 +204,12 @@ namespace CrittersOfCalamity.Engine
                 foreach (var t in ch.Tiles.OrderBy(_ => R.Next()).Take(14)) opts.Add(GameCommand.Choice(CrittersGameEngine.ChooseTile, t));
                 var skip = GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord));
                 _fallback = ch.CanSkip ? skip : opts.Count > 0 ? opts[0] : skip;
+                if (ch.Kind == "aao_loot" || ch.Kind == "aao_recruit" || ch.Kind == "aao_council")
+                {
+                    _cands = new List<GameCommand> { AaoPopup(e, ch) };
+                    _fallback = ch.CanSkip ? skip : GameCommand.Choice(0, default(HexCoord));
+                    return;
+                }
                 if (Level != BotLevel.VeryDifficult && ch.Kind != null && ch.Kind.StartsWith("aao_") && AaoChoice(e, ch, out var pick))
                 {
                     _cands = new List<GameCommand> { pick };
@@ -385,6 +391,68 @@ namespace CrittersOfCalamity.Engine
         static double SideStrength(CrittersGameEngine e, HexTileState t, int seat, bool attack) =>
             Strength(e, t.Units.Where(u => u.OwnerPlayerIndex == seat && !u.IsGuest), attack);
 
+        /// <summary>Rapidfire's popups (loot, recruit, war table): the next setting to change, or the confirm button once it is all set.</summary>
+        GameCommand AaoPopup(CrittersGameEngine e, PendingChoiceState ch)
+        {
+            var done = GameCommand.Choice(0, default(HexCoord));
+            var skip = GameCommand.Choice(CrittersGameEngine.ChooseSkip, default(HexCoord));
+            var p = e.Players[Seat];
+            switch (ch.Kind)
+            {
+                case "aao_loot":   // the best tiles are already ticked
+                    return ch.OptionEnabled.Count > 0 && ch.OptionEnabled[0] ? done : skip;
+                case "aao_recruit":
+                {
+                    // a mix: the strongest basic unit where it can, the first one otherwise (Easy keeps what is set)
+                    if (Level != BotLevel.Easy && ch.UnitIds.Count > 1)
+                    {
+                        var defs = ch.UnitIds.Select(id => p.Faction.Units.First(u => u.Id == id)).ToList();
+                        int best = Enumerable.Range(0, defs.Count).OrderByDescending(i => defs[i].BaseAttack + defs[i].BaseDefense + defs[i].BaseMaxHP).First();
+                        foreach (var t in ch.Tiles)
+                        {
+                            var cur = e.AaoRecruitPickAt(t);
+                            if (cur != null && cur != ch.UnitIds[best] && e.UnitSupplyLeft(p, ch.UnitIds[best]) > 0 && Wants(e.TurnNumber, "rec" + t, 0.6))
+                                return GameCommand.Choice(100 + best, t);
+                        }
+                    }
+                    return done;
+                }
+                case "aao_council":
+                {
+                    for (int i = 0; i < ch.UnitIds.Count; i++)
+                    {
+                        var q = ch.UnitIds[i].Split(',');
+                        var at = new HexCoord(int.Parse(q[0]), int.Parse(q[1]));
+                        int foe = int.Parse(q[2]);
+                        bool want = WantBattle(e, at, foe);
+                        if (want != e.AaoStanceBattle(Seat, at, foe)) return GameCommand.Choice(100 + i, default(HexCoord));
+                    }
+                    return done;
+                }
+            }
+            return done;
+        }
+
+        /// <summary>Whether to choose Battle against an enemy on a tile (decided once a round, so the toggles settle).</summary>
+        bool WantBattle(CrittersGameEngine e, HexCoord at, int foe)
+        {
+            var t = e.Board[at];
+            double mine = SideStrength(e, t, Seat, true), theirs = Math.Max(1, SideStrength(e, t, foe, false));
+            double ratio = mine / theirs;
+            bool theirBuilding = t.Building != null && t.Building.OwnerPlayerIndex == foe;
+            bool noUnits = !t.Units.Any(u => u.OwnerPlayerIndex == foe && !u.IsGuest);
+            if (noUnits) return true;   // an unguarded building or token: take it
+            if (theirBuilding) ratio += 0.2;
+            int leader = e.Players.OrderByDescending(x => x.Authority).First().PlayerIndex;
+            string k = "war" + at + ":" + foe;
+            switch (Level)
+            {
+                case BotLevel.Easy: return ratio >= 1.3 || Wants(e.TurnNumber, k, 0.2);
+                case BotLevel.Medium: return ratio >= 1.0 || (ratio >= 0.8 && Wants(e.TurnNumber, k, 0.3));
+                default: return ratio >= (foe == leader && foe != Seat ? 0.8 : 0.95);
+            }
+        }
+
         bool AaoChoice(CrittersGameEngine e, PendingChoiceState ch, out GameCommand pick)
         {
             pick = default(GameCommand);
@@ -396,36 +464,6 @@ namespace CrittersOfCalamity.Engine
                     if (ch.Tiles.Count == 0) return false;
                     pick = GameCommand.Choice(CrittersGameEngine.ChooseTile, ch.Tiles[R.Next(ch.Tiles.Count)]);
                     return true;
-                case "aao_standoff":
-                {
-                    double mine = SideStrength(e, t, Seat, true);
-                    int best = -1; double bestRatio = 0;
-                    for (int i = 0; i < ch.UnitIds.Count; i++)
-                    {
-                        string code = ch.UnitIds[i];
-                        if (code[0] != 'A') continue;
-                        int foe = int.Parse(code.Substring(2));
-                        double theirs = Math.Max(1, SideStrength(e, t, foe, false));
-                        double ratio = mine / theirs + (t.Building != null && t.Building.OwnerPlayerIndex == foe ? 0.2 : 0);
-                        if (ratio > bestRatio) { bestRatio = ratio; best = i; }
-                    }
-                    int truce = -1;
-                    for (int i = 0; i < ch.UnitIds.Count; i++) if (ch.UnitIds[i][0] == 'T') { truce = i; break; }
-                    int hold = ch.UnitIds.IndexOf("H");
-                    int choose = hold;
-                    if (best >= 0 && (easy ? bestRatio >= 1.3 || R.NextDouble() < 0.2 : bestRatio >= 1.0 || (bestRatio >= 0.8 && R.NextDouble() < 0.3))) choose = best;
-                    else if (!easy && truce >= 0 && R.NextDouble() < 0.5) choose = truce;
-                    if (choose < 0) return false;
-                    pick = GameCommand.Choice(choose, default(HexCoord));
-                    return true;
-                }
-                case "aao_truce":
-                {
-                    double mine = SideStrength(e, t, Seat, false), theirs = SideStrength(e, t, ch.Number, true);
-                    bool yes = easy ? R.NextDouble() < 0.5 : theirs >= mine * 0.8 || R.NextDouble() < 0.4;
-                    pick = GameCommand.Choice(yes ? 0 : 1, default(HexCoord));
-                    return true;
-                }
                 case "aao_withdraw":
                 {
                     double mine = SideStrength(e, t, Seat, false), theirs = SideStrength(e, t, ch.Number, true);

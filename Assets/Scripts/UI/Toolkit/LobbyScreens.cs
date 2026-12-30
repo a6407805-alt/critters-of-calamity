@@ -158,7 +158,7 @@ namespace CrittersOfCalamity.UI.Toolkit
             }
             if (!on) return;
             _bots.Add(Ui.Text("Play against bots", "section-title", "t-strong"));
-            _bots.Add(Ui.Text("All At Once on this computer, against 1 to 3 bots. Click a faction on the right to play it, or leave it to pick in the game. The bots take other factions at random.", "section-sub"));
+            _bots.Add(Ui.Text("Rapidfire on this computer, against 1 to 3 bots. Click a faction on the right to play it, or leave it to pick in the game. The bots take other factions at random.", "section-sub"));
             var mineRow = Ui.El("button-row");
             mineRow.Add(Ui.Text(_myFaction.HasValue ? $"Your faction: {RulebookDatabase.GetAllFactions().First(f => f.Id == _myFaction.Value).Name}" : "Your faction: you pick it in the game", "lobby-bots__mine"));
             if (_myFaction.HasValue) mineRow.Add(Ui.Btn("Pick in the game", () => { _myFaction = null; BuildBots(); }, "btn--small", "btn--stone"));
@@ -271,11 +271,11 @@ namespace CrittersOfCalamity.UI.Toolkit
                 : "";
             Ui.Hide(_aao, (s.Mode == SessionMode.Client && !lobby.AllAtOnce) || lobby.Started);
             _aao.SetEnabled(s.Mode != SessionMode.Client);
-            _aao.text = lobby.AllAtOnce ? "All At Once: on" : "All At Once: off";
+            _aao.text = lobby.AllAtOnce ? "Rapidfire: on" : "Rapidfire: off";
             _aao.EnableInClassList("btn--moss", lobby.AllAtOnce);
             _aao.EnableInClassList("btn--stone", !lobby.AllAtOnce);
             if (lobby.AllAtOnce)
-                draftNote += " All At Once (experimental): each round everyone excavates and prepares, then takes one go at a time moving (Strategy), then every shared tile is settled (Battle), then all End phases run.";
+                draftNote += " Rapidfire (experimental): each round everyone excavates and prepares, then takes one go at a time moving (Strategy), then every shared tile is settled (Battle), then all End phases run.";
             Ui.Hide(_ready, !online || lobby.Started);
             _ready.text = s.LocalReady ? "Not ready yet" : "I'm ready";
             _ready.EnableInClassList("btn--moss", !s.LocalReady);

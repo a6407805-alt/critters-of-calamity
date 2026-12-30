@@ -15,15 +15,16 @@
     /* half-scale frame so the 26px stone border stays outside the text area */
     -unity-slice-scale: 0.5px;
 }
-.top-bar__identity { flex-direction: row; align-items: center; width: 340px; flex-shrink: 0; }
+/* on a narrow screen the name block and the Authority track give way first, so the buttons on the right (Settings) always fit */
+.top-bar__identity { flex-direction: row; align-items: center; width: 340px; flex-shrink: 1; min-width: 190px; overflow: hidden; }
 .top-bar__crest { margin-right: 10px; }
 .top-bar__names { flex-direction: column; flex-shrink: 1; overflow: hidden; }
 .top-bar__faction { font-size: var(--size-heading); color: var(--sand-100); white-space: nowrap; }
 .top-bar__faction.is-long { font-size: 16px; }
 .top-bar__player { font-size: var(--size-small); }
 .top-bar__resources { flex-direction: row; align-items: center; flex-shrink: 0; margin-right: 8px; }
-.top-bar__track { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; min-width: 360px; margin-right: 12px; }
-.top-bar__opponents { flex-direction: row; align-items: center; flex-shrink: 0; margin-right: 10px; }
+.top-bar__track { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; min-width: 140px; margin-right: 12px; overflow: hidden; }
+.top-bar__opponents { flex-direction: row; align-items: center; flex-shrink: 1; min-width: 0; margin-right: 10px; overflow: hidden; }
 .opp-chip {
     flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 4px; padding: 2px 4px 2px 3px; border-radius: 8px;
     background-color: rgba(0, 0, 0, 0.25); border-width: 1px; border-color: rgba(0, 0, 0, 0);
@@ -61,7 +62,7 @@
 .top-bar__player-row { flex-direction: row; align-items: center; }
 .top-bar__round { font-size: var(--size-small); color: var(--text-strong); white-space: nowrap; margin-left: 10px; }
 .top-bar__who { display: none; }
-.top-bar__actions { flex-direction: row; align-items: center; flex-shrink: 0; }
+.top-bar__actions { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: auto; }
 .top-bar__actions > .btn { margin-left: 6px; }
 
 .phase-host {
